@@ -5,7 +5,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { X, Check, Download, Truck } from 'lucide-react';
+import { X, Check, Download, Truck, Star } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { OrderService } from '@/services/orderService';
 import { DeliveryCostService, DeliveryCostCalculation } from '@/services/deliveryCostService';
@@ -14,6 +14,7 @@ import LocationSelect from '@/components/auth/LocationSelect';
 import { CartItemWithProduct } from '@/types/order';
 import { useUISound } from '@/contexts/SoundContext';
 import { supabase } from '@/integrations/supabase/client';
+import ShoppingExperienceRating from '@/components/checkout/ShoppingExperienceRating';
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -33,7 +34,9 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const [isProcessing, setIsProcessing] = useState(false);
   const [orderComplete, setOrderComplete] = useState(false);
   const [orderNumber, setOrderNumber] = useState('');
-  const [currentStep, setCurrentStep] = useState<'delivery' | 'pay' | 'complete'>('delivery');
+  const [orderId, setOrderId] = useState('');
+  const [currentStep, setCurrentStep] = useState<'delivery' | 'pay' | 'complete' | 'rating'>('delivery');
+  const [showRating, setShowRating] = useState(false);
 
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [contactInfo, setContactInfo] = useState({
@@ -181,6 +184,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
     try {
       const order = await createOrder();
       setOrderNumber(order.order_number);
+      setOrderId(order.id);
       setShowPesaPal(true);
     } catch (error: any) {
       toast({ title: 'Order Failed', description: error?.message ?? 'Unable to create order', variant: 'destructive' });
@@ -189,9 +193,18 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
   const handlePaymentSuccess = async (tx: { transaction_id: string; provider: string }) => {
     playCheckoutSuccess();
-    setCurrentStep('complete');
     setShowPesaPal(false);
+    setShowRating(true);
+    setCurrentStep('complete');
     onOrderComplete();
+  };
+
+  const handleRatingComplete = () => {
+    setShowRating(false);
+  };
+
+  const handleSkipRating = () => {
+    setShowRating(false);
   };
 
   const handlePaymentFailure = () => {
@@ -221,20 +234,40 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
     return (
       <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
         <Card className="w-full max-w-md bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700">
-          <CardContent className="p-8 text-center">
-            <div className="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Check className="w-8 h-8 text-white" />
-            </div>
-            <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Order Confirmed!</h3>
-            <p className="text-gray-600 dark:text-gray-300 mb-4">Order #{orderNumber}</p>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">Your order will be delivered to your address.</p>
-            <div className="space-y-2">
-              <Button onClick={downloadReceipt} className="w-full" variant="outline">
-                <Download className="w-4 h-4 mr-2" />
-                Download Receipt
-              </Button>
-              <Button onClick={onClose} className="w-full">Continue Shopping</Button>
-            </div>
+          <CardContent className="p-8">
+            {showRating ? (
+              <>
+                <div className="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Check className="w-8 h-8 text-white" />
+                </div>
+                <div className="text-center mb-6">
+                  <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Order Placed Successfully!</h3>
+                  <p className="text-gray-600 dark:text-gray-300 text-sm">Order #{orderNumber}</p>
+                </div>
+                <ShoppingExperienceRating
+                  userId={user.id}
+                  orderId={orderId}
+                  onComplete={handleRatingComplete}
+                  onSkip={handleSkipRating}
+                />
+              </>
+            ) : (
+              <div className="text-center">
+                <div className="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Check className="w-8 h-8 text-white" />
+                </div>
+                <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Order Confirmed!</h3>
+                <p className="text-gray-600 dark:text-gray-300 mb-4">Order #{orderNumber}</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">Your order will be delivered to your address.</p>
+                <div className="space-y-2">
+                  <Button onClick={downloadReceipt} className="w-full" variant="outline">
+                    <Download className="w-4 h-4 mr-2" />
+                    Download Receipt
+                  </Button>
+                  <Button onClick={onClose} className="w-full">Continue Shopping</Button>
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

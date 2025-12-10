@@ -2061,6 +2061,44 @@ export type Database = {
           },
         ]
       }
+      shopping_experience_reviews: {
+        Row: {
+          created_at: string
+          id: string
+          order_id: string | null
+          rating: number
+          review_comment: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          order_id?: string | null
+          rating: number
+          review_comment?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          order_id?: string | null
+          rating?: number
+          review_comment?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shopping_experience_reviews_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       style_quiz_questions: {
         Row: {
           created_at: string

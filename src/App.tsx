@@ -34,6 +34,7 @@ import { Analytics } from "@vercel/analytics/react";
 import VendorOnboarding from "./pages/VendorOnboarding";
 import VendorOrderDetailPage from "./pages/VendorOrderDetail";
 import SharedContentPage from "./pages/SharedContent";
+import HelpCenter from "./pages/HelpCenter";
 
 const queryClient = new QueryClient();
 
@@ -64,6 +65,7 @@ const App = () => (
             <Route path="/vendors" element={<Vendors />} />
             <Route path="/chat" element={<Chat />} />
             <Route path="/gift" element={<Gift />} />
+            <Route path="/help-center" element={<HelpCenter />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/earth/*" element={<Earth />} />
             <Route path="/vendor-dashboard" element={
