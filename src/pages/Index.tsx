@@ -7,7 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import TryFreeDialog from "@/components/TryFreeDialog";
 import { Link, useNavigate } from "react-router-dom";
-import { MessageCircle, Search, ShoppingBag, Smartphone, Apple, Play, Quote, Star, Gift, Home, Menu, X } from "lucide-react";
+import { MessageCircle, Search, ShoppingBag, Smartphone, Apple, Play, Quote, Star, Gift, Home, Menu, X, Mail, Phone, MapPin, Facebook, Twitter, Instagram } from "lucide-react";
 import AuthDialog from "@/components/auth/AuthDialog";
 import DeliverySignupDialog from "@/components/auth/DeliverySignupDialog";
 import { supabase } from "@/integrations/supabase/client";
@@ -602,29 +602,134 @@ const Index = () => {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="bg-white py-8 border-t">
+                  {/* Footer */}
+      <footer className="bg-gray-50 text-gray-800 py-12 border-t">
         <div className="container mx-auto px-4">
-          <div className="flex flex-col md:flex-row justify-between items-center">
-            <div className="flex items-center space-x-3 mb-4 md:mb-0">
-              <img src="/myplug-logo.png" alt="MyPlug Logo" className="h-8 w-8" />
-              <span className="text-xl font-bold text-gray-800">MyPlug</span>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+            {/* Brand */}
+            <div>
+              <div className="flex items-center mb-4">
+                <img 
+                  src="/myplug-logo.png" 
+                  alt="MyPlug" 
+                  className="h-10 w-auto"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).style.display = 'none';
+                  }}
+                />
+                <span className="ml-2 text-xl font-bold">MyPlug</span>
+              </div>
+              <p className="text-gray-600 text-sm">
+                Your one-stop shop for all your needs. Quality products, fast delivery, and excellent customer service.
+              </p>
             </div>
-            <div className="flex flex-col md:flex-row items-center space-y-2 md:space-y-0 md:space-x-6 text-sm text-gray-500">
-              <button className="hover:text-orange-600 transition-colors bg-transparent border-none p-0 m-0" onClick={() => { setAuthDefaultVendor(true); setShowAuth(true); }}>
-                Become a Vendor
-              </button>
-              <button className="hover:text-blue-600 transition-colors bg-transparent border-none p-0 m-0" onClick={() => setShowDeliverySignup(true)}>
-                Join MyPlug Delivery
-              </button>
-              <a href="mailto:support@myplug.co.ke" className="hover:text-orange-600 transition-colors">Contact us</a>
-              <button className="hover:text-orange-600 transition-colors bg-transparent border-none p-0 m-0" onClick={() => setShowTerms(true)}>
-                Terms and Conditions
-              </button>
+
+            {/* Quick Links */}
+            <div>
+              <h3 className="font-semibold text-lg mb-4 text-gray-900">Quick Links</h3>
+              <ul className="space-y-2">
+                <li>
+                  <Link to="/shop" className="text-gray-600 hover:text-orange-600 transition-colors">
+                    Shop
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/my-orders" className="text-gray-600 hover:text-orange-600 transition-colors">
+                    My Orders
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/chat" className="text-gray-600 hover:text-orange-600 transition-colors">
+                    AI Assistant
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/gift" className="text-gray-600 hover:text-orange-600 transition-colors">
+                    Gift Cards
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            {/* Help & Support */}
+            <div>
+              <h3 className="font-semibold text-lg mb-4 text-gray-900">Help & Support</h3>
+              <ul className="space-y-2">
+                <li>
+                  <Link to="/help-center" className="text-gray-600 hover:text-orange-600 transition-colors">
+                    Help Center
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/help-center?section=returns" className="text-gray-600 hover:text-orange-600 transition-colors">
+                    Returns & Refunds
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/help-center?section=faqs" className="text-gray-600 hover:text-orange-600 transition-colors">
+                    FAQs
+                  </Link>
+                </li>
+                <li>
+                  <button 
+                    onClick={() => setShowTerms(true)}
+                    className="text-gray-600 hover:text-orange-600 transition-colors bg-transparent border-none p-0 m-0 cursor-pointer"
+                  >
+                    Terms & Conditions
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            {/* Contact */}
+            <div>
+              <h3 className="font-semibold text-lg mb-4 text-gray-900">Contact Us</h3>
+              <ul className="space-y-3">
+                <li className="flex items-center gap-2 text-gray-600">
+                  <Mail className="w-4 h-4" />
+                  <span>support@myplug.co.ke</span>
+                </li>
+                <li className="flex items-center gap-2 text-gray-600">
+                  <Phone className="w-4 h-4" />
+                  <span>+254 700 000 000</span>
+                </li>
+                <li className="flex items-center gap-2 text-gray-600">
+                  <MapPin className="w-4 h-4" />
+                  <span>Nairobi, Kenya</span>
+                </li>
+              </ul>
+              <div className="flex gap-4 mt-4">
+                <a href="#" className="text-gray-600 hover:text-orange-600 transition-colors">
+                  <Facebook className="w-5 h-5" />
+                </a>
+                <a href="#" className="text-gray-600 hover:text-orange-600 transition-colors">
+                  <Twitter className="w-5 h-5" />
+                </a>
+                <a href="#" className="text-gray-600 hover:text-orange-600 transition-colors">
+                  <Instagram className="w-5 h-5" />
+                </a>
+              </div>
             </div>
           </div>
-          <div className="text-center text-gray-500 text-xs mt-4">
-            &copy; {new Date().getFullYear()} MyPlug Technologies Limited. All rights reserved.
+
+          <div className="border-t border-gray-300 mt-8 pt-8 flex flex-col md:flex-row justify-between items-center">
+            <p className="text-gray-600 text-sm">
+              © {new Date().getFullYear()} MyPlug Technologies Ltd. All rights reserved.
+            </p>
+                        <div className="flex gap-6 mt-4 md:mt-0">
+              <button 
+                onClick={() => setShowTerms(true)}
+                className="text-gray-600 hover:text-orange-600 text-sm transition-colors bg-transparent border-none p-0 m-0 cursor-pointer"
+              >
+                Privacy Policy
+              </button>
+              <button 
+                onClick={() => setShowTerms(true)}
+                className="text-gray-600 hover:text-orange-600 text-sm transition-colors bg-transparent border-none p-0 m-0 cursor-pointer"
+              >
+                Terms of Service
+              </button>
+            </div>
           </div>
         </div>
       </footer>
