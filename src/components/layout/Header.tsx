@@ -14,8 +14,8 @@ const Header: React.FC = () => {
   const navLinks = [
     { href: '/', label: 'Home', icon: Home },
     { href: '/shop', label: 'Shop', icon: ShoppingBag },
-    { href: '/chat', label: 'AI Assistant', icon: MessageCircle },
-    { href: '/gift', label: 'Gift', icon: Gift },
+    { href: '/chat', label: 'Shop Though Chat', icon: MessageCircle },
+    { href: '/gift', label: 'Gift Someone', icon: Gift },
     { href: '/help-center', label: 'Help', icon: HelpCircle },
   ];
 

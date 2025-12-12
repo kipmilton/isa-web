@@ -512,7 +512,7 @@ const HelpCenter: React.FC = () => {
             <div className="flex items-start gap-3">
               <CheckCircle2 className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
               <div>
-                <p className="font-medium">Try our AI Assistant</p>
+                <p className="font-medium">Try Shop Though Chat</p>
                 <p className="text-sm text-gray-500">Get instant help with common questions</p>
               </div>
             </div>

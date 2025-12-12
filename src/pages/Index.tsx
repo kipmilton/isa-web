@@ -158,6 +158,10 @@ const Index = () => {
     }
   };
 
+  const handleOpenHelp = () => {
+    navigate('/help-center');
+  };
+
   const scrollToVendors = () => {
     vendorsRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
@@ -234,6 +238,9 @@ const Index = () => {
                 <Gift className="h-4 w-4 mr-1" />
                 Gift Someone
               </button>
+              <button onClick={handleOpenHelp} className="text-gray-600 hover:text-orange-600 transition-colors bg-transparent border-none p-0 m-0 cursor-pointer">
+                Help
+              </button>
               <Button 
                 onClick={scrollToVendors} 
                 variant="outline" 
@@ -270,6 +277,12 @@ const Index = () => {
                 className="py-2 text-left text-gray-700 hover:text-orange-600 border-b border-gray-100 bg-transparent border-none w-full cursor-pointer"
               >
                 Ask MyPlug
+              </button>
+              <button
+                onClick={() => { setMobileMenuOpen(false); handleOpenHelp(); }}
+                className="py-2 text-left text-gray-700 hover:text-orange-600 border-b border-gray-100 bg-transparent border-none w-full cursor-pointer"
+              >
+                Help
               </button>
               <a
                 href="#how-it-works"
@@ -642,12 +655,12 @@ const Index = () => {
                 </li>
                 <li>
                   <Link to="/chat" className="text-gray-600 hover:text-orange-600 transition-colors">
-                    AI Assistant
+                    Ask MyPlug
                   </Link>
                 </li>
                 <li>
                   <Link to="/gift" className="text-gray-600 hover:text-orange-600 transition-colors">
-                    Gift Cards
+                    Gift Someone
                   </Link>
                 </li>
               </ul>

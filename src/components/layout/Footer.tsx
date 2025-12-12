@@ -44,12 +44,12 @@ const Footer: React.FC = () => {
               </li>
               <li>
                 <Link to="/chat" className="text-gray-400 hover:text-white transition-colors">
-                  AI Assistant
+                  Ask MyPlug
                 </Link>
               </li>
               <li>
                 <Link to="/gift" className="text-gray-400 hover:text-white transition-colors">
-                  Gift Cards
+                  Gift Someone
                 </Link>
               </li>
             </ul>
