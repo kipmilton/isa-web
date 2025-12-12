@@ -43,6 +43,13 @@ const HelpCenter: React.FC = () => {
     }
   }, [searchParams]);
 
+  // Ensure page starts at top when navigating to Help Center
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.scrollTo(0, 0);
+    }
+  }, []);
+
   const handleSectionChange = (section: SectionType) => {
     setActiveSection(section);
     setSearchParams({ section });

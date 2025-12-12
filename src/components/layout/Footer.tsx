@@ -1,8 +1,11 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { usePolicyModal } from '@/contexts/PolicyModalContext';
 import { Mail, Phone, MapPin, Facebook, Twitter, Instagram } from 'lucide-react';
 
 const Footer: React.FC = () => {
+  const { openPolicy } = usePolicyModal();
+
   return (
     <footer className="bg-gray-900 text-white py-12">
       <div className="container mx-auto px-4">
@@ -13,7 +16,7 @@ const Footer: React.FC = () => {
               <img 
                 src="/myplug-logo.png" 
                 alt="MyPlug" 
-                className="h-10 w-auto brightness-0 invert"
+                className="h-10 w-auto"
                 onError={(e) => {
                   (e.target as HTMLImageElement).style.display = 'none';
                 }}
@@ -114,14 +117,14 @@ const Footer: React.FC = () => {
           <p className="text-gray-400 text-sm">
             © {new Date().getFullYear()} MyPlug. All rights reserved.
           </p>
-          <div className="flex gap-6 mt-4 md:mt-0">
-            <Link to="/privacy-policy" className="text-gray-400 hover:text-white text-sm transition-colors">
-              Privacy Policy
-            </Link>
-            <Link to="/terms" className="text-gray-400 hover:text-white text-sm transition-colors">
-              Terms of Service
-            </Link>
-          </div>
+            <div className="flex gap-6 mt-4 md:mt-0">
+              <button onClick={() => openPolicy('privacy')} className="text-gray-400 hover:text-white text-sm transition-colors bg-transparent border-none p-0">
+                Privacy Policy
+              </button>
+              <button onClick={() => openPolicy('terms')} className="text-gray-400 hover:text-white text-sm transition-colors bg-transparent border-none p-0">
+                Terms of Service
+              </button>
+            </div>
         </div>
       </div>
     </footer>

@@ -10,6 +10,7 @@ import { ConfettiProvider } from "@/contexts/ConfettiContext";
 import AuthGuard from "./components/auth/AuthGuard";
 import { SoundProvider } from "@/contexts/SoundContext";
 import Index from "./pages/Index";
+import { PolicyModalProvider } from '@/contexts/PolicyModalContext';
 import Vendors from "./pages/Vendors";
 import Chat from "./pages/Chat";
 import Gift from "./pages/Gift";
@@ -60,6 +61,7 @@ const App = () => (
           <Sonner />
           <BrowserRouter>
           <GATracker />
+          <PolicyModalProvider>
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/vendors" element={<Vendors />} />
@@ -148,6 +150,7 @@ const App = () => (
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </PolicyModalProvider>
         </BrowserRouter>
         </TooltipProvider>
         </SoundProvider>
