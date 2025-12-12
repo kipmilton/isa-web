@@ -71,7 +71,7 @@ const HelpCenter: React.FC = () => {
     {
       step: 1,
       title: 'Check Eligibility',
-      description: 'Verify your item qualifies for return using our eligibility criteria below.',
+      description: 'Verify your item qualifies for return using our eligibility criteria provided during purchase, you should see "Eligible for return" button during checkout and on "My Orders" section.',
       icon: CheckCircle2,
     },
     {

@@ -1002,130 +1002,463 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
           {userType === 'customer' ? (
             <div className="space-y-4 text-sm leading-relaxed">
               <div>
-                <p><strong>Effective Date:</strong> 7/17/2025</p>
+                <h3 className="text-lg font-semibold">MyPlug Terms of Service</h3>
+                <p><strong>Effective Date:</strong> January 1, 2026</p>
                 <p><strong>Version:</strong> 1.0</p>
+                <p><strong>Last Updated:</strong> December 11, 2025</p>
               </div>
 
               <p>
-                These Terms and Conditions ("Terms") govern your use of the MyPlug AI Shopping Assistant
-                platform ("MyPlug", "we", "us", or "our"), which provides intelligent shopping assistance via app,
-                web, or messaging platforms. By accessing or using MyPlug, you ("User", "Customer", or "You")
-                agree to be bound by these Terms and our Privacy Policy.
-                Please read them carefully before using the service.
+                Welcome to MyPlug! These Terms of Service ("Terms", "ToS") constitute a legally binding agreement between you ("User", "Customer", or "You") and MyPlug Technologies Limited ("MyPlug", "we", "us", or "our"), governing your access to and use of the MyPlug AI Shopping Assistant platform, including our mobile applications, website, and messaging interfaces.
               </p>
 
-              <h3 className="text-lg font-semibold mt-6">1. OVERVIEW</h3>
               <p>
-                MyPlug is a smart shopping assistant that uses AI to help users discover, compare, and shop from
-                a variety of brands and vendors. Through MyPlug, users can:
+                <strong>BY ACCESSING OR USING MYPLUG, YOU AGREE TO BE BOUND BY THESE TERMS AND OUR PRIVACY POLICY. IF YOU DO NOT AGREE, PLEASE DO NOT USE THE PLATFORM.</strong>
+              </p>
+
+              <h3 className="text-lg font-semibold mt-6">1. ACCEPTANCE OF TERMS</h3>
+              <p>
+                By creating an account, browsing products, making purchases, or otherwise using MyPlug, you acknowledge that you have read, understood, and agree to be bound by:
               </p>
               <ul className="list-disc ml-6">
-                <li>Receive personalized product recommendations</li>
-                <li>Compare prices, styles, and features across vendors</li>
-                <li>Make purchases directly or be redirected to third-party vendor platforms</li>
-                <li>Save favorite items, track orders, and receive promotional deals</li>
+                <li>These Terms of Service</li>
+                <li>Our Privacy Policy</li>
+                <li>Our Customer Terms and Conditions</li>
+                <li>Any additional guidelines or policies posted on the platform</li>
               </ul>
+              <p>These Terms apply to all users, including casual browsers, registered customers, and premium members.</p>
 
-              <h3 className="text-lg font-semibold mt-6">2. ELIGIBILITY</h3>
-              <p><strong>2.1 Minimum Age:</strong> You must be at least 18 years old or have the consent of a parent or legal
-                guardian to use the platform.</p>
-              <p><strong>2.2 Location:</strong> Some services or offers may only be available in specific countries or regions
-                (e.g., Kenya). It is your responsibility to check availability.</p>
-                <p><strong>2.3 Account Accuracy:</strong> You agree to provide accurate and current information when creating
-                an account or placing orders. MyPlug reserves the right to suspend or delete accounts with
-                fraudulent or misleading information.</p>
-
-              <h3 className="text-lg font-semibold mt-6">3. PLATFORM USE</h3>
-              <p><strong>3.1 License:</strong> MyPlug grants you a limited, non-exclusive, non-transferable license to use the
-                platform for personal shopping purposes.</p>
-              <p><strong>3.2 Prohibited Use:</strong> You agree not to:</p>
+              <h3 className="text-lg font-semibold mt-6">2. ABOUT MYPLUG</h3>
+              
+              <h4 className="font-semibold mt-3">2.1 Service Description</h4>
+              <p>MyPlug is an AI-powered shopping assistant that helps users discover, compare, and purchase products from multiple vendors through a unified platform. Our services include:</p>
               <ul className="list-disc ml-6">
-                <li>Use the platform for illegal or harmful purposes</li>
-                <li>Copy, distribute, or modify MyPlug's technology</li>
-                <li>Harass or abuse vendors or other users</li>
-                <li>Attempt to reverse-engineer MyPlug's AI systems</li>
-                <li>Use bots or automated systems to scrape or exploit data</li>
+                <li>Personalized product recommendations</li>
+                <li>Multi-vendor price and feature comparisons</li>
+                <li>Secure checkout and payment processing</li>
+                <li>Order tracking and customer support</li>
+                <li>Promotional deals and rewards programs</li>
               </ul>
-              <p><strong>3.3 Content Ownership:</strong> MyPlug retains all rights to its technology, content, recommendation
-                engines, and interface. You may not use MyPlug's content for commercial purposes without prior
-                written consent.</p>
 
-              <h3 className="text-lg font-semibold mt-6">4. PRODUCT LISTINGS & PRICING</h3>
-              <p><strong>4.1 Vendor Responsibility:</strong> All products listed on MyPlug are supplied by third-party vendors.
-                While MyPlug aims to curate high-quality, verified listings, the ultimate responsibility for product
-                descriptions, pricing, availability, and delivery lies with the vendor.</p>
-              <p><strong>4.2 Pricing Errors:</strong> If an item is listed at an incorrect price, MyPlug reserves the right to cancel the
-                transaction. You will be notified and refunded in such cases.</p>
-              <p><strong>4.3 Availability:</strong> Product availability is subject to change and may differ from real-time listings
-                due to inventory or vendor system delays.</p>
+              <h4 className="font-semibold mt-3">2.2 Platform Operation</h4>
+              <p>MyPlug operates primarily as a facilitator and marketplace connector. In most transactions, the contract of sale is between you and the vendor, not MyPlug directly. MyPlug provides the technology, interface, and support infrastructure to enable smooth transactions.</p>
 
-              <h3 className="text-lg font-semibold mt-6">5. ORDERS, PAYMENTS & DELIVERY</h3>
-              <p><strong>5.1 Order Process:</strong> You may purchase items directly through MyPlug or via vendor redirection. You
-                will receive confirmation once an order is successfully placed.</p>
-              <p><strong>5.2 Payment Methods:</strong> Payments can be made through supported mobile money, debit/credit
-                cards, or other approved payment gateways.</p>
-              <p><strong>5.3 MyPlug as Facilitator:</strong> In most cases, MyPlug acts only as a facilitator, not the seller. The
-                transaction contract is between you and the vendor.</p>
-              <p><strong>5.4 Delivery:</strong> Delivery times and logistics depend on the vendor or courier service. Estimated
-                delivery times are provided for convenience but are not guaranteed.</p>
-              <p><strong>5.5 Fees & Charges:</strong> MyPlug may charge a service fee, convenience fee, or include promotional
-                discounts. All charges will be clearly displayed before purchase confirmation.</p>
+              <h3 className="text-lg font-semibold mt-6">3. ELIGIBILITY AND ACCOUNT REGISTRATION</h3>
+              
+              <h4 className="font-semibold mt-3">3.1 Age Requirements</h4>
+              <p>You must be at least 18 years old to use MyPlug independently. Users between 13-17 may use the platform with explicit parental or guardian consent and supervision.</p>
 
-              <h3 className="text-lg font-semibold mt-6">6. CANCELLATIONS, RETURNS & REFUNDS</h3>
-              <p><strong>6.1 Cancellation Policy:</strong> Cancellations may be allowed within a specific timeframe. Please
-                check the vendor's terms or contact MyPlug support for help.</p>
-              <p><strong>6.2 Returns & Refunds:</strong> Refunds are handled per the vendor's policy. If a product is defective,
-                incorrect, or undelivered, MyPlug may assist in dispute resolution but is not liable for compensation
-                unless it is a direct seller.</p>
-              <p><strong>6.3 Refund Timeline:</strong> Refunds (where approved) may take up to 14 working days depending
-                on your payment method.</p>
-
-              <h3 className="text-lg font-semibold mt-6">7. PROMOTIONS, OFFERS & REWARDS</h3>
-              <p><strong>7.1 Eligibility:</strong> Some promotions may be limited to specific users, regions, or product
-                categories.</p>
-              <p><strong>7.2 MyPlug Discretion:</strong> MyPlug may cancel or modify offers without prior notice. Abuse or misuse of
-                promotions may lead to account suspension.</p>
-              <p><strong>7.3 Referral Program:</strong> If MyPlug runs a referral program, rewards are only granted if terms are
-                followed strictly (e.g., minimum spend, first-time user, etc.).</p>
-
-              <h3 className="text-lg font-semibold mt-6">8. DATA PRIVACY & COMMUNICATION</h3>
-              <p><strong>8.1 Privacy Policy:</strong> Use of MyPlug is subject to our [Privacy Policy]. We collect and process your
-                data to provide personalized shopping experiences, improve our services, and for operational
-                analytics.</p>
-              <p><strong>8.2 Marketing Communication:</strong> By using MyPlug, you may receive promotional emails, SMS, or
-                in-app notifications. You can opt-out at any time via your account settings.</p>
-              <p><strong>8.3 Third-Party Data:</strong> MyPlug may share non-personal data with vendors or partners to improve
-                product recommendations and service delivery.</p>
-
-              <h3 className="text-lg font-semibold mt-6">9. ACCOUNT SECURITY</h3>
-              <p><strong>9.1 Responsibility:</strong> You are responsible for maintaining the confidentiality of your account login
-                details. MyPlug is not liable for unauthorized access resulting from negligence.</p>
-              <p><strong>9.2 Termination:</strong> MyPlug reserves the right to suspend or terminate accounts that violate these
-                Terms, post offensive content, engage in fraud, or harm the platform's reputation.</p>
-
-              <h3 className="text-lg font-semibold mt-6">10. LIMITATION OF LIABILITY</h3>
-              <p><strong>10.1 MyPlug is not liable for:</strong></p>
+              <h4 className="font-semibold mt-3">3.2 Account Creation</h4>
+              <p>To access certain features, you must create an account by providing:</p>
               <ul className="list-disc ml-6">
-                <li>Any direct or indirect damage resulting from vendor errors, failed deliveries, or product
-                  defects</li>
-                <li>Loss of data, income, or business opportunities</li>
-                <li>Platform downtimes, bugs, or technical issues beyond our control</li>
+                <li>Valid email address or phone number</li>
+                <li>Secure password</li>
+                <li>Accurate personal information</li>
               </ul>
-              <p><strong>10.2 MyPlug's total liability in any matter shall be limited to the value of the transaction in question
-                or KES 5,000.</strong></p>
 
-              <h3 className="text-lg font-semibold mt-6">11. DISPUTES & GOVERNING LAW</h3>
-              <p><strong>11.1 Dispute Resolution:</strong> If you are dissatisfied, please first contact support@myplug.co.ke
-                We aim to resolve issues promptly and fairly.</p>
-              <p><strong>11.2 Legal Jurisdiction:</strong> These Terms are governed by the laws of Kenya. Any legal
-                proceedings must be brought before courts located in Kenya.</p>
+              <h4 className="font-semibold mt-3">3.3 Account Responsibility</h4>
+              <p>You are responsible for:</p>
+              <ul className="list-disc ml-6">
+                <li>Maintaining the confidentiality of your login credentials</li>
+                <li>All activities that occur under your account</li>
+                <li>Notifying us immediately of any unauthorized access</li>
+                <li>Ensuring your account information remains current and accurate</li>
+              </ul>
 
-              <h3 className="text-lg font-semibold mt-6">12. MODIFICATIONS</h3>
-              <p>MyPlug reserves the right to update or modify these Terms at any time. Changes will be
-                communicated via email or posted on the platform. Continued use after updates indicates
-                acceptance of the new Terms.</p>
-              <p>By accessing or using MyPlug, you agree to be bound by these Terms and our Privacy
-                Policy.</p>
+              <h4 className="font-semibold mt-3">3.4 Account Security</h4>
+              <p>MyPlug is not liable for losses resulting from unauthorized account access due to your negligence. You agree to use strong passwords and enable any available security features.</p>
+
+              <h4 className="font-semibold mt-3">3.5 One Account Per User</h4>
+              <p>Each user may maintain only one active account unless explicitly authorized by MyPlug. Multiple accounts created to abuse promotions or circumvent restrictions will be terminated.</p>
+
+              <h3 className="text-lg font-semibold mt-6">4. USER CONDUCT AND PROHIBITED ACTIVITIES</h3>
+              
+              <h4 className="font-semibold mt-3">4.1 Acceptable Use</h4>
+              <p>You agree to use MyPlug only for lawful purposes and in compliance with these Terms. You will interact respectfully with vendors, other users, and MyPlug staff.</p>
+
+              <h4 className="font-semibold mt-3">4.2 Prohibited Activities</h4>
+              <p>You may NOT:</p>
+              <ul className="list-disc ml-6">
+                <li>Use the platform for illegal activities or purchases</li>
+                <li>Impersonate others or provide false information</li>
+                <li>Harass, threaten, or abuse other users or vendors</li>
+                <li>Attempt to hack, disrupt, or damage the platform</li>
+                <li>Use bots, scrapers, or automated tools without authorization</li>
+                <li>Reverse engineer or copy MyPlug's technology or AI systems</li>
+                <li>Post offensive, harmful, or inappropriate content</li>
+                <li>Manipulate reviews, ratings, or recommendation systems</li>
+                <li>Resell or commercially exploit MyPlug's services without permission</li>
+                <li>Violate any applicable laws or regulations</li>
+              </ul>
+
+              <h4 className="font-semibold mt-3">4.3 Consequences of Violations</h4>
+              <p>Violation of these terms may result in:</p>
+              <ul className="list-disc ml-6">
+                <li>Warning or temporary suspension</li>
+                <li>Permanent account termination</li>
+                <li>Forfeiture of rewards or promotional benefits</li>
+                <li>Legal action and liability for damages</li>
+              </ul>
+
+              <h3 className="text-lg font-semibold mt-6">5. PRODUCT LISTINGS AND VENDOR RELATIONSHIPS</h3>
+              
+              <h4 className="font-semibold mt-3">5.1 Third-Party Vendors</h4>
+              <p>Products listed on MyPlug are supplied by independent third-party vendors. MyPlug curates and verifies listings but does not manufacture, warehouse, or directly sell most products.</p>
+
+              <h4 className="font-semibold mt-3">5.2 Product Information</h4>
+              <p>While we strive for accuracy, product descriptions, images, prices, and availability are provided by vendors and may contain errors or become outdated. MyPlug is not liable for vendor-provided information inaccuracies.</p>
+
+              <h4 className="font-semibold mt-3">5.3 Pricing</h4>
+              <ul className="list-disc ml-6">
+                <li>All prices are displayed in Kenyan Shillings (KES) unless otherwise specified</li>
+                <li>Prices include applicable taxes where required by law</li>
+                <li>Prices are subject to change without notice</li>
+                <li>Obvious pricing errors may be corrected, and affected orders may be cancelled</li>
+              </ul>
+
+              <h4 className="font-semibold mt-3">5.4 Product Availability</h4>
+              <p>Product availability is not guaranteed and may change due to vendor inventory updates. If an ordered item becomes unavailable, you will be notified and offered alternatives or a refund.</p>
+
+              <h3 className="text-lg font-semibold mt-6">6. ORDERS AND PURCHASES</h3>
+              
+              <h4 className="font-semibold mt-3">6.1 Order Placement</h4>
+              <p>When you place an order through MyPlug:</p>
+              <ul className="list-disc ml-6">
+                <li>You make an offer to purchase the product(s) at the listed price</li>
+                <li>The vendor accepts your offer when they confirm the order</li>
+                <li>A binding contract is formed between you and the vendor</li>
+                <li>MyPlug facilitates the transaction but is generally not a party to it</li>
+              </ul>
+
+              <h4 className="font-semibold mt-3">6.2 Order Confirmation</h4>
+              <p>You will receive confirmation via email or SMS once your order is successfully placed. This confirmation does not guarantee product availability until the vendor accepts the order.</p>
+
+              <h4 className="font-semibold mt-3">6.3 Payment Processing</h4>
+              <p>Payment is processed at checkout through secure third-party payment gateways. Supported methods include:</p>
+              <ul className="list-disc ml-6">
+                <li>Mobile money (M-Pesa, Airtel Money, etc.)</li>
+                <li>Debit and credit cards</li>
+                <li>Digital wallets</li>
+                <li>Bank transfers (where available)</li>
+              </ul>
+
+              <h4 className="font-semibold mt-3">6.4 Service Fees</h4>
+              <p>MyPlug may charge service fees, convenience fees, or delivery fees. All charges will be clearly displayed before you complete your purchase.</p>
+
+              <h4 className="font-semibold mt-3">6.5 Order Modifications</h4>
+              <p>Once an order is confirmed, modifications may not be possible. Contact customer support immediately if you need to make changes.</p>
+
+              <h3 className="text-lg font-semibold mt-6">7. DELIVERY AND FULFILLMENT</h3>
+              
+              <h4 className="font-semibold mt-3">7.1 Delivery Timeline</h4>
+              <p>Estimated delivery times are provided for convenience but are not guaranteed. Actual delivery depends on:</p>
+              <ul className="list-disc ml-6">
+                <li>Vendor processing time</li>
+                <li>Courier service performance</li>
+                <li>Delivery location and accessibility</li>
+                <li>Weather and unforeseen circumstances</li>
+              </ul>
+
+              <h4 className="font-semibold mt-3">7.2 Delivery Address</h4>
+              <p>You are responsible for providing accurate and complete delivery information. MyPlug and vendors are not liable for delays or failed deliveries due to incorrect addresses.</p>
+
+              <h4 className="font-semibold mt-3">7.3 Delivery Issues</h4>
+              <p>If your order is delayed, lost, or damaged during delivery, contact customer support at support@myplug.co.ke. We will work with the vendor and courier to resolve the issue.</p>
+
+              <h4 className="font-semibold mt-3">7.4 Failed Delivery Attempts</h4>
+              <p>If delivery fails due to recipient unavailability, additional fees may apply for re-delivery attempts. Unclaimed orders may be returned to the vendor.</p>
+
+              <h3 className="text-lg font-semibold mt-6">8. CANCELLATIONS, RETURNS, AND REFUNDS</h3>
+              
+              <h4 className="font-semibold mt-3">8.1 Cancellation Policy</h4>
+              <ul className="list-disc ml-6">
+                <li>Cancellations may be allowed before the vendor confirms or ships the order</li>
+                <li>Once shipped, cancellation is generally not possible</li>
+                <li>Some products may not be eligible for cancellation (e.g., custom items, perishables)</li>
+              </ul>
+
+              <h4 className="font-semibold mt-3">8.2 Return Policy</h4>
+              <p>Returns are subject to the vendor's policy and must typically be initiated within 7-14 days of delivery. Products must be:</p>
+              <ul className="list-disc ml-6">
+                <li>Unused and in original condition</li>
+                <li>In original packaging with tags attached</li>
+                <li>Accompanied by proof of purchase</li>
+              </ul>
+
+              <h4 className="font-semibold mt-3">8.3 Return Process</h4>
+              <p>To initiate a return:</p>
+              <ol className="list-decimal ml-6">
+                <li>Contact customer support or request return through your account</li>
+                <li>Receive return authorization and instructions</li>
+                <li>Ship the product back (costs may vary)</li>
+                <li>Await inspection and refund approval</li>
+              </ol>
+
+              <h4 className="font-semibold mt-3">8.4 Refunds</h4>
+              <p>Approved refunds are processed to your original payment method within 7-14 business days. Refund timelines depend on your payment provider.</p>
+
+              <h4 className="font-semibold mt-3">8.5 Non-Returnable Items</h4>
+              <p>Certain items cannot be returned for hygiene or safety reasons:</p>
+              <ul className="list-disc ml-6">
+                <li>Intimate apparel and cosmetics</li>
+                <li>Food and perishable goods</li>
+                <li>Digital products and gift cards</li>
+                <li>Final sale or clearance items</li>
+              </ul>
+
+              <h4 className="font-semibold mt-3">8.6 Defective or Incorrect Items</h4>
+              <p>If you receive a defective or incorrect product, contact us immediately. We will facilitate a replacement or full refund at no additional cost to you.</p>
+
+              <h3 className="text-lg font-semibold mt-6">9. PROMOTIONS, DISCOUNTS, AND REWARDS</h3>
+              
+              <h4 className="font-semibold mt-3">9.1 Promotional Terms</h4>
+              <p>Promotions, discounts, and offers are subject to specific terms and conditions, including:</p>
+              <ul className="list-disc ml-6">
+                <li>Eligibility requirements (e.g., first-time users, minimum purchase amounts)</li>
+                <li>Validity periods and expiration dates</li>
+                <li>Product or category restrictions</li>
+                <li>Geographic limitations</li>
+              </ul>
+
+              <h4 className="font-semibold mt-3">9.2 Discount Codes</h4>
+              <ul className="list-disc ml-6">
+                <li>Only one discount code may be used per order unless specified</li>
+                <li>Codes cannot be combined with certain offers</li>
+                <li>Expired or invalid codes will be rejected at checkout</li>
+              </ul>
+
+              <h4 className="font-semibold mt-3">9.3 Rewards Program</h4>
+              <p>If MyPlug operates a rewards or loyalty program:</p>
+              <ul className="list-disc ml-6">
+                <li>Points or rewards are earned based on qualifying purchases</li>
+                <li>Rewards may expire after a specified period</li>
+                <li>Terms may change with notice to members</li>
+              </ul>
+
+              <h4 className="font-semibold mt-3">9.4 Referral Program</h4>
+              <p>Referral rewards are granted only when:</p>
+              <ul className="list-disc ml-6">
+                <li>The referred user is a new customer</li>
+                <li>The referred user completes a qualifying purchase</li>
+                <li>All referral program terms are met</li>
+              </ul>
+
+              <h4 className="font-semibold mt-3">9.5 Abuse of Promotions</h4>
+              <p>Creating multiple accounts, using fraudulent methods, or otherwise abusing promotional programs will result in:</p>
+              <ul className="list-disc ml-6">
+                <li>Forfeiture of rewards and discounts</li>
+                <li>Account suspension or termination</li>
+                <li>Legal action if applicable</li>
+              </ul>
+
+              <h3 className="text-lg font-semibold mt-6">10. INTELLECTUAL PROPERTY RIGHTS</h3>
+              
+              <h4 className="font-semibold mt-3">10.1 MyPlug's IP</h4>
+              <p>All content, technology, and materials on the MyPlug platform are owned by MyPlug or licensed to us, including:</p>
+              <ul className="list-disc ml-6">
+                <li>Trademarks, logos, and brand elements</li>
+                <li>AI algorithms and recommendation systems</li>
+                <li>Software, code, and platform architecture</li>
+                <li>Text, images, graphics, and designs</li>
+                <li>User interface and experience elements</li>
+              </ul>
+
+              <h4 className="font-semibold mt-3">10.2 License to Use</h4>
+              <p>MyPlug grants you a limited, non-exclusive, non-transferable, revocable license to access and use the platform for personal, non-commercial shopping purposes.</p>
+
+              <h4 className="font-semibold mt-3">10.3 Restrictions</h4>
+              <p>You may NOT:</p>
+              <ul className="list-disc ml-6">
+                <li>Copy, modify, or distribute MyPlug's content or technology</li>
+                <li>Use MyPlug's trademarks or branding without written permission</li>
+                <li>Create derivative works based on MyPlug's platform</li>
+                <li>Remove or alter copyright notices or proprietary markings</li>
+              </ul>
+
+              <h4 className="font-semibold mt-3">10.4 User-Generated Content</h4>
+              <p>If you submit reviews, photos, feedback, or other content to MyPlug:</p>
+              <ul className="list-disc ml-6">
+                <li>You retain ownership of your content</li>
+                <li>You grant MyPlug a worldwide, royalty-free license to use, display, and distribute your content</li>
+                <li>You represent that your content does not infringe third-party rights</li>
+                <li>MyPlug may remove content that violates these Terms</li>
+              </ul>
+
+              <h3 className="text-lg font-semibold mt-6">11. PRIVACY AND DATA PROTECTION</h3>
+              
+              <h4 className="font-semibold mt-3">11.1 Privacy Policy</h4>
+              <p>Your use of MyPlug is subject to our Privacy Policy, which explains how we collect, use, and protect your personal information.</p>
+
+              <h4 className="font-semibold mt-3">11.2 Data Collection</h4>
+              <p>By using MyPlug, you consent to our collection and processing of data as described in our Privacy Policy, including:</p>
+              <ul className="list-disc ml-6">
+                <li>Personal and account information</li>
+                <li>Browsing and purchase history</li>
+                <li>Device and usage data</li>
+                <li>Location information (with permission)</li>
+              </ul>
+
+              <h4 className="font-semibold mt-3">11.3 Marketing Communications</h4>
+              <p>You may receive promotional emails, SMS, or in-app notifications. You can opt out at any time through your account settings or by contacting support.</p>
+
+              <h4 className="font-semibold mt-3">11.4 Data Security</h4>
+              <p>While we implement robust security measures, you acknowledge that no system is completely secure. You use MyPlug at your own risk regarding data security.</p>
+
+              <h3 className="text-lg font-semibold mt-6">12. DISCLAIMERS AND LIMITATIONS OF LIABILITY</h3>
+              
+              <h4 className="font-semibold mt-3">12.1 "AS IS" Service</h4>
+              <p>MyPlug is provided on an "as is" and "as available" basis without warranties of any kind, either express or implied, including but not limited to warranties of merchantability, fitness for a particular purpose, or non-infringement.</p>
+
+              <h4 className="font-semibold mt-3">12.2 No Guarantees</h4>
+              <p>MyPlug does not guarantee:</p>
+              <ul className="list-disc ml-6">
+                <li>Uninterrupted or error-free service</li>
+                <li>Accuracy of product information or recommendations</li>
+                <li>Availability of specific products</li>
+                <li>Successful delivery of all orders</li>
+                <li>Compatibility with all devices or networks</li>
+              </ul>
+
+              <h4 className="font-semibold mt-3">12.3 Limitation of Liability</h4>
+              <p>To the maximum extent permitted by law, MyPlug shall not be liable for:</p>
+              <ul className="list-disc ml-6">
+                <li>Indirect, incidental, consequential, or punitive damages</li>
+                <li>Loss of profits, revenue, data, or business opportunities</li>
+                <li>Vendor errors, product defects, or delivery failures</li>
+                <li>Third-party service interruptions (payment processors, couriers)</li>
+                <li>User errors or account security breaches</li>
+                <li>Platform downtime or technical issues</li>
+              </ul>
+
+              <h4 className="font-semibold mt-3">12.4 Liability Cap</h4>
+              <p>MyPlug's total liability for any claim arising from your use of the platform shall not exceed the greater of:</p>
+              <ul className="list-disc ml-6">
+                <li>The amount you paid in the transaction giving rise to the claim, or</li>
+                <li>KES 5,000</li>
+              </ul>
+
+              <h4 className="font-semibold mt-3">12.5 Force Majeure</h4>
+              <p>MyPlug is not liable for delays or failures caused by circumstances beyond our reasonable control, including natural disasters, pandemics, government actions, network failures, or labor disputes.</p>
+
+              <h3 className="text-lg font-semibold mt-6">13. INDEMNIFICATION</h3>
+              <p>You agree to indemnify, defend, and hold harmless MyPlug, its affiliates, officers, directors, employees, and agents from any claims, liabilities, damages, losses, costs, or expenses (including legal fees) arising from:</p>
+              <ul className="list-disc ml-6">
+                <li>Your violation of these Terms</li>
+                <li>Your use or misuse of the platform</li>
+                <li>Your violation of any law or third-party rights</li>
+                <li>Content you submit to MyPlug</li>
+                <li>Disputes with vendors or other users</li>
+              </ul>
+
+              <h3 className="text-lg font-semibold mt-6">14. DISPUTE RESOLUTION</h3>
+              
+              <h4 className="font-semibold mt-3">14.1 Contact First</h4>
+              <p>If you have a complaint or dispute, please first contact customer support at support@myplug.co.ke. We will make reasonable efforts to resolve the issue promptly and fairly.</p>
+
+              <h4 className="font-semibold mt-3">14.2 Negotiation</h4>
+              <p>Both parties agree to attempt to resolve disputes through good-faith negotiation before pursuing formal legal action.</p>
+
+              <h4 className="font-semibold mt-3">14.3 Arbitration (Optional)</h4>
+              <p>For disputes that cannot be resolved through negotiation, parties may agree to binding arbitration in Nairobi, Kenya, under the Arbitration Act.</p>
+
+              <h4 className="font-semibold mt-3">14.4 Governing Law</h4>
+              <p>These Terms are governed by the laws of Kenya, without regard to conflict of law principles.</p>
+
+              <h4 className="font-semibold mt-3">14.5 Jurisdiction</h4>
+              <p>Any legal proceedings arising from these Terms shall be brought exclusively in the courts of Nairobi, Kenya. You consent to the personal jurisdiction of these courts.</p>
+
+              <h4 className="font-semibold mt-3">14.6 Class Action Waiver</h4>
+              <p>You agree to resolve disputes individually and waive any right to participate in class action lawsuits or class-wide arbitration.</p>
+
+              <h3 className="text-lg font-semibold mt-6">15. TERMINATION</h3>
+              
+              <h4 className="font-semibold mt-3">15.1 Termination by You</h4>
+              <p>You may terminate your account at any time by:</p>
+              <ul className="list-disc ml-6">
+                <li>Deleting your account through account settings, or</li>
+                <li>Contacting customer support at support@myplug.co.ke</li>
+              </ul>
+
+              <h4 className="font-semibold mt-3">15.2 Termination by MyPlug</h4>
+              <p>MyPlug reserves the right to suspend or terminate your account immediately, with or without notice, if:</p>
+              <ul className="list-disc ml-6">
+                <li>You violate these Terms</li>
+                <li>You engage in fraudulent activity</li>
+                <li>You abuse promotions or rewards programs</li>
+                <li>You harm other users, vendors, or MyPlug's reputation</li>
+                <li>Legal or regulatory requirements necessitate termination</li>
+              </ul>
+
+              <h4 className="font-semibold mt-3">15.3 Effect of Termination</h4>
+              <p>Upon termination:</p>
+              <ul className="list-disc ml-6">
+                <li>Your license to use MyPlug ends immediately</li>
+                <li>You lose access to your account and saved information</li>
+                <li>Pending orders may be cancelled</li>
+                <li>Outstanding obligations (payments, returns) remain enforceable</li>
+                <li>Sections that by nature should survive (liability, indemnification) continue in effect</li>
+              </ul>
+
+              <h3 className="text-lg font-semibold mt-6">16. MODIFICATIONS TO TERMS</h3>
+              
+              <h4 className="font-semibold mt-3">16.1 Right to Modify</h4>
+              <p>MyPlug reserves the right to modify these Terms at any time. We will provide notice of material changes through:</p>
+              <ul className="list-disc ml-6">
+                <li>Email to your registered address</li>
+                <li>Prominent notice on the platform</li>
+                <li>In-app notifications</li>
+              </ul>
+
+              <h4 className="font-semibold mt-3">16.2 Acceptance of Changes</h4>
+              <p>Your continued use of MyPlug after changes are posted constitutes acceptance of the modified Terms. If you do not agree with the changes, you must stop using the platform.</p>
+
+              <h4 className="font-semibold mt-3">16.3 Version History</h4>
+              <p>The effective date and version number at the top of these Terms indicate the most recent update. Previous versions may be requested by contacting support.</p>
+
+              <h3 className="text-lg font-semibold mt-6">17. GENERAL PROVISIONS</h3>
+              
+              <h4 className="font-semibold mt-3">17.1 Entire Agreement</h4>
+              <p>These Terms, together with our Privacy Policy and Customer Terms and Conditions, constitute the entire agreement between you and MyPlug regarding use of the platform.</p>
+
+              <h4 className="font-semibold mt-3">17.2 Severability</h4>
+              <p>If any provision of these Terms is found to be invalid or unenforceable, the remaining provisions shall remain in full force and effect.</p>
+
+              <h4 className="font-semibold mt-3">17.3 Waiver</h4>
+              <p>MyPlug's failure to enforce any provision of these Terms does not constitute a waiver of that provision or any other provision.</p>
+
+              <h4 className="font-semibold mt-3">17.4 Assignment</h4>
+              <p>You may not assign or transfer these Terms or your account without MyPlug's written consent. MyPlug may assign these Terms to any successor or affiliate.</p>
+
+              <h4 className="font-semibold mt-3">17.5 No Third-Party Benefits</h4>
+              <p>These Terms do not create any third-party beneficiary rights except as expressly stated.</p>
+
+              <h4 className="font-semibold mt-3">17.6 Language</h4>
+              <p>These Terms are drafted in English. Any translations are provided for convenience only, and the English version shall prevail in case of conflict.</p>
+
+              <h4 className="font-semibold mt-3">17.7 Contact for Legal Notices</h4>
+              <p>Legal notices to MyPlug should be sent to:</p>
+              <div className="ml-6 mt-2">
+                <p><strong>MyPlug Technologies Limited</strong></p>
+                <p>Email: <a href="mailto:legal@myplug.co.ke" className="text-blue-600 hover:underline">legal@myplug.co.ke</a></p>
+                <p>Address: [Your Physical Address], Nairobi, Kenya</p>
+              </div>
+
+              <h3 className="text-lg font-semibold mt-6">18. CONTACT INFORMATION</h3>
+              <p>For questions about these Terms of Service, please contact us:</p>
+              <div className="ml-6 space-y-2 mt-2">
+                <p><strong>Customer Support:</strong> <a href="mailto:support@myplug.co.ke" className="text-blue-600 hover:underline">support@myplug.co.ke</a></p>
+                <p><strong>General Inquiries:</strong> <a href="mailto:hello@myplug.co.ke" className="text-blue-600 hover:underline">hello@myplug.co.ke</a></p>
+                <p><strong>Privacy Matters:</strong> <a href="mailto:privacy@myplug.co.ke" className="text-blue-600 hover:underline">privacy@myplug.co.ke</a></p>
+                <p><strong>Legal Matters:</strong> <a href="mailto:legal@myplug.co.ke" className="text-blue-600 hover:underline">legal@myplug.co.ke</a></p>
+              </div>
+
+              <p className="mt-6 font-semibold">
+                <strong>BY USING MYPLUG, YOU ACKNOWLEDGE THAT YOU HAVE READ, UNDERSTOOD, AND AGREE TO BE BOUND BY THESE TERMS OF SERVICE.</strong>
+              </p>
+
+              <p className="mt-4">
+                Thank you for choosing MyPlug as your AI shopping assistant!
+              </p>
             </div>
           ) : (
             <div className="space-y-4 text-sm leading-relaxed">
