@@ -88,13 +88,65 @@ const AdminDelivery = () => {
   }, []);
 
   const fetchDeliveryCostData = async () => {
-    // Commenting out for now - these tables may not exist in all environments
     try {
-      setCounties([]);
-      setConstituencies([]);
-      setWards([]);
-      setBaseCost(null);
-      setCountyCosts([]);
+      // Fetch counties
+      const { data: countiesData, error: countiesError } = await supabase
+        .from('counties')
+        .select('*')
+        .order('name');
+      
+      if (countiesError) throw countiesError;
+      setCounties(countiesData || []);
+
+      // Fetch constituencies
+      const { data: constituenciesData, error: constituenciesError } = await supabase
+        .from('constituencies')
+        .select('*')
+        .order('name');
+      
+      if (constituenciesError) throw constituenciesError;
+      setConstituencies(constituenciesData || []);
+
+      // Fetch wards
+      const { data: wardsData, error: wardsError } = await supabase
+        .from('wards')
+        .select('*')
+        .order('name');
+      
+      if (wardsError) throw wardsError;
+      setWards(wardsData || []);
+
+      // Fetch base cost
+      const { data: baseCostData, error: baseCostError } = await supabase
+        .from('delivery_base_cost')
+        .select('*')
+        .eq('is_active', true)
+        .order('created_at', { ascending: false })
+        .limit(1);
+      
+      if (baseCostError) throw baseCostError;
+      setBaseCost(baseCostData?.[0] || null);
+
+      // Fetch county costs with county names
+      const { data: countyCostsData, error: countyCostsError } = await supabase
+        .from('delivery_county_costs')
+        .select('*')
+        .eq('is_active', true);
+      
+      if (countyCostsError) throw countyCostsError;
+      
+      // Enrich with county names
+      const enrichedCountyCosts = (countyCostsData || []).map(cost => {
+        const fromCounty = countiesData?.find(c => c.id === cost.from_county_id);
+        const toCounty = countiesData?.find(c => c.id === cost.to_county_id);
+        return {
+          ...cost,
+          from_county: fromCounty,
+          to_county: toCounty
+        };
+      });
+      
+      setCountyCosts(enrichedCountyCosts);
     } catch (error) {
       console.error('Error fetching delivery cost data:', error);
       toast.error('Failed to fetch delivery cost data');
@@ -286,16 +338,32 @@ const AdminDelivery = () => {
 
     try {
       setProcessing(true);
-      const { error } = await supabase
+      
+      // Insert or update both directions (cost is same both ways)
+      const { error: error1 } = await supabase
         .from('delivery_county_costs')
         .upsert({
           from_county_id: selectedFromCounty,
           to_county_id: selectedToCounty,
           cost: Number(costValue),
           is_active: true
-        });
+        }, { onConflict: 'from_county_id,to_county_id' });
 
-      if (error) throw error;
+      if (error1) throw error1;
+
+      // Also insert the reverse direction
+      if (selectedFromCounty !== selectedToCounty) {
+        const { error: error2 } = await supabase
+          .from('delivery_county_costs')
+          .upsert({
+            from_county_id: selectedToCounty,
+            to_county_id: selectedFromCounty,
+            cost: Number(costValue),
+            is_active: true
+          }, { onConflict: 'from_county_id,to_county_id' });
+
+        if (error2) throw error2;
+      }
 
       toast.success('County cost updated successfully');
       setCostValue("");
@@ -306,6 +374,110 @@ const AdminDelivery = () => {
     } catch (error) {
       console.error('Error updating county cost:', error);
       toast.error('Failed to update county cost');
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  const handleUpdateConstituencyCost = async () => {
+    if (!selectedFromConstituency || !selectedToConstituency || !costValue || isNaN(Number(costValue))) {
+      toast.error('Please select constituencies and enter a valid cost amount');
+      return;
+    }
+
+    try {
+      setProcessing(true);
+      
+      // Insert or update both directions
+      const { error: error1 } = await supabase
+        .from('delivery_constituency_costs')
+        .upsert({
+          from_constituency_id: selectedFromConstituency,
+          to_constituency_id: selectedToConstituency,
+          cost: Number(costValue),
+          is_active: true
+        }, { onConflict: 'from_constituency_id,to_constituency_id' });
+
+      if (error1) throw error1;
+
+      // Also insert the reverse direction
+      if (selectedFromConstituency !== selectedToConstituency) {
+        const { error: error2 } = await supabase
+          .from('delivery_constituency_costs')
+          .upsert({
+            from_constituency_id: selectedToConstituency,
+            to_constituency_id: selectedFromConstituency,
+            cost: Number(costValue),
+            is_active: true
+          }, { onConflict: 'from_constituency_id,to_constituency_id' });
+
+        if (error2) throw error2;
+      }
+
+      toast.success('Constituency cost updated successfully');
+      setCostValue("");
+      setSelectedFromConstituency("");
+      setSelectedToConstituency("");
+      setSelectedFromCounty("");
+      setSelectedToCounty("");
+      setIsCostDialogOpen(false);
+      fetchDeliveryCostData();
+    } catch (error) {
+      console.error('Error updating constituency cost:', error);
+      toast.error('Failed to update constituency cost');
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  const handleUpdateWardCost = async () => {
+    if (!selectedFromWard || !selectedToWard || !costValue || isNaN(Number(costValue))) {
+      toast.error('Please select wards and enter a valid cost amount');
+      return;
+    }
+
+    try {
+      setProcessing(true);
+      
+      // Insert or update both directions
+      const { error: error1 } = await supabase
+        .from('delivery_ward_costs')
+        .upsert({
+          from_ward_id: selectedFromWard,
+          to_ward_id: selectedToWard,
+          cost: Number(costValue),
+          is_active: true
+        }, { onConflict: 'from_ward_id,to_ward_id' });
+
+      if (error1) throw error1;
+
+      // Also insert the reverse direction
+      if (selectedFromWard !== selectedToWard) {
+        const { error: error2 } = await supabase
+          .from('delivery_ward_costs')
+          .upsert({
+            from_ward_id: selectedToWard,
+            to_ward_id: selectedFromWard,
+            cost: Number(costValue),
+            is_active: true
+          }, { onConflict: 'from_ward_id,to_ward_id' });
+
+        if (error2) throw error2;
+      }
+
+      toast.success('Ward cost updated successfully');
+      setCostValue("");
+      setSelectedFromWard("");
+      setSelectedToWard("");
+      setSelectedFromConstituency("");
+      setSelectedToConstituency("");
+      setSelectedFromCounty("");
+      setSelectedToCounty("");
+      setIsCostDialogOpen(false);
+      fetchDeliveryCostData();
+    } catch (error) {
+      console.error('Error updating ward cost:', error);
+      toast.error('Failed to update ward cost');
     } finally {
       setProcessing(false);
     }
@@ -1085,7 +1257,8 @@ const AdminDelivery = () => {
               onClick={() => {
                 if (costType === "base") handleUpdateBaseCost();
                 else if (costType === "county") handleUpdateCountyCost();
-                // TODO: Add constituency and ward cost handlers
+                else if (costType === "constituency") handleUpdateConstituencyCost();
+                else if (costType === "ward") handleUpdateWardCost();
               }}
               disabled={processing || !costValue}
             >

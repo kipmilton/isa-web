@@ -30,6 +30,7 @@ import { useUISound } from "@/contexts/SoundContext";
 import EnhancedShareButton from "@/components/sharing/EnhancedShareButton";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { SocialShareService } from "@/services/socialShareService";
+import LocationSelect from "@/components/auth/LocationSelect";
 
 const ProductDetail = () => {
   const playAddToCart = useUISound("add_to_cart");
@@ -54,6 +55,7 @@ const ProductDetail = () => {
   const [deliveryCost, setDeliveryCost] = useState<DeliveryCostCalculation | null>(null);
   const [customerLocation, setCustomerLocation] = useState<{county: string, constituency?: string, ward?: string} | null>(null);
   const [deliveryCostLoading, setDeliveryCostLoading] = useState(false);
+  const [showLocationEdit, setShowLocationEdit] = useState(false);
   const [userReview, setUserReview] = useState<ProductReview | null>(null);
   const [isInCart, setIsInCart] = useState(false);
   const [isLiked, setIsLiked] = useState(false);
@@ -675,27 +677,34 @@ const ProductDetail = () => {
 
             {/* Delivery Cost */}
             {deliveryCost && (
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-lg font-semibold text-gray-900">
-                    Delivery Cost: {DeliveryCostService.formatDeliveryCost(deliveryCost)}
+              <div className="space-y-2 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-100 dark:border-blue-800">
+                <div className="flex items-center justify-between">
+                  <span className="text-lg font-semibold text-gray-900 dark:text-white">
+                    Delivery: {DeliveryCostService.formatDeliveryCost(deliveryCost)}
                   </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowLocationEdit(true)}
+                  >
+                    Edit Location
+                  </Button>
                 </div>
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-gray-600 dark:text-gray-300">
                   It costs {DeliveryCostService.formatDeliveryCost(deliveryCost)} to deliver to your location ({customerLocation?.county}
                   {customerLocation?.constituency && `, ${customerLocation.constituency}`}
                   {customerLocation?.ward && `, ${customerLocation.ward}`})
                 </p>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-gray-500 dark:text-gray-400">
                   Breakdown: {DeliveryCostService.getDeliveryCostBreakdown(deliveryCost)}
                 </p>
               </div>
             )}
 
             {deliveryCostLoading && (
-              <div className="space-y-2">
+              <div className="space-y-2 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
                 <div className="flex items-center gap-2">
-                  <span className="text-lg font-semibold text-gray-900">
+                  <span className="text-lg font-semibold text-gray-900 dark:text-white">
                     Calculating delivery cost...
                   </span>
                 </div>
@@ -703,14 +712,49 @@ const ProductDetail = () => {
             )}
 
             {!deliveryCost && !deliveryCostLoading && customerLocation && (
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-lg font-semibold text-gray-900">
+              <div className="space-y-2 p-4 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg border border-yellow-100 dark:border-yellow-800">
+                <div className="flex items-center justify-between">
+                  <span className="text-lg font-semibold text-gray-900 dark:text-white">
                     Delivery cost not available
                   </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowLocationEdit(true)}
+                  >
+                    Update Location
+                  </Button>
                 </div>
-                <p className="text-sm text-gray-600">
-                  Unable to calculate delivery cost for your location
+                <p className="text-sm text-gray-600 dark:text-gray-300">
+                  Unable to calculate delivery cost for your location. Try updating your location.
+                </p>
+              </div>
+            )}
+
+            {!customerLocation && user && (
+              <div className="space-y-2 p-4 bg-orange-50 dark:bg-orange-900/20 rounded-lg border border-orange-100 dark:border-orange-800">
+                <div className="flex items-center justify-between">
+                  <span className="text-lg font-semibold text-gray-900 dark:text-white">
+                    Set your location
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowLocationEdit(true)}
+                  >
+                    Add Location
+                  </Button>
+                </div>
+                <p className="text-sm text-gray-600 dark:text-gray-300">
+                  Add your location to see delivery costs
+                </p>
+              </div>
+            )}
+
+            {!user && (
+              <div className="space-y-2 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                <p className="text-sm text-gray-600 dark:text-gray-300">
+                  Sign in to see delivery costs to your location
                 </p>
               </div>
             )}
@@ -1144,8 +1188,64 @@ const ProductDetail = () => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Location Edit Dialog */}
+      <Dialog open={showLocationEdit} onOpenChange={setShowLocationEdit}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Update Delivery Location</DialogTitle>
+            <DialogDescription>
+              Update your delivery location to see accurate delivery costs
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <LocationSelect
+              onLocationChange={async (county, constituency, ward) => {
+                // Update customer profile with new location
+                if (user) {
+                  try {
+                    await supabase
+                      .from('profiles')
+                      .update({
+                        county,
+                        constituency,
+                        ward: ward || null
+                      })
+                      .eq('id', user.id);
+                    
+                    setCustomerLocation({ county, constituency, ward });
+                    setShowLocationEdit(false);
+                    toast({
+                      title: "Location Updated",
+                      description: "Your delivery location has been updated successfully"
+                    });
+                  } catch (error) {
+                    console.error('Error updating location:', error);
+                    toast({
+                      title: "Error",
+                      description: "Failed to update your location",
+                      variant: "destructive"
+                    });
+                  }
+                }
+              }}
+              initialLocation={{
+                county: customerLocation?.county || '',
+                constituency: customerLocation?.constituency || '',
+                ward: customerLocation?.ward || ''
+              }}
+              required
+            />
+          </div>
+          <div className="flex justify-end gap-2 mt-4">
+            <Button variant="outline" onClick={() => setShowLocationEdit(false)}>
+              Cancel
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
 
-export default ProductDetail; 
+export default ProductDetail;

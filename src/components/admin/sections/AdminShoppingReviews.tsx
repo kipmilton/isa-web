@@ -37,19 +37,45 @@ const AdminShoppingReviews: React.FC = () => {
 
   const fetchReviews = async () => {
     try {
-      const { data, error } = await supabase
+      // Fetch reviews first
+      const { data: reviewsData, error: reviewsError } = await supabase
         .from('shopping_experience_reviews')
-        .select(`
-          *,
-          profiles:user_id (first_name, last_name, email),
-          orders:order_id (order_number)
-        `)
+        .select('*')
         .order('created_at', { ascending: false });
 
-      if (error) throw error;
+      if (reviewsError) throw reviewsError;
 
-      setReviews(data || []);
-      calculateStats(data || []);
+      if (!reviewsData || reviewsData.length === 0) {
+        setReviews([]);
+        calculateStats([]);
+        return;
+      }
+
+      // Get unique user IDs and order IDs
+      const userIds = [...new Set(reviewsData.map(r => r.user_id))];
+      const orderIds = [...new Set(reviewsData.filter(r => r.order_id).map(r => r.order_id!))];
+
+      // Fetch profiles
+      const { data: profilesData } = await supabase
+        .from('profiles')
+        .select('id, first_name, last_name, email')
+        .in('id', userIds);
+
+      // Fetch orders
+      const { data: ordersData } = await supabase
+        .from('orders')
+        .select('id, order_number')
+        .in('id', orderIds);
+
+      // Map profiles and orders to reviews
+      const enrichedReviews = reviewsData.map(review => ({
+        ...review,
+        profiles: profilesData?.find(p => p.id === review.user_id) || null,
+        orders: ordersData?.find(o => o.id === review.order_id) || null
+      }));
+
+      setReviews(enrichedReviews);
+      calculateStats(enrichedReviews);
     } catch (error) {
       console.error('Error fetching reviews:', error);
     } finally {
