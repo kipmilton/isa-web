@@ -339,30 +339,58 @@ const AdminDelivery = () => {
     try {
       setProcessing(true);
       
-      // Insert or update both directions (cost is same both ways)
-      const { error: error1 } = await supabase
+      // Check if record exists for first direction
+      const { data: existing1 } = await supabase
         .from('delivery_county_costs')
-        .upsert({
-          from_county_id: selectedFromCounty,
-          to_county_id: selectedToCounty,
-          cost: Number(costValue),
-          is_active: true
-        }, { onConflict: 'from_county_id,to_county_id' });
+        .select('id')
+        .eq('from_county_id', selectedFromCounty)
+        .eq('to_county_id', selectedToCounty)
+        .maybeSingle();
 
-      if (error1) throw error1;
-
-      // Also insert the reverse direction
-      if (selectedFromCounty !== selectedToCounty) {
-        const { error: error2 } = await supabase
+      if (existing1) {
+        const { error: error1 } = await supabase
           .from('delivery_county_costs')
-          .upsert({
-            from_county_id: selectedToCounty,
-            to_county_id: selectedFromCounty,
+          .update({ cost: Number(costValue), is_active: true })
+          .eq('id', existing1.id);
+        if (error1) throw error1;
+      } else {
+        const { error: error1 } = await supabase
+          .from('delivery_county_costs')
+          .insert({
+            from_county_id: selectedFromCounty,
+            to_county_id: selectedToCounty,
             cost: Number(costValue),
             is_active: true
-          }, { onConflict: 'from_county_id,to_county_id' });
+          });
+        if (error1) throw error1;
+      }
 
-        if (error2) throw error2;
+      // Also insert/update the reverse direction
+      if (selectedFromCounty !== selectedToCounty) {
+        const { data: existing2 } = await supabase
+          .from('delivery_county_costs')
+          .select('id')
+          .eq('from_county_id', selectedToCounty)
+          .eq('to_county_id', selectedFromCounty)
+          .maybeSingle();
+
+        if (existing2) {
+          const { error: error2 } = await supabase
+            .from('delivery_county_costs')
+            .update({ cost: Number(costValue), is_active: true })
+            .eq('id', existing2.id);
+          if (error2) throw error2;
+        } else {
+          const { error: error2 } = await supabase
+            .from('delivery_county_costs')
+            .insert({
+              from_county_id: selectedToCounty,
+              to_county_id: selectedFromCounty,
+              cost: Number(costValue),
+              is_active: true
+            });
+          if (error2) throw error2;
+        }
       }
 
       toast.success('County cost updated successfully');
@@ -388,30 +416,58 @@ const AdminDelivery = () => {
     try {
       setProcessing(true);
       
-      // Insert or update both directions
-      const { error: error1 } = await supabase
+      // Check if record exists for first direction
+      const { data: existing1 } = await supabase
         .from('delivery_constituency_costs')
-        .upsert({
-          from_constituency_id: selectedFromConstituency,
-          to_constituency_id: selectedToConstituency,
-          cost: Number(costValue),
-          is_active: true
-        }, { onConflict: 'from_constituency_id,to_constituency_id' });
+        .select('id')
+        .eq('from_constituency_id', selectedFromConstituency)
+        .eq('to_constituency_id', selectedToConstituency)
+        .maybeSingle();
 
-      if (error1) throw error1;
-
-      // Also insert the reverse direction
-      if (selectedFromConstituency !== selectedToConstituency) {
-        const { error: error2 } = await supabase
+      if (existing1) {
+        const { error: error1 } = await supabase
           .from('delivery_constituency_costs')
-          .upsert({
-            from_constituency_id: selectedToConstituency,
-            to_constituency_id: selectedFromConstituency,
+          .update({ cost: Number(costValue), is_active: true })
+          .eq('id', existing1.id);
+        if (error1) throw error1;
+      } else {
+        const { error: error1 } = await supabase
+          .from('delivery_constituency_costs')
+          .insert({
+            from_constituency_id: selectedFromConstituency,
+            to_constituency_id: selectedToConstituency,
             cost: Number(costValue),
             is_active: true
-          }, { onConflict: 'from_constituency_id,to_constituency_id' });
+          });
+        if (error1) throw error1;
+      }
 
-        if (error2) throw error2;
+      // Also insert/update the reverse direction
+      if (selectedFromConstituency !== selectedToConstituency) {
+        const { data: existing2 } = await supabase
+          .from('delivery_constituency_costs')
+          .select('id')
+          .eq('from_constituency_id', selectedToConstituency)
+          .eq('to_constituency_id', selectedFromConstituency)
+          .maybeSingle();
+
+        if (existing2) {
+          const { error: error2 } = await supabase
+            .from('delivery_constituency_costs')
+            .update({ cost: Number(costValue), is_active: true })
+            .eq('id', existing2.id);
+          if (error2) throw error2;
+        } else {
+          const { error: error2 } = await supabase
+            .from('delivery_constituency_costs')
+            .insert({
+              from_constituency_id: selectedToConstituency,
+              to_constituency_id: selectedFromConstituency,
+              cost: Number(costValue),
+              is_active: true
+            });
+          if (error2) throw error2;
+        }
       }
 
       toast.success('Constituency cost updated successfully');
@@ -439,30 +495,58 @@ const AdminDelivery = () => {
     try {
       setProcessing(true);
       
-      // Insert or update both directions
-      const { error: error1 } = await supabase
+      // Check if record exists for first direction
+      const { data: existing1 } = await supabase
         .from('delivery_ward_costs')
-        .upsert({
-          from_ward_id: selectedFromWard,
-          to_ward_id: selectedToWard,
-          cost: Number(costValue),
-          is_active: true
-        }, { onConflict: 'from_ward_id,to_ward_id' });
+        .select('id')
+        .eq('from_ward_id', selectedFromWard)
+        .eq('to_ward_id', selectedToWard)
+        .maybeSingle();
 
-      if (error1) throw error1;
-
-      // Also insert the reverse direction
-      if (selectedFromWard !== selectedToWard) {
-        const { error: error2 } = await supabase
+      if (existing1) {
+        const { error: error1 } = await supabase
           .from('delivery_ward_costs')
-          .upsert({
-            from_ward_id: selectedToWard,
-            to_ward_id: selectedFromWard,
+          .update({ cost: Number(costValue), is_active: true })
+          .eq('id', existing1.id);
+        if (error1) throw error1;
+      } else {
+        const { error: error1 } = await supabase
+          .from('delivery_ward_costs')
+          .insert({
+            from_ward_id: selectedFromWard,
+            to_ward_id: selectedToWard,
             cost: Number(costValue),
             is_active: true
-          }, { onConflict: 'from_ward_id,to_ward_id' });
+          });
+        if (error1) throw error1;
+      }
 
-        if (error2) throw error2;
+      // Also insert/update the reverse direction
+      if (selectedFromWard !== selectedToWard) {
+        const { data: existing2 } = await supabase
+          .from('delivery_ward_costs')
+          .select('id')
+          .eq('from_ward_id', selectedToWard)
+          .eq('to_ward_id', selectedFromWard)
+          .maybeSingle();
+
+        if (existing2) {
+          const { error: error2 } = await supabase
+            .from('delivery_ward_costs')
+            .update({ cost: Number(costValue), is_active: true })
+            .eq('id', existing2.id);
+          if (error2) throw error2;
+        } else {
+          const { error: error2 } = await supabase
+            .from('delivery_ward_costs')
+            .insert({
+              from_ward_id: selectedToWard,
+              to_ward_id: selectedFromWard,
+              cost: Number(costValue),
+              is_active: true
+            });
+          if (error2) throw error2;
+        }
       }
 
       toast.success('Ward cost updated successfully');

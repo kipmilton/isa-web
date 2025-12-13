@@ -67,22 +67,19 @@ export class DeliveryCostService {
       }
 
       let constituencyCost = 0;
-      if (fromLocation.constituency && toLocation.constituency && 
-          fromLocation.county === toLocation.county) {
+      if (fromLocation.constituency && toLocation.constituency) {
         // Get constituency IDs
         const { data: fromConstituency } = await supabase
           .from('constituencies')
           .select('id')
           .eq('name', fromLocation.constituency)
-          .eq('county_id', fromCounty?.id)
-          .single();
+          .maybeSingle();
 
         const { data: toConstituency } = await supabase
           .from('constituencies')
           .select('id')
           .eq('name', toLocation.constituency)
-          .eq('county_id', toCounty?.id)
-          .single();
+          .maybeSingle();
 
         if (fromConstituency?.id && toConstituency?.id && fromConstituency.id !== toConstituency.id) {
           const { data: constituencyCostData } = await supabase
@@ -91,43 +88,26 @@ export class DeliveryCostService {
             .eq('from_constituency_id', fromConstituency.id)
             .eq('to_constituency_id', toConstituency.id)
             .eq('is_active', true)
-            .single();
+            .maybeSingle();
 
           constituencyCost = constituencyCostData?.cost || 0;
         }
       }
 
       let wardCost = 0;
-      if (fromLocation.ward && toLocation.ward && 
-          fromLocation.constituency === toLocation.constituency) {
+      if (fromLocation.ward && toLocation.ward) {
         // Get ward IDs
-        const { data: fromConstituencyData } = await supabase
-          .from('constituencies')
-          .select('id')
-          .eq('name', fromLocation.constituency)
-          .eq('county_id', fromCounty?.id)
-          .single();
-
-        const { data: toConstituencyData } = await supabase
-          .from('constituencies')
-          .select('id')
-          .eq('name', toLocation.constituency)
-          .eq('county_id', toCounty?.id)
-          .single();
-
         const { data: fromWard } = await supabase
           .from('wards')
           .select('id')
           .eq('name', fromLocation.ward)
-          .eq('constituency_id', fromConstituencyData?.id)
-          .single();
+          .maybeSingle();
 
         const { data: toWard } = await supabase
           .from('wards')
           .select('id')
           .eq('name', toLocation.ward)
-          .eq('constituency_id', toConstituencyData?.id)
-          .single();
+          .maybeSingle();
 
         if (fromWard?.id && toWard?.id && fromWard.id !== toWard.id) {
           const { data: wardCostData } = await supabase
@@ -136,7 +116,7 @@ export class DeliveryCostService {
             .eq('from_ward_id', fromWard.id)
             .eq('to_ward_id', toWard.id)
             .eq('is_active', true)
-            .single();
+            .maybeSingle();
 
           wardCost = wardCostData?.cost || 0;
         }
