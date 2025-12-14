@@ -57,7 +57,6 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
   }>>([]);
   const [totalDeliveryCost, setTotalDeliveryCost] = useState(0);
   const [deliveryCostLoading, setDeliveryCostLoading] = useState(false);
-  const [showLocationEdit, setShowLocationEdit] = useState(false);
   const { toast } = useToast();
   const playCheckoutSuccess = useUISound('checkout_success');
 
@@ -73,6 +72,10 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
       maximumFractionDigits: 0,
     }).format(price);
   };
+
+  const deliveryEstimate = (deliveryLocation.county && ['Nairobi', 'Kajiado', 'Kiambu', 'Machakos'].includes(deliveryLocation.county))
+    ? 'Door delivery to be done within 24hrs'
+    : 'Door delivery to be done within 72hrs depending on your location';
 
   useEffect(() => {
     if (user) {
@@ -134,8 +137,8 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
   const handleNextStep = () => {
     if (currentStep === 'delivery') {
-      if (!contactInfo.email || !contactInfo.phone || !contactInfo.whatsapp) {
-        toast({ title: 'Missing Information', description: 'Please provide your email, phone number and WhatsApp number.', variant: 'destructive' });
+      if (!contactInfo.email || !contactInfo.phone) {
+        toast({ title: 'Missing Information', description: 'Please provide your email and phone number.', variant: 'destructive' });
         return;
       }
       if (!deliveryAddress.trim()) {
@@ -169,7 +172,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
         },
         customer_email: contactInfo.email,
         customer_phone: contactInfo.phone,
-        notes: `MyPlug Delivery - WhatsApp: ${contactInfo.whatsapp}\nDelivery Address: ${deliveryAddress}\n${isGift ? 'This is a gift order' : ''}\n${notes}`,
+        notes: `MyPlug Delivery${contactInfo.whatsapp ? ' - WhatsApp: ' + contactInfo.whatsapp : ''}\nDelivery Address: ${deliveryAddress}\n${isGift ? 'This is a gift order' : ''}\n${notes}`,
         payment_method: 'pesapal',
         delivery_type: 'delivery',
         delivery_location_lat: null,
@@ -304,33 +307,10 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 
                 <div className="space-y-4">
                   <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <Label>Delivery Location</Label>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setShowLocationEdit(!showLocationEdit)}
-                      >
-                        {showLocationEdit ? 'Cancel' : 'Edit Location'}
-                      </Button>
+                    <Label>Delivery Location</Label>
+                    <div className="mt-2">
+                      <LocationSelect onLocationChange={handleLocationChange} required />
                     </div>
-                    
-                    {showLocationEdit ? (
-                      <LocationSelect 
-                        onLocationChange={handleLocationChange} 
-                        required 
-                      />
-                    ) : (
-                      <div className="p-3 bg-gray-50 dark:bg-slate-700 rounded-md">
-                        <p className="text-sm">
-                          {deliveryLocation.county}
-                          {deliveryLocation.constituency && `, ${deliveryLocation.constituency}`}
-                          {deliveryLocation.ward && `, ${deliveryLocation.ward}`}
-                        </p>
-                      </div>
-                    )}
-                    
                     <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
                       Confirm your delivery location for accurate cost calculation
                     </p>
@@ -349,31 +329,16 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   </div>
                   
                   <div>
-                    <Label htmlFor="whatsappNumber">WhatsApp Number for Delivery Contact</Label>
-                    <Input
-                      id="whatsappNumber"
-                      type="tel"
-                      value={contactInfo.whatsapp}
-                      onChange={(e) => setContactInfo(prev => ({ ...prev, whatsapp: e.target.value }))}
-                      placeholder="Enter WhatsApp number (e.g., +254712345678)"
-                      className="bg-white dark:bg-slate-700 border-gray-300 dark:border-slate-600"
-                      required
-                    />
-                    <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                      Delivery personnel may contact you on this number for location details
-                    </p>
-                  </div>
-
-                  <div>
-                    <Label htmlFor="deliveryNotes">Additional Comments/special requests for Delivery</Label>
+                    <Label htmlFor="deliveryNotes">Additional Comments / Special Requests for Delivery</Label>
                     <Textarea
                       id="deliveryNotes"
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
-                      placeholder="Any additional information to help the delivery person find you (landmarks, building details, etc.)"
+                      placeholder="E.g., wrap as a gift; deliver as two separate items; leave at reception if not home"
                       className="bg-white dark:bg-slate-700 border-gray-300 dark:border-slate-600"
                       rows={3}
                     />
+                    <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Use this to tell the courier how you want your items handled or packaged.</p>
                   </div>
 
                   <div className="flex items-center space-x-2 p-4 bg-orange-50 dark:bg-orange-900/20 rounded-lg">
@@ -403,25 +368,20 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
                       {vendorDeliveryGroups.map((group, groupIndex) => (
                         <div key={groupIndex} className="bg-white dark:bg-slate-600 rounded-lg p-3">
                           <div className="flex justify-between items-center mb-2">
-                            <div>
-                              <p className="text-sm font-semibold text-gray-900 dark:text-white">
-                                {group.vendorName}
-                              </p>
-                              <p className="text-xs text-gray-500">
-                                {group.products.length} product{group.products.length > 1 ? 's' : ''} • 
-                                {DeliveryCostService.getDeliveryCostBreakdown(group.deliveryCost)}
-                              </p>
-                            </div>
+                            <div />
                             <span className="font-semibold text-green-600">
                               {DeliveryCostService.formatDeliveryCost(group.deliveryCost)}
                             </span>
                           </div>
                           <div className="ml-2 space-y-1">
-                            {group.products.map((item, itemIndex) => (
-                              <p key={itemIndex} className="text-xs text-gray-600 dark:text-gray-300">
-                                • {item.product.name}
-                              </p>
-                            ))}
+                                      {group.products.map((item, itemIndex) => {
+                                        const price = (item.product as any).price;
+                                        return (
+                                          <p key={itemIndex} className="text-xs text-gray-600 dark:text-gray-300">
+                                            {item.product.name}{price ? ` - ${formatPrice(price)}` : ''}
+                                          </p>
+                                        );
+                                      })}
                           </div>
                         </div>
                       ))}
@@ -432,7 +392,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
                         </span>
                       </div>
                       <div className="text-xs text-gray-500 dark:text-gray-400 bg-green-50 dark:bg-green-900/20 p-2 rounded">
-                        <strong>Delivery Method:</strong> MyPlug Delivery - Your items will be delivered within 2-3 business days
+                        <strong>Delivery Method:</strong> {deliveryEstimate}
                       </div>
                     </div>
                   ) : (
@@ -445,7 +405,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
               <Separator />
               <div>
                 <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Contact Information</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
                     <Label htmlFor="email">Email</Label>
                     <Input id="email" type="email" value={contactInfo.email} onChange={e => setContactInfo(prev => ({ ...prev, email: e.target.value }))} placeholder="your@email.com" className="bg-white dark:bg-slate-700 border-gray-300 dark:border-slate-600" />
@@ -453,6 +413,10 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   <div>
                     <Label htmlFor="phone">Phone Number</Label>
                     <Input id="phone" type="tel" value={contactInfo.phone} onChange={e => setContactInfo(prev => ({ ...prev, phone: e.target.value }))} placeholder="+254700000000" className="bg-white dark:bg-slate-700 border-gray-300 dark:border-slate-600" />
+                  </div>
+                  <div>
+                    <Label htmlFor="whatsapp">WhatsApp (optional)</Label>
+                    <Input id="whatsapp" type="tel" value={contactInfo.whatsapp} onChange={e => setContactInfo(prev => ({ ...prev, whatsapp: e.target.value }))} placeholder="+254712345678" className="bg-white dark:bg-slate-700 border-gray-300 dark:border-slate-600" />
                   </div>
                 </div>
               </div>
