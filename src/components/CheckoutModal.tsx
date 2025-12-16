@@ -5,7 +5,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { X, Check, Download, Truck, Star } from 'lucide-react';
+import { X, Check, Download, Truck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { OrderService } from '@/services/orderService';
 import { DeliveryCostService, DeliveryCostCalculation } from '@/services/deliveryCostService';
@@ -372,10 +372,10 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   </div>
                 )}
 
-                {/* Delivery Cost Display */}
+                {/* Delivery Cost Display - Simplified */}
                 <div className="mt-4 p-4 bg-secondary/30 rounded-lg border">
                   <h4 className="font-semibold text-foreground mb-3 flex items-center gap-2">
-                    📦 Delivery Cost Breakdown
+                    📦 Delivery Cost
                   </h4>
                   
                   {deliveryCostLoading ? (
@@ -383,73 +383,27 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
                       <p className="text-sm text-muted-foreground">Calculating delivery costs...</p>
                     </div>
                   ) : vendorDeliveryGroups.length > 0 ? (
-                    <div className="space-y-4">
+                    <div className="space-y-3">
                       {vendorDeliveryGroups.map((group, groupIndex) => (
-                        <div key={groupIndex} className="bg-background rounded-lg p-4 border">
-                          <div className="flex justify-between items-start mb-3">
-                            <div>
-                              <p className="font-medium text-foreground">{group.vendorName}</p>
-                              {group.vendorLocation && (
-                                <p className="text-xs text-muted-foreground">
-                                  From: {group.vendorLocation.county}
-                                  {group.vendorLocation.constituency && `, ${group.vendorLocation.constituency}`}
-                                </p>
-                              )}
-                            </div>
-                            <span className="font-bold text-primary text-lg">
-                              {DeliveryCostService.formatDeliveryCost(group.deliveryCost)}
-                            </span>
+                        <div key={groupIndex} className="flex justify-between items-center py-2 border-b border-muted last:border-0">
+                          <div>
+                            <p className="font-medium text-foreground text-sm">{group.vendorName}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {group.products.length} item{group.products.length > 1 ? 's' : ''}
+                            </p>
                           </div>
-                          
-                          {/* Products from this vendor */}
-                          <div className="mb-3 pl-3 border-l-2 border-muted">
-                            {group.products.map((item, itemIndex) => (
-                              <p key={itemIndex} className="text-sm text-muted-foreground">
-                                • {item.product.name}{item.product.price ? ` - ${formatPrice(item.product.price)}` : ''}
-                              </p>
-                            ))}
-                          </div>
-                          
-                          {/* Cost Breakdown for this vendor */}
-                          <div className="text-xs space-y-1 bg-muted/30 rounded p-2">
-                            <div className="flex justify-between">
-                              <span>Base Cost:</span>
-                              <span>KSh {group.deliveryCost.baseCost}</span>
-                            </div>
-                            {group.deliveryCost.isCountyDifferent && (
-                              <div className="flex justify-between">
-                                <span>County ({group.vendorLocation?.county} → {deliveryLocation.county}):</span>
-                                <span>KSh {group.deliveryCost.countyCost}</span>
-                              </div>
-                            )}
-                            {group.deliveryCost.isConstituencyDifferent && (
-                              <div className="flex justify-between">
-                                <span>Constituency:</span>
-                                <span>KSh {group.deliveryCost.constituencyCost}</span>
-                              </div>
-                            )}
-                            {group.deliveryCost.isWardApplicable && group.deliveryCost.isWardDifferent && (
-                              <div className="flex justify-between">
-                                <span>Ward:</span>
-                                <span>KSh {group.deliveryCost.wardCost}</span>
-                              </div>
-                            )}
-                            <div className="flex justify-between font-medium border-t pt-1 mt-1">
-                              <span>Subtotal Delivery:</span>
-                              <span>KSh {group.deliveryCost.totalCost}</span>
-                            </div>
-                          </div>
+                          <span className="font-bold text-primary">
+                            KSh {group.deliveryCost.totalCost.toLocaleString()}
+                          </span>
                         </div>
                       ))}
                       
-                      {/* Total Summary */}
-                      <div className="bg-primary/10 rounded-lg p-4 border border-primary/20">
-                        <div className="flex justify-between items-center">
-                          <span className="font-semibold text-foreground">Total Delivery Cost:</span>
-                          <span className="font-bold text-primary text-xl">
-                            KSh {totalDeliveryCost.toLocaleString()}
-                          </span>
-                        </div>
+                      {/* Total */}
+                      <div className="flex justify-between items-center pt-3 border-t border-primary/20">
+                        <span className="font-semibold text-foreground">Total Delivery:</span>
+                        <span className="font-bold text-primary text-lg">
+                          KSh {totalDeliveryCost.toLocaleString()}
+                        </span>
                       </div>
                     </div>
                   ) : (
