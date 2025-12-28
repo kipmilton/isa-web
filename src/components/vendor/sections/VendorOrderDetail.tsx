@@ -33,7 +33,7 @@ const VendorOrderDetail = () => {
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [vendorId, setVendorId] = useState<string>('');
-  const [vendorPickupLocation, setVendorPickupLocation] = useState<string>('');
+  const [vendorPickupLocation, setVendorPickupLocation] = useState<{ county?: string; constituency?: string; ward?: string }>({});
   const [confirmAcceptOpen, setConfirmAcceptOpen] = useState(false);
 
   useEffect(() => {
@@ -54,8 +54,11 @@ const VendorOrderDetail = () => {
         .single();
 
       if (profile) {
-        const location = [profile.county, profile.constituency, profile.ward].filter(Boolean).join(', ');
-        setVendorPickupLocation(location || 'Location not set');
+        setVendorPickupLocation({
+          county: profile.county || undefined,
+          constituency: profile.constituency || undefined,
+          ward: profile.ward || undefined
+        });
       }
     }
   };
@@ -225,7 +228,7 @@ const VendorOrderDetail = () => {
               <MapPin className="w-4 h-4 text-orange-600" />
               Your Pickup Location
             </h3>
-            <p className="text-sm text-orange-700">{vendorPickupLocation}</p>
+            <p className="text-sm text-orange-700">{[vendorPickupLocation.county, vendorPickupLocation.constituency, vendorPickupLocation.ward].filter(Boolean).join(', ') || 'Location not set'}</p>
           </div>
 
           {/* Order Items */}
@@ -326,7 +329,7 @@ const VendorOrderDetail = () => {
                 <MapPin className="w-5 h-5 text-orange-600" />
                 <span className="font-semibold text-orange-800">Pickup Location</span>
               </div>
-              <p className="text-sm text-orange-700">{vendorPickupLocation}</p>
+              <p className="text-sm text-orange-700">{[vendorPickupLocation.county, vendorPickupLocation.constituency, vendorPickupLocation.ward].filter(Boolean).join(', ') || 'Location not set'}</p>
             </div>
             <p className="text-sm text-muted-foreground mt-4">
               By confirming, you agree that the delivery personnel will pick up the order from this location.

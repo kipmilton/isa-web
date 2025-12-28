@@ -69,7 +69,7 @@ const AdminOrders = () => {
         if (vendorIds.length > 0) {
           const { data: vendors } = await supabase
             .from('profiles')
-            .select('id, first_name, last_name, brand_name, email, phone_number')
+            .select('id, first_name, last_name, brand_name, email, phone_number, county, constituency, ward')
             .in('id', vendorIds);
 
           if (vendors && vendors.length > 0) {
@@ -77,7 +77,12 @@ const AdminOrders = () => {
               id: v.id,
               name: v.brand_name || `${v.first_name || ''} ${v.last_name || ''}`.trim() || 'Unknown Vendor',
               email: v.email,
-              phone: v.phone_number
+              phone: v.phone_number,
+              pickupLocation: {
+                county: v.county || undefined,
+                constituency: v.constituency || undefined,
+                ward: v.ward || undefined
+              }
             }));
           }
         }
@@ -567,6 +572,9 @@ const AdminOrders = () => {
                       <p><strong>Name:</strong> {vendor.name}</p>
                       {vendor.email && <p><strong>Email:</strong> {vendor.email}</p>}
                       {vendor.phone && <p><strong>Phone:</strong> {vendor.phone}</p>}
+                      {vendor.pickupLocation && (
+                        <p><strong>Pickup Location:</strong> {[vendor.pickupLocation.county, vendor.pickupLocation.constituency, vendor.pickupLocation.ward].filter(Boolean).join(', ') || 'Not set'}</p>
+                      )}
                     </div>
                   ))}
                 </div>

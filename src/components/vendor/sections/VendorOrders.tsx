@@ -27,7 +27,7 @@ const VendorOrders = ({ vendorId }: VendorOrdersProps) => {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [confirmAcceptOpen, setConfirmAcceptOpen] = useState(false);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
-  const [vendorPickupLocation, setVendorPickupLocation] = useState<string>("");
+  const [vendorPickupLocation, setVendorPickupLocation] = useState<{ county?: string; constituency?: string; ward?: string }>({});
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -49,8 +49,11 @@ const VendorOrders = ({ vendorId }: VendorOrdersProps) => {
         .single();
 
       if (profile) {
-        const location = [profile.county, profile.constituency, profile.ward].filter(Boolean).join(', ');
-        setVendorPickupLocation(location || 'Location not set');
+        setVendorPickupLocation({
+          county: profile.county || undefined,
+          constituency: profile.constituency || undefined,
+          ward: profile.ward || undefined
+        });
       }
     } catch (error) {
       console.error('Error fetching vendor location:', error);
@@ -347,7 +350,7 @@ const VendorOrders = ({ vendorId }: VendorOrdersProps) => {
                 <MapPin className="w-5 h-5 text-orange-600" />
                 <span className="font-semibold text-orange-800">Pickup Location</span>
               </div>
-              <p className="text-sm text-orange-700">{vendorPickupLocation}</p>
+              <p className="text-sm text-orange-700">{[vendorPickupLocation.county, vendorPickupLocation.constituency, vendorPickupLocation.ward].filter(Boolean).join(', ') || 'Location not set'}</p>
             </div>
             <p className="text-sm text-muted-foreground mt-4">
               By confirming, you agree that the delivery personnel will pick up the order from this location.

@@ -132,8 +132,24 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
     }
   };
 
-  const handleLocationChange = (county: string, constituency: string, ward?: string) => {
+  const handleLocationChange = async (county: string, constituency: string, ward?: string) => {
     setDeliveryLocation({ county, constituency, ward: ward || '' });
+    
+    // Update customer's main profile location when they change it at checkout
+    if (user?.id) {
+      try {
+        await supabase
+          .from('profiles')
+          .update({
+            county,
+            constituency,
+            ward: ward || null
+          })
+          .eq('id', user.id);
+      } catch (error) {
+        console.error('Error updating profile location:', error);
+      }
+    }
   };
 
   const handleNextStep = () => {

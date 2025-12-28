@@ -20,11 +20,17 @@ interface OrderPdfData {
   packagingGuidelines?: string;
   customerRequests?: string;
   // Vendor specific
-  pickupLocation?: string;
+  pickupLocation?: {
+    county?: string;
+    constituency?: string;
+    ward?: string;
+    address?: string;
+  };
   customerName?: string;
   // Admin specific
   customerEmail?: string;
   customerPhone?: string;
+  customerWhatsapp?: string;
   deliveryAddress?: string;
   deliveryLocation?: {
     county?: string;
@@ -35,6 +41,12 @@ interface OrderPdfData {
     name: string;
     email?: string;
     phone?: string;
+    pickupLocation?: {
+      county?: string;
+      constituency?: string;
+      ward?: string;
+      address?: string;
+    };
   };
   paymentMethod?: string;
 }
@@ -52,12 +64,24 @@ const formatCurrency = (amount: number): string => {
   }).format(amount || 0).replace('KSh', 'KSh ');
 };
 
+const formatLocation = (location?: { county?: string; constituency?: string; ward?: string; address?: string }): string => {
+  if (!location) return 'Not specified';
+  const parts = [location.county, location.constituency, location.ward].filter(Boolean);
+  const locationStr = parts.join(', ');
+  if (location.address) {
+    return `${location.address} (${locationStr})`;
+  }
+  return locationStr || 'Not specified';
+};
+
 export const generateVendorOrderPdf = (data: OrderPdfData): void => {
   const printWindow = window.open('', '_blank');
   if (!printWindow) {
     alert('Please allow pop-ups to download the PDF');
     return;
   }
+
+  const pickupLocationStr = formatLocation(data.pickupLocation);
 
   const html = `
     <!DOCTYPE html>
@@ -89,6 +113,9 @@ export const generateVendorOrderPdf = (data: OrderPdfData): void => {
         .badge-out-for-delivery { background-color: #e9d5ff; color: #7c3aed; }
         .badge-completed { background-color: #d1fae5; color: #065f46; }
         .footer { margin-top: 40px; text-align: center; font-size: 11px; color: #666; border-top: 1px solid #eee; padding-top: 20px; }
+        .route-box { background-color: #ecfdf5; border: 1px solid #6ee7b7; border-radius: 8px; padding: 15px; margin: 15px 0; }
+        .route-title { font-weight: bold; color: #059669; margin-bottom: 10px; }
+        .route-arrow { text-align: center; font-size: 20px; color: #059669; margin: 10px 0; }
         @media print { body { padding: 20px; } }
       </style>
     </head>
@@ -123,12 +150,11 @@ export const generateVendorOrderPdf = (data: OrderPdfData): void => {
         ` : ''}
       </div>
 
-      ${data.pickupLocation ? `
-      <div class="highlight-box">
-        <div class="highlight-title">📍 Pickup Location</div>
-        <div>${data.pickupLocation}</div>
+      <div class="route-box">
+        <div class="route-title">📍 Pickup Location (Your Store)</div>
+        <div style="font-size: 14px; font-weight: 500;">${pickupLocationStr}</div>
+        <p style="font-size: 12px; color: #666; margin-top: 5px;">Prepare items at this location for pickup by delivery partner</p>
       </div>
-      ` : ''}
 
       <div class="section">
         <div class="section-title">Order Items</div>
@@ -204,9 +230,10 @@ export const generateAdminOrderPdf = (data: OrderPdfData): void => {
     return;
   }
 
-  const deliveryLocationStr = data.deliveryLocation 
-    ? [data.deliveryLocation.county, data.deliveryLocation.constituency, data.deliveryLocation.ward].filter(Boolean).join(', ')
-    : '';
+  const deliveryLocationStr = formatLocation(data.deliveryLocation);
+  const pickupLocationStr = data.vendorInfo?.pickupLocation 
+    ? formatLocation(data.vendorInfo.pickupLocation)
+    : 'Not specified';
 
   const html = `
     <!DOCTYPE html>
@@ -238,6 +265,12 @@ export const generateAdminOrderPdf = (data: OrderPdfData): void => {
         .badge-out-for-delivery { background-color: #e9d5ff; color: #7c3aed; }
         .badge-completed { background-color: #d1fae5; color: #065f46; }
         .two-column { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .route-box { background-color: #ecfdf5; border: 1px solid #6ee7b7; border-radius: 8px; padding: 15px; margin: 15px 0; }
+        .route-title { font-weight: bold; color: #059669; margin-bottom: 10px; font-size: 14px; }
+        .route-section { margin-bottom: 15px; }
+        .route-label { font-size: 12px; color: #666; margin-bottom: 3px; }
+        .route-value { font-size: 14px; font-weight: 500; }
+        .route-arrow { text-align: center; font-size: 24px; color: #059669; margin: 10px 0; }
         .footer { margin-top: 40px; text-align: center; font-size: 11px; color: #666; border-top: 1px solid #eee; padding-top: 20px; }
         @media print { body { padding: 20px; } }
       </style>
@@ -290,13 +323,40 @@ export const generateAdminOrderPdf = (data: OrderPdfData): void => {
             <span class="info-label">Phone:</span>
             <span class="info-value">${data.customerPhone || 'N/A'}</span>
           </div>
+          ${data.customerWhatsapp ? `
+          <div class="info-row">
+            <span class="info-label">WhatsApp:</span>
+            <span class="info-value">${data.customerWhatsapp}</span>
+          </div>
+          ` : ''}
         </div>
       </div>
 
-      <div class="highlight-box">
-        <div class="highlight-title">📍 Delivery Address</div>
-        <div>${data.deliveryAddress || 'Not provided'}</div>
-        ${deliveryLocationStr ? `<div style="margin-top:5px;color:#666;font-size:12px;">Location: ${deliveryLocationStr}</div>` : ''}
+      <!-- Delivery Route Section -->
+      <div class="route-box">
+        <div class="route-title">🚚 Delivery Route</div>
+        
+        <div class="route-section">
+          <div class="route-label">📍 PICKUP FROM (Vendor Location)</div>
+          <div class="route-value">${pickupLocationStr}</div>
+          ${data.vendorInfo ? `
+          <div style="font-size: 12px; color: #666; margin-top: 5px;">
+            Vendor: ${data.vendorInfo.name}
+            ${data.vendorInfo.phone ? ` | Phone: ${data.vendorInfo.phone}` : ''}
+            ${data.vendorInfo.email ? ` | Email: ${data.vendorInfo.email}` : ''}
+          </div>
+          ` : ''}
+        </div>
+        
+        <div class="route-arrow">↓</div>
+        
+        <div class="route-section">
+          <div class="route-label">📍 DELIVER TO (Customer Location)</div>
+          <div class="route-value">${deliveryLocationStr}</div>
+          ${data.deliveryAddress ? `
+          <div style="font-size: 12px; color: #666; margin-top: 5px;">Address: ${data.deliveryAddress}</div>
+          ` : ''}
+        </div>
       </div>
 
       ${data.vendorInfo ? `
@@ -316,6 +376,12 @@ export const generateAdminOrderPdf = (data: OrderPdfData): void => {
         <div class="info-row">
           <span class="info-label">Vendor Phone:</span>
           <span class="info-value">${data.vendorInfo.phone}</span>
+        </div>
+        ` : ''}
+        ${data.vendorInfo.pickupLocation ? `
+        <div class="info-row">
+          <span class="info-label">Pickup Location:</span>
+          <span class="info-value">${pickupLocationStr}</span>
         </div>
         ` : ''}
       </div>
@@ -373,7 +439,7 @@ export const generateAdminOrderPdf = (data: OrderPdfData): void => {
 
       <div class="footer">
         <p>Generated on ${new Date().toLocaleString()}</p>
-        <p>CONFIDENTIAL - Admin Copy with Full Customer Details</p>
+        <p>CONFIDENTIAL - Admin Copy with Full Delivery Details</p>
         <p>© ${new Date().getFullYear()} ${COMPANY_NAME}</p>
       </div>
     </body>
