@@ -706,7 +706,7 @@ const Index = () => {
                 </li>
                 <li className="flex items-center gap-2 text-gray-600">
                   <Phone className="w-4 h-4" />
-                  <span>+254 700 000 000</span>
+                  <span>+254 702 784 039</span>
                 </li>
                 <li className="flex items-center gap-2 text-gray-600">
                   <MapPin className="w-4 h-4" />

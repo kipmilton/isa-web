@@ -283,7 +283,7 @@ const Gift = () => {
             Find the Perfect Gift
           </h1>
           <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-            Let ISA help you discover thoughtful gifts that will make someone's day special ✨
+            Let MyPlug help you discover thoughtful gifts that will make someone's day special ✨
           </p>
         </div>
 
@@ -445,7 +445,7 @@ const Gift = () => {
             {suggestions.length === 0 && (
               <div className="text-center py-12 text-gray-500">
                 <GiftIcon className="h-16 w-16 mx-auto mb-4 text-gray-300" />
-                <p>Fill in the form and let ISA find amazing gifts!</p>
+                <p>Fill in the form and let MyPlug find amazing gifts!</p>
               </div>
             )}
 
@@ -598,7 +598,7 @@ const Gift = () => {
                     onChange={(e) => setDeliveryOption(e.target.value as 'self' | 'isa')}
                     className="w-4 h-4 text-orange-600"
                   />
-                  <Label htmlFor="isa-delivery" className="text-base">Let ISA Deliver Them the Gift</Label>
+                  <Label htmlFor="isa-delivery" className="text-base">Let MyPlug Deliver Them the Gift</Label>
                 </div>
               </div>
             </div>

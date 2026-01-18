@@ -144,7 +144,7 @@ const TrackingCodeDisplay: React.FC<TrackingCodeDisplayProps> = ({
 
         <div className="flex items-center gap-2 text-sm text-gray-600">
           <MapPin className="w-4 h-4" />
-          <span>Track your delivery on the Fikisha website using this code</span>
+          <span>Track your delivery on our website using this code</span>
         </div>
       </CardContent>
     </Card>

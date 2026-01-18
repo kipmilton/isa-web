@@ -257,7 +257,7 @@ const Chat = () => {
   if (!user) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center text-xl gap-6">
-        <div>You must be signed in to use Ask MyPlug.</div>
+        <div>You must be signed in to Ask MyPlug.</div>
         <Button
           className="bg-orange-500 hover:bg-orange-600 text-white px-8 py-3 rounded-full text-lg shadow-lg"
           onClick={() => setShowAuth(true)}

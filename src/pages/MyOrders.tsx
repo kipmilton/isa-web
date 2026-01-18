@@ -640,7 +640,7 @@ const MyOrders = () => {
                   <SelectContent>
                     <SelectItem value="replacement">Replacement</SelectItem>
                     <SelectItem value="exchange">Exchange</SelectItem>
-                    <SelectItem value="refund">Refund (to ISA Wallet)</SelectItem>
+                    <SelectItem value="refund">Refund (to MyPlug Wallet)</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
