@@ -6,9 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Search, Filter, Eye, Package, Calendar, DollarSign, User, MapPin } from "lucide-react";
+import { Search, Filter, Eye, Package, User, MapPin, Download, Phone, Mail, Store } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { format } from "date-fns";
+import { generateAdminOrderPdf } from "@/utils/orderPdfGenerator";
 
 const AdminOrders = () => {
   const [orders, setOrders] = useState<any[]>([]);
@@ -40,20 +42,55 @@ const AdminOrders = () => {
             product_name,
             quantity,
             unit_price,
-            product_id
+            total_price,
+            product_id,
+            product_sku,
+            vendor_id
           ),
           profiles!orders_user_id_fkey (
             first_name,
             last_name,
             email,
             phone_number,
-            location
+            county,
+            constituency,
+            ward
           )
         `)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      setOrders(data || []);
+
+      // Fetch vendor info for each order
+      const ordersWithVendors = await Promise.all((data || []).map(async (order) => {
+        const vendorIds = [...new Set(order.order_items?.map((item: any) => item.vendor_id).filter(Boolean))];
+        let vendorInfo = null;
+
+        if (vendorIds.length > 0) {
+          const { data: vendors } = await supabase
+            .from('profiles')
+            .select('id, first_name, last_name, brand_name, email, phone_number, county, constituency, ward')
+            .in('id', vendorIds);
+
+          if (vendors && vendors.length > 0) {
+            vendorInfo = vendors.map(v => ({
+              id: v.id,
+              name: v.brand_name || `${v.first_name || ''} ${v.last_name || ''}`.trim() || 'Unknown Vendor',
+              email: v.email,
+              phone: v.phone_number,
+              pickupLocation: {
+                county: v.county || undefined,
+                constituency: v.constituency || undefined,
+                ward: v.ward || undefined
+              }
+            }));
+          }
+        }
+
+        return { ...order, vendorInfo };
+      }));
+
+      setOrders(ordersWithVendors);
     } catch (error) {
       console.error('Error fetching orders:', error);
       toast({
@@ -69,7 +106,6 @@ const AdminOrders = () => {
   const filterOrders = () => {
     let filtered = [...orders];
 
-    // Search filter
     if (searchTerm) {
       filtered = filtered.filter(order =>
         order.order_number?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -80,12 +116,10 @@ const AdminOrders = () => {
       );
     }
 
-    // Status filter
     if (statusFilter !== "all") {
       filtered = filtered.filter(order => order.status === statusFilter);
     }
 
-    // Payment status filter
     if (paymentStatusFilter !== "all") {
       filtered = filtered.filter(order => order.payment_status === paymentStatusFilter);
     }
@@ -108,6 +142,9 @@ const AdminOrders = () => {
       });
 
       fetchOrders();
+      if (selectedOrder?.id === orderId) {
+        setSelectedOrder((prev: any) => ({ ...prev, status: newStatus }));
+      }
     } catch (error) {
       console.error('Error updating order status:', error);
       toast({
@@ -118,13 +155,57 @@ const AdminOrders = () => {
     }
   };
 
+  const handleDownloadPdf = (order: any) => {
+    const items = (order.order_items || []).map((item: any) => ({
+      name: item.product_name,
+      quantity: item.quantity,
+      unitPrice: item.unit_price,
+      total: item.total_price || item.unit_price * item.quantity,
+      sku: item.product_sku
+    }));
+
+    const subtotal = items.reduce((sum: number, item: any) => sum + item.total, 0);
+    const customerName = order.profiles?.first_name && order.profiles?.last_name
+      ? `${order.profiles.first_name} ${order.profiles.last_name}`
+      : order.customer_email?.split('@')[0] || 'Customer';
+
+    generateAdminOrderPdf({
+      orderId: order.id,
+      orderNumber: order.order_number || order.id?.slice(0, 8),
+      orderDate: order.created_at ? format(new Date(order.created_at), 'MMM dd, yyyy HH:mm') : 'N/A',
+      status: order.status,
+      paymentStatus: order.payment_status || 'pending',
+      items,
+      subtotal,
+      deliveryFee: order.delivery_fee || order.shipping_amount || 0,
+      totalAmount: order.total_amount,
+      packagingGuidelines: order.packaging_guidelines,
+      customerRequests: order.customer_additional_requests || order.notes,
+      customerName,
+      customerEmail: order.profiles?.email || order.customer_email,
+      customerPhone: order.profiles?.phone_number || order.customer_phone,
+      deliveryAddress: order.delivery_location_address || order.notes,
+      deliveryLocation: {
+        county: order.profiles?.county,
+        constituency: order.profiles?.constituency,
+        ward: order.profiles?.ward
+      },
+      vendorInfo: order.vendorInfo?.[0],
+      paymentMethod: order.payment_method
+    });
+  };
+
   const getStatusVariant = (status: string) => {
     switch (status) {
       case 'completed':
-      case 'fulfilled':
+      case 'delivered':
         return 'default';
       case 'pending':
         return 'secondary';
+      case 'processing':
+        return 'outline';
+      case 'out_for_delivery':
+        return 'default';
       case 'failed':
       case 'cancelled':
         return 'destructive';
@@ -133,14 +214,32 @@ const AdminOrders = () => {
     }
   };
 
+  const getStatusBadgeClass = (status: string) => {
+    switch (status) {
+      case 'pending':
+        return 'bg-yellow-100 text-yellow-800';
+      case 'processing':
+        return 'bg-blue-100 text-blue-800';
+      case 'out_for_delivery':
+        return 'bg-purple-100 text-purple-800';
+      case 'delivered':
+      case 'completed':
+        return 'bg-green-100 text-green-800';
+      case 'cancelled':
+      case 'failed':
+        return 'bg-red-100 text-red-800';
+      default:
+        return '';
+    }
+  };
+
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-KE', {
       style: 'currency',
       currency: 'KES',
-      currencyDisplay: 'symbol',
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
-    }).format(amount || 0).replace('KSh', 'Ksh');
+    }).format(amount || 0).replace('KSh', 'KSh ');
   };
 
   if (loading) {
@@ -154,8 +253,8 @@ const AdminOrders = () => {
   return (
     <div className="space-y-6">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900">Order Management</h1>
-        <p className="text-gray-600 mt-2">View and manage all platform orders</p>
+        <h1 className="text-3xl font-bold text-foreground">Order Management</h1>
+        <p className="text-muted-foreground mt-2">View and manage all platform orders</p>
       </div>
 
       {/* Filters */}
@@ -167,9 +266,9 @@ const AdminOrders = () => {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
               <Input
                 placeholder="Search orders..."
                 value={searchTerm}
@@ -183,12 +282,11 @@ const AdminOrders = () => {
                 <SelectValue placeholder="Order Status" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Order Statuses</SelectItem>
+                <SelectItem value="all">All Statuses</SelectItem>
                 <SelectItem value="pending">Pending</SelectItem>
                 <SelectItem value="processing">Processing</SelectItem>
-                <SelectItem value="completed">Completed</SelectItem>
-                <SelectItem value="fulfilled">Fulfilled</SelectItem>
-                <SelectItem value="failed">Failed</SelectItem>
+                <SelectItem value="out_for_delivery">Out for Delivery</SelectItem>
+                <SelectItem value="delivered">Delivered</SelectItem>
                 <SelectItem value="cancelled">Cancelled</SelectItem>
               </SelectContent>
             </Select>
@@ -198,11 +296,10 @@ const AdminOrders = () => {
                 <SelectValue placeholder="Payment Status" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Payment Statuses</SelectItem>
+                <SelectItem value="all">All Payments</SelectItem>
                 <SelectItem value="pending">Pending</SelectItem>
                 <SelectItem value="completed">Completed</SelectItem>
                 <SelectItem value="failed">Failed</SelectItem>
-                <SelectItem value="refunded">Refunded</SelectItem>
               </SelectContent>
             </Select>
 
@@ -231,13 +328,12 @@ const AdminOrders = () => {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Order Number</TableHead>
+                <TableHead>Order #</TableHead>
                 <TableHead>Customer</TableHead>
-                <TableHead>Total Amount</TableHead>
-                <TableHead>Payment Status</TableHead>
-                <TableHead>Order Status</TableHead>
-                <TableHead>Fulfillment Method</TableHead>
-                <TableHead>Order Date</TableHead>
+                <TableHead>Total</TableHead>
+                <TableHead>Payment</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Date</TableHead>
                 <TableHead>Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -252,10 +348,10 @@ const AdminOrders = () => {
                       <p className="font-medium">
                         {order.profiles?.first_name && order.profiles?.last_name 
                           ? `${order.profiles.first_name} ${order.profiles.last_name}`
-                          : order.profiles?.email?.split('@')[0] || order.customer_email?.split('@')[0] || 'N/A'
+                          : order.customer_email?.split('@')[0] || 'N/A'
                         }
                       </p>
-                      <p className="text-xs text-gray-500">
+                      <p className="text-xs text-muted-foreground">
                         {order.profiles?.email || order.customer_email || 'N/A'}
                       </p>
                     </div>
@@ -264,28 +360,23 @@ const AdminOrders = () => {
                     <span className="font-bold">{formatCurrency(order.total_amount)}</span>
                   </TableCell>
                   <TableCell>
-                    <Badge variant={getStatusVariant(order.payment_status || 'pending')}>
+                    <Badge className={getStatusBadgeClass(order.payment_status || 'pending')}>
                       {order.payment_status || 'pending'}
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    <Badge variant={getStatusVariant(order.status)}>
+                    <Badge className={getStatusBadgeClass(order.status)}>
                       {order.status}
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    <Badge variant="outline">
-                      {order.fulfillment_method || 'N/A'}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
                     {order.created_at 
-                      ? new Date(order.created_at).toLocaleDateString() 
+                      ? format(new Date(order.created_at), 'MMM dd, yyyy')
                       : 'N/A'
                     }
                   </TableCell>
                   <TableCell>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       <Button
                         size="sm"
                         variant="outline"
@@ -296,22 +387,20 @@ const AdminOrders = () => {
                       >
                         <Eye className="w-4 h-4" />
                       </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleDownloadPdf(order)}
+                      >
+                        <Download className="w-4 h-4" />
+                      </Button>
                       {order.status === 'pending' && (
                         <Button
                           size="sm"
-                          variant="default"
+                          className="bg-blue-600 hover:bg-blue-700"
                           onClick={() => handleOrderStatusUpdate(order.id, 'processing')}
                         >
                           Process
-                        </Button>
-                      )}
-                      {order.status === 'processing' && (
-                        <Button
-                          size="sm"
-                          variant="default"
-                          onClick={() => handleOrderStatusUpdate(order.id, 'completed')}
-                        >
-                          Complete
                         </Button>
                       )}
                     </div>
@@ -322,7 +411,7 @@ const AdminOrders = () => {
           </Table>
           
           {filteredOrders.length === 0 && (
-            <div className="text-center py-8 text-gray-500">
+            <div className="text-center py-8 text-muted-foreground">
               {orders.length === 0 ? "No orders found" : "No orders match your filters"}
             </div>
           )}
@@ -331,90 +420,170 @@ const AdminOrders = () => {
 
       {/* Order Details Dialog */}
       <Dialog open={orderDetailsOpen} onOpenChange={setOrderDetailsOpen}>
-        <DialogContent className="max-w-4xl">
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Order Details</DialogTitle>
+            <DialogTitle>Order Details - {selectedOrder?.order_number}</DialogTitle>
             <DialogDescription>
-              Detailed information about the selected order
+              Complete order information including customer and vendor details
             </DialogDescription>
           </DialogHeader>
           {selectedOrder && (
             <div className="space-y-6">
-              {/* Order Information */}
+              {/* Status Actions */}
+              <div className="flex flex-wrap gap-2 p-4 bg-muted rounded-lg">
+                <span className="font-medium mr-2">Update Status:</span>
+                {selectedOrder.status === 'pending' && (
+                  <Button
+                    size="sm"
+                    className="bg-blue-600 hover:bg-blue-700"
+                    onClick={() => handleOrderStatusUpdate(selectedOrder.id, 'processing')}
+                  >
+                    Process Order
+                  </Button>
+                )}
+                {selectedOrder.status === 'processing' && (
+                  <Button
+                    size="sm"
+                    className="bg-purple-600 hover:bg-purple-700"
+                    onClick={() => handleOrderStatusUpdate(selectedOrder.id, 'out_for_delivery')}
+                  >
+                    Mark Out for Delivery
+                  </Button>
+                )}
+                {selectedOrder.status === 'out_for_delivery' && (
+                  <Button
+                    size="sm"
+                    className="bg-green-600 hover:bg-green-700"
+                    onClick={() => handleOrderStatusUpdate(selectedOrder.id, 'delivered')}
+                  >
+                    Mark Delivered
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => handleDownloadPdf(selectedOrder)}
+                >
+                  <Download className="w-4 h-4 mr-2" />
+                  Download PDF
+                </Button>
+              </div>
+
+              {/* Order & Customer Info */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-4">
                   <div className="flex items-center gap-2">
-                    <Package className="w-4 h-4 text-gray-500" />
+                    <Package className="w-4 h-4 text-muted-foreground" />
                     <span className="font-medium">Order Information</span>
                   </div>
-                  <div className="space-y-2">
+                  <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
-                      <span className="text-sm text-gray-600">Order Number:</span>
-                      <span className="text-sm font-medium">{selectedOrder.order_number || selectedOrder.id?.slice(0, 8)}</span>
+                      <span className="text-muted-foreground">Order Number:</span>
+                      <span className="font-medium">{selectedOrder.order_number}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-sm text-gray-600">Order Date:</span>
-                      <span className="text-sm font-medium">
+                      <span className="text-muted-foreground">Date:</span>
+                      <span className="font-medium">
                         {selectedOrder.created_at 
-                          ? new Date(selectedOrder.created_at).toLocaleDateString() 
+                          ? format(new Date(selectedOrder.created_at), 'MMM dd, yyyy HH:mm')
                           : 'N/A'
                         }
                       </span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-sm text-gray-600">Status:</span>
-                      <Badge variant={getStatusVariant(selectedOrder.status)}>
+                    <div className="flex justify-between items-center">
+                      <span className="text-muted-foreground">Status:</span>
+                      <Badge className={getStatusBadgeClass(selectedOrder.status)}>
                         {selectedOrder.status}
                       </Badge>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-sm text-gray-600">Payment Status:</span>
-                      <Badge variant={getStatusVariant(selectedOrder.payment_status || 'pending')}>
+                    <div className="flex justify-between items-center">
+                      <span className="text-muted-foreground">Payment:</span>
+                      <Badge className={getStatusBadgeClass(selectedOrder.payment_status || 'pending')}>
                         {selectedOrder.payment_status || 'pending'}
                       </Badge>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-sm text-gray-600">Fulfillment Method:</span>
-                      <span className="text-sm font-medium">{selectedOrder.fulfillment_method || 'N/A'}</span>
+                      <span className="text-muted-foreground">Method:</span>
+                      <span className="font-medium">{selectedOrder.payment_method || 'N/A'}</span>
                     </div>
                   </div>
                 </div>
 
                 <div className="space-y-4">
                   <div className="flex items-center gap-2">
-                    <User className="w-4 h-4 text-gray-500" />
+                    <User className="w-4 h-4 text-muted-foreground" />
                     <span className="font-medium">Customer Information</span>
                   </div>
-                  <div className="space-y-2">
+                  <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
-                      <span className="text-sm text-gray-600">Name:</span>
-                      <span className="text-sm font-medium">
+                      <span className="text-muted-foreground">Name:</span>
+                      <span className="font-medium">
                         {selectedOrder.profiles?.first_name && selectedOrder.profiles?.last_name 
                           ? `${selectedOrder.profiles.first_name} ${selectedOrder.profiles.last_name}`
                           : 'Not provided'
                         }
                       </span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-sm text-gray-600">Email:</span>
-                      <span className="text-sm font-medium">{selectedOrder.profiles?.email || selectedOrder.customer_email || 'N/A'}</span>
+                    <div className="flex justify-between items-center">
+                      <span className="text-muted-foreground flex items-center gap-1">
+                        <Mail className="w-3 h-3" /> Email:
+                      </span>
+                      <span className="font-medium">{selectedOrder.profiles?.email || selectedOrder.customer_email || 'N/A'}</span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-sm text-gray-600">Phone:</span>
-                      <span className="text-sm font-medium">{selectedOrder.profiles?.phone_number || 'N/A'}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-sm text-gray-600">Location:</span>
-                      <span className="text-sm font-medium">{selectedOrder.profiles?.location || 'N/A'}</span>
+                    <div className="flex justify-between items-center">
+                      <span className="text-muted-foreground flex items-center gap-1">
+                        <Phone className="w-3 h-3" /> Phone:
+                      </span>
+                      <span className="font-medium">{selectedOrder.profiles?.phone_number || selectedOrder.customer_phone || 'N/A'}</span>
                     </div>
                   </div>
                 </div>
               </div>
 
+              {/* Delivery Address - Full details for admin */}
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <MapPin className="w-4 h-4 text-blue-600" />
+                  <span className="font-semibold text-blue-800">Delivery Address</span>
+                </div>
+                <p className="text-sm text-blue-700">
+                  {selectedOrder.delivery_location_address || selectedOrder.notes || 'Not provided'}
+                </p>
+                {(selectedOrder.profiles?.county || selectedOrder.profiles?.constituency) && (
+                  <p className="text-xs text-blue-600 mt-1">
+                    Location: {[
+                      selectedOrder.profiles?.county,
+                      selectedOrder.profiles?.constituency,
+                      selectedOrder.profiles?.ward
+                    ].filter(Boolean).join(', ')}
+                  </p>
+                )}
+              </div>
+
+              {/* Vendor Information */}
+              {selectedOrder.vendorInfo && selectedOrder.vendorInfo.length > 0 && (
+                <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Store className="w-4 h-4 text-orange-600" />
+                    <span className="font-semibold text-orange-800">Vendor Information</span>
+                  </div>
+                  {selectedOrder.vendorInfo.map((vendor: any, index: number) => (
+                    <div key={index} className="text-sm text-orange-700 space-y-1">
+                      <p><strong>Name:</strong> {vendor.name}</p>
+                      {vendor.email && <p><strong>Email:</strong> {vendor.email}</p>}
+                      {vendor.phone && <p><strong>Phone:</strong> {vendor.phone}</p>}
+                      {vendor.pickupLocation && (
+                        <p><strong>Pickup Location:</strong> {[vendor.pickupLocation.county, vendor.pickupLocation.constituency, vendor.pickupLocation.ward].filter(Boolean).join(', ') || 'Not set'}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
               {/* Order Items */}
               <div className="space-y-4">
                 <div className="flex items-center gap-2">
-                  <Package className="w-4 h-4 text-gray-500" />
+                  <Package className="w-4 h-4 text-muted-foreground" />
                   <span className="font-medium">Order Items</span>
                 </div>
                 <div className="border rounded-lg">
@@ -422,8 +591,9 @@ const AdminOrders = () => {
                     <TableHeader>
                       <TableRow>
                         <TableHead>Product</TableHead>
-                        <TableHead>Quantity</TableHead>
-                        <TableHead>Unit Price</TableHead>
+                        <TableHead>SKU</TableHead>
+                        <TableHead>Qty</TableHead>
+                        <TableHead>Price</TableHead>
                         <TableHead>Total</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -431,9 +601,10 @@ const AdminOrders = () => {
                       {selectedOrder.order_items?.map((item: any, index: number) => (
                         <TableRow key={index}>
                           <TableCell className="font-medium">{item.product_name}</TableCell>
+                          <TableCell className="text-xs text-muted-foreground">{item.product_sku || '-'}</TableCell>
                           <TableCell>{item.quantity}</TableCell>
                           <TableCell>{formatCurrency(item.unit_price)}</TableCell>
-                          <TableCell>{formatCurrency(item.unit_price * item.quantity)}</TableCell>
+                          <TableCell>{formatCurrency(item.total_price || item.unit_price * item.quantity)}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -441,43 +612,44 @@ const AdminOrders = () => {
                 </div>
               </div>
 
+              {/* Special Requests */}
+              {(selectedOrder.packaging_guidelines || selectedOrder.customer_additional_requests || selectedOrder.notes) && (
+                <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+                  <h4 className="font-semibold text-amber-800 mb-2">Special Requests / Notes</h4>
+                  {selectedOrder.packaging_guidelines && (
+                    <p className="text-sm text-amber-700 mb-1">
+                      <strong>Packaging:</strong> {selectedOrder.packaging_guidelines}
+                    </p>
+                  )}
+                  {selectedOrder.customer_additional_requests && (
+                    <p className="text-sm text-amber-700 mb-1">
+                      <strong>Requests:</strong> {selectedOrder.customer_additional_requests}
+                    </p>
+                  )}
+                  {selectedOrder.notes && !selectedOrder.customer_additional_requests && (
+                    <p className="text-sm text-amber-700">
+                      <strong>Notes:</strong> {selectedOrder.notes}
+                    </p>
+                  )}
+                </div>
+              )}
+
               {/* Order Total */}
               <div className="flex justify-end">
-                <div className="text-right space-y-2">
-                  <div className="text-lg font-bold">
-                    Total: {formatCurrency(selectedOrder.total_amount)}
+                <div className="text-right space-y-2 bg-muted p-4 rounded-lg">
+                  <div className="flex justify-between gap-8 text-sm">
+                    <span>Subtotal:</span>
+                    <span>{formatCurrency(selectedOrder.subtotal || selectedOrder.total_amount - (selectedOrder.delivery_fee || 0))}</span>
+                  </div>
+                  <div className="flex justify-between gap-8 text-sm">
+                    <span>Delivery:</span>
+                    <span>{formatCurrency(selectedOrder.delivery_fee || selectedOrder.shipping_amount || 0)}</span>
+                  </div>
+                  <div className="flex justify-between gap-8 text-lg font-bold border-t pt-2">
+                    <span>Total:</span>
+                    <span>{formatCurrency(selectedOrder.total_amount)}</span>
                   </div>
                 </div>
-              </div>
-
-              {/* Actions */}
-              <div className="flex gap-2 justify-end">
-                <Button
-                  variant="outline"
-                  onClick={() => setOrderDetailsOpen(false)}
-                >
-                  Close
-                </Button>
-                {selectedOrder.status === 'pending' && (
-                  <Button
-                    onClick={() => {
-                      handleOrderStatusUpdate(selectedOrder.id, 'processing');
-                      setOrderDetailsOpen(false);
-                    }}
-                  >
-                    Process Order
-                  </Button>
-                )}
-                {selectedOrder.status === 'processing' && (
-                  <Button
-                    onClick={() => {
-                      handleOrderStatusUpdate(selectedOrder.id, 'completed');
-                      setOrderDetailsOpen(false);
-                    }}
-                  >
-                    Complete Order
-                  </Button>
-                )}
               </div>
             </div>
           )}

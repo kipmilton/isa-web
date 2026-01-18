@@ -5,7 +5,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { X, Check, Download, Truck, Star } from 'lucide-react';
+import { X, Check, Download, Truck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { OrderService } from '@/services/orderService';
 import { DeliveryCostService, DeliveryCostCalculation } from '@/services/deliveryCostService';
@@ -52,10 +52,12 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const [vendorDeliveryGroups, setVendorDeliveryGroups] = useState<Array<{
     vendorId: string;
     vendorName?: string;
-    products: Array<{ product: { id: string; name: string } }>;
+    vendorLocation?: { county: string; constituency?: string; ward?: string };
+    products: Array<{ product: { id: string; name: string; price?: number } }>;
     deliveryCost: DeliveryCostCalculation;
   }>>([]);
   const [totalDeliveryCost, setTotalDeliveryCost] = useState(0);
+  const [deliveryTimeMessage, setDeliveryTimeMessage] = useState('');
   const [deliveryCostLoading, setDeliveryCostLoading] = useState(false);
   const { toast } = useToast();
   const playCheckoutSuccess = useUISound('checkout_success');
@@ -73,9 +75,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
     }).format(price);
   };
 
-  const deliveryEstimate = (deliveryLocation.county && ['Nairobi', 'Kajiado', 'Kiambu', 'Machakos'].includes(deliveryLocation.county))
-    ? 'Door delivery to be done within 24hrs'
-    : 'Door delivery to be done within 72hrs depending on your location';
+  // Delivery time estimate is now computed from the service
 
   useEffect(() => {
     if (user) {
@@ -121,6 +121,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
       setVendorDeliveryGroups(result.vendorGroups);
       setTotalDeliveryCost(result.totalDeliveryCost);
+      setDeliveryTimeMessage(result.deliveryTimeMessage);
 
       const allCosts = result.vendorGroups.map(group => group.deliveryCost);
       setDeliveryCosts(allCosts);
@@ -131,8 +132,24 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
     }
   };
 
-  const handleLocationChange = (county: string, constituency: string, ward?: string) => {
+  const handleLocationChange = async (county: string, constituency: string, ward?: string) => {
     setDeliveryLocation({ county, constituency, ward: ward || '' });
+    
+    // Update customer's main profile location when they change it at checkout
+    if (user?.id) {
+      try {
+        await supabase
+          .from('profiles')
+          .update({
+            county,
+            constituency,
+            ward: ward || null
+          })
+          .eq('id', user.id);
+      } catch (error) {
+        console.error('Error updating profile location:', error);
+      }
+    }
   };
 
   const handleNextStep = () => {
@@ -355,48 +372,58 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   </div>
                 </div>
 
-                {/* Delivery Cost Display */}
-                <div className="mt-4 p-4 bg-gray-50 dark:bg-slate-700 rounded-lg">
-                  <h4 className="font-semibold text-gray-900 dark:text-white mb-3">Delivery Costs</h4>
+                {/* Delivery Time Estimate */}
+                {deliveryLocation.county && (
+                  <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                    <div className="flex items-center gap-2">
+                      <Truck className="w-5 h-5 text-blue-600" />
+                      <span className="font-medium text-blue-700 dark:text-blue-300">
+                        ⏱️ {deliveryTimeMessage || (
+                          ['Nairobi', 'Kiambu', 'Machakos', 'Kajiado'].includes(deliveryLocation.county)
+                            ? 'Delivery within 24 hours'
+                            : 'Delivery within 72 hours depending on your location'
+                        )}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Delivery Cost Display - Simplified */}
+                <div className="mt-4 p-4 bg-secondary/30 rounded-lg border">
+                  <h4 className="font-semibold text-foreground mb-3 flex items-center gap-2">
+                    📦 Delivery Cost
+                  </h4>
                   
                   {deliveryCostLoading ? (
                     <div className="text-center py-4">
-                      <p className="text-sm text-gray-500">Calculating delivery costs...</p>
+                      <p className="text-sm text-muted-foreground">Calculating delivery costs...</p>
                     </div>
                   ) : vendorDeliveryGroups.length > 0 ? (
                     <div className="space-y-3">
                       {vendorDeliveryGroups.map((group, groupIndex) => (
-                        <div key={groupIndex} className="bg-white dark:bg-slate-600 rounded-lg p-3">
-                          <div className="flex justify-between items-center mb-2">
-                            <div />
-                            <span className="font-semibold text-green-600">
-                              {DeliveryCostService.formatDeliveryCost(group.deliveryCost)}
-                            </span>
+                        <div key={groupIndex} className="flex justify-between items-center py-2 border-b border-muted last:border-0">
+                          <div>
+                            <p className="font-medium text-foreground text-sm">{group.vendorName}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {group.products.length} item{group.products.length > 1 ? 's' : ''}
+                            </p>
                           </div>
-                          <div className="ml-2 space-y-1">
-                                      {group.products.map((item, itemIndex) => {
-                                        const price = (item.product as any).price;
-                                        return (
-                                          <p key={itemIndex} className="text-xs text-gray-600 dark:text-gray-300">
-                                            {item.product.name}{price ? ` - ${formatPrice(price)}` : ''}
-                                          </p>
-                                        );
-                                      })}
-                          </div>
+                          <span className="font-bold text-primary">
+                            KSh {group.deliveryCost.totalCost.toLocaleString()}
+                          </span>
                         </div>
                       ))}
-                      <div className="flex justify-between items-center p-3 bg-blue-50 dark:bg-blue-900/20 rounded border-t">
-                        <span className="font-semibold text-gray-900 dark:text-white">Total Delivery Cost:</span>
-                        <span className="font-bold text-blue-600 text-lg">
-                          {DeliveryCostService.formatDeliveryCost({ totalCost: totalDeliveryCost } as DeliveryCostCalculation)}
+                      
+                      {/* Total */}
+                      <div className="flex justify-between items-center pt-3 border-t border-primary/20">
+                        <span className="font-semibold text-foreground">Total Delivery:</span>
+                        <span className="font-bold text-primary text-lg">
+                          KSh {totalDeliveryCost.toLocaleString()}
                         </span>
-                      </div>
-                      <div className="text-xs text-gray-500 dark:text-gray-400 bg-green-50 dark:bg-green-900/20 p-2 rounded">
-                        <strong>Delivery Method:</strong> {deliveryEstimate}
                       </div>
                     </div>
                   ) : (
-                    <div className="text-sm text-gray-500 text-center py-3">
+                    <div className="text-sm text-muted-foreground text-center py-3">
                       Select a delivery location to calculate costs
                     </div>
                   )}
