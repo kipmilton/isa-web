@@ -11,6 +11,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { ProductService } from "@/services/productService";
+import { OpenAIService } from "@/services/openaiService";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
@@ -93,27 +94,33 @@ const Gift = () => {
     setIsLoading(true);
     
     try {
-      // Create a prompt for GPT-like analysis
-      const prompt = `Analyze this gift request and suggest product categories:
-        Age: ${formData.age}
-        Gender: ${formData.gender}
-        Relationship: ${formData.relationship}
-        Special Occasion: ${formData.specialOccasion}
-        Hobbies & Interests: ${formData.hobbies}
-        Budget Range: KES ${formData.budgetMin} - ${formData.budgetMax}
-        
-        Based on this information, suggest 3-5 product categories that would be most suitable for this gift.`;
+      // Get gift suggestions from ChatGPT
+      const gptResponse = await OpenAIService.getGiftSuggestions(
+        formData.age,
+        formData.gender || 'Not specified',
+        formData.relationship || 'Not specified',
+        formData.hobbies,
+        formData.budgetMin,
+        formData.budgetMax,
+        formData.specialOccasion || 'General'
+      );
 
-      // For now, we'll use a simple category mapping based on the data
-      // In a real implementation, this would call a GPT API
-      const suggestedCategories = getSuggestedCategories(formData);
+      if (!gptResponse.success) {
+        // Fallback to category-based suggestions if ChatGPT fails
+        toast.warning("Using standard suggestions (ChatGPT unavailable)");
+      }
+
+      // Get suggested categories
+      const suggestedCategories = gptResponse.suggestions 
+        ? extractCategoriesFromGPT(gptResponse.suggestions)
+        : getSuggestedCategories(formData);
       
       // Fetch products from database based on suggested categories and budget
       const allProducts = await ProductService.getProducts();
       const filteredProducts = allProducts.data?.filter((product: any) => {
         const inBudget = product.price >= parseInt(formData.budgetMin) && 
                         product.price <= parseInt(formData.budgetMax);
-        const inCategory = suggestedCategories.includes(product.category);
+        const inCategory = suggestedCategories.includes(product.category || product.main_category);
         return inBudget && inCategory;
       }) || [];
 
@@ -122,12 +129,40 @@ const Gift = () => {
       
       setSuggestions(topSuggestions);
       setIsLoading(false);
-      toast.success(`Found ${topSuggestions.length} perfect gift suggestions!`);
+      
+      if (topSuggestions.length > 0) {
+        toast.success(`Found ${topSuggestions.length} perfect gift suggestions! 🎁`);
+      } else {
+        toast.info("No products found in the specified budget range. Try adjusting your budget.");
+      }
     } catch (error) {
       console.error('Error getting suggestions:', error);
-      toast.error("Failed to get suggestions. Please try again.");
+      toast.error("MyPlug cannot be reached at the moment. Please try again later.");
       setIsLoading(false);
     }
+  };
+
+  const extractCategoriesFromGPT = (suggestions: string[]): string[] => {
+    const categories = new Set<string>();
+    const categoryKeywords: Record<string, string[]> = {
+      'Electronics': ['phone', 'laptop', 'tablet', 'camera', 'headphones', 'speaker', 'smart', 'electronic', 'gadget'],
+      'Fashion': ['shirt', 'dress', 'pants', 'shoes', 'jacket', 'blazer', 'watch', 'accessory', 'clothing', 'apparel'],
+      'Home': ['pillow', 'bedding', 'furniture', 'decor', 'lamp', 'rug', 'kitchenware', 'home', 'interior'],
+      'Beauty': ['makeup', 'skincare', 'perfume', 'lotion', 'cosmetic', 'beauty', 'hair'],
+      'Sports': ['sports', 'fitness', 'gym', 'yoga', 'running', 'ball', 'equipment'],
+      'Books': ['book', 'novel', 'magazine', 'literature', 'reading']
+    };
+
+    for (const suggestion of suggestions) {
+      const lowerSuggestion = suggestion.toLowerCase();
+      for (const [category, keywords] of Object.entries(categoryKeywords)) {
+        if (keywords.some(keyword => lowerSuggestion.includes(keyword))) {
+          categories.add(category);
+        }
+      }
+    }
+
+    return categories.size > 0 ? Array.from(categories) : ['Electronics', 'Fashion', 'Home'];
   };
 
   const getSuggestedCategories = (data: any) => {
@@ -251,7 +286,7 @@ const Gift = () => {
             </Link>
             <div className="flex items-center space-x-3">
               <img src="/MyPlug.png" alt="ISA Logo" className="h-8 w-8" />
-              <span className="text-xl font-bold text-gray-800">ISA Gifts</span>
+              <span className="text-xl font-bold text-gray-800">MyPlug Gifts</span>
             </div>
             <Button
               variant="outline"

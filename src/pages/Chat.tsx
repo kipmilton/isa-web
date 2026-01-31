@@ -13,6 +13,7 @@ import { ConversationService, ChatConversation, ChatMessage } from "@/services/c
 import EnhancedShareButton from "@/components/sharing/EnhancedShareButton";
 import { toast } from "sonner";
 import { ChatService } from "@/services/chatService";
+import { OpenAIService } from "@/services/openaiService";
 
 interface Message {
   id: number;
@@ -169,8 +170,8 @@ const Chat = () => {
     setMessages(prev => [...prev, typingMessage]);
 
     try {
-      // ⭐ CALL ACTUAL GEMINI API BACKEND ⭐
-      const response = await ChatService.sendMessage(user.id, messageToSend);
+      // ⭐ USE CHATGPT FOR SHOPPING ASSISTANCE ⭐
+      const gptResponse = await OpenAIService.getShoppingAssistance(messageToSend);
 
       // Remove typing indicator and add real response
       setMessages(prev => prev.filter(m => m.id !== typingMessage.id));
@@ -178,32 +179,42 @@ const Chat = () => {
       const isaResponse: Message = {
         id: Date.now() + 2,
         type: 'isa',
-        content: response.message,
+        content: gptResponse.message,
         timestamp: new Date()
       };
       
       setMessages(prev => [...prev, isaResponse]);
 
       // Save MyPlug AI response to database
-      if (conversationId && response.success) {
+      if (conversationId && gptResponse.success) {
         try {
-          await ConversationService.addMessage(conversationId, user.id, 'myplug', response.message);
+          await ConversationService.addMessage(conversationId, user.id, 'myplug', gptResponse.message);
         } catch (error) {
           console.error('Error saving MyPlug AI message:', error);
         }
       }
 
-      // Handle products if returned
-      if (response.hasProducts && response.products && response.products.length > 0) {
-        const productsMessage: Message = {
-          id: Date.now() + 3,
-          type: 'isa',
-          content: `I found ${response.products.length} products for you!`,
-          timestamp: new Date(),
-          products: response.products
-        };
-        
-        setMessages(prev => [...prev, productsMessage]);
+      // If ChatGPT fails, try the fallback Gemini API
+      if (!gptResponse.success) {
+        try {
+          const fallbackResponse = await ChatService.sendMessage(user.id, messageToSend);
+          if (fallbackResponse.success) {
+            setMessages(prev => prev.filter(m => m.id !== isaResponse.id));
+            const fallbackMessage: Message = {
+              id: Date.now() + 5,
+              type: 'isa',
+              content: fallbackResponse.message,
+              timestamp: new Date()
+            };
+            setMessages(prev => [...prev, fallbackMessage]);
+            
+            if (conversationId) {
+              await ConversationService.addMessage(conversationId, user.id, 'myplug', fallbackResponse.message);
+            }
+          }
+        } catch (fallbackError) {
+          console.error('Fallback error:', fallbackError);
+        }
       }
 
     } catch (error) {
