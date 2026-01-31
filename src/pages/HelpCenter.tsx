@@ -27,6 +27,9 @@ import {
 import { Input } from '@/components/ui/input';
 import SupportTicketDialog from '@/components/support/SupportTicketDialog';
 import { useAuth } from '@/hooks/useAuth';
+import useSEO from '@/hooks/useSEO';
+import { PAGE_SEO } from '@/utils/seo/seoConfig';
+import { generateFAQSchema } from '@/utils/seo/schemaMarkup';
 
 type SectionType = 'returns' | 'faqs' | 'contact' | 'tracking' | 'account';
 
@@ -35,6 +38,15 @@ const HelpCenter: React.FC = () => {
   const [activeSection, setActiveSection] = useState<SectionType>('returns');
   const [searchQuery, setSearchQuery] = useState('');
   const { user } = useAuth();
+
+  // SEO for help center
+  useSEO({
+    title: PAGE_SEO.helpCenter.title,
+    description: PAGE_SEO.helpCenter.description,
+    keywords: PAGE_SEO.helpCenter.keywords,
+    url: 'https://myplug.co.ke/help-center',
+    schema: generateFAQSchema()
+  });
 
   useEffect(() => {
     const section = searchParams.get('section') as SectionType;

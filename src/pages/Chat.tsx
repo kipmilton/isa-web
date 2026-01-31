@@ -14,6 +14,8 @@ import EnhancedShareButton from "@/components/sharing/EnhancedShareButton";
 import { toast } from "sonner";
 import { ChatService } from "@/services/chatService";
 import { OpenAIService } from "@/services/openaiService";
+import useSEO from "@/hooks/useSEO";
+import { PAGE_SEO } from "@/utils/seo/seoConfig";
 
 interface Message {
   id: number;
@@ -50,6 +52,14 @@ const Chat = () => {
   const [currentConversationId, setCurrentConversationId] = useState<string | null>(null);
   const [isLoadingConversations, setIsLoadingConversations] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // SEO for chat page
+  useSEO({
+    title: PAGE_SEO.chat.title,
+    description: PAGE_SEO.chat.description,
+    keywords: PAGE_SEO.chat.keywords,
+    url: 'https://myplug.co.ke/chat'
+  });
 
   // Load conversations when user is available
   useEffect(() => {

@@ -14,6 +14,9 @@ import DeliverySignupDialog from "@/components/auth/DeliverySignupDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { TrendingPostsService, TrendingPost } from "@/services/trendingPostsService";
+import useSEO from "@/hooks/useSEO";
+import { PAGE_SEO } from "@/utils/seo/seoConfig";
+import { generateOrganizationSchema, generateWebsiteSchema, generateFAQSchema } from "@/utils/seo/schemaMarkup";
 
 const Index = () => {
   const { user, loading } = useAuth();
@@ -210,6 +213,19 @@ const Index = () => {
       rating: 5
     }
   ];
+
+  // SEO for homepage
+  useSEO({
+    title: PAGE_SEO.home.title,
+    description: PAGE_SEO.home.description,
+    keywords: PAGE_SEO.home.keywords,
+    url: 'https://myplug.co.ke/',
+    schema: [
+      generateOrganizationSchema(),
+      generateWebsiteSchema(),
+      generateFAQSchema()
+    ]
+  });
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 to-white">
