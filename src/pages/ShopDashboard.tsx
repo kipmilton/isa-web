@@ -27,6 +27,9 @@ import { useUISound } from "@/contexts/SoundContext";
 import ShareButton from "@/components/sharing/ShareButton";
 import EnhancedWishlistModal from "@/components/wishlist/EnhancedWishlistModal";
 import SupportTicketDialog from "@/components/support/SupportTicketDialog";
+import useSEO from "@/hooks/useSEO";
+import { PAGE_SEO } from "@/utils/seo/seoConfig";
+import { generateItemListSchema } from "@/utils/seo/schemaMarkup";
 
 const categories = ["All", "Electronics", "Fashion", "Home", "Beauty", "Sports", "Books"];
 
@@ -135,6 +138,26 @@ const ShopDashboard = () => {
     };
     loadUserProfile();
   }, [user]);
+
+  // SEO for shop page
+  useSEO({
+    title: selectedCategory !== 'All' 
+      ? PAGE_SEO.category(selectedCategory, products.length).title 
+      : PAGE_SEO.shop.title,
+    description: selectedCategory !== 'All' 
+      ? PAGE_SEO.category(selectedCategory, products.length).description 
+      : PAGE_SEO.shop.description,
+    keywords: selectedCategory !== 'All' 
+      ? PAGE_SEO.category(selectedCategory, products.length).keywords 
+      : PAGE_SEO.shop.keywords,
+    url: `https://myplug.co.ke/shop${selectedCategory !== 'All' ? `?category=${selectedCategory.toLowerCase()}` : ''}`,
+    schema: products.length > 0 ? generateItemListSchema(products.slice(0, 10).map(p => ({
+      id: p.id,
+      name: p.name,
+      price: p.price,
+      image: p.main_image
+    }))) : undefined
+  });
 
   // Load products when component mounts and when filters change
   useEffect(() => {

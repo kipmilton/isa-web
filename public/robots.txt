@@ -1,8 +1,31 @@
+# MyPlug - Shop Through Chat Kenya
+# https://myplug.co.ke
+
+# Standard Web Crawlers
 User-agent: Googlebot
 Allow: /
+Allow: /shop/
+Allow: /vendors/
+Allow: /chat
+Allow: /gift
+Allow: /help-center
+Disallow: /admin/
+Disallow: /vendor-dashboard/
+Disallow: /delivery-dashboard/
+Disallow: /profile/
+Disallow: /my-orders/
+Disallow: /checkout/
+Disallow: /auth/
 
 User-agent: Bingbot
 Allow: /
+Allow: /shop/
+Allow: /vendors/
+Allow: /chat
+Allow: /gift
+Disallow: /admin/
+Disallow: /vendor-dashboard/
+Disallow: /profile/
 
 User-agent: Twitterbot
 Allow: /
@@ -10,5 +33,94 @@ Allow: /
 User-agent: facebookexternalhit
 Allow: /
 
+# AI Crawlers - Training Data Control
+# OpenAI GPTBot
+User-agent: GPTBot
+Allow: /
+Allow: /shop/
+Allow: /chat
+Allow: /gift
+Allow: /vendors/
+Allow: /help-center
+Disallow: /admin/
+Disallow: /vendor-dashboard/
+Disallow: /delivery-dashboard/
+Disallow: /profile/
+Disallow: /my-orders/
+Disallow: /checkout/
+Disallow: /auth/
+
+# Google Bard/Gemini
+User-agent: Google-Extended
+Allow: /
+Allow: /shop/
+Allow: /chat
+Allow: /gift
+Allow: /vendors/
+Disallow: /admin/
+Disallow: /vendor-dashboard/
+Disallow: /profile/
+
+# Anthropic Claude
+User-agent: anthropic-ai
+Allow: /
+Allow: /shop/
+Allow: /chat
+Allow: /gift
+Allow: /vendors/
+Disallow: /admin/
+Disallow: /vendor-dashboard/
+Disallow: /profile/
+
+# Common Crawl (used by many AI companies)
+User-agent: CCBot
+Allow: /
+Allow: /shop/
+Allow: /chat
+Allow: /vendors/
+Disallow: /admin/
+Disallow: /vendor-dashboard/
+Disallow: /profile/
+
+# Perplexity AI
+User-agent: PerplexityBot
+Allow: /
+Allow: /shop/
+Allow: /chat
+Allow: /vendors/
+Disallow: /admin/
+Disallow: /vendor-dashboard/
+Disallow: /profile/
+
+# Omgili bots
+User-agent: omgili
+Disallow: /admin/
+Disallow: /vendor-dashboard/
+Disallow: /profile/
+
+User-agent: omgilibot
+Disallow: /admin/
+Disallow: /vendor-dashboard/
+Disallow: /profile/
+
+# Default rules for all other bots
 User-agent: *
 Allow: /
+Disallow: /admin/
+Disallow: /vendor-dashboard/
+Disallow: /delivery-dashboard/
+Disallow: /profile/
+Disallow: /my-orders/
+Disallow: /checkout/
+Disallow: /auth/
+Disallow: /vendor-status/
+Disallow: /vendor-onboarding/
+Disallow: /vendor-rejection/
+Disallow: /vendor-subscription/
+Disallow: /delivery-pending/
+Disallow: /delivery-rejection/
+Disallow: /premium/
+Disallow: /shipping/
+
+# Sitemap
+Sitemap: https://myplug.co.ke/sitemap.xml

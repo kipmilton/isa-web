@@ -31,6 +31,9 @@ import EnhancedShareButton from "@/components/sharing/EnhancedShareButton";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { SocialShareService } from "@/services/socialShareService";
 import LocationSelect from "@/components/auth/LocationSelect";
+import useSEO from "@/hooks/useSEO";
+import { PAGE_SEO } from "@/utils/seo/seoConfig";
+import { generateProductSchema, generateBreadcrumbSchema } from "@/utils/seo/schemaMarkup";
 
 const ProductDetail = () => {
   const playAddToCart = useUISound("add_to_cart");
@@ -71,6 +74,41 @@ const ProductDetail = () => {
   
   // Update page meta tags
   usePageMeta(shareMetadata);
+
+  // SEO for product page
+  useSEO(product ? {
+    title: PAGE_SEO.product(product.name, product.category || 'Product', product.price).title,
+    description: PAGE_SEO.product(product.name, product.category || 'Product', product.price).description,
+    keywords: PAGE_SEO.product(product.name, product.category || 'Product', product.price).keywords,
+    image: product.main_image || undefined,
+    url: `https://myplug.co.ke/product/${product.id}`,
+    type: 'product',
+    schema: [
+      generateProductSchema({
+        id: product.id,
+        name: product.name,
+        description: product.description || undefined,
+        price: product.price,
+        originalPrice: product.original_price || undefined,
+        currency: 'KES',
+        image: product.main_image || undefined,
+        images: product.images || undefined,
+        category: product.category,
+        brand: product.brand || undefined,
+        sku: product.sku || undefined,
+        rating: product.rating || undefined,
+        reviewCount: product.review_count || undefined,
+        inStock: (product.stock_quantity ?? 0) > 0,
+        vendorName: vendorInfo?.brand_name || vendorInfo?.company || `${vendorInfo?.first_name || ''} ${vendorInfo?.last_name || ''}`.trim() || undefined
+      }),
+      generateBreadcrumbSchema([
+        { name: 'Home', url: '/' },
+        { name: 'Shop', url: '/shop' },
+        { name: product.category || 'Products', url: `/shop?category=${product.category}` },
+        { name: product.name }
+      ])
+    ]
+  } : {});
 
   useEffect(() => {
     if (productId) {

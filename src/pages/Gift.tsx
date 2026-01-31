@@ -16,6 +16,8 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import useSEO from "@/hooks/useSEO";
+import { PAGE_SEO } from "@/utils/seo/seoConfig";
 
 interface GiftCartItem {
   product: any;
@@ -47,6 +49,14 @@ const Gift = () => {
     whatsapp: "",
     address: "",
     message: ""
+  });
+
+  // SEO for gift page
+  useSEO({
+    title: PAGE_SEO.gift.title,
+    description: PAGE_SEO.gift.description,
+    keywords: PAGE_SEO.gift.keywords,
+    url: 'https://myplug.co.ke/gift'
   });
 
   // Check for rejected vendors on page load
