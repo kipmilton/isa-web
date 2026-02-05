@@ -20,7 +20,7 @@ import {
   ArrowLeft,
   HelpCircle
 } from "lucide-react";
-import { HCaptchaComponent } from "@/components/ui/hcaptcha";
+import { TurnstileComponent } from "@/components/ui/turnstile";
 
 interface TrainingModule {
   id: string;
@@ -304,7 +304,7 @@ const VendorTraining = ({ userId, onComplete, onProgressChange }: VendorTraining
                     />
                   </div>
                   <div className="flex flex-col sm:flex-row justify-end space-y-2 sm:space-y-0 sm:space-x-2">
-                    <HCaptchaComponent onVerify={(t) => setCaptchaToken(t)} onError={() => setCaptchaToken(null)} />
+                    <TurnstileComponent onVerify={(t) => setCaptchaToken(t)} onError={() => setCaptchaToken(null)} />
                     <Button variant="outline" onClick={() => setShowSupportDialog(false)} className="w-full sm:w-auto">
                       Cancel
                     </Button>

@@ -24,7 +24,7 @@ import {
   MessageCircle
 } from "lucide-react";
 import imageCompression from 'browser-image-compression';
-import { HCaptchaComponent } from "@/components/ui/hcaptcha";
+import { TurnstileComponent } from "@/components/ui/turnstile";
 
 interface VendorApplicationFormProps {
   userId: string;

@@ -13,7 +13,7 @@ import VendorWallet from "./sections/VendorWallet";
 import VendorSubscription from "./VendorSubscription";
 import VendorSettings from "./sections/VendorSettings";
 import VendorSupport from "./sections/VendorSupport";
-import { HCaptchaComponent } from "@/components/ui/hcaptcha";
+import { TurnstileComponent } from "@/components/ui/turnstile";
 import { Button } from "@/components/ui/button";
 import { ProductService } from "@/services/productService";
 
@@ -470,7 +470,7 @@ const VendorDashboard = ({ user, onLogout }: VendorDashboardProps) => {
                     />
                   </div>
 
-                  <HCaptchaComponent onVerify={(t) => setCaptchaToken(t)} onError={() => setCaptchaToken(null)} />
+                  <TurnstileComponent onVerify={(t) => setCaptchaToken(t)} onError={() => setCaptchaToken(null)} />
 
                   <div className="flex space-x-3 pt-4">
                     <button

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,16 +10,15 @@ import { useVendor } from "@/contexts/VendorContext";
 import { useNavigate } from "react-router-dom";
 import LocationSelect from "./LocationSelect";
 import { supabase } from "@/integrations/supabase/client";
-import { Eye, EyeOff, Mail } from 'lucide-react';
-import { HCaptchaComponent } from "@/components/ui/hcaptcha";
-import { useRef } from "react";
+import { Eye, EyeOff, Mail, AlertTriangle } from 'lucide-react';
+import { TurnstileComponent, TurnstileRef } from "@/components/ui/turnstile";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import PrivacyPolicy from "./PrivacyPolicy";
+import { loginRateLimiter } from "@/lib/rateLimiter";
 
 interface AuthDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  // type: 'customer' | 'vendor'; // Removed as per new logic
 }
 
 const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
@@ -29,7 +28,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
   const [acceptedTermsAndPrivacy, setAcceptedTermsAndPrivacy] = useState(false);
   const [showTermsDialog, setShowTermsDialog] = useState(false);
   const [showPrivacyDialog, setShowPrivacyDialog] = useState(false);
-  const [userType, setUserType] = useState<'customer' | 'vendor' | null>(null); // New state for user type
+  const [userType, setUserType] = useState<'customer' | 'vendor' | null>(null);
   const { setIsVendor, setVendorStatus } = useVendor();
   const navigate = useNavigate();
 
@@ -68,12 +67,25 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
   const [resetEmailSent, setResetEmailSent] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [resetCaptchaToken, setResetCaptchaToken] = useState<string | null>(null);
-  const captchaRef = useRef<any>(null);
-  const resetCaptchaRef = useRef<any>(null);
+  const [isBlocked, setIsBlocked] = useState(false);
+  const [blockTimeRemaining, setBlockTimeRemaining] = useState("");
+  const captchaRef = useRef<TurnstileRef>(null);
+  const resetCaptchaRef = useRef<TurnstileRef>(null);
 
   const handleCaptchaError = () => setCaptchaToken(null);
   const handleResetCaptchaVerify = (token: string) => setResetCaptchaToken(token);
   const handleResetCaptchaError = () => setResetCaptchaToken(null);
+
+  // Check if user is blocked on mount
+  const checkBlockStatus = () => {
+    const { blocked } = loginRateLimiter.isBlocked();
+    if (blocked) {
+      setIsBlocked(true);
+      setBlockTimeRemaining(loginRateLimiter.getFormattedBlockTime());
+    } else {
+      setIsBlocked(false);
+    }
+  };
 
   const handleLocationChange = (county: string, constituency: string, ward?: string) => {
     setLocation({ county, constituency, ward: ward || "" });
@@ -298,23 +310,47 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
           navigate('/shop');
         }
       } else {
-        // Sign in flow with optional hCaptcha
-        const hcaptchaEnabled = import.meta.env.VITE_ENABLE_HCAPTCHA === 'true';
-        if (hcaptchaEnabled && !captchaToken) {
-          captchaRef.current?.execute?.();
+        // Sign in flow with Turnstile and rate limiting
+        
+        // Check if user is rate limited
+        checkBlockStatus();
+        if (isBlocked) {
+          toast.error(`Too many failed attempts. Please try again in ${blockTimeRemaining}`);
           setIsLoading(false);
           return;
         }
+        
+        // Check Turnstile token
+        if (!captchaToken) {
+          toast.error("Please complete the security verification");
+          setIsLoading(false);
+          return;
+        }
+        
         const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
           email: signInData.email,
           password: signInData.password
         });
 
         if (authError) {
-          toast.error(authError.message);
+          // Record failed attempt
+          const nowBlocked = loginRateLimiter.recordFailedAttempt();
+          if (nowBlocked) {
+            setIsBlocked(true);
+            setBlockTimeRemaining(loginRateLimiter.getFormattedBlockTime());
+            toast.error(`Too many failed attempts. Please try again in ${loginRateLimiter.getFormattedBlockTime()}`);
+          } else {
+            const remaining = loginRateLimiter.getRemainingAttempts();
+            toast.error(`${authError.message}. ${remaining} attempt${remaining !== 1 ? 's' : ''} remaining.`);
+          }
+          captchaRef.current?.reset();
+          setCaptchaToken(null);
           setIsLoading(false);
           return;
         }
+        
+        // Success - clear rate limiter
+        loginRateLimiter.recordSuccess();
 
         // Get user profile to check type and status
         const { data: profile, error: profileError } = await supabase
@@ -586,15 +622,13 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
                               placeholder="Enter your email"
                             />
                           </div>
-                          {/* Keep reset password captcha visible (optional). If you want invisible too, set size="invisible" and trigger with ref */}
-                          <div className="hidden">
-                            <HCaptchaComponent
-                              ref={resetCaptchaRef}
-                              onVerify={handleResetCaptchaVerify}
-                              onError={handleResetCaptchaError}
-                              size="invisible"
-                            />
-                          </div>
+                          {/* Turnstile for reset password */}
+                          <TurnstileComponent
+                            ref={resetCaptchaRef}
+                            onVerify={handleResetCaptchaVerify}
+                            onError={handleResetCaptchaError}
+                            size="normal"
+                          />
                           <Button type="submit" className="w-full bg-orange-500 hover:bg-orange-600" disabled={isLoading}>
                             {isLoading ? 'Sending...' : 'Send Reset Link'}
                           </Button>
@@ -639,15 +673,13 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
                             </button>
                           </div>
                         </div>
-                        {/* Invisible hCaptcha for sign-in, triggered programmatically */}
-                        <div className="hidden">
-                          <HCaptchaComponent
-                            ref={captchaRef}
-                            onVerify={handleCaptchaVerify}
-                            onError={handleCaptchaError}
-                            size="invisible"
-                          />
-                        </div>
+                        {/* Turnstile for sign-in */}
+                        <TurnstileComponent
+                          ref={captchaRef}
+                          onVerify={handleCaptchaVerify}
+                          onError={handleCaptchaError}
+                          size="normal"
+                        />
                         <Button type="submit" className="w-full bg-orange-500 hover:bg-orange-600" disabled={isLoading}>
                           {isLoading ? 'Signing In...' : 'Sign In'}
                         </Button>
@@ -901,15 +933,13 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
                       </div>
                     </div>
                     
-                    {/* Invisible hCaptcha for sign-up, triggered programmatically */}
-                    <div className="hidden">
-                      <HCaptchaComponent
-                        ref={captchaRef}
-                        onVerify={handleCaptchaVerify}
-                        onError={handleCaptchaError}
-                        size="invisible"
-                      />
-                    </div>
+                    {/* Turnstile for sign-up */}
+                    <TurnstileComponent
+                      ref={captchaRef}
+                      onVerify={handleCaptchaVerify}
+                      onError={handleCaptchaError}
+                      size="normal"
+                    />
 
                     <Button 
                       type="submit" 
