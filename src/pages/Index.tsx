@@ -17,6 +17,7 @@ import { TrendingPostsService, TrendingPost } from "@/services/trendingPostsServ
 import useSEO from "@/hooks/useSEO";
 import { PAGE_SEO } from "@/utils/seo/seoConfig";
 import { generateOrganizationSchema, generateWebsiteSchema, generateFAQSchema } from "@/utils/seo/schemaMarkup";
+import UserReviews from "@/components/homepage/UserReviews";
 
 const Index = () => {
   const { user, loading } = useAuth();
@@ -168,51 +169,6 @@ const Index = () => {
   const scrollToVendors = () => {
     vendorsRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
-
-  const reviews = [
-    {
-      name: "Sophia Kariuki",
-      role: "Fashion Enthusiast",
-      type: "customer",
-      text: "MyPlug helped me find the perfect dress for my graduation at half the price I expected!",
-      rating: 5
-    },
-    {
-      name: "David Ochieng",
-      role: "Small Business Owner",
-      type: "vendor",
-      text: "Since joining MyPlug, my sales have increased by 300%. The AI matching is incredible!",
-      rating: 5
-    },
-    {
-      name: "Grace Wanjiku",
-      role: "University Student",
-      type: "customer",
-      text: "Finally, a shopping assistant that understands my budget and style. Love it!",
-      rating: 5
-    },
-    {
-      name: "Michael Kiprotich",
-      role: "Local Designer",
-      type: "vendor",
-      text: "MyPlug connects me with customers who truly appreciate handmade African fashion.",
-      rating: 5
-    },
-    {
-      name: "Amina Hassan",
-      role: "Working Mom",
-      type: "customer",
-      text: "Shopping with MyPlug is like having a personal stylist who knows exactly what I need.",
-      rating: 5
-    },
-    {
-      name: "John Muthomi",
-      role: "Electronics Vendor",
-      type: "vendor",
-      text: "The quality of customers MyPlug brings is amazing. They know what they want!",
-      rating: 5
-    }
-  ];
 
   // SEO for homepage
   useSEO({
@@ -564,51 +520,8 @@ const Index = () => {
         </div>
       </section>
 
-      {/* What People Say About MyPlug */}
-      <section className="py-16 bg-gradient-to-r from-orange-50 to-yellow-50 overflow-hidden">
-        <div className="container mx-auto px-4">
-          <h2 className="text-3xl font-bold text-gray-900 text-center mb-12">
-            What People Say About MyPlug
-          </h2>
-          <div className="relative">
-            <div className="flex animate-scroll space-x-6" style={{
-              animation: 'scroll 30s linear infinite',
-              width: 'calc(300px * 12)'
-            }}>
-              {[...reviews, ...reviews].map((review, index) => (
-                <div key={index} className="flex-shrink-0 w-80 bg-white rounded-lg p-6 shadow-md">
-                  <div className="flex items-center mb-4">
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center mr-3 ${
-                      review.type === 'customer' ? 'bg-blue-100' : 'bg-green-100'
-                    }`}>
-                      <span className={`text-sm font-bold ${
-                        review.type === 'customer' ? 'text-blue-600' : 'text-green-600'
-                      }`}>
-                        {review.name.split(' ').map(n => n[0]).join('')}
-                      </span>
-                    </div>
-                    <div className="flex-1">
-                      <h4 className="font-semibold text-gray-800 text-sm">{review.name}</h4>
-                      <p className="text-gray-500 text-xs">{review.role}</p>
-                    </div>
-                    <div className={`px-2 py-1 rounded-full text-xs font-medium ${
-                      review.type === 'customer' ? 'bg-blue-100 text-blue-600' : 'bg-green-100 text-green-600'
-                    }`}>
-                      {review.type}
-                    </div>
-                  </div>
-                  <div className="flex mb-2">
-                    {[...Array(review.rating)].map((_, i) => (
-                      <Star key={i} className="h-4 w-4 text-yellow-400 fill-current" />
-                    ))}
-                  </div>
-                  <p className="text-gray-600 text-sm italic">"{review.text}"</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* What People Say About MyPlug - Now with user reviews */}
+      <UserReviews />
 
       {/* Soft Brand Mention */}
       <section ref={vendorsRef} className="bg-gray-50 py-12">

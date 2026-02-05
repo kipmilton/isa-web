@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
@@ -8,7 +8,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { TurnstileComponent, TurnstileRef } from '@/components/ui/turnstile';
-import { useRef } from 'react';
 
 interface UserReview {
   id: string;
@@ -16,10 +15,18 @@ interface UserReview {
   rating: number;
   review_text: string;
   created_at: string;
-  profiles: {
-    first_name: string | null;
-    last_name: string | null;
-  } | null;
+  first_name: string | null;
+  last_name: string | null;
+}
+
+interface DisplayReview {
+  id: string;
+  name: string;
+  role: string;
+  type: 'customer' | 'vendor';
+  text: string;
+  rating: number;
+  initials?: string;
 }
 
 const UserReviews = () => {
@@ -40,22 +47,41 @@ const UserReviews = () => {
 
   const loadReviews = async () => {
     try {
-      const { data, error } = await supabase
-        .from('homepage_reviews')
-        .select(`
-          id,
-          user_id,
-          rating,
-          review_text,
-          created_at,
-          profiles:user_id (first_name, last_name)
-        `)
+      // Query the homepage_reviews table directly with type assertion
+      const { data: directData, error: directError } = await supabase
+        .from('homepage_reviews' as any)
+        .select('id, user_id, rating, review_text, created_at')
         .eq('is_approved', true)
         .order('created_at', { ascending: false })
-        .limit(20);
-
-      if (error) throw error;
-      setReviews(data || []);
+        .limit(20) as { data: any[] | null, error: any };
+      
+      if (directError) {
+        console.error('Error loading reviews:', directError);
+        setLoading(false);
+        return;
+      }
+      
+      // Fetch profile data for each review
+      const reviewsWithProfiles: UserReview[] = [];
+      for (const review of (directData || [])) {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('first_name, last_name')
+          .eq('id', review.user_id)
+          .single();
+        
+        reviewsWithProfiles.push({
+          id: review.id,
+          user_id: review.user_id,
+          rating: review.rating,
+          review_text: review.review_text,
+          created_at: review.created_at,
+          first_name: profile?.first_name || null,
+          last_name: profile?.last_name || null
+        });
+      }
+      
+      setReviews(reviewsWithProfiles);
     } catch (error) {
       console.error('Error loading reviews:', error);
     } finally {
@@ -82,13 +108,13 @@ const UserReviews = () => {
     setSubmitting(true);
     try {
       const { error } = await supabase
-        .from('homepage_reviews')
+        .from('homepage_reviews' as any)
         .insert({
           user_id: user.id,
           rating,
           review_text: reviewText.trim(),
-          is_approved: true // Auto-approve for now, admin can moderate later
-        });
+          is_approved: true
+        }) as { error: any };
 
       if (error) throw error;
 
@@ -112,14 +138,14 @@ const UserReviews = () => {
   };
 
   const getInitials = (review: UserReview) => {
-    const firstName = review.profiles?.first_name || '';
-    const lastName = review.profiles?.last_name || '';
+    const firstName = review.first_name || '';
+    const lastName = review.last_name || '';
     return (firstName[0] || '') + (lastName[0] || '') || '?';
   };
 
   const getDisplayName = (review: UserReview) => {
-    const firstName = review.profiles?.first_name || '';
-    const lastName = review.profiles?.last_name || '';
+    const firstName = review.first_name || '';
+    const lastName = review.last_name || '';
     if (firstName || lastName) {
       return `${firstName} ${lastName[0] || ''}.`.trim();
     }
@@ -127,7 +153,7 @@ const UserReviews = () => {
   };
 
   // Static reviews for initial display
-  const staticReviews = [
+  const staticReviews: DisplayReview[] = [
     {
       id: 'static-1',
       name: "Sophia Kariuki",
@@ -178,25 +204,25 @@ const UserReviews = () => {
     }
   ];
 
-  // Combine static and dynamic reviews
-  const displayReviews = [
-    ...reviews.map(r => ({
-      id: r.id,
-      name: getDisplayName(r),
-      role: 'Verified Customer',
-      type: 'customer' as const,
-      text: r.review_text,
-      rating: r.rating,
-      initials: getInitials(r)
-    })),
-    ...staticReviews
-  ];
+  // Convert dynamic reviews to display format
+  const dynamicDisplayReviews: DisplayReview[] = reviews.map(r => ({
+    id: r.id,
+    name: getDisplayName(r),
+    role: 'Verified Customer',
+    type: 'customer' as const,
+    text: r.review_text,
+    rating: r.rating,
+    initials: getInitials(r)
+  }));
+
+  // Combine all reviews
+  const displayReviews: DisplayReview[] = [...dynamicDisplayReviews, ...staticReviews];
 
   return (
     <section className="py-16 bg-gradient-to-r from-orange-50 to-yellow-50 overflow-hidden">
       <div className="container mx-auto px-4">
         <div className="flex flex-col sm:flex-row justify-between items-center mb-12">
-          <h2 className="text-3xl font-bold text-gray-900 text-center sm:text-left mb-4 sm:mb-0">
+          <h2 className="text-3xl font-bold text-foreground text-center sm:text-left mb-4 sm:mb-0">
             What People Say About MyPlug
           </h2>
           
@@ -229,7 +255,7 @@ const UserReviews = () => {
                             className={`w-8 h-8 transition-colors ${
                               star <= (hoveredStar || rating)
                                 ? 'text-yellow-400 fill-current'
-                                : 'text-gray-300'
+                                : 'text-muted-foreground/30'
                             }`}
                           />
                         </button>
@@ -248,7 +274,7 @@ const UserReviews = () => {
                       rows={4}
                       maxLength={500}
                     />
-                    <p className="text-xs text-gray-500 mt-1">{reviewText.length}/500 characters</p>
+                    <p className="text-xs text-muted-foreground mt-1">{reviewText.length}/500 characters</p>
                   </div>
 
                   <TurnstileComponent
@@ -279,7 +305,7 @@ const UserReviews = () => {
               </DialogContent>
             </Dialog>
           ) : (
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-muted-foreground">
               <button 
                 className="text-orange-600 hover:underline font-medium"
                 onClick={() => toast.info('Please sign in to write a review')}
@@ -300,7 +326,7 @@ const UserReviews = () => {
             }}
           >
             {[...displayReviews, ...displayReviews].map((review, index) => (
-              <div key={`${review.id}-${index}`} className="flex-shrink-0 w-80 bg-white rounded-lg p-6 shadow-md">
+              <div key={`${review.id}-${index}`} className="flex-shrink-0 w-80 bg-card rounded-lg p-6 shadow-md">
                 <div className="flex items-center mb-4">
                   <div className={`w-10 h-10 rounded-full flex items-center justify-center mr-3 ${
                     review.type === 'customer' ? 'bg-blue-100' : 'bg-green-100'
@@ -308,14 +334,12 @@ const UserReviews = () => {
                     <span className={`text-sm font-bold ${
                       review.type === 'customer' ? 'text-blue-600' : 'text-green-600'
                     }`}>
-                      {'initials' in review 
-                        ? review.initials 
-                        : review.name.split(' ').map(n => n[0]).join('')}
+                      {review.initials || review.name.split(' ').map((n: string) => n[0]).join('')}
                     </span>
                   </div>
                   <div className="flex-1">
-                    <h4 className="font-semibold text-gray-800 text-sm">{review.name}</h4>
-                    <p className="text-gray-500 text-xs">{review.role}</p>
+                    <h4 className="font-semibold text-card-foreground text-sm">{review.name}</h4>
+                    <p className="text-muted-foreground text-xs">{review.role}</p>
                   </div>
                   <div className={`px-2 py-1 rounded-full text-xs font-medium ${
                     review.type === 'customer' ? 'bg-blue-100 text-blue-600' : 'bg-green-100 text-green-600'
@@ -328,7 +352,7 @@ const UserReviews = () => {
                     <Star key={i} className="h-4 w-4 text-yellow-400 fill-current" />
                   ))}
                 </div>
-                <p className="text-gray-600 text-sm italic">"{review.text}"</p>
+                <p className="text-muted-foreground text-sm italic">"{review.text}"</p>
               </div>
             ))}
           </div>

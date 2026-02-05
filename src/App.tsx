@@ -36,6 +36,8 @@ import VendorOnboarding from "./pages/VendorOnboarding";
 import VendorOrderDetailPage from "./pages/VendorOrderDetail";
 import SharedContentPage from "./pages/SharedContent";
 import HelpCenter from "./pages/HelpCenter";
+import EmailVerification from "./pages/EmailVerification";
+import ResetPassword from "./pages/ResetPassword";
 
 const queryClient = new QueryClient();
 
@@ -116,6 +118,8 @@ const App = () => (
               </AuthGuard>
             } />
             <Route path="/auth/callback" element={<AuthCallback />} />
+            <Route path="/auth/verify" element={<EmailVerification />} />
+            <Route path="/auth/reset-password" element={<ResetPassword />} />
             <Route path="/delivery-dashboard" element={
               <AuthGuard requireAuth={true} allowedUserTypes={['delivery']}>
                 <DeliveryDashboard />
