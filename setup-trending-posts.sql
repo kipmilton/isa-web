@@ -1,6 +1,3 @@
--- Setup Trending Posts Table
--- Run this SQL in your Supabase SQL editor
-
 -- Create trending_posts table
 CREATE TABLE IF NOT EXISTS trending_posts (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
