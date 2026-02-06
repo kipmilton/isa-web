@@ -1,5 +1,4 @@
--- Fix infinite recursion in admin_roles policy
--- Run this in your Supabase SQL editor
+
 
 -- Drop the problematic policy if it exists
 DROP POLICY IF EXISTS "Users can view admin roles" ON admin_roles;

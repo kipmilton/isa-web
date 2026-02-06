@@ -1,6 +1,3 @@
--- Check existing database structure
--- This will help us understand what tables and columns already exist
-
 -- Check if tables exist
 SELECT 
   table_name,
