@@ -2,44 +2,45 @@
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import AuthDialog from "@/components/auth/AuthDialog";
-import { Send, Plus, History, Menu, Home, Share2 } from "lucide-react";
+import { Send, Plus, History, Home } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarMenuAction, SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar";
+import { Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { ConversationService, ChatConversation, ChatMessage } from "@/services/conversationService";
+import { ConversationService, ChatConversation } from "@/services/conversationService";
 import EnhancedShareButton from "@/components/sharing/EnhancedShareButton";
 import { toast } from "sonner";
-import { ChatService } from "@/services/chatService";
-import { OpenAIService } from "@/services/openaiService";
+import { GPTShoppingService } from "@/services/gptShoppingService";
+import ChatProductCard from "@/components/shop/ChatProductCard";
 import useSEO from "@/hooks/useSEO";
 import { PAGE_SEO } from "@/utils/seo/seoConfig";
+
+interface ChatProduct {
+  id: string;
+  name: string;
+  price: number;
+  main_image?: string;
+  main_category?: string;
+  subcategory?: string;
+  sub_subcategory?: string;
+  brand?: string;
+  rating?: number;
+  review_count?: number;
+}
 
 interface Message {
   id: number;
   type: 'user' | 'isa';
   content: string;
   timestamp: Date;
-  products?: Array<{
-    product_id: string;
-    name: string;
-    price: number;
-    image_url: string;
-    main_category: string;
-    sub_category: string;
-    sub_sub_category: string;
-    brand?: string;
-    attributes?: any;
-  }>;
+  products?: ChatProduct[];
 }
 
-interface ChatHistory {
-  id: string;
-  title: string;
-  lastMessage: Date;
-  preview: string;
+interface ConversationMessage {
+  role: 'user' | 'assistant';
+  content: string;
 }
 
 const Chat = () => {
@@ -51,8 +52,8 @@ const Chat = () => {
   const [chatHistory, setChatHistory] = useState<ChatConversation[]>([]);
   const [currentConversationId, setCurrentConversationId] = useState<string | null>(null);
   const [isLoadingConversations, setIsLoadingConversations] = useState(false);
+  const [conversationHistory, setConversationHistory] = useState<ConversationMessage[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-
   // SEO for chat page
   useSEO({
     title: PAGE_SEO.chat.title,
@@ -180,8 +181,26 @@ const Chat = () => {
     setMessages(prev => [...prev, typingMessage]);
 
     try {
-      // ⭐ USE CHATGPT FOR SHOPPING ASSISTANCE ⭐
-      const gptResponse = await OpenAIService.getShoppingAssistance(messageToSend);
+      // Get user's first name for personalized greeting
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('first_name')
+        .eq('id', user.id)
+        .single();
+
+      // Build conversation history for context
+      const historyForGPT: ConversationMessage[] = [
+        ...conversationHistory,
+        { role: 'user', content: messageToSend }
+      ];
+
+      // ⭐ USE GPT SHOPPING SERVICE FOR PRODUCT DISCOVERY ⭐
+      const gptResponse = await GPTShoppingService.sendShoppingMessage(
+        user.id,
+        messageToSend,
+        profile?.first_name || undefined,
+        historyForGPT
+      );
 
       // Remove typing indicator and add real response
       setMessages(prev => prev.filter(m => m.id !== typingMessage.id));
@@ -190,10 +209,18 @@ const Chat = () => {
         id: Date.now() + 2,
         type: 'isa',
         content: gptResponse.message,
-        timestamp: new Date()
+        timestamp: new Date(),
+        products: gptResponse.products
       };
       
       setMessages(prev => [...prev, isaResponse]);
+
+      // Update conversation history
+      setConversationHistory(prev => [
+        ...prev,
+        { role: 'user', content: messageToSend },
+        { role: 'assistant', content: gptResponse.message }
+      ]);
 
       // Save MyPlug AI response to database
       if (conversationId && gptResponse.success) {
@@ -201,29 +228,6 @@ const Chat = () => {
           await ConversationService.addMessage(conversationId, user.id, 'myplug', gptResponse.message);
         } catch (error) {
           console.error('Error saving MyPlug AI message:', error);
-        }
-      }
-
-      // If ChatGPT fails, try the fallback Gemini API
-      if (!gptResponse.success) {
-        try {
-          const fallbackResponse = await ChatService.sendMessage(user.id, messageToSend);
-          if (fallbackResponse.success) {
-            setMessages(prev => prev.filter(m => m.id !== isaResponse.id));
-            const fallbackMessage: Message = {
-              id: Date.now() + 5,
-              type: 'isa',
-              content: fallbackResponse.message,
-              timestamp: new Date()
-            };
-            setMessages(prev => [...prev, fallbackMessage]);
-            
-            if (conversationId) {
-              await ConversationService.addMessage(conversationId, user.id, 'myplug', fallbackResponse.message);
-            }
-          }
-        } catch (fallbackError) {
-          console.error('Fallback error:', fallbackError);
         }
       }
 
@@ -254,6 +258,7 @@ const Chat = () => {
   const startNewChat = () => {
     setMessages([]);
     setCurrentConversationId(null);
+    setConversationHistory([]);
   };
 
   const selectConversation = async (conversationId: string) => {
@@ -453,57 +458,12 @@ const Chat = () => {
                         
                         {/* Product Cards Display */}
                         {message.products && message.products.length > 0 && (
-                          <div className="mt-3 space-y-2">
+                          <div className="mt-4 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
                             {message.products.map((product) => (
-                              <div 
-                                key={product.product_id} 
-                                className="bg-gray-50 rounded-lg p-3 border border-gray-200 hover:shadow-md transition-shadow cursor-pointer"
-                                onClick={() => navigate(`/product/${product.product_id}`)}
-                              >
-                                <div className="flex gap-3">
-                                  <img 
-                                    src={product.image_url} 
-                                    alt={product.name}
-                                    className="w-16 h-16 object-cover rounded flex-shrink-0"
-                                  />
-                                  <div className="flex-1 min-w-0">
-                                    <h4 className="font-medium text-sm text-gray-900 truncate">
-                                      {product.name}
-                                    </h4>
-                                    <p className="text-xs text-gray-600">
-                                      {product.brand && `${product.brand} • `}
-                                      {product.sub_sub_category}
-                                    </p>
-                                    <p className="text-base font-bold text-orange-600 mt-1">
-                                      KES {product.price.toLocaleString()}
-                                    </p>
-                                  </div>
-                                </div>
-                                <div className="flex gap-2 mt-2">
-                                  <Button 
-                                    size="sm" 
-                                    variant="outline"
-                                    className="flex-1 text-xs"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      toast.success('Added to cart!');
-                                    }}
-                                  >
-                                    🛒 Add to Cart
-                                  </Button>
-                                  <Button 
-                                    size="sm" 
-                                    variant="outline"
-                                    className="flex-1 text-xs"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      toast.success('Added to favorites!');
-                                    }}
-                                  >
-                                    ❤️ Like
-                                  </Button>
-                                </div>
-                              </div>
+                              <ChatProductCard
+                                key={product.id}
+                                product={product}
+                              />
                             ))}
                           </div>
                         )}

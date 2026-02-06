@@ -6,12 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { GiftIcon, Heart, Sparkles, ArrowLeft, ShoppingCart, Plus, Minus, X } from "lucide-react";
+import { GiftIcon, Heart, Sparkles, ArrowLeft, ShoppingCart, Plus, Minus, X, Star, Eye } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { ProductService } from "@/services/productService";
-import { OpenAIService } from "@/services/openaiService";
+import { GPTShoppingService } from "@/services/gptShoppingService";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
@@ -104,50 +103,58 @@ const Gift = () => {
     setIsLoading(true);
     
     try {
-      // Get gift suggestions from ChatGPT
-      const gptResponse = await OpenAIService.getGiftSuggestions(
-        formData.age,
-        formData.gender || 'Not specified',
-        formData.relationship || 'Not specified',
-        formData.hobbies,
-        formData.budgetMin,
-        formData.budgetMax,
-        formData.specialOccasion || 'General'
+      // Use GPT Shopping Service for gift recommendations
+      const gptResponse = await GPTShoppingService.getGiftRecommendations(
+        user!.id,
+        {
+          age: formData.age,
+          gender: formData.gender || 'Not specified',
+          relationship: formData.relationship || 'Not specified',
+          hobbies: formData.hobbies,
+          budgetMin: formData.budgetMin,
+          budgetMax: formData.budgetMax,
+          occasion: formData.specialOccasion || 'General'
+        }
       );
 
-      if (!gptResponse.success) {
-        // Fallback to category-based suggestions if ChatGPT fails
-        toast.warning("Using standard suggestions (ChatGPT unavailable)");
-      }
-
-      // Get suggested categories
-      const suggestedCategories = gptResponse.suggestions 
-        ? extractCategoriesFromGPT(gptResponse.suggestions)
-        : getSuggestedCategories(formData);
-      
-      // Fetch products from database based on suggested categories and budget
-      const allProducts = await ProductService.getProducts();
-      const filteredProducts = allProducts.data?.filter((product: any) => {
-        const inBudget = product.price >= parseInt(formData.budgetMin) && 
-                        product.price <= parseInt(formData.budgetMax);
-        const inCategory = suggestedCategories.includes(product.category || product.main_category);
-        return inBudget && inCategory;
-      }) || [];
-
-      // Limit to top 8 suggestions
-      const topSuggestions = filteredProducts.slice(0, 8);
-      
-      setSuggestions(topSuggestions);
-      setIsLoading(false);
-      
-      if (topSuggestions.length > 0) {
-        toast.success(`Found ${topSuggestions.length} perfect gift suggestions! 🎁`);
+      if (gptResponse.success && gptResponse.products && gptResponse.products.length > 0) {
+        // Transform products for display
+        const giftProducts = gptResponse.products.map(p => ({
+          id: p.id,
+          name: p.name,
+          price: p.price,
+          main_image: p.main_image,
+          main_category: p.main_category,
+          subcategory: p.subcategory,
+          brand: p.brand,
+          description: p.description
+        }));
+        
+        setSuggestions(giftProducts);
+        toast.success(`Found ${giftProducts.length} perfect gift suggestions! 🎁`);
       } else {
-        toast.info("No products found in the specified budget range. Try adjusting your budget.");
+        // Fallback: fetch products directly with budget filter
+        const { data: fallbackProducts } = await supabase
+          .from('products')
+          .select('id, name, price, main_image, main_category, subcategory, brand, description')
+          .eq('status', 'approved')
+          .eq('is_active', true)
+          .eq('banned', false)
+          .gte('price', parseInt(formData.budgetMin))
+          .lte('price', parseInt(formData.budgetMax))
+          .limit(12);
+
+        if (fallbackProducts && fallbackProducts.length > 0) {
+          setSuggestions(fallbackProducts);
+          toast.success(`Found ${fallbackProducts.length} gift suggestions! 🎁`);
+        } else {
+          toast.info("No products found in the specified budget range. Try adjusting your budget.");
+        }
       }
     } catch (error) {
       console.error('Error getting suggestions:', error);
       toast.error("MyPlug cannot be reached at the moment. Please try again later.");
+    } finally {
       setIsLoading(false);
     }
   };
@@ -494,42 +501,76 @@ const Gift = () => {
               </div>
             )}
 
-            <div className="max-h-96 overflow-y-auto space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[500px] overflow-y-auto">
               {suggestions.map((suggestion) => (
-                <Card key={suggestion.id} className="shadow-md hover:shadow-lg transition-shadow bg-white">
-                  <div className="flex">
+                <Card key={suggestion.id} className="shadow-md hover:shadow-lg transition-shadow bg-white overflow-hidden">
+                  <div className="relative">
                     <img
-                      src={suggestion.image_url || suggestion.image}
+                      src={suggestion.main_image || suggestion.image_url || '/placeholder.svg'}
                       alt={suggestion.name}
-                      className="w-24 h-24 object-cover rounded-l-lg"
+                      className="w-full h-48 object-cover"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = '/placeholder.svg';
+                      }}
                     />
-                    <CardContent className="flex-1 p-4">
-                      <div className="flex justify-between items-start mb-2">
-                        <h3 className="font-semibold text-gray-800">{suggestion.name}</h3>
-                        <span className="font-bold text-orange-600">KES {suggestion.price?.toLocaleString()}</span>
+                    <button
+                      onClick={() => {
+                        toast.success("Added to wishlist ❤️");
+                      }}
+                      className="absolute top-2 right-2 p-2 rounded-full bg-white/90 hover:bg-red-50 text-gray-600 hover:text-red-500 transition-colors"
+                    >
+                      <Heart className="h-4 w-4" />
+                    </button>
+                    {suggestion.brand && (
+                      <div className="absolute top-2 left-2 bg-black/70 text-white text-xs px-2 py-1 rounded">
+                        {suggestion.brand}
                       </div>
-                      <p className="text-sm text-gray-600 mb-3">{suggestion.description}</p>
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center">
-                          <div className="flex text-yellow-400">
-                            {[...Array(5)].map((_, i) => (
-                              <span key={i} className={i < Math.floor(suggestion.rating || 4.5) ? "★" : "☆"}>
-                                ★
-                              </span>
-                            ))}
-                          </div>
-                          <span className="text-sm text-gray-500 ml-2">({suggestion.rating || 4.5})</span>
-                        </div>
+                    )}
+                  </div>
+                  <CardContent className="p-4">
+                    <h3 className="font-semibold text-gray-800 line-clamp-2 min-h-[3rem]">{suggestion.name}</h3>
+                    
+                    {/* Rating */}
+                    <div className="flex items-center gap-1 my-2">
+                      <div className="flex">
+                        {[...Array(5)].map((_, i) => (
+                          <Star
+                            key={i}
+                            className={`h-3 w-3 ${
+                              i < 4 ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <span className="text-xs text-gray-500">(4.0)</span>
+                    </div>
+                    
+                    <p className="text-sm text-gray-600 line-clamp-2 mb-3">{suggestion.description || suggestion.main_category}</p>
+                    
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="text-lg font-bold text-orange-600">KES {suggestion.price?.toLocaleString()}</span>
+                    </div>
+                    
+                    <div className="flex gap-2">
+                      <Button 
+                        size="sm" 
+                        className="flex-1 bg-pink-500 hover:bg-pink-600 text-white"
+                        onClick={() => addToGiftCart(suggestion)}
+                      >
+                        <ShoppingCart className="h-3 w-3 mr-1" />
+                        Add to Cart
+                      </Button>
+                      <Link to={`/product/${suggestion.id}`}>
                         <Button 
                           size="sm" 
-                          className="bg-pink-500 hover:bg-pink-600 text-white"
-                          onClick={() => addToGiftCart(suggestion)}
+                          variant="outline"
+                          className="border-gray-300 hover:border-pink-500 hover:text-pink-500"
                         >
-                          Add to Gift Cart
+                          <Eye className="h-3 w-3" />
                         </Button>
-                      </div>
-                    </CardContent>
-                  </div>
+                      </Link>
+                    </div>
+                  </CardContent>
                 </Card>
               ))}
             </div>
@@ -557,7 +598,7 @@ const Gift = () => {
               {giftCart.map((item) => (
                 <div key={item.product.id} className="flex items-center space-x-4 p-4 border rounded-lg">
                   <img
-                    src={item.product.image_url || item.product.image}
+                    src={item.product.main_image || item.product.image_url || '/placeholder.svg'}
                     alt={item.product.name}
                     className="w-16 h-16 object-cover rounded"
                   />
