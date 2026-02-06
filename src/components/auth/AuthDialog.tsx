@@ -71,6 +71,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
   const [blockTimeRemaining, setBlockTimeRemaining] = useState("");
   const captchaRef = useRef<TurnstileRef>(null);
   const resetCaptchaRef = useRef<TurnstileRef>(null);
+  const captchaEnabled = import.meta.env.VITE_ENABLE_TURNSTILE === 'true' || import.meta.env.VITE_ENABLE_HCAPTCHA === 'true';
 
   const handleCaptchaError = () => setCaptchaToken(null);
   const handleResetCaptchaVerify = (token: string) => setResetCaptchaToken(token);
@@ -136,15 +137,14 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
 
     setIsLoading(true);
     try {
-      const hcaptchaEnabled = import.meta.env.VITE_ENABLE_HCAPTCHA === 'true';
-      if (hcaptchaEnabled && !resetCaptchaToken) {
+      if (captchaEnabled && !resetCaptchaToken) {
         toast.error("Please complete the captcha verification");
         setIsLoading(false);
         return;
       }
       const { error } = await supabase.auth.resetPasswordForEmail(resetEmail, {
         redirectTo: `${window.location.origin}/auth/reset-password`,
-        captchaToken: hcaptchaEnabled ? resetCaptchaToken || undefined : undefined
+        captchaToken: captchaEnabled ? resetCaptchaToken || undefined : undefined
       });
 
       if (error) {
@@ -191,8 +191,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
         }
 
         // Create user account
-        const hcaptchaEnabled = import.meta.env.VITE_ENABLE_HCAPTCHA === 'true';
-        if (hcaptchaEnabled && !captchaToken) {
+        if (captchaEnabled && !captchaToken) {
           // Trigger invisible captcha, then resume after token is set
           captchaRef.current?.execute?.();
           setIsLoading(false);
@@ -202,7 +201,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
           email: signUpData.email,
           password: signUpData.password,
           options: {
-            captchaToken: hcaptchaEnabled ? captchaToken || undefined : undefined,
+            captchaToken: captchaEnabled ? captchaToken || undefined : undefined,
             data: {
               user_type: userType, // Use userType for signup
               ...(userType === 'customer' ? {
@@ -321,7 +320,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
         }
         
         // Check Turnstile token
-        if (!captchaToken) {
+        if (captchaEnabled && !captchaToken) {
           toast.error("Please complete the security verification");
           setIsLoading(false);
           return;

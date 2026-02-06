@@ -119,8 +119,8 @@ const VendorDashboard = ({ user, onLogout }: VendorDashboardProps) => {
       return;
     }
 
-    const hcaptchaEnabled = import.meta.env.VITE_ENABLE_HCAPTCHA === 'true';
-    if (hcaptchaEnabled && !captchaToken) {
+    const captchaEnabled = import.meta.env.VITE_ENABLE_TURNSTILE === 'true' || import.meta.env.VITE_ENABLE_HCAPTCHA === 'true';
+    if (captchaEnabled && !captchaToken) {
       alert('Please complete the captcha verification.');
       return;
     }
@@ -135,7 +135,7 @@ const VendorDashboard = ({ user, onLogout }: VendorDashboardProps) => {
           phone_number: helpData.phone,
           message: helpData.message,
           request_type: 'technical_support',
-          captcha_token: hcaptchaEnabled ? captchaToken : null
+          captcha_token: captchaEnabled ? captchaToken : null
         });
 
       if (error) throw error;

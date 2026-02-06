@@ -23,8 +23,8 @@ export const TurnstileComponent = forwardRef<TurnstileRef, TurnstileComponentPro
 }, ref) => {
   const turnstileRef = useRef<any>(null);
 
-  // Cloudflare Turnstile site key - replace with your actual key from Cloudflare dashboard
-  const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY || '0x4AAAAAAAeGZ8u1yOGGTmBN';
+  // Cloudflare Turnstile site key (must be provided in VITE_TURNSTILE_SITE_KEY)
+  const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY;
 
   useImperativeHandle(ref, () => ({
     reset: () => {

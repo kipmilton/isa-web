@@ -147,8 +147,8 @@ const VendorTraining = ({ userId, onComplete, onProgressChange }: VendorTraining
       );
 
       if (allCompleted) {
-        const hcaptchaEnabled = import.meta.env.VITE_ENABLE_HCAPTCHA === 'true';
-        if (hcaptchaEnabled && !captchaToken) {
+        const captchaEnabled = import.meta.env.VITE_ENABLE_TURNSTILE === 'true' || import.meta.env.VITE_ENABLE_HCAPTCHA === 'true';
+        if (captchaEnabled && !captchaToken) {
           toast({ title: "Verification required", description: "Please complete the captcha before finishing training.", variant: "destructive" });
           return;
         }
@@ -187,7 +187,7 @@ const VendorTraining = ({ userId, onComplete, onProgressChange }: VendorTraining
   };
 
   const submitSupportRequest = async () => {
-    const hcaptchaEnabled = import.meta.env.VITE_ENABLE_HCAPTCHA === 'true';
+    const captchaEnabled = import.meta.env.VITE_ENABLE_TURNSTILE === 'true' || import.meta.env.VITE_ENABLE_HCAPTCHA === 'true';
     if (!supportData.phone || !supportData.message) {
       toast({
         title: "Error",
@@ -196,7 +196,7 @@ const VendorTraining = ({ userId, onComplete, onProgressChange }: VendorTraining
       });
       return;
     }
-    if (hcaptchaEnabled && !captchaToken) {
+    if (captchaEnabled && !captchaToken) {
       toast({ title: "Verification required", description: "Please complete the captcha verification.", variant: "destructive" });
       return;
     }
@@ -209,7 +209,7 @@ const VendorTraining = ({ userId, onComplete, onProgressChange }: VendorTraining
           phone_number: supportData.phone,
           message: supportData.message,
           request_type: 'training_help',
-          captcha_token: hcaptchaEnabled ? captchaToken : null
+          captcha_token: captchaEnabled ? captchaToken : null
         });
 
       if (error) throw error;

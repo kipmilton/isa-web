@@ -203,8 +203,8 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: VendorA
   const handleSubmit = async () => {
     setLoading(true);
     try {
-      const hcaptchaEnabled = import.meta.env.VITE_ENABLE_HCAPTCHA === 'true';
-      if (hcaptchaEnabled && !captchaToken) {
+      const captchaEnabled = import.meta.env.VITE_ENABLE_TURNSTILE === 'true' || import.meta.env.VITE_ENABLE_HCAPTCHA === 'true';
+      if (captchaEnabled && !captchaToken) {
         toast({ title: "Verification required", description: "Please complete the captcha verification.", variant: "destructive" });
         setLoading(false);
         return;
