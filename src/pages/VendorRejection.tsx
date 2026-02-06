@@ -14,8 +14,8 @@ const VendorRejection = () => {
   useEffect(() => {
     const checkUserStatus = async () => {
       try {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (!session?.user) {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) {
           navigate('/');
           return;
         }
@@ -24,7 +24,7 @@ const VendorRejection = () => {
         const { data: profile, error } = await supabase
           .from('profiles')
           .select('user_type, status, email')
-          .eq('id', session.user.id)
+          .eq('id', user.id)
           .single();
 
         if (error || !profile) {
@@ -38,7 +38,7 @@ const VendorRejection = () => {
           return;
         }
 
-        setUserEmail(profile.email || session.user.email || "");
+        setUserEmail(profile.email || user.email || "");
       } catch (error) {
         console.error('Error checking user status:', error);
         navigate('/');

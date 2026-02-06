@@ -19,9 +19,9 @@ const DeliveryPending = () => {
 
   const checkUser = async () => {
     try {
-      const { data: { session }, error } = await supabase.auth.getSession();
+      const { data: { user }, error } = await supabase.auth.getUser();
       
-      if (error || !session) {
+      if (error || !user) {
         navigate('/');
         return;
       }
@@ -30,7 +30,7 @@ const DeliveryPending = () => {
       const { data: profile, error: profileError } = await supabase
         .from('profiles')
         .select('user_type')
-        .eq('id', session.user.id)
+        .eq('id', user.id)
         .single();
 
       if (profileError || profile?.user_type !== 'delivery') {
@@ -42,7 +42,7 @@ const DeliveryPending = () => {
       const { data: deliveryData, error: deliveryError } = await supabase
         .from('delivery_personnel')
         .select('*')
-        .eq('user_id', session.user.id)
+        .eq('user_id', user.id)
         .single();
 
       if (deliveryError) {
@@ -52,8 +52,8 @@ const DeliveryPending = () => {
       }
 
       setUser({
-        id: session.user.id,
-        email: session.user.email
+        id: user.id,
+        email: user.email
       });
       setDeliveryProfile(deliveryData);
 

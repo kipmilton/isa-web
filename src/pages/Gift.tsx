@@ -17,6 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import useSEO from "@/hooks/useSEO";
 import { PAGE_SEO } from "@/utils/seo/seoConfig";
+import { CATEGORY_ALIAS_MAP, MAIN_CATEGORIES } from "../../shared/catalog";
 
 interface GiftCartItem {
   product: any;
@@ -62,12 +63,12 @@ const Gift = () => {
   useEffect(() => {
     const checkUserStatus = async () => {
       try {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (session?.user) {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
           const { data: profile } = await supabase
             .from('profiles')
             .select('user_type, status')
-            .eq('id', session.user.id)
+            .eq('id', user.id)
             .single();
           
           if (profile?.user_type === 'vendor' && profile.status === 'rejected') {
@@ -133,16 +134,36 @@ const Gift = () => {
         setSuggestions(giftProducts);
         toast.success(`Found ${giftProducts.length} perfect gift suggestions! 🎁`);
       } else {
-        // Fallback: fetch products directly with budget filter
-        const { data: fallbackProducts } = await supabase
+        const normalizedGender = normalizeGender(formData.gender);
+        const budgetMin = parseInt(formData.budgetMin);
+        const budgetMax = parseInt(formData.budgetMax);
+        const categories = buildFallbackCategories(formData);
+        const hobbyTerms = extractHobbyTerms(formData.hobbies);
+
+        // Fallback: fetch products directly with stricter filters
+        let query = supabase
           .from('products')
-          .select('id, name, price, main_image, main_category, subcategory, brand, description')
+          .select('id, name, price, main_image, main_category, subcategory, sub_subcategory, brand, description')
           .eq('status', 'approved')
           .eq('is_active', true)
-          .eq('banned', false)
-          .gte('price', parseInt(formData.budgetMin))
-          .lte('price', parseInt(formData.budgetMax))
-          .limit(12);
+          .eq('banned', false);
+
+        if (!Number.isNaN(budgetMin)) query = query.gte('price', budgetMin);
+        if (!Number.isNaN(budgetMax)) query = query.lte('price', budgetMax);
+        if (categories.length > 0) query = query.in('main_category', categories);
+
+        if (hobbyTerms.length > 0) {
+          const hobbyFilter = hobbyTerms
+            .map(term => `name.ilike.%${term}%,description.ilike.%${term}%`)
+            .join(',');
+          query = query.or(hobbyFilter);
+        }
+
+        if (normalizedGender) {
+          query = applyGenderFilter(query, normalizedGender);
+        }
+
+        const { data: fallbackProducts } = await query.limit(12);
 
         if (fallbackProducts && fallbackProducts.length > 0) {
           setSuggestions(fallbackProducts);
@@ -180,6 +201,92 @@ const Gift = () => {
     }
 
     return categories.size > 0 ? Array.from(categories) : ['Electronics', 'Fashion', 'Home'];
+  };
+
+  const normalizeGender = (gender: string) => {
+    const value = gender.toLowerCase().trim();
+    if (['male', 'man', 'men', 'boy', 'boys', 'gentleman', 'him'].includes(value)) return 'male';
+    if (['female', 'woman', 'women', 'girl', 'girls', 'lady', 'her'].includes(value)) return 'female';
+    if (['kid', 'kids', 'child', 'children', 'teen', 'teenager'].includes(value)) return 'kids';
+    if (['baby', 'infant', 'toddler'].includes(value)) return 'baby';
+    if (['unisex', 'neutral', 'any'].includes(value)) return 'unisex';
+    return null;
+  };
+
+  const applyGenderFilter = (query: any, normalizedGender: string) => {
+    if (normalizedGender === 'male') {
+      return query
+        .not('subcategory', 'ilike', '%Women%')
+        .not('subcategory', 'ilike', '%Girls%')
+        .not('sub_subcategory', 'ilike', '%Women%')
+        .not('sub_subcategory', 'ilike', '%Girls%')
+        .not('sub_subcategory', 'ilike', '%Bikini%')
+        .or('subcategory.ilike.%Men%,subcategory.ilike.%Boys%,subcategory.ilike.%Unisex%,sub_subcategory.ilike.%Men%,sub_subcategory.ilike.%Boys%,sub_subcategory.ilike.%Unisex%');
+    }
+    if (normalizedGender === 'female') {
+      return query
+        .not('subcategory', 'ilike', '%Men%')
+        .not('subcategory', 'ilike', '%Boys%')
+        .not('sub_subcategory', 'ilike', '%Men%')
+        .not('sub_subcategory', 'ilike', '%Boys%')
+        .or('subcategory.ilike.%Women%,subcategory.ilike.%Girls%,subcategory.ilike.%Unisex%,sub_subcategory.ilike.%Women%,sub_subcategory.ilike.%Girls%,sub_subcategory.ilike.%Unisex%');
+    }
+    if (normalizedGender === 'kids' || normalizedGender === 'baby') {
+      return query.or('subcategory.ilike.%Kids%,subcategory.ilike.%Baby%,subcategory.ilike.%Boys%,subcategory.ilike.%Girls%,sub_subcategory.ilike.%Kids%,sub_subcategory.ilike.%Baby%,sub_subcategory.ilike.%Boys%,sub_subcategory.ilike.%Girls%,sub_subcategory.ilike.%Infant%,sub_subcategory.ilike.%Toddler%');
+    }
+    return query;
+  };
+
+  const extractHobbyTerms = (hobbies: string) => {
+    return hobbies
+      .split(/[,\n]/)
+      .map(term => term.trim().toLowerCase())
+      .filter(Boolean)
+      .slice(0, 6);
+  };
+
+  const buildFallbackCategories = (data: typeof formData) => {
+    const categories = new Set<string>();
+    const age = parseInt(data.age);
+    const normalizedGender = normalizeGender(data.gender || '');
+    const hobbyText = data.hobbies.toLowerCase();
+
+    if (!Number.isNaN(age)) {
+      if (age < 3) categories.add('Baby & Kids');
+      else if (age < 13) categories.add('Baby & Kids');
+    }
+
+    if (hobbyText.includes('swim') || hobbyText.includes('pool') || hobbyText.includes('beach')) {
+      categories.add('Swimwear');
+      categories.add('Sports & Outdoors');
+    }
+    if (hobbyText.includes('gym') || hobbyText.includes('fitness') || hobbyText.includes('run') || hobbyText.includes('yoga')) {
+      categories.add('Sports & Outdoors');
+    }
+    if (hobbyText.includes('tech') || hobbyText.includes('game') || hobbyText.includes('gaming') || hobbyText.includes('phone') || hobbyText.includes('laptop')) {
+      categories.add('Electronics');
+    }
+    if (hobbyText.includes('fashion') || hobbyText.includes('style') || hobbyText.includes('clothes') || hobbyText.includes('shoes')) {
+      categories.add('Fashion');
+    }
+    if (hobbyText.includes('beauty') || hobbyText.includes('makeup') || hobbyText.includes('skincare') || hobbyText.includes('perfume')) {
+      categories.add('Beauty & Personal Care');
+    }
+    if (hobbyText.includes('book') || hobbyText.includes('read')) {
+      categories.add('Books & Media');
+    }
+    if (hobbyText.includes('home') || hobbyText.includes('decor') || hobbyText.includes('kitchen')) {
+      categories.add('Home & Garden');
+    }
+
+    if (normalizedGender && (normalizedGender === 'male' || normalizedGender === 'female')) {
+      categories.add('Fashion');
+      categories.add('Swimwear');
+      categories.add('Beauty & Personal Care');
+    }
+
+    const rawCategories = Array.from(categories).map((cat) => CATEGORY_ALIAS_MAP[cat] || cat);
+    return rawCategories.filter((cat) => MAIN_CATEGORIES.includes(cat as any));
   };
 
   const getSuggestedCategories = (data: any) => {

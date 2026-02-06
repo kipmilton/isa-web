@@ -71,7 +71,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
   const [blockTimeRemaining, setBlockTimeRemaining] = useState("");
   const captchaRef = useRef<TurnstileRef>(null);
   const resetCaptchaRef = useRef<TurnstileRef>(null);
-  const captchaEnabled = import.meta.env.VITE_ENABLE_TURNSTILE === 'true' || import.meta.env.VITE_ENABLE_HCAPTCHA === 'true';
+  const turnstileEnabled = import.meta.env.VITE_ENABLE_TURNSTILE === 'true';
 
   const handleCaptchaError = () => setCaptchaToken(null);
   const handleResetCaptchaVerify = (token: string) => setResetCaptchaToken(token);
@@ -137,14 +137,14 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
 
     setIsLoading(true);
     try {
-      if (captchaEnabled && !resetCaptchaToken) {
+      if (turnstileEnabled && !resetCaptchaToken) {
         toast.error("Please complete the captcha verification");
         setIsLoading(false);
         return;
       }
       const { error } = await supabase.auth.resetPasswordForEmail(resetEmail, {
         redirectTo: `${window.location.origin}/auth/reset-password`,
-        captchaToken: captchaEnabled ? resetCaptchaToken || undefined : undefined
+        captchaToken: turnstileEnabled ? resetCaptchaToken || undefined : undefined
       });
 
       if (error) {
@@ -191,7 +191,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
         }
 
         // Create user account
-        if (captchaEnabled && !captchaToken) {
+        if (turnstileEnabled && !captchaToken) {
           // Trigger invisible captcha, then resume after token is set
           captchaRef.current?.execute?.();
           setIsLoading(false);
@@ -201,7 +201,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
           email: signUpData.email,
           password: signUpData.password,
           options: {
-            captchaToken: captchaEnabled ? captchaToken || undefined : undefined,
+            captchaToken: turnstileEnabled ? captchaToken || undefined : undefined,
             data: {
               user_type: userType, // Use userType for signup
               ...(userType === 'customer' ? {
@@ -320,7 +320,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
         }
         
         // Check Turnstile token
-        if (captchaEnabled && !captchaToken) {
+        if (turnstileEnabled && !captchaToken) {
           toast.error("Please complete the security verification");
           setIsLoading(false);
           return;
@@ -622,12 +622,15 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
                             />
                           </div>
                           {/* Turnstile for reset password */}
-                          <TurnstileComponent
-                            ref={resetCaptchaRef}
-                            onVerify={handleResetCaptchaVerify}
-                            onError={handleResetCaptchaError}
-                            size="normal"
-                          />
+                          {turnstileEnabled && (
+                            <TurnstileComponent
+                              ref={resetCaptchaRef}
+                              onVerify={handleResetCaptchaVerify}
+                              onError={handleResetCaptchaError}
+                              onExpire={handleResetCaptchaError}
+                              size="normal"
+                            />
+                          )}
                           <Button type="submit" className="w-full bg-orange-500 hover:bg-orange-600" disabled={isLoading}>
                             {isLoading ? 'Sending...' : 'Send Reset Link'}
                           </Button>
@@ -673,12 +676,15 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
                           </div>
                         </div>
                         {/* Turnstile for sign-in */}
-                        <TurnstileComponent
-                          ref={captchaRef}
-                          onVerify={handleCaptchaVerify}
-                          onError={handleCaptchaError}
-                          size="normal"
-                        />
+                        {turnstileEnabled && (
+                          <TurnstileComponent
+                            ref={captchaRef}
+                            onVerify={handleCaptchaVerify}
+                            onError={handleCaptchaError}
+                            onExpire={handleCaptchaError}
+                            size="normal"
+                          />
+                        )}
                         <Button type="submit" className="w-full bg-orange-500 hover:bg-orange-600" disabled={isLoading}>
                           {isLoading ? 'Signing In...' : 'Sign In'}
                         </Button>

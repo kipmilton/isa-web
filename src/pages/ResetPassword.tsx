@@ -22,10 +22,14 @@ const ResetPassword = () => {
   useEffect(() => {
     // Check if we have a valid session from the password reset link
     const checkSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        // User may need to wait for the auth state to update
-        // The onAuthStateChange will handle this
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) {
+          // User may need to wait for the auth state to update
+          // The onAuthStateChange will handle this
+        }
+      } catch (error) {
+        console.warn('ResetPassword auth check failed:', error);
       }
     };
     checkSession();

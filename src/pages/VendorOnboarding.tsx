@@ -24,19 +24,19 @@ const VendorOnboarding = () => {
 
   const checkUserAndProgress = async () => {
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.user) {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
         navigate('/');
         return;
       }
 
-      setUserId(session.user.id);
+      setUserId(user.id);
 
       // Check application progress - use a more robust query
       const { data: applicationSteps, error: applicationError } = await supabase
         .from('vendor_application_steps')
         .select('*')
-        .eq('user_id', session.user.id)
+        .eq('user_id', user.id)
         .eq('step_name', 'application_form');
 
       if (applicationError) {
@@ -53,7 +53,7 @@ const VendorOnboarding = () => {
       const { data: trainingSteps, error: trainingError } = await supabase
         .from('vendor_application_steps')
         .select('*')
-        .eq('user_id', session.user.id)
+        .eq('user_id', user.id)
         .eq('step_name', 'training_completed');
 
       if (trainingError) {

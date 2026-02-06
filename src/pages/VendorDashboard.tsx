@@ -18,9 +18,9 @@ const VendorDashboard = () => {
 
   const checkUser = async () => {
     try {
-      const { data: { session }, error } = await supabase.auth.getSession();
+      const { data: { user }, error } = await supabase.auth.getUser();
       
-      if (error || !session) {
+      if (error || !user) {
         navigate('/');
         return;
       }
@@ -29,7 +29,7 @@ const VendorDashboard = () => {
       const { data: profile, error: profileError } = await supabase
         .from('profiles')
         .select('*')
-        .eq('id', session.user.id)
+        .eq('id', user.id)
         .single();
 
       if (profileError || !profile || profile.user_type !== 'vendor') {
@@ -46,8 +46,8 @@ const VendorDashboard = () => {
       }
 
       setUser({
-        id: session.user.id,
-        email: session.user.email,
+        id: user.id,
+        email: user.email,
         name: `${profile.first_name || ''} ${profile.last_name || ''}`.trim() || profile.email
       });
 
@@ -70,7 +70,7 @@ const VendorDashboard = () => {
         // await supabase
         //   .from('profiles')
         //   .update({ last_login: new Date().toISOString() })
-        //   .eq('id', session.user.id);
+        //   .eq('id', user.id);
       }
     } catch (error) {
       console.error('Error checking user:', error);

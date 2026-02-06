@@ -30,6 +30,7 @@ import SupportTicketDialog from "@/components/support/SupportTicketDialog";
 import useSEO from "@/hooks/useSEO";
 import { PAGE_SEO } from "@/utils/seo/seoConfig";
 import { generateItemListSchema } from "@/utils/seo/schemaMarkup";
+import safeStorage from "@/lib/safeStorage";
 
 const categories = ["All", "Electronics", "Fashion", "Home", "Beauty", "Sports", "Books"];
 
@@ -68,9 +69,15 @@ const ShopDashboard = () => {
 
   useEffect(() => {
     const getSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      setUser(session?.user || null);
-      setLoading(false);
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        setUser(user || null);
+      } catch (error) {
+        console.warn('ShopDashboard auth check failed:', error);
+        setUser(null);
+      } finally {
+        setLoading(false);
+      }
     };
     getSession();
   }, []);
@@ -87,10 +94,10 @@ const ShopDashboard = () => {
   // Show Ask MyPlug AI dialog only once per user/browser
   useEffect(() => {
     try {
-      const hasSeen = localStorage.getItem('myplug_seen_ask_myplug') === 'true';
+      const hasSeen = safeStorage.getItem('myplug_seen_ask_myplug') === 'true';
       if (!hasSeen) {
         setShowAskIsaDialog(true);
-        localStorage.setItem('myplug_seen_ask_myplug', 'true');
+        safeStorage.setItem('myplug_seen_ask_myplug', 'true');
       }
     } catch (e) {
       // ignore storage errors

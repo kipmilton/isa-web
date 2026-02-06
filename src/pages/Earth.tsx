@@ -19,9 +19,9 @@ const Earth = () => {
 
   const checkUser = async () => {
     try {
-      const { data: { session }, error } = await supabase.auth.getSession();
+      const { data: { user }, error } = await supabase.auth.getUser();
       
-      if (error || !session) {
+      if (error || !user) {
         navigate('/');
         return;
       }
@@ -30,7 +30,7 @@ const Earth = () => {
       const { data: roleData, error: roleError } = await supabase
         .from('admin_roles')
         .select('*')
-        .eq('user_id', session.user.id)
+        .eq('user_id', user.id)
         .eq('is_active', true)
         .single();
 
@@ -55,13 +55,13 @@ const Earth = () => {
       await supabase
         .from('admin_roles')
         .update({ last_login: new Date().toISOString() })
-        .eq('user_id', session.user.id);
+        .eq('user_id', user.id);
 
       setAdminRole(roleData);
       setUser({
-        id: session.user.id,
-        email: session.user.email,
-        name: session.user.email?.split('@')[0] || 'Admin',
+        id: user.id,
+        email: user.email,
+        name: user.email?.split('@')[0] || 'Admin',
         role: roleData.role
       });
     } catch (error) {

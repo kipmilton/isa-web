@@ -12,7 +12,7 @@ const AuthCallback = () => {
   useEffect(() => {
     const handleAuthCallback = async () => {
       try {
-        const { data: { session }, error } = await supabase.auth.getSession();
+        const { data: { user }, error } = await supabase.auth.getUser();
         
         if (error) {
           console.error('Auth callback error:', error);
@@ -21,12 +21,12 @@ const AuthCallback = () => {
           return;
         }
 
-        if (session?.user) {
+        if (user) {
           // Check if this is a new user (Google OAuth signup)
           const { data: profile, error: profileError } = await supabase
             .from('profiles')
             .select('*')
-            .eq('id', session.user.id)
+            .eq('id', user.id)
             .single();
 
           if (profileError && profileError.code === 'PGRST116') {
@@ -34,12 +34,12 @@ const AuthCallback = () => {
             const { error: insertError } = await supabase
               .from('profiles')
               .insert({
-                id: session.user.id,
-                email: session.user.email,
-                first_name: session.user.user_metadata?.full_name?.split(' ')[0] || '',
-                last_name: session.user.user_metadata?.full_name?.split(' ').slice(1).join(' ') || '',
+                id: user.id,
+                email: user.email,
+                first_name: user.user_metadata?.full_name?.split(' ')[0] || '',
+                last_name: user.user_metadata?.full_name?.split(' ').slice(1).join(' ') || '',
                 user_type: 'customer',
-                avatar_url: session.user.user_metadata?.avatar_url || null,
+                avatar_url: user.user_metadata?.avatar_url || null,
                 account_setup_completed: false // Flag for account setup completion
               });
 
@@ -66,7 +66,7 @@ const AuthCallback = () => {
                 const { data: applicationStep } = await supabase
                   .from('vendor_application_steps')
                   .select('is_completed')
-                  .eq('user_id', session.user.id)
+                  .eq('user_id', user.id)
                   .eq('step_name', 'application_form')
                   .single();
 
@@ -82,7 +82,7 @@ const AuthCallback = () => {
               const { data: deliveryProfile, error: deliveryError } = await supabase
                 .from('delivery_personnel')
                 .select('status')
-                .eq('user_id', session.user.id)
+                .eq('user_id', user.id)
                 .single();
 
               if (!deliveryError && deliveryProfile) {

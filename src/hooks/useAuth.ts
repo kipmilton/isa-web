@@ -1,24 +1,23 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { User, Session } from '@supabase/supabase-js';
+import { User } from '@supabase/supabase-js';
 
 export const useAuth = () => {
   const [user, setUser] = useState<User | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     // Get initial session
     const getSession = async () => {
       try {
-        const { data: { session }, error } = await supabase.auth.getSession();
+        const { data: { user }, error } = await supabase.auth.getUser();
         if (error) {
           console.error('Error getting session:', error);
         }
-        setSession(session);
-        setUser(session?.user || null);
+        setUser(user || null);
       } catch (error) {
-        console.error('Exception getting session:', error);
+        console.warn('Exception getting user:', error);
+        setUser(null);
       } finally {
         setLoading(false);
       }
@@ -29,7 +28,6 @@ export const useAuth = () => {
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
-        setSession(session);
         setUser(session?.user || null);
         setLoading(false);
         
@@ -75,7 +73,6 @@ export const useAuth = () => {
 
   return { 
     user, 
-    session,
     loading, 
     isVendor,
     signOut

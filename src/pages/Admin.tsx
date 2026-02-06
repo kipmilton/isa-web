@@ -16,9 +16,9 @@ const Admin = () => {
 
   const checkUser = async () => {
     try {
-      const { data: { session }, error } = await supabase.auth.getSession();
+      const { data: { user }, error } = await supabase.auth.getUser();
       
-      if (error || !session) {
+      if (error || !user) {
         navigate('/');
         return;
       }
@@ -27,7 +27,7 @@ const Admin = () => {
       const { data: adminRoles, error: adminError } = await supabase
         .from('admin_roles')
         .select('*')
-        .eq('user_id', session.user.id);
+        .eq('user_id', user.id);
 
       console.log('Admin roles query result:', { adminRoles, adminError });
 
@@ -42,7 +42,7 @@ const Admin = () => {
         const { data: profile } = await supabase
           .from('profiles')
           .select('user_type')
-          .eq('id', session.user.id)
+          .eq('id', user.id)
           .single();
 
         if (profile?.user_type !== 'admin') {
@@ -52,9 +52,9 @@ const Admin = () => {
       }
 
       setUser({
-        id: session.user.id,
-        email: session.user.email,
-        name: session.user.email?.split('@')[0] || 'Admin',
+        id: user.id,
+        email: user.email,
+        name: user.email?.split('@')[0] || 'Admin',
         adminRole: adminRole || { role: 'main_admin' }
       });
     } catch (error) {

@@ -103,7 +103,13 @@ const VendorGuidelines = () => {
         .getPublicUrl(filePath);
 
       // Get current user
-      const { data: { user } } = await supabase.auth.getUser();
+      let userId: string | null = null;
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        userId = user?.id || null;
+      } catch (error) {
+        console.warn('VendorGuidelines auth check failed:', error);
+      }
 
       // Insert guideline record
       const { error: insertError } = await supabase
@@ -115,7 +121,7 @@ const VendorGuidelines = () => {
           file_name: file.name,
           file_size: file.size,
           version,
-          uploaded_by: user?.id,
+          uploaded_by: userId,
           is_active: true
         });
 

@@ -61,16 +61,21 @@ const VendorOrders = ({ vendorId }: VendorOrdersProps) => {
   };
 
   const verifyVendorAuth = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user || user.id !== vendorId) {
-      toast({
-        title: "Access Denied",
-        description: "Unauthorized access to orders.",
-        variant: "destructive"
-      });
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user || user.id !== vendorId) {
+        toast({
+          title: "Access Denied",
+          description: "Unauthorized access to orders.",
+          variant: "destructive"
+        });
+        return false;
+      }
+      return true;
+    } catch (error) {
+      console.warn('VendorOrders auth check failed:', error);
       return false;
     }
-    return true;
   };
 
   const fetchOrders = async () => {

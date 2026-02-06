@@ -42,8 +42,9 @@ const VendorOrderDetail = () => {
   }, [orderId]);
 
   const getCurrentVendor = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (user) {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
       setVendorId(user.id);
       
       // Fetch vendor location
@@ -60,6 +61,8 @@ const VendorOrderDetail = () => {
           ward: profile.ward || undefined
         });
       }
+    } catch (error) {
+      console.warn('VendorOrderDetail auth check failed:', error);
     }
   };
 

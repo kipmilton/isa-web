@@ -43,13 +43,19 @@ const VendorPayments = ({ vendorId }: VendorPaymentsProps) => {
 
   const fetchPayments = async () => {
     // Verify vendor authorization
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user || user.id !== vendorId) {
-      toast({
-        title: "Access Denied",
-        description: "Unauthorized access to payment data.",
-        variant: "destructive"
-      });
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user || user.id !== vendorId) {
+        toast({
+          title: "Access Denied",
+          description: "Unauthorized access to payment data.",
+          variant: "destructive"
+        });
+        setLoading(false);
+        return;
+      }
+    } catch (error) {
+      console.warn('VendorPayments auth check failed:', error);
       setLoading(false);
       return;
     }

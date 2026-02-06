@@ -1,6 +1,7 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { CATEGORY_CATALOG, FASHION_ATTRIBUTES } from "../../shared/catalog.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -40,6 +41,81 @@ interface ChatRequest {
     budgetMax: string;
     occasion: string;
   };
+}
+
+type GenderFilter = 'male' | 'female' | 'unisex' | 'kids' | 'baby';
+
+function normalizeGender(input?: string): GenderFilter | null {
+  if (!input) return null;
+  const value = input.toLowerCase().trim();
+  if (['male', 'man', 'men', 'boy', 'boys', 'gentleman', 'him'].includes(value)) return 'male';
+  if (['female', 'woman', 'women', 'girl', 'girls', 'her', 'lady'].includes(value)) return 'female';
+  if (['unisex', 'neutral', 'any'].includes(value)) return 'unisex';
+  if (['kid', 'kids', 'child', 'children', 'teen', 'teenager'].includes(value)) return 'kids';
+  if (['baby', 'infant', 'toddler'].includes(value)) return 'baby';
+  return null;
+}
+
+function shouldApplyGenderFilter(mainCategory?: string) {
+  return ['Fashion', 'Swimwear', 'Beauty & Personal Care', 'Baby & Kids'].includes(mainCategory || '');
+}
+
+async function applyAttributeFilters(
+  supabase: ReturnType<typeof createClient>,
+  query: any,
+  attributes?: Record<string, string | string[]>
+) {
+  if (!attributes || Object.keys(attributes).length === 0) return query;
+
+  const attributeMap: Record<string, { name: string; match: 'eq' | 'ilike' }> = {
+    size: { name: 'Size', match: 'eq' },
+    color: { name: 'Color', match: 'ilike' },
+    material: { name: 'Material', match: 'ilike' },
+    style: { name: 'Style', match: 'ilike' },
+    gender: { name: 'Gender', match: 'eq' },
+    age_group: { name: 'Age Group', match: 'eq' },
+    shoe_size: { name: 'Shoe Size', match: 'eq' },
+    clothing_type: { name: 'Clothing Type', match: 'eq' }
+  };
+
+  let matchedProductIds: Set<string> | null = null;
+
+  for (const [key, rawValue] of Object.entries(attributes)) {
+    const mapping = attributeMap[key];
+    if (!mapping) continue;
+    const values = Array.isArray(rawValue) ? rawValue : [rawValue];
+    if (values.length === 0) continue;
+
+    const { data, error } = await supabase
+      .from('product_attributes')
+      .select('product_id')
+      .eq('attribute_name', mapping.name)
+      .or(
+        values
+          .map((val) =>
+            mapping.match === 'eq'
+              ? `attribute_value.eq.${val}`
+              : `attribute_value.ilike.%${val}%`
+          )
+          .join(',')
+      );
+
+    if (error) {
+      console.error('Attribute filter error:', error);
+      continue;
+    }
+
+    const ids = new Set((data || []).map((row: { product_id: string }) => row.product_id));
+    matchedProductIds = matchedProductIds ? new Set([...matchedProductIds].filter((id) => ids.has(id))) : ids;
+  }
+
+  if (matchedProductIds && matchedProductIds.size > 0) {
+    query = query.in('id', Array.from(matchedProductIds));
+  } else if (matchedProductIds) {
+    query = query.in('id', []);
+  }
+
+  return query;
 }
 
 serve(async (req) => {
@@ -108,21 +184,21 @@ serve(async (req) => {
         functions: [
           {
             name: 'search_products',
-            description: 'Search for products in the database based on category, subcategory, price range, and keywords',
+            description: 'Search for products in the database based on category, attributes, price range, and keywords.',
             parameters: {
               type: 'object',
               properties: {
                 main_category: {
                   type: 'string',
-                  description: 'Main category like Electronics, Fashion, Home & Garden, Beauty, Sports'
+                  description: 'Main category EXACTLY from catalog (e.g., Fashion, Electronics, Swimwear)'
                 },
                 subcategory: {
                   type: 'string',
-                  description: 'Subcategory within the main category'
+                  description: 'Subcategory EXACTLY from catalog (e.g., Men\'s Clothing, Mobile Phones & Tablets)'
                 },
                 sub_subcategory: {
                   type: 'string',
-                  description: 'Sub-subcategory for more specific filtering'
+                  description: 'Sub-subcategory EXACTLY from catalog (e.g., T-Shirts, Bikinis, Smartphones)'
                 },
                 min_price: {
                   type: 'number',
@@ -139,6 +215,36 @@ serve(async (req) => {
                 brand: {
                   type: 'string',
                   description: 'Specific brand name if mentioned'
+                },
+                gender: {
+                  type: 'string',
+                  description: 'Recipient gender intent: male, female, unisex, kids, baby'
+                },
+                attributes: {
+                  type: 'object',
+                  description: 'Fashion attributes when relevant (size, color, material, style, gender, age_group, shoe_size, clothing_type)'
+                },
+                has_warranty: {
+                  type: 'boolean',
+                  description: 'Whether a warranty is required'
+                },
+                warranty_period: {
+                  type: 'number',
+                  description: 'Warranty duration number'
+                },
+                warranty_unit: {
+                  type: 'string',
+                  description: 'Warranty unit (months or years)'
+                },
+                materials: {
+                  type: 'array',
+                  items: { type: 'string' },
+                  description: 'Materials required'
+                },
+                tags: {
+                  type: 'array',
+                  items: { type: 'string' },
+                  description: 'Tags required'
                 }
               }
             }
@@ -164,6 +270,19 @@ serve(async (req) => {
     // Check if GPT wants to search for products
     if (assistantMessage.function_call?.name === 'search_products') {
       const searchParams = JSON.parse(assistantMessage.function_call.arguments);
+      if (mode === 'gift' && giftContext) {
+        if (!searchParams.gender && giftContext.gender && giftContext.gender !== 'Not specified') {
+          searchParams.gender = giftContext.gender;
+        }
+        if (!searchParams.min_price && giftContext.budgetMin) {
+          const minPrice = Number(giftContext.budgetMin);
+          if (!Number.isNaN(minPrice)) searchParams.min_price = minPrice;
+        }
+        if (!searchParams.max_price && giftContext.budgetMax) {
+          const maxPrice = Number(giftContext.budgetMax);
+          if (!Number.isNaN(maxPrice)) searchParams.max_price = maxPrice;
+        }
+      }
       console.log('Searching products with params:', searchParams);
 
       // Build Supabase query
@@ -175,13 +294,13 @@ serve(async (req) => {
         .eq('banned', false);
 
       if (searchParams.main_category) {
-        query = query.ilike('main_category', `%${searchParams.main_category}%`);
+        query = query.eq('main_category', searchParams.main_category);
       }
       if (searchParams.subcategory) {
-        query = query.ilike('subcategory', `%${searchParams.subcategory}%`);
+        query = query.eq('subcategory', searchParams.subcategory);
       }
       if (searchParams.sub_subcategory) {
-        query = query.ilike('sub_subcategory', `%${searchParams.sub_subcategory}%`);
+        query = query.eq('sub_subcategory', searchParams.sub_subcategory);
       }
       if (searchParams.min_price) {
         query = query.gte('price', searchParams.min_price);
@@ -192,8 +311,52 @@ serve(async (req) => {
       if (searchParams.brand) {
         query = query.ilike('brand', `%${searchParams.brand}%`);
       }
+      if (typeof searchParams.has_warranty === 'boolean') {
+        query = query.eq('has_warranty', searchParams.has_warranty);
+      }
+      if (searchParams.warranty_period) {
+        query = query.gte('warranty_period', searchParams.warranty_period);
+      }
+      if (searchParams.warranty_unit) {
+        query = query.eq('warranty_unit', searchParams.warranty_unit);
+      }
+      if (Array.isArray(searchParams.materials) && searchParams.materials.length > 0) {
+        query = query.contains('materials', searchParams.materials);
+      }
+      if (Array.isArray(searchParams.tags) && searchParams.tags.length > 0) {
+        query = query.contains('tags', searchParams.tags);
+      }
       if (searchParams.search_terms) {
         query = query.or(`name.ilike.%${searchParams.search_terms}%,description.ilike.%${searchParams.search_terms}%`);
+      }
+
+      const normalizedGender = normalizeGender(searchParams.gender);
+      const hasGenderedCategory =
+        typeof searchParams.subcategory === 'string' && /men|women|boys|girls|kids|baby/i.test(searchParams.subcategory) ||
+        typeof searchParams.sub_subcategory === 'string' && /men|women|boys|girls|kids|baby/i.test(searchParams.sub_subcategory);
+      if (normalizedGender && (shouldApplyGenderFilter(searchParams.main_category) || hasGenderedCategory)) {
+        if (normalizedGender === 'male') {
+          query = query
+            .not('subcategory', 'ilike', '%Women%')
+            .not('subcategory', 'ilike', '%Girls%')
+            .not('sub_subcategory', 'ilike', '%Women%')
+            .not('sub_subcategory', 'ilike', '%Girls%')
+            .not('sub_subcategory', 'ilike', '%Bikini%')
+            .or('subcategory.ilike.%Men%,subcategory.ilike.%Boys%,subcategory.ilike.%Unisex%,sub_subcategory.ilike.%Men%,sub_subcategory.ilike.%Boys%,sub_subcategory.ilike.%Unisex%');
+        } else if (normalizedGender === 'female') {
+          query = query
+            .not('subcategory', 'ilike', '%Men%')
+            .not('subcategory', 'ilike', '%Boys%')
+            .not('sub_subcategory', 'ilike', '%Men%')
+            .not('sub_subcategory', 'ilike', '%Boys%')
+            .or('subcategory.ilike.%Women%,subcategory.ilike.%Girls%,subcategory.ilike.%Unisex%,sub_subcategory.ilike.%Women%,sub_subcategory.ilike.%Girls%,sub_subcategory.ilike.%Unisex%');
+        } else if (normalizedGender === 'kids' || normalizedGender === 'baby') {
+          query = query.or('subcategory.ilike.%Kids%,subcategory.ilike.%Baby%,subcategory.ilike.%Boys%,subcategory.ilike.%Girls%,sub_subcategory.ilike.%Kids%,sub_subcategory.ilike.%Baby%,sub_subcategory.ilike.%Boys%,sub_subcategory.ilike.%Girls%,sub_subcategory.ilike.%Infant%,sub_subcategory.ilike.%Toddler%');
+        }
+      }
+
+      if (searchParams.attributes) {
+        query = await applyAttributeFilters(supabase, query, searchParams.attributes);
       }
 
       const { data: productData, error: productError } = await query.limit(12);
@@ -292,12 +455,21 @@ YOUR ROLE:
 - Keep responses concise (2-3 sentences max)
 - Focus ONLY on shopping - politely redirect off-topic questions
 
-PRODUCT CATEGORIES AVAILABLE:
-- Electronics (Smartphones, Tablets, Laptops, Accessories)
-- Fashion (Men's Clothing, Women's Clothing, Shoes, Accessories)
-- Home & Garden (Furniture, Decor, Kitchen, Bedding)
-- Beauty (Skincare, Makeup, Fragrances)
-- Sports & Outdoors (Fitness Equipment, Sportswear)
+PRODUCT CATALOG (EXACT NAMES):
+${CATEGORY_CATALOG}
+
+DATA FIELDS YOU CAN FILTER ON:
+- main_category, subcategory, sub_subcategory (use exact names from catalog)
+- brand, search_terms (name/description keywords)
+- price range (min_price, max_price)
+- has_warranty, warranty_period, warranty_unit
+- materials, tags
+- Fashion attributes (use attributes object): ${FASHION_ATTRIBUTES}
+
+GENDER RULES:
+- If user indicates gender for fashion/swimwear/beauty, always pick matching Men/Women/Boys/Girls categories or attributes.
+- Never return women's items for male requests and vice versa (e.g., no bikinis for male).
+ - When gender is relevant, include the "gender" field in search_products.
 
 CONVERSATION FLOW:
 1. Greet and understand what they're looking for
@@ -333,6 +505,23 @@ YOUR ROLE:
 - Stay within the specified budget
 - Suggest 3-5 product categories that would make great gifts
 - Use the search_products function to find actual products
+
+PRODUCT CATALOG (EXACT NAMES):
+${CATEGORY_CATALOG}
+
+DATA FIELDS YOU CAN FILTER ON:
+- main_category, subcategory, sub_subcategory (use exact names from catalog)
+- brand, search_terms (name/description keywords)
+- price range (min_price, max_price)
+- has_warranty, warranty_period, warranty_unit
+- materials, tags
+- Fashion attributes (use attributes object): ${FASHION_ATTRIBUTES}
+
+GENDER SAFETY:
+- If gender is Male: only Men's/Boys/Unisex categories or attributes. Never women's items (no bikinis).
+- If gender is Female: only Women's/Girls/Unisex categories or attributes.
+- If gender is Kids/Baby: use Kids/Baby categories or attributes.
+ - Always include the "gender" field in search_products when gender is specified.
 
 GIFT CATEGORIES TO CONSIDER:
 - Electronics (gadgets, accessories, headphones)

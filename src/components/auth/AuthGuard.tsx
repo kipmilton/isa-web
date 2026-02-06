@@ -24,7 +24,7 @@ const AuthGuard = ({
   useEffect(() => {
     const checkAuth = async () => {
       try {
-        const { data: { session }, error } = await supabase.auth.getSession();
+        const { data: { user }, error } = await supabase.auth.getUser();
         
         if (error) {
           console.error('Error getting session:', error);
@@ -36,7 +36,7 @@ const AuthGuard = ({
           return;
         }
 
-        if (!session?.user) {
+        if (!user) {
           if (requireAuth) {
             navigate('/');
             return;
@@ -45,13 +45,13 @@ const AuthGuard = ({
           return;
         }
 
-        setUser(session.user);
+        setUser(user);
 
         // Get user profile
         const { data: profile, error: profileError } = await supabase
           .from('profiles')
           .select('*')
-          .eq('id', session.user.id)
+          .eq('id', user.id)
           .single();
 
         if (profileError) {
@@ -77,7 +77,7 @@ const AuthGuard = ({
           const { data: deliveryProfile, error: deliveryError } = await supabase
             .from('delivery_personnel')
             .select('status')
-            .eq('user_id', session.user.id)
+            .eq('user_id', user.id)
             .single();
 
           if (!deliveryError && deliveryProfile) {

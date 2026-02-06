@@ -15,12 +15,12 @@ const VendorStatus = () => {
     const fetchVendorStatus = async () => {
       setLoading(true);
       try {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (session?.user) {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
           const { data: profile } = await supabase
             .from('profiles')
             .select('user_type, status')
-            .eq('id', session.user.id)
+            .eq('id', user.id)
             .single();
           
           if (profile?.user_type === 'vendor') {

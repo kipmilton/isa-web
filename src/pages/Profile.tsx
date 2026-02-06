@@ -60,18 +60,18 @@ const Profile = () => {
   useEffect(() => {
     const getSession = async () => {
       try {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (!session?.user) {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) {
           navigate('/');
           return;
         }
-        setUser(session.user);
+        setUser(user);
         
         // Fetch user profile
         const { data: profileData, error } = await supabase
           .from('profiles')
           .select('*')
-          .eq('id', session.user.id)
+          .eq('id', user.id)
           .single();
         
         if (error) {

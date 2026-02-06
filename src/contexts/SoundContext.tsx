@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import safeStorage from "@/lib/safeStorage";
 
 type SoundEventKey =
   | "add_to_cart"
@@ -86,7 +87,7 @@ export const SoundProvider = ({ children }: { children: React.ReactNode }) => {
         cfg = merged as SoundSettings;
       } else {
         try {
-          const raw = localStorage.getItem("isa_sound_settings");
+          const raw = safeStorage.getItem("isa_sound_settings");
           if (raw) {
             const parsed = JSON.parse(raw);
             cfg = { ...DEFAULT_SETTINGS, ...parsed };
@@ -107,7 +108,7 @@ export const SoundProvider = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     try {
-      localStorage.setItem("isa_sound_settings", JSON.stringify(settings));
+      safeStorage.setItem("isa_sound_settings", JSON.stringify(settings));
     } catch {}
   }, [settings]);
 

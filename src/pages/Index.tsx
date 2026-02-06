@@ -18,6 +18,8 @@ import useSEO from "@/hooks/useSEO";
 import { PAGE_SEO } from "@/utils/seo/seoConfig";
 import { generateOrganizationSchema, generateWebsiteSchema, generateFAQSchema } from "@/utils/seo/schemaMarkup";
 import UserReviews from "@/components/homepage/UserReviews";
+import safeSessionStorage from "@/lib/safeSessionStorage";
+import safeStorage from "@/lib/safeStorage";
 
 const Index = () => {
   const { user, loading } = useAuth();
@@ -39,12 +41,14 @@ const Index = () => {
   useEffect(() => {
     const checkUserStatus = async () => {
       try {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (session?.user) {
+        if (!safeStorage.isAvailable()) return;
+
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
           const { data: profile } = await supabase
             .from('profiles')
             .select('user_type, status')
-            .eq('id', session.user.id)
+            .eq('id', user.id)
             .single();
           
           if (profile?.user_type === 'vendor' && profile.status === 'rejected') {
@@ -55,7 +59,7 @@ const Index = () => {
             const { data: deliveryProfile, error: deliveryError } = await supabase
               .from('delivery_personnel')
               .select('status')
-              .eq('user_id', session.user.id)
+              .eq('user_id', user.id)
               .single();
 
             console.log('Index - Delivery profile:', deliveryProfile);
@@ -134,7 +138,7 @@ const Index = () => {
       navigate('/shop');
     } else {
       // Store the intended destination
-      sessionStorage.setItem('intendedPath', '/shop');
+      safeSessionStorage.setItem('intendedPath', '/shop');
       setAuthType('customer');
       setShowAuth(true);
     }
@@ -145,7 +149,7 @@ const Index = () => {
       navigate('/chat');
     } else {
       // Store the intended destination
-      sessionStorage.setItem('intendedPath', '/chat');
+      safeSessionStorage.setItem('intendedPath', '/chat');
       setAuthType('customer');
       setShowAuth(true);
     }
@@ -156,7 +160,7 @@ const Index = () => {
       navigate('/gift');
     } else {
       // Store the intended destination
-      sessionStorage.setItem('intendedPath', '/gift');
+      safeSessionStorage.setItem('intendedPath', '/gift');
       setAuthType('customer');
       setShowAuth(true);
     }

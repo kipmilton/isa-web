@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { SocialShareService } from '@/services/socialShareService';
+import safeSessionStorage from '@/lib/safeSessionStorage';
 
 const SharedContentPage = () => {
   const { shareCode } = useParams<{ shareCode: string }>();
@@ -157,7 +158,7 @@ const SharedContentPage = () => {
 
   const handleSignIn = () => {
     // Store the current URL to redirect back after login
-    sessionStorage.setItem('intendedPath', window.location.pathname);
+    safeSessionStorage.setItem('intendedPath', window.location.pathname);
     setShowAuth(true);
   };
 

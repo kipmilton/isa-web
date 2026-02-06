@@ -37,9 +37,9 @@ const EmailVerification = () => {
           }
         } else {
           // Check if user is already verified (coming from magic link)
-          const { data: { session } } = await supabase.auth.getSession();
+          const { data: { user } } = await supabase.auth.getUser();
           
-          if (session?.user?.email_confirmed_at) {
+          if (user?.email_confirmed_at) {
             setStatus('success');
             setMessage('Your email is verified!');
           } else {

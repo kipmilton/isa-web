@@ -15,9 +15,9 @@ const DeliveryDashboard = () => {
 
   const checkUser = async () => {
     try {
-      const { data: { session }, error } = await supabase.auth.getSession();
+      const { data: { user }, error } = await supabase.auth.getUser();
       
-      if (error || !session) {
+      if (error || !user) {
         navigate('/');
         return;
       }
@@ -26,7 +26,7 @@ const DeliveryDashboard = () => {
       const { data: profile, error: profileError } = await supabase
         .from('profiles')
         .select('*')
-        .eq('id', session.user.id)
+        .eq('id', user.id)
         .single();
 
       if (profileError || !profile || profile.user_type !== 'delivery') {
@@ -38,7 +38,7 @@ const DeliveryDashboard = () => {
       const { data: deliveryPersonnel, error: deliveryError } = await supabase
         .from('delivery_personnel')
         .select('*')
-        .eq('user_id', session.user.id)
+        .eq('user_id', user.id)
         .single();
 
       if (deliveryError || !deliveryPersonnel) {
@@ -57,8 +57,8 @@ const DeliveryDashboard = () => {
       }
 
       setUser({
-        id: session.user.id,
-        email: session.user.email,
+        id: user.id,
+        email: user.email,
         name: `${profile.first_name || ''} ${profile.last_name || ''}`.trim() || profile.email
       });
     } catch (error) {

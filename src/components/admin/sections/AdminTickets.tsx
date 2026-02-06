@@ -79,12 +79,20 @@ const AdminTickets = () => {
 
     setResponding(true);
     try {
+      let responderId: string | null = null;
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        responderId = user?.id || null;
+      } catch (error) {
+        console.warn('AdminTickets auth check failed:', error);
+      }
+
       const { error } = await supabase
         .from('support_tickets')
         .update({
           response: responseText,
           status: 'resolved',
-          responded_by: (await supabase.auth.getUser()).data.user?.id,
+          responded_by: responderId,
           responded_at: new Date().toISOString()
         })
         .eq('id', selectedTicket.id);

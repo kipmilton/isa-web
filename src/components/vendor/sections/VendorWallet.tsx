@@ -49,13 +49,18 @@ const VendorWallet = ({ vendorId }: VendorWalletProps) => {
 
   const fetchWalletData = async () => {
     // Verify vendor authorization
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user || user.id !== vendorId) {
-      toast({
-        title: "Access Denied",
-        description: "Unauthorized access to wallet data.",
-        variant: "destructive"
-      });
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user || user.id !== vendorId) {
+        toast({
+          title: "Access Denied",
+          description: "Unauthorized access to wallet data.",
+          variant: "destructive"
+        });
+        return;
+      }
+    } catch (error) {
+      console.warn('VendorWallet auth check failed:', error);
       return;
     }
 
@@ -116,8 +121,13 @@ const VendorWallet = ({ vendorId }: VendorWalletProps) => {
 
   const fetchPayoutInfo = async () => {
     // Verify vendor authorization
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user || user.id !== vendorId) {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user || user.id !== vendorId) {
+        return;
+      }
+    } catch (error) {
+      console.warn('VendorWallet auth check failed:', error);
       return;
     }
 

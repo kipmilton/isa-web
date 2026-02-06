@@ -16,8 +16,13 @@ const CustomerPremium = () => {
 
   useEffect(() => {
     const getSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      setUserId(session?.user?.id || null);
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        setUserId(user?.id || null);
+      } catch (error) {
+        console.warn('CustomerPremium auth check failed:', error);
+        setUserId(null);
+      }
     };
     getSession();
   }, []);
