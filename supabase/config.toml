@@ -72,3 +72,6 @@ verify_jwt = false
 
 [functions.chat]
 verify_jwt = false
+
+[functions.gpt-shopping]
+verify_jwt = false
