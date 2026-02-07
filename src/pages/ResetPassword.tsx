@@ -25,6 +25,15 @@ const ResetPassword = () => {
     const exchangeSession = async () => {
       try {
         setStatus('checking');
+        const searchParams = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
+        const code = searchParams.get('code');
+
+        if (!code) {
+          setStatus('expired');
+          setErrorMessage('This reset link has expired or already been used.');
+          return;
+        }
+
         const { error } = await supabase.auth.exchangeCodeForSession(window.location.href);
         if (error) {
           setStatus('expired');
