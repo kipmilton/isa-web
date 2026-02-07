@@ -156,6 +156,7 @@ const DeliverySignupDialog = ({ open, onOpenChange }: DeliverySignupDialogProps)
         email: formData.email,
         password: formData.password,
         options: {
+          emailRedirectTo: "https://www.myplug.co.ke/auth/verify",
           data: {
             user_type: 'delivery',
             first_name: formData.firstName,

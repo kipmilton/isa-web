@@ -143,7 +143,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
         return;
       }
       const { error } = await supabase.auth.resetPasswordForEmail(resetEmail, {
-        redirectTo: `${window.location.origin}/auth/reset-password`,
+        redirectTo: "https://www.myplug.co.ke/auth/reset-password",
         captchaToken: turnstileEnabled ? resetCaptchaToken || undefined : undefined
       });
 
@@ -201,6 +201,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
           email: signUpData.email,
           password: signUpData.password,
           options: {
+            emailRedirectTo: "https://www.myplug.co.ke/auth/verify",
             captchaToken: turnstileEnabled ? captchaToken || undefined : undefined,
             data: {
               user_type: userType, // Use userType for signup
@@ -458,6 +459,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
           email: signUpData.email,
           password: signUpData.password,
           options: {
+            emailRedirectTo: "https://www.myplug.co.ke/auth/verify",
             captchaToken: token,
             data: {
               user_type: userType,
