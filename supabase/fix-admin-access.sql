@@ -1,6 +1,3 @@
--- Fix admin access issues for training modules and admin functions
--- This ensures that main admins can access all admin functions properly
-
 -- First, let's make sure the main admins exist
 INSERT INTO public.admin_roles (user_id, role) 
 SELECT id, 'main_admin' 
