@@ -29,6 +29,29 @@ const ResetPassword = () => {
         const type = hashParams.get('type') || searchParams.get('type');
         const hasRecoveryParams = type === 'recovery' || hashParams.has('access_token') || searchParams.has('code');
 
+        // If we got a code (PKCE flow), exchange it for a session
+        if (searchParams.has('code')) {
+          const { error } = await supabase.auth.exchangeCodeForSession(window.location.href);
+          if (error) {
+            setStatus('error');
+            setErrorMessage(error.message || 'Invalid or expired reset link. Please request a new password reset email.');
+            return;
+          }
+        }
+
+        // If we got hash tokens (implicit flow), set the session
+        if (hashParams.has('access_token') && hashParams.has('refresh_token')) {
+          const { error } = await supabase.auth.setSession({
+            access_token: hashParams.get('access_token') || '',
+            refresh_token: hashParams.get('refresh_token') || ''
+          });
+          if (error) {
+            setStatus('error');
+            setErrorMessage(error.message || 'Invalid or expired reset link. Please request a new password reset email.');
+            return;
+          }
+        }
+
         const { data: { session } } = await supabase.auth.getSession();
         if (!session && !hasRecoveryParams) {
           setStatus('error');
