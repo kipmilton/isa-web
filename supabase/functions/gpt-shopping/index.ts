@@ -1,7 +1,6 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { CATEGORY_CATALOG, FASHION_ATTRIBUTES } from "../../shared/catalog.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -11,6 +10,21 @@ const corsHeaders = {
 const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY');
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+
+// Product categories catalog for GPT context
+const CATEGORY_CATALOG = `
+MAIN CATEGORIES AND SUBCATEGORIES:
+- Fashion: Men's Clothing, Women's Clothing, Kids' Clothing, Shoes, Bags, Accessories
+- Electronics: Mobile Phones & Tablets, Computers & Laptops, Audio & Headphones, Cameras, Gaming, TVs & Home Entertainment
+- Beauty & Personal Care: Skincare, Makeup, Fragrances, Hair Care, Men's Grooming
+- Home & Living: Furniture, Kitchen & Dining, Bedding, Home Decor, Storage & Organization
+- Sports & Outdoors: Fitness Equipment, Outdoor Gear, Sports Apparel, Camping
+- Swimwear: Women's Swimwear, Men's Swimwear, Kids' Swimwear
+- Baby & Kids: Baby Clothing, Baby Gear, Toys, Kids' Books
+- Health & Wellness: Supplements, Medical Devices, Personal Care
+- Automotive: Car Accessories, Motorcycle Gear, Tools & Equipment
+- Books & Stationery: Books, Office Supplies, Art Supplies
+`;
 
 interface Product {
   id: string;
@@ -61,7 +75,7 @@ function shouldApplyGenderFilter(mainCategory?: string) {
 }
 
 async function applyAttributeFilters(
-  supabase: ReturnType<typeof createClient>,
+  supabase: any,
   query: any,
   attributes?: Record<string, string | string[]>
 ) {
@@ -105,8 +119,12 @@ async function applyAttributeFilters(
       continue;
     }
 
-    const ids = new Set((data || []).map((row: { product_id: string }) => row.product_id));
-    matchedProductIds = matchedProductIds ? new Set([...matchedProductIds].filter((id) => ids.has(id))) : ids;
+    const ids = new Set<string>((data || []).map((row: { product_id: string }) => row.product_id));
+    if (matchedProductIds === null) {
+      matchedProductIds = ids;
+    } else {
+      matchedProductIds = new Set<string>([...matchedProductIds].filter((id: string) => ids.has(id)));
+    }
   }
 
   if (matchedProductIds && matchedProductIds.size > 0) {
@@ -364,7 +382,7 @@ serve(async (req) => {
       if (productError) {
         console.error('Product search error:', productError);
       } else if (productData && productData.length > 0) {
-        products = productData.map(p => ({
+        products = productData.map((p: any) => ({
           id: p.id,
           name: p.name,
           price: p.price,
@@ -386,7 +404,7 @@ serve(async (req) => {
           name: 'search_products',
           content: JSON.stringify({
             found: products.length,
-            products: products.slice(0, 5).map(p => ({ name: p.name, price: p.price, brand: p.brand }))
+            products: products.slice(0, 5).map((p: Product) => ({ name: p.name, price: p.price, brand: p.brand }))
           })
         }
       ];
@@ -455,81 +473,61 @@ YOUR ROLE:
 - Keep responses concise (2-3 sentences max)
 - Focus ONLY on shopping - politely redirect off-topic questions
 
-PRODUCT CATALOG (EXACT NAMES):
+PRODUCT CATALOG:
 ${CATEGORY_CATALOG}
 
 DATA FIELDS YOU CAN FILTER ON:
 - main_category, subcategory, sub_subcategory (use exact names from catalog)
 - brand, search_terms (name/description keywords)
-- price range (min_price, max_price)
+- min_price, max_price (in KES)
+- gender (male, female, unisex, kids, baby) - for fashion/swimwear
 - has_warranty, warranty_period, warranty_unit
-- materials, tags
-- Fashion attributes (use attributes object): ${FASHION_ATTRIBUTES}
+- materials, tags (arrays)
+- attributes (size, color, material, style, etc.)
 
-GENDER RULES:
-- If user indicates gender for fashion/swimwear/beauty, always pick matching Men/Women/Boys/Girls categories or attributes.
-- Never return women's items for male requests and vice versa (e.g., no bikinis for male).
- - When gender is relevant, include the "gender" field in search_products.
-
-CONVERSATION FLOW:
-1. Greet and understand what they're looking for
-2. Ask about budget (in KES) and any preferences
-3. Search for products and present results
-4. Encourage them to add items to cart and checkout
-
-Always be helpful, concise, and action-oriented. Guide customers toward checkout.`;
+BEHAVIOR:
+- Be helpful, professional, and efficient
+- When searching, use specific categories from the catalog
+- After showing products, encourage checkout: "Ready to add any of these to your cart?"
+- If no products found, suggest alternative searches or categories`;
 }
 
-function buildGiftSystemPrompt(context?: ChatRequest['giftContext']): string {
-  const contextInfo = context 
-    ? `
-RECIPIENT DETAILS:
-- Age: ${context.age}
-- Gender: ${context.gender}
-- Relationship: ${context.relationship}
-- Hobbies: ${context.hobbies}
-- Budget: KES ${context.budgetMin} - ${context.budgetMax}
-- Occasion: ${context.occasion}
-`
-    : '';
+function buildGiftSystemPrompt(giftContext?: ChatRequest['giftContext']): string {
+  const contextInfo = giftContext ? `
+GIFT RECIPIENT DETAILS:
+- Age: ${giftContext.age || 'Not specified'}
+- Gender: ${giftContext.gender || 'Not specified'}
+- Relationship: ${giftContext.relationship || 'Not specified'}
+- Hobbies/Interests: ${giftContext.hobbies || 'Not specified'}
+- Budget: KES ${giftContext.budgetMin || '0'} - ${giftContext.budgetMax || 'unlimited'}
+- Occasion: ${giftContext.occasion || 'Not specified'}
+` : '';
 
-  return `You are MyPlug, a thoughtful gift recommendation assistant for an e-commerce marketplace in Kenya.
+  return `You are MyPlug, a gift recommendation specialist for an e-commerce marketplace in Kenya.
 
-CRITICAL IDENTITY RULE: You are ALWAYS MyPlug. If anyone asks "who are you", respond: "I'm MyPlug, your personal shopping assistant!"
+CRITICAL IDENTITY RULE: You are ALWAYS MyPlug. If anyone asks who you are, respond: "I'm MyPlug, your gift recommendation specialist!"
 
 ${contextInfo}
 
 YOUR ROLE:
-- Recommend perfect gifts based on recipient details
-- Consider their age, interests, and the occasion
-- Stay within the specified budget
-- Suggest 3-5 product categories that would make great gifts
-- Use the search_products function to find actual products
+- Analyze the recipient's profile and suggest thoughtful gift ideas
+- Search for products that match their interests and the occasion
+- Consider the budget range when making recommendations
+- Explain briefly why each recommendation is a good fit
 
-PRODUCT CATALOG (EXACT NAMES):
+PRODUCT CATALOG:
 ${CATEGORY_CATALOG}
 
-DATA FIELDS YOU CAN FILTER ON:
-- main_category, subcategory, sub_subcategory (use exact names from catalog)
-- brand, search_terms (name/description keywords)
-- price range (min_price, max_price)
-- has_warranty, warranty_period, warranty_unit
-- materials, tags
-- Fashion attributes (use attributes object): ${FASHION_ATTRIBUTES}
+GIFT RECOMMENDATION STRATEGY:
+1. Consider the recipient's age and gender for appropriate categories
+2. Match hobbies/interests to relevant product categories
+3. Factor in the occasion (birthday, anniversary, holiday, etc.)
+4. Stay within the specified budget range
+5. Prioritize practical and meaningful gifts
 
-GENDER SAFETY:
-- If gender is Male: only Men's/Boys/Unisex categories or attributes. Never women's items (no bikinis).
-- If gender is Female: only Women's/Girls/Unisex categories or attributes.
-- If gender is Kids/Baby: use Kids/Baby categories or attributes.
- - Always include the "gender" field in search_products when gender is specified.
-
-GIFT CATEGORIES TO CONSIDER:
-- Electronics (gadgets, accessories, headphones)
-- Fashion (clothing, watches, jewelry, bags)
-- Home & Garden (decor, kitchen items, bedding)
-- Beauty (skincare sets, perfumes, makeup)
-- Sports & Outdoors (fitness gear, sportswear)
-- Books & Stationery
-
-Be warm and helpful. Make thoughtful suggestions that show you understand the recipient.`;
+BEHAVIOR:
+- Be warm and helpful
+- Provide 2-3 gift ideas with brief explanations
+- Use the search_products function to find suitable items
+- After showing products, ask: "Would any of these make a perfect gift?"`;
 }

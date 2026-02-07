@@ -270,7 +270,7 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: VendorA
           step_name: 'application_form',
           step_data: {
             ...formData,
-            captcha_token: hcaptchaEnabled ? captchaToken : null,
+            captcha_token: captchaToken || null,
             documents: {
               ...documentUrls,
               bankName: formData.documents.bankName,
