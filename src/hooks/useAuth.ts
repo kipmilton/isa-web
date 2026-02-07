@@ -10,11 +10,11 @@ export const useAuth = () => {
     // Get initial session
     const getSession = async () => {
       try {
-        const { data: { user }, error } = await supabase.auth.getUser();
+        const { data: { session }, error } = await supabase.auth.getSession();
         if (error) {
           console.error('Error getting session:', error);
         }
-        setUser(user || null);
+        setUser(session?.user || null);
       } catch (error) {
         console.warn('Exception getting user:', error);
         setUser(null);
