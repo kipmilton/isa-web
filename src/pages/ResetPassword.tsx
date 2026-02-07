@@ -23,10 +23,16 @@ const ResetPassword = () => {
     // Check if we have a valid session from the password reset link
     const checkSession = async () => {
       try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) {
-          // User may need to wait for the auth state to update
-          // The onAuthStateChange will handle this
+        const hash = typeof window !== 'undefined' ? window.location.hash.replace(/^#/, '') : '';
+        const hashParams = new URLSearchParams(hash);
+        const searchParams = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
+        const type = hashParams.get('type') || searchParams.get('type');
+        const hasRecoveryParams = type === 'recovery' || hashParams.has('access_token') || searchParams.has('code');
+
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session && !hasRecoveryParams) {
+          setStatus('error');
+          setErrorMessage('Invalid or expired reset link. Please request a new password reset email.');
         }
       } catch (error) {
         console.warn('ResetPassword auth check failed:', error);

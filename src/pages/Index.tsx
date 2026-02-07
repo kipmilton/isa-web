@@ -39,6 +39,43 @@ const Index = () => {
 
   // Check for rejected vendors and delivery users on page load
   useEffect(() => {
+    const redirectAuthFlows = () => {
+      if (typeof window === 'undefined') return;
+      const hash = window.location.hash?.replace(/^#/, '') || '';
+      const hashParams = new URLSearchParams(hash);
+      const searchParams = new URLSearchParams(window.location.search || '');
+
+      const type = hashParams.get('type') || searchParams.get('type');
+      const hasAccessToken = hashParams.has('access_token') || hashParams.has('refresh_token');
+      const hasCode = searchParams.has('code');
+
+      if (type === 'recovery' || (hasAccessToken && type === 'recovery')) {
+        navigate(
+          {
+            pathname: '/auth/reset-password',
+            search: window.location.search || '',
+            hash: window.location.hash || ''
+          },
+          { replace: true }
+        );
+        return true;
+      }
+
+      if (type === 'signup' || type === 'email' || (hasCode && (type === 'signup' || type === 'email'))) {
+        navigate(
+          {
+            pathname: '/auth/verify',
+            search: window.location.search || '',
+            hash: window.location.hash || ''
+          },
+          { replace: true }
+        );
+        return true;
+      }
+
+      return false;
+    };
+
     const checkUserStatus = async () => {
       try {
         if (!safeStorage.isAvailable()) return;
@@ -89,7 +126,9 @@ const Index = () => {
       }
     };
 
-    checkUserStatus();
+    if (!redirectAuthFlows()) {
+      checkUserStatus();
+    }
     loadTrendingPosts();
   }, [navigate]);
 
