@@ -7,9 +7,15 @@ const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiO
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
 
-const cookieDefaults = {
+type SameSiteValue = 'Lax' | 'Strict' | 'None';
+
+const cookieDefaults: {
+  path: string;
+  sameSite: SameSiteValue;
+  secure: boolean;
+} = {
   path: '/',
-  sameSite: 'Lax' as const,
+  sameSite: 'Lax',
   secure: true,
 };
 
@@ -48,10 +54,16 @@ export const supabase = createBrowserClient<Database>(SUPABASE_URL, SUPABASE_PUB
     },
     set(name, value, options) {
       try {
+        const sameSiteValue = String(options?.sameSite || '').toLowerCase();
+        let safeSameSite: 'Lax' | 'Strict' | 'None' = cookieDefaults.sameSite;
+        if (sameSiteValue === 'strict') safeSameSite = 'Strict';
+        else if (sameSiteValue === 'none') safeSameSite = 'None';
+        else if (sameSiteValue === 'lax') safeSameSite = 'Lax';
+        
         writeCookie(name, value, {
           maxAge: typeof options?.maxAge === 'number' ? options.maxAge : undefined,
           path: options?.path ?? cookieDefaults.path,
-          sameSite: (options?.sameSite as 'Lax' | 'Strict' | 'None' | undefined) ?? cookieDefaults.sameSite,
+          sameSite: safeSameSite,
           secure: typeof options?.secure === 'boolean' ? options.secure : cookieDefaults.secure,
         });
       } catch (e) {
@@ -60,10 +72,16 @@ export const supabase = createBrowserClient<Database>(SUPABASE_URL, SUPABASE_PUB
     },
     remove(name, options) {
       try {
+        const sameSiteValue = String(options?.sameSite || '').toLowerCase();
+        let safeSameSite: 'Lax' | 'Strict' | 'None' = cookieDefaults.sameSite;
+        if (sameSiteValue === 'strict') safeSameSite = 'Strict';
+        else if (sameSiteValue === 'none') safeSameSite = 'None';
+        else if (sameSiteValue === 'lax') safeSameSite = 'Lax';
+        
         writeCookie(name, '', {
           maxAge: 0,
           path: options?.path ?? cookieDefaults.path,
-          sameSite: (options?.sameSite as 'Lax' | 'Strict' | 'None' | undefined) ?? cookieDefaults.sameSite,
+          sameSite: safeSameSite,
           secure: typeof options?.secure === 'boolean' ? options.secure : cookieDefaults.secure,
         });
       } catch (e) {
