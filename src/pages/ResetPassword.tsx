@@ -8,60 +8,45 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { CheckCircle, XCircle, Loader2, Eye, EyeOff, Smartphone, Globe } from 'lucide-react';
 import { toast } from 'sonner';
 
-type ResetStatus = 'input' | 'loading' | 'success' | 'error';
+type ResetStatus = 'checking' | 'ready' | 'submitting' | 'success' | 'expired';
 
 const ResetPassword = () => {
-  const [status, setStatus] = useState<ResetStatus>('input');
+  const [status, setStatus] = useState<ResetStatus>('checking');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [resendEmail, setResendEmail] = useState('');
+  const [isResending, setIsResending] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
-    // Check if we have a valid session from the password reset link
-    const checkSession = async () => {
+    const exchangeSession = async () => {
       try {
-        const hash = typeof window !== 'undefined' ? window.location.hash.replace(/^#/, '') : '';
-        const hashParams = new URLSearchParams(hash);
-        const searchParams = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
-        const type = hashParams.get('type') || searchParams.get('type');
-        const hasRecoveryParams = type === 'recovery' || hashParams.has('access_token') || searchParams.has('code');
-
-        // If we got a code (PKCE flow), exchange it for a session
-        if (searchParams.has('code')) {
-          const { error } = await supabase.auth.exchangeCodeForSession(window.location.href);
-          if (error) {
-            setStatus('error');
-            setErrorMessage(error.message || 'Invalid or expired reset link. Please request a new password reset email.');
-            return;
-          }
-        }
-
-        // If we got hash tokens (implicit flow), set the session
-        if (hashParams.has('access_token') && hashParams.has('refresh_token')) {
-          const { error } = await supabase.auth.setSession({
-            access_token: hashParams.get('access_token') || '',
-            refresh_token: hashParams.get('refresh_token') || ''
-          });
-          if (error) {
-            setStatus('error');
-            setErrorMessage(error.message || 'Invalid or expired reset link. Please request a new password reset email.');
-            return;
-          }
+        setStatus('checking');
+        const { error } = await supabase.auth.exchangeCodeForSession(window.location.href);
+        if (error) {
+          setStatus('expired');
+          setErrorMessage('This reset link has expired or already been used.');
+          return;
         }
 
         const { data: { session } } = await supabase.auth.getSession();
-        if (!session && !hasRecoveryParams) {
-          setStatus('error');
-          setErrorMessage('Invalid or expired reset link. Please request a new password reset email.');
+        if (!session) {
+          setStatus('expired');
+          setErrorMessage('This reset link has expired or already been used.');
+          return;
         }
+
+        setStatus('ready');
       } catch (error) {
-        console.warn('ResetPassword auth check failed:', error);
+        console.warn('ResetPassword exchange failed:', error);
+        setStatus('expired');
+        setErrorMessage('This reset link has expired or already been used.');
       }
     };
-    checkSession();
+    exchangeSession();
   }, []);
 
   const handleResetPassword = async (e: React.FormEvent) => {
@@ -77,7 +62,7 @@ const ResetPassword = () => {
       return;
     }
 
-    setStatus('loading');
+    setStatus('submitting');
 
     try {
       const { error } = await supabase.auth.updateUser({
@@ -86,8 +71,8 @@ const ResetPassword = () => {
 
       if (error) {
         console.error('Password reset error:', error);
-        setStatus('error');
-        setErrorMessage(error.message || 'Failed to reset password');
+        setStatus('expired');
+        setErrorMessage(error.message || 'This reset link has expired or already been used.');
         toast.error(error.message);
       } else {
         setStatus('success');
@@ -95,9 +80,35 @@ const ResetPassword = () => {
       }
     } catch (error) {
       console.error('Password reset exception:', error);
-      setStatus('error');
-      setErrorMessage('An unexpected error occurred');
+      setStatus('expired');
+      setErrorMessage('This reset link has expired or already been used.');
       toast.error('An unexpected error occurred');
+    }
+  };
+
+  const handleResendLink = async () => {
+    if (!resendEmail) {
+      toast.error('Please enter your email address');
+      return;
+    }
+
+    setIsResending(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(resendEmail, {
+        redirectTo: 'https://myplug.co.ke/auth/reset-password'
+      });
+
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+
+      toast.success('New reset link sent! Check your email.');
+    } catch (error) {
+      console.error('Resend reset link error:', error);
+      toast.error('Failed to send reset link');
+    } finally {
+      setIsResending(false);
     }
   };
 
@@ -114,12 +125,25 @@ const ResetPassword = () => {
           </div>
           <CardTitle className="text-2xl font-bold">Reset Password</CardTitle>
           <CardDescription>
-            {status === 'success' ? 'Password updated successfully!' : 'Enter your new password below'}
+            {status === 'success'
+              ? 'Password updated successfully!'
+              : status === 'checking'
+                ? 'Checking reset link...'
+                : status === 'expired'
+                  ? 'Reset link issue'
+                  : 'Enter your new password below'}
           </CardDescription>
         </CardHeader>
         
         <CardContent className="space-y-6">
-          {status === 'input' && (
+          {status === 'checking' && (
+            <div className="flex flex-col items-center space-y-4 py-8">
+              <Loader2 className="h-16 w-16 text-orange-500 animate-spin" />
+              <p className="text-gray-600">Checking reset link...</p>
+            </div>
+          )}
+
+          {status === 'ready' && (
             <form onSubmit={handleResetPassword} className="space-y-4">
               <div>
                 <Label htmlFor="password">New Password</Label>
@@ -175,7 +199,7 @@ const ResetPassword = () => {
             </form>
           )}
 
-          {status === 'loading' && (
+          {status === 'submitting' && (
             <div className="flex flex-col items-center space-y-4 py-8">
               <Loader2 className="h-16 w-16 text-orange-500 animate-spin" />
               <p className="text-gray-600">Updating your password...</p>
@@ -227,22 +251,34 @@ const ResetPassword = () => {
             </div>
           )}
 
-          {status === 'error' && (
+          {status === 'expired' && (
             <div className="flex flex-col items-center space-y-4">
               <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center">
                 <XCircle className="h-12 w-12 text-red-600" />
               </div>
               <div className="text-center">
                 <h3 className="text-xl font-semibold text-red-600 mb-2">Password Reset Failed</h3>
-                <p className="text-gray-600">{errorMessage}</p>
+                <p className="text-gray-600">{errorMessage || 'This reset link has expired or already been used.'}</p>
               </div>
               
               <div className="space-y-3 w-full mt-4">
+                <div>
+                  <Label htmlFor="resendEmail">Email Address</Label>
+                  <Input
+                    id="resendEmail"
+                    type="email"
+                    value={resendEmail}
+                    onChange={(e) => setResendEmail(e.target.value)}
+                    placeholder="Enter your email"
+                    className="mt-1"
+                  />
+                </div>
                 <Button 
-                  onClick={() => setStatus('input')}
+                  onClick={handleResendLink}
+                  disabled={isResending}
                   className="w-full bg-orange-500 hover:bg-orange-600 text-white"
                 >
-                  Try Again
+                  {isResending ? 'Sending...' : 'Send a new reset link'}
                 </Button>
                 <Button 
                   onClick={() => navigate('/')}
