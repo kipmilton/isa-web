@@ -1,22 +1,35 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
 import { User } from '@supabase/supabase-js';
+import { supabase } from '@/integrations/supabase/client';
 
 export const useAuth = () => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Get initial session
+    // Set up auth state listener FIRST
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        setUser(session?.user ?? null);
+        setLoading(false);
+      }
+    );
+
+    // THEN check for existing session
     const getSession = async () => {
       try {
         const { data: { session }, error } = await supabase.auth.getSession();
         if (error) {
-          console.error('Error getting session:', error);
+          console.warn('Error getting session:', error.message);
         }
-        setUser(session?.user || null);
+        setUser(session?.user ?? null);
       } catch (error) {
-        console.warn('Exception getting user:', error);
+        // Handle SecurityError from Edge Tracking Prevention gracefully
+        if (error instanceof Error && error.name === 'SecurityError') {
+          console.warn('Storage blocked by browser settings, session may not persist');
+        } else {
+          console.warn('Exception getting user:', error);
+        }
         setUser(null);
       } finally {
         setLoading(false);
@@ -25,34 +38,18 @@ export const useAuth = () => {
 
     getSession();
 
-    // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
-        setUser(session?.user || null);
-        setLoading(false);
-        
-        // Log security events
-        if (event === 'SIGNED_IN') {
-          console.log('User signed in:', session?.user?.id);
-        } else if (event === 'SIGNED_OUT') {
-          console.log('User signed out');
-        }
-      }
-    );
-
     return () => subscription.unsubscribe();
   }, []);
 
   const isVendor = async (): Promise<boolean> => {
     if (!user) return false;
-    
     try {
       const { data, error } = await supabase
         .from('profiles')
         .select('user_type, status')
         .eq('id', user.id)
         .single();
-      
+
       if (error || !data) return false;
       return data.user_type === 'vendor' && data.status === 'approved';
     } catch {
