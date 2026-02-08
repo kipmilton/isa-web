@@ -65,6 +65,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
   const [showPasswordReset, setShowPasswordReset] = useState(false);
   const [resetEmail, setResetEmail] = useState("");
   const [resetEmailSent, setResetEmailSent] = useState(false);
+  const [signupEmailSent, setSignupEmailSent] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [resetCaptchaToken, setResetCaptchaToken] = useState<string | null>(null);
   const [isBlocked, setIsBlocked] = useState(false);
@@ -164,6 +165,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
+    setSignupEmailSent(false);
 
     try {
       if (isSignUp) {
@@ -232,8 +234,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
         // If email confirmation is enabled, there is no session yet.
         // Defer profile creation until after verification in AuthCallback.
         if (!authData.session) {
-          toast.success("Account created. Check your email to verify, then sign in.");
-          onOpenChange(false);
+          setSignupEmailSent(true);
           setIsLoading(false);
           return;
         }
@@ -494,8 +495,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
           return;
         }
         if (!authData.session) {
-          toast.success("Account created. Check your email to verify, then sign in.");
-          onOpenChange(false);
+          setSignupEmailSent(true);
           setIsLoading(false);
           return;
         }
@@ -585,7 +585,13 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
                 }
               </p>
 
-              <Tabs value={isSignUp ? "signup" : "signin"} onValueChange={(value) => setIsSignUp(value === "signup")}>
+                <Tabs
+                  value={isSignUp ? "signup" : "signin"}
+                  onValueChange={(value) => {
+                    setIsSignUp(value === "signup");
+                    setSignupEmailSent(false);
+                  }}
+                >
                 <TabsList className="grid w-full grid-cols-2 mb-6">
                   <TabsTrigger value="signin">Current User Login</TabsTrigger>
                   <TabsTrigger value="signup">New User Signup</TabsTrigger>
@@ -970,9 +976,15 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
                       >
                         {isLoading ? 'Creating Account...' : 'Create Account'}
                       </Button>
-                      <p className="text-xs text-muted-foreground text-center">
-                        After clicking Create Account, check your email to verify, then come back and sign in.
-                      </p>
+                      {signupEmailSent ? (
+                        <div className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-center text-xs text-green-700">
+                          Account created. Check your email to verify, then return to sign in.
+                        </div>
+                      ) : (
+                        <p className="text-xs text-muted-foreground text-center">
+                          After clicking Create Account, check your email to verify, then come back and sign in.
+                        </p>
+                      )}
                     
                     <div className="relative">
                       <div className="absolute inset-0 flex items-center">
