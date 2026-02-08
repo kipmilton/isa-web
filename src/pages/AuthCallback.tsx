@@ -30,16 +30,29 @@ const AuthCallback = () => {
             .single();
 
           if (profileError && profileError.code === 'PGRST116') {
-            // New user - create profile with customer role
+            // New user - create profile after verification using stored metadata
+            const md = user.user_metadata || {};
+            const userType = (md.user_type as string) || 'customer';
+            const firstName = md.first_name || md.full_name?.split(' ')[0] || '';
+            const lastName = md.last_name || (md.full_name ? md.full_name.split(' ').slice(1).join(' ') : '');
+            const location = md.ward
+              ? `${md.county}, ${md.constituency}, ${md.ward}`
+              : (md.county && md.constituency ? `${md.county}, ${md.constituency}` : '');
+
             const { error: insertError } = await supabase
               .from('profiles')
               .insert({
                 id: user.id,
                 email: user.email,
-                first_name: user.user_metadata?.full_name?.split(' ')[0] || '',
-                last_name: user.user_metadata?.full_name?.split(' ').slice(1).join(' ') || '',
-                user_type: 'customer',
-                avatar_url: user.user_metadata?.avatar_url || null,
+                first_name: firstName,
+                last_name: lastName,
+                user_type: userType,
+                phone_number: md.phone_number || '',
+                date_of_birth: md.dob || null,
+                gender: md.gender || '',
+                location,
+                avatar_url: md.avatar_url || null,
+                status: userType === 'customer' ? 'approved' : 'pending',
                 account_setup_completed: false // Flag for account setup completion
               });
 

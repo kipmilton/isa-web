@@ -229,7 +229,16 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
           return;
         }
 
-        // Create profile for new user
+        // If email confirmation is enabled, there is no session yet.
+        // Defer profile creation until after verification in AuthCallback.
+        if (!authData.session) {
+          toast.success("Account created. Check your email to verify, then sign in.");
+          onOpenChange(false);
+          setIsLoading(false);
+          return;
+        }
+
+        // Create profile for new user (session exists)
         if (authData.user) {
           // Calculate age from date of birth for customers
           let calculatedAge = null;
@@ -481,6 +490,12 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
         });
         if (authError) {
           toast.error(authError.message);
+          setIsLoading(false);
+          return;
+        }
+        if (!authData.session) {
+          toast.success("Account created. Check your email to verify, then sign in.");
+          onOpenChange(false);
           setIsLoading(false);
           return;
         }
@@ -948,13 +963,16 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
                       size="normal"
                     />
 
-                    <Button 
-                      type="submit" 
-                      className="w-full bg-orange-500 hover:bg-orange-600" 
-                      disabled={isLoading || !acceptedTermsAndPrivacy}
-                    >
-                      {isLoading ? 'Creating Account...' : 'Create Account'}
-                    </Button>
+                      <Button 
+                        type="submit" 
+                        className="w-full bg-orange-500 hover:bg-orange-600" 
+                        disabled={isLoading || !acceptedTermsAndPrivacy}
+                      >
+                        {isLoading ? 'Creating Account...' : 'Create Account'}
+                      </Button>
+                      <p className="text-xs text-muted-foreground text-center">
+                        After clicking Create Account, check your email to verify, then come back and sign in.
+                      </p>
                     
                     <div className="relative">
                       <div className="absolute inset-0 flex items-center">

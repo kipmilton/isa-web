@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Star, Send, Loader2, PenLine } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -18,6 +19,9 @@ interface UserReview {
   created_at: string;
   first_name: string | null;
   last_name: string | null;
+  reviewer_name: string | null;
+  reviewer_occupation: string | null;
+  reviewer_type: 'customer' | 'vendor' | null;
 }
 
 interface DisplayReview {
@@ -42,6 +46,9 @@ const UserReviews = () => {
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const turnstileRef = useRef<TurnstileRef>(null);
   const [showAuthDialog, setShowAuthDialog] = useState(false);
+  const [reviewerName, setReviewerName] = useState('');
+  const [reviewerOccupation, setReviewerOccupation] = useState('');
+  const [reviewerType, setReviewerType] = useState<'customer' | 'vendor'>('customer');
 
   useEffect(() => {
     loadReviews();
@@ -52,7 +59,7 @@ const UserReviews = () => {
       // Query the homepage_reviews table directly with type assertion
       const { data: directData, error: directError } = await supabase
         .from('homepage_reviews' as any)
-        .select('id, user_id, rating, review_text, created_at')
+        .select('id, user_id, rating, review_text, created_at, reviewer_name, reviewer_occupation, reviewer_type')
         .eq('is_approved', true)
         .order('created_at', { ascending: false })
         .limit(20) as { data: any[] | null, error: any };
@@ -79,7 +86,10 @@ const UserReviews = () => {
           review_text: review.review_text,
           created_at: review.created_at,
           first_name: profile?.first_name || null,
-          last_name: profile?.last_name || null
+          last_name: profile?.last_name || null,
+          reviewer_name: review.reviewer_name || null,
+          reviewer_occupation: review.reviewer_occupation || null,
+          reviewer_type: review.reviewer_type || null
         });
       }
       
@@ -97,8 +107,22 @@ const UserReviews = () => {
       return;
     }
 
+    if (!reviewerName.trim()) {
+      toast.error('Please enter your name');
+      return;
+    }
+
+    if (!reviewerOccupation.trim()) {
+      toast.error('Please enter your occupation');
+      return;
+    }
+
     if (!reviewText.trim()) {
       toast.error('Please write a review');
+      return;
+    }
+    if (reviewText.trim().length > 100) {
+      toast.error('Review must be 100 characters or less');
       return;
     }
 
@@ -115,6 +139,9 @@ const UserReviews = () => {
           user_id: user.id,
           rating,
           review_text: reviewText.trim(),
+          reviewer_name: reviewerName.trim(),
+          reviewer_occupation: reviewerOccupation.trim(),
+          reviewer_type: reviewerType,
           is_approved: true
         }) as { error: any };
 
@@ -123,6 +150,9 @@ const UserReviews = () => {
       toast.success('Thank you for your review!');
       setReviewText('');
       setRating(5);
+      setReviewerName('');
+      setReviewerOccupation('');
+      setReviewerType('customer');
       setCaptchaToken(null);
       turnstileRef.current?.reset();
       setDialogOpen(false);
@@ -140,18 +170,42 @@ const UserReviews = () => {
   };
 
   const getInitials = (review: UserReview) => {
+    if (review.reviewer_name) {
+      return review.reviewer_name
+        .split(' ')
+        .filter(Boolean)
+        .map(part => part[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase() || '?';
+    }
     const firstName = review.first_name || '';
     const lastName = review.last_name || '';
     return (firstName[0] || '') + (lastName[0] || '') || '?';
   };
 
   const getDisplayName = (review: UserReview) => {
+    if (review.reviewer_name) {
+      return review.reviewer_name;
+    }
     const firstName = review.first_name || '';
     const lastName = review.last_name || '';
     if (firstName || lastName) {
       return `${firstName} ${lastName[0] || ''}.`.trim();
     }
     return 'Customer';
+  };
+  const getDisplayRole = (review: UserReview) => {
+    if (review.reviewer_occupation) {
+      return review.reviewer_occupation;
+    }
+    return 'Verified Customer';
+  };
+  const getDisplayType = (review: UserReview): 'customer' | 'vendor' => {
+    if (review.reviewer_type === 'vendor' || review.reviewer_type === 'customer') {
+      return review.reviewer_type;
+    }
+    return 'customer';
   };
 
   // Static reviews for initial display
@@ -210,8 +264,8 @@ const UserReviews = () => {
   const dynamicDisplayReviews: DisplayReview[] = reviews.map(r => ({
     id: r.id,
     name: getDisplayName(r),
-    role: 'Verified Customer',
-    type: 'customer' as const,
+    role: getDisplayRole(r),
+    type: getDisplayType(r),
     text: r.review_text,
     rating: r.rating,
     initials: getInitials(r)
@@ -241,6 +295,56 @@ const UserReviews = () => {
                   <DialogTitle>Share Your Experience</DialogTitle>
                 </DialogHeader>
                 <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="reviewerName">Full Name</Label>
+                    <Input
+                      id="reviewerName"
+                      value={reviewerName}
+                      onChange={(e) => setReviewerName(e.target.value)}
+                      placeholder="Your full name"
+                      className="mt-1"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="reviewerOccupation">Occupation</Label>
+                    <Input
+                      id="reviewerOccupation"
+                      value={reviewerOccupation}
+                      onChange={(e) => setReviewerOccupation(e.target.value)}
+                      placeholder="e.g. Local Designer"
+                      className="mt-1"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="reviewerType">You are a</Label>
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setReviewerType('customer')}
+                        className={`rounded-md border px-3 py-2 text-sm ${
+                          reviewerType === 'customer'
+                            ? 'border-orange-500 bg-orange-50 text-orange-700'
+                            : 'border-muted-foreground/20 text-muted-foreground'
+                        }`}
+                      >
+                        Customer
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setReviewerType('vendor')}
+                        className={`rounded-md border px-3 py-2 text-sm ${
+                          reviewerType === 'vendor'
+                            ? 'border-orange-500 bg-orange-50 text-orange-700'
+                            : 'border-muted-foreground/20 text-muted-foreground'
+                        }`}
+                      >
+                        Vendor
+                      </button>
+                    </div>
+                  </div>
+
                   <div>
                     <Label>Your Rating</Label>
                     <div className="flex space-x-1 mt-2">
@@ -273,10 +377,10 @@ const UserReviews = () => {
                       onChange={(e) => setReviewText(e.target.value)}
                       placeholder="Tell us about your experience with MyPlug..."
                       className="mt-1"
-                      rows={4}
-                      maxLength={500}
+                      rows={3}
+                      maxLength={100}
                     />
-                    <p className="text-xs text-muted-foreground mt-1">{reviewText.length}/500 characters</p>
+                    <p className="text-xs text-muted-foreground mt-1">{reviewText.length}/100 characters</p>
                   </div>
 
                   <TurnstileComponent
@@ -347,7 +451,7 @@ const UserReviews = () => {
                   <div className={`px-2 py-1 rounded-full text-xs font-medium ${
                     review.type === 'customer' ? 'bg-blue-100 text-blue-600' : 'bg-green-100 text-green-600'
                   }`}>
-                    {review.type}
+                    {review.type === 'customer' ? 'Customer' : 'Vendor'}
                   </div>
                 </div>
                 <div className="flex mb-2">
