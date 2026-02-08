@@ -527,7 +527,19 @@ const Index = () => {
                 ];
                 
                 const colorIndex = index % 3;
-                const imageUrl = post.image_url || post.image_file_path || '/placeholder.svg';
+                  const imageUrl = post.image_url || post.image_file_path || '/placeholder.svg';
+                  const forcedButtonText = index === 0
+                    ? 'Start Shopping Through Chat'
+                    : index === 1
+                    ? 'Gift a Loved One!'
+                    : index === 2
+                    ? 'Lets Go Shopping!!!'
+                    : post.button_text;
+                  const forcedLinkUrl = index === 0
+                    ? '/chat'
+                    : index === 2
+                    ? '/shop'
+                    : post.link_url;
                 
                 return (
                   <div key={post.id} className={`bg-gradient-to-br ${gradientColors[colorIndex]} rounded-lg overflow-hidden hover:shadow-lg transition-shadow hover-scale`}>
@@ -545,11 +557,11 @@ const Index = () => {
                     <div className="p-6">
                       <h3 className="text-xl font-semibold text-gray-800 mb-2">{post.title}</h3>
                       <p className="text-gray-600 mb-4">{post.description}</p>
-                      <Link to={post.link_url}>
-                        <Button variant="outline" className={buttonColors[colorIndex]}>
-                          {post.button_text}
-                        </Button>
-                      </Link>
+                        <Link to={forcedLinkUrl}>
+                          <Button variant="outline" className={buttonColors[colorIndex]}>
+                            {forcedButtonText}
+                          </Button>
+                        </Link>
                     </div>
                   </div>
                 );
