@@ -8,6 +8,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { TurnstileComponent, TurnstileRef } from '@/components/ui/turnstile';
+import AuthDialog from '@/components/auth/AuthDialog';
 
 interface UserReview {
   id: string;
@@ -40,6 +41,7 @@ const UserReviews = () => {
   const [hoveredStar, setHoveredStar] = useState(0);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const turnstileRef = useRef<TurnstileRef>(null);
+  const [showAuthDialog, setShowAuthDialog] = useState(false);
 
   useEffect(() => {
     loadReviews();
@@ -305,15 +307,16 @@ const UserReviews = () => {
               </DialogContent>
             </Dialog>
           ) : (
-            <p className="text-sm text-muted-foreground">
-              <button 
-                className="text-orange-600 hover:underline font-medium"
-                onClick={() => toast.info('Please sign in to write a review')}
+            <>
+              <Button 
+                onClick={() => setShowAuthDialog(true)}
+                className="bg-orange-500 hover:bg-orange-600 text-white"
               >
-                Sign in
-              </button>
-              {' '}to write a review
-            </p>
+                <PenLine className="w-4 h-4 mr-2" />
+                Sign in to write a review
+              </Button>
+              <AuthDialog open={showAuthDialog} onOpenChange={setShowAuthDialog} />
+            </>
           )}
         </div>
 

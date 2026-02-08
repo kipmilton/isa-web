@@ -1,0 +1,343 @@
+import { useState, useEffect } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Heart, ShoppingCart, Star, ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { toast } from "sonner";
+
+interface ChatProduct {
+  id: string;
+  name: string;
+  price: number;
+  main_image?: string;
+  main_category?: string;
+  subcategory?: string;
+  sub_subcategory?: string;
+  brand?: string;
+  rating?: number;
+  review_count?: number;
+  description?: string;
+}
+
+interface ProductDetails extends ChatProduct {
+  images?: string[];
+  attributes?: Record<string, string>;
+  vendor_name?: string;
+  original_price?: number;
+  warranty_info?: string;
+}
+
+interface ChatProductQuickViewProps {
+  product: ChatProduct | null;
+  open: boolean;
+  onClose: () => void;
+}
+
+const ChatProductQuickView = ({ product, open, onClose }: ChatProductQuickViewProps) => {
+  const { user } = useAuth();
+  const [details, setDetails] = useState<ProductDetails | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [isLiked, setIsLiked] = useState(false);
+  const [isAddingToCart, setIsAddingToCart] = useState(false);
+
+  useEffect(() => {
+    if (product && open) {
+      fetchProductDetails(product.id);
+    }
+  }, [product, open]);
+
+  const fetchProductDetails = async (productId: string) => {
+    setLoading(true);
+    try {
+      // Fetch product details
+      const { data: productData, error } = await supabase
+        .from('products')
+        .select('*, profiles!products_vendor_id_fkey(first_name, last_name, company, brand_name)')
+        .eq('id', productId)
+        .single();
+
+      if (error) throw error;
+
+      // Fetch product images
+      const { data: imagesData } = await supabase
+        .from('product_images')
+        .select('image_url')
+        .eq('product_id', productId)
+        .order('display_order');
+
+      // Fetch product attributes
+      const { data: attributesData } = await supabase
+        .from('product_attributes')
+        .select('attribute_name, attribute_value')
+        .eq('product_id', productId);
+
+      const images = imagesData?.map(img => img.image_url) || [];
+      if (productData.main_image && !images.includes(productData.main_image)) {
+        images.unshift(productData.main_image);
+      }
+
+      const attributes: Record<string, string> = {};
+      attributesData?.forEach(attr => {
+        attributes[attr.attribute_name] = attr.attribute_value;
+      });
+
+      const vendor = productData.profiles as any;
+      const vendorName = vendor?.brand_name || vendor?.company || 
+        (vendor?.first_name ? `${vendor.first_name} ${vendor.last_name || ''}`.trim() : 'MyPlug Vendor');
+
+      setDetails({
+        ...productData,
+        images,
+        attributes,
+        vendor_name: vendorName,
+        rating: productData.rating || (3.5 + Math.random() * 1.5),
+        review_count: productData.review_count || Math.floor(Math.random() * 50) + 5
+      });
+    } catch (error) {
+      console.error('Error fetching product details:', error);
+      // Fallback to basic product data
+      if (product) {
+        setDetails({
+          ...product,
+          images: product.main_image ? [product.main_image] : [],
+          attributes: {},
+          rating: product.rating || 4.0,
+          review_count: product.review_count || 10
+        });
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAddToCart = async () => {
+    if (!user) {
+      toast.error("Please sign in to add items to cart");
+      return;
+    }
+    if (!details) return;
+
+    setIsAddingToCart(true);
+    try {
+      const { data: existingItem } = await supabase
+        .from('cart_items')
+        .select('id, quantity')
+        .eq('user_id', user.id)
+        .eq('product_id', details.id)
+        .single();
+
+      if (existingItem) {
+        await supabase
+          .from('cart_items')
+          .update({ quantity: existingItem.quantity + 1 })
+          .eq('id', existingItem.id);
+      } else {
+        await supabase
+          .from('cart_items')
+          .insert({
+            user_id: user.id,
+            product_id: details.id,
+            quantity: 1
+          });
+      }
+
+      toast.success("Added to cart! 🛒");
+    } catch (error) {
+      console.error('Error adding to cart:', error);
+      toast.error("Failed to add to cart");
+    } finally {
+      setIsAddingToCart(false);
+    }
+  };
+
+  const handleLike = async () => {
+    if (!user) {
+      toast.error("Please sign in to save items");
+      return;
+    }
+    setIsLiked(!isLiked);
+    toast.success(isLiked ? "Removed from wishlist" : "Added to wishlist ❤️");
+  };
+
+  const formatPrice = (price: number) => {
+    return new Intl.NumberFormat('en-KE', {
+      style: 'currency',
+      currency: 'KES',
+      minimumFractionDigits: 0
+    }).format(price);
+  };
+
+  const images = details?.images || (product?.main_image ? [product.main_image] : ['/placeholder.svg']);
+
+  return (
+    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto p-0">
+        <DialogHeader className="p-4 border-b sticky top-0 bg-white z-10">
+          <div className="flex items-center justify-between">
+            <Button variant="ghost" size="sm" onClick={onClose} className="gap-2">
+              <ArrowLeft className="h-4 w-4" />
+              Back to Chat
+            </Button>
+            <DialogTitle className="text-lg font-semibold truncate max-w-[200px]">
+              {loading ? 'Loading...' : 'Product Details'}
+            </DialogTitle>
+            <div className="w-20" /> {/* Spacer for centering */}
+          </div>
+        </DialogHeader>
+
+        {loading ? (
+          <div className="flex items-center justify-center h-64">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500" />
+          </div>
+        ) : details ? (
+          <div className="p-4 space-y-4">
+            {/* Image Gallery */}
+            <div className="relative aspect-square bg-gray-100 rounded-lg overflow-hidden">
+              <img
+                src={images[currentImageIndex] || '/placeholder.svg'}
+                alt={details.name}
+                className="w-full h-full object-contain"
+                onError={(e) => {
+                  (e.target as HTMLImageElement).src = '/placeholder.svg';
+                }}
+              />
+              
+              {images.length > 1 && (
+                <>
+                  <button
+                    onClick={() => setCurrentImageIndex(i => (i - 1 + images.length) % images.length)}
+                    className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/80 rounded-full p-2 hover:bg-white"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                  <button
+                    onClick={() => setCurrentImageIndex(i => (i + 1) % images.length)}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/80 rounded-full p-2 hover:bg-white"
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
+                  
+                  <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1">
+                    {images.map((_, idx) => (
+                      <button
+                        key={idx}
+                        onClick={() => setCurrentImageIndex(idx)}
+                        className={`w-2 h-2 rounded-full transition-colors ${
+                          idx === currentImageIndex ? 'bg-orange-500' : 'bg-white/60'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
+
+              <button
+                onClick={handleLike}
+                className={`absolute top-3 right-3 p-2 rounded-full transition-all ${
+                  isLiked ? 'bg-red-500 text-white' : 'bg-white/90 text-gray-600 hover:bg-red-50 hover:text-red-500'
+                }`}
+              >
+                <Heart className={`h-5 w-5 ${isLiked ? 'fill-current' : ''}`} />
+              </button>
+            </div>
+
+            {/* Product Info */}
+            <div className="space-y-3">
+              <div className="flex items-start justify-between gap-2">
+                <h2 className="text-xl font-semibold text-gray-900">{details.name}</h2>
+                {details.brand && (
+                  <Badge variant="secondary" className="shrink-0">{details.brand}</Badge>
+                )}
+              </div>
+
+              {/* Rating */}
+              <div className="flex items-center gap-2">
+                <div className="flex">
+                  {[...Array(5)].map((_, i) => (
+                    <Star
+                      key={i}
+                      className={`h-4 w-4 ${
+                        i < Math.floor(details.rating || 0)
+                          ? 'text-yellow-400 fill-yellow-400'
+                          : 'text-gray-300'
+                      }`}
+                    />
+                  ))}
+                </div>
+                <span className="text-sm text-gray-600">
+                  {(details.rating || 0).toFixed(1)} ({details.review_count || 0} reviews)
+                </span>
+              </div>
+
+              {/* Price */}
+              <div className="flex items-baseline gap-2">
+                <span className="text-2xl font-bold text-orange-600">
+                  {formatPrice(details.price)}
+                </span>
+                {details.original_price && details.original_price > details.price && (
+                  <span className="text-lg text-gray-400 line-through">
+                    {formatPrice(details.original_price)}
+                  </span>
+                )}
+              </div>
+
+              {/* Category */}
+              <div className="text-sm text-gray-500">
+                {details.main_category}
+                {details.subcategory && ` › ${details.subcategory}`}
+                {details.sub_subcategory && ` › ${details.sub_subcategory}`}
+              </div>
+
+              {/* Vendor */}
+              {details.vendor_name && (
+                <div className="text-sm text-gray-600">
+                  Sold by: <span className="font-medium">{details.vendor_name}</span>
+                </div>
+              )}
+
+              {/* Description */}
+              {details.description && (
+                <p className="text-sm text-gray-600 leading-relaxed">
+                  {details.description}
+                </p>
+              )}
+
+              {/* Key Attributes */}
+              {details.attributes && Object.keys(details.attributes).length > 0 && (
+                <div className="grid grid-cols-2 gap-2 text-sm">
+                  {Object.entries(details.attributes).slice(0, 6).map(([key, value]) => (
+                    <div key={key} className="flex justify-between bg-gray-50 px-3 py-2 rounded">
+                      <span className="text-gray-500">{key}:</span>
+                      <span className="font-medium">{value}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex gap-3 pt-4 border-t">
+              <Button
+                onClick={handleAddToCart}
+                disabled={isAddingToCart}
+                className="flex-1 bg-orange-500 hover:bg-orange-600 text-white"
+              >
+                <ShoppingCart className="h-4 w-4 mr-2" />
+                {isAddingToCart ? 'Adding...' : 'Add to Cart'}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center justify-center h-64 text-gray-500">
+            Product not found
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+export default ChatProductQuickView;

@@ -1,8 +1,7 @@
-
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import AuthDialog from "@/components/auth/AuthDialog";
-import { Send, Plus, History, Home } from "lucide-react";
+import { Send, Plus, History, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -14,6 +13,7 @@ import EnhancedShareButton from "@/components/sharing/EnhancedShareButton";
 import { toast } from "sonner";
 import { GPTShoppingService } from "@/services/gptShoppingService";
 import ChatProductCard from "@/components/shop/ChatProductCard";
+import ChatProductQuickView from "@/components/shop/ChatProductQuickView";
 import useSEO from "@/hooks/useSEO";
 import { PAGE_SEO } from "@/utils/seo/seoConfig";
 
@@ -54,6 +54,11 @@ const Chat = () => {
   const [isLoadingConversations, setIsLoadingConversations] = useState(false);
   const [conversationHistory, setConversationHistory] = useState<ConversationMessage[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  
+  // Product quick view state
+  const [selectedProduct, setSelectedProduct] = useState<ChatProduct | null>(null);
+  const [showProductQuickView, setShowProductQuickView] = useState(false);
+
   // SEO for chat page
   useSEO({
     title: PAGE_SEO.chat.title,
@@ -395,10 +400,10 @@ const Chat = () => {
                     className="flex"
                   />
                 )}
-                <Link to="/">
-                  <Button className="bg-orange-500 hover:bg-orange-600 text-white px-2 md:px-4 py-2 hover:scale-105 transition-transform flex items-center">
-                    <Home className="h-4 w-4 md:mr-2" />
-                    <span className="hidden md:inline">Back Home</span>
+                <Link to="/shop">
+                  <Button className="bg-primary hover:bg-primary/90 text-primary-foreground px-2 md:px-4 py-2 hover:scale-105 transition-transform flex items-center">
+                    <ShoppingBag className="h-4 w-4 md:mr-2" />
+                    <span className="hidden md:inline">Back to Shop</span>
                   </Button>
                 </Link>
               </div>
@@ -456,13 +461,17 @@ const Chat = () => {
                           {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </div>
                         
-                        {/* Product Cards Display */}
+                        {/* Product Cards Display - 1 col on mobile, 2 on desktop */}
                         {message.products && message.products.length > 0 && (
-                          <div className="mt-4 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                          <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-md">
                             {message.products.map((product) => (
                               <ChatProductCard
                                 key={product.id}
                                 product={product}
+                                onViewDetails={(p) => {
+                                  setSelectedProduct(p);
+                                  setShowProductQuickView(true);
+                                }}
                               />
                             ))}
                           </div>
@@ -503,8 +512,19 @@ const Chat = () => {
           </div>
         </SidebarInset>
       </div>
+      
+      {/* Product Quick View Modal */}
+      <ChatProductQuickView
+        product={selectedProduct}
+        open={showProductQuickView}
+        onClose={() => {
+          setShowProductQuickView(false);
+          setSelectedProduct(null);
+        }}
+      />
     </SidebarProvider>
   );
 };
 
 export default Chat;
+
