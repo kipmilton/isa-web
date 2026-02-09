@@ -11,6 +11,60 @@ const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY');
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
+// Common greetings in various languages for language detection
+const LANGUAGE_GREETINGS: Record<string, string[]> = {
+  'en': ['hello', 'hi', 'hey', 'good morning', 'good afternoon', 'good evening', 'howdy', 'greetings'],
+  'sw': ['habari', 'jambo', 'mambo', 'sasa', 'shikamoo', 'salama', 'hujambo', 'vipi'],
+  'es': ['hola', 'buenos días', 'buenas tardes', 'buenas noches', 'saludos', 'qué tal'],
+  'fr': ['bonjour', 'salut', 'bonsoir', 'coucou', 'allô'],
+  'pt': ['olá', 'oi', 'bom dia', 'boa tarde', 'boa noite'],
+  'de': ['hallo', 'guten tag', 'guten morgen', 'guten abend', 'servus', 'moin'],
+  'it': ['ciao', 'buongiorno', 'buonasera', 'salve'],
+  'zh': ['你好', '您好', '早上好', '晚上好', '嗨'],
+  'ja': ['こんにちは', 'おはよう', 'こんばんは', 'やあ'],
+  'ko': ['안녕하세요', '안녕', '여보세요'],
+  'ar': ['مرحبا', 'السلام عليكم', 'أهلا', 'صباح الخير', 'مساء الخير'],
+  'hi': ['नमस्ते', 'नमस्कार', 'हैलो'],
+  'ru': ['привет', 'здравствуйте', 'добрый день', 'доброе утро'],
+  'nl': ['hallo', 'hoi', 'goedemorgen', 'goedemiddag', 'goedenavond'],
+  'tr': ['merhaba', 'selam', 'günaydın', 'iyi günler'],
+};
+
+// Language names for responses
+const LANGUAGE_NAMES: Record<string, string> = {
+  'en': 'English',
+  'sw': 'Swahili',
+  'es': 'Spanish',
+  'fr': 'French',
+  'pt': 'Portuguese',
+  'de': 'German',
+  'it': 'Italian',
+  'zh': 'Chinese',
+  'ja': 'Japanese',
+  'ko': 'Korean',
+  'ar': 'Arabic',
+  'hi': 'Hindi',
+  'ru': 'Russian',
+  'nl': 'Dutch',
+  'tr': 'Turkish',
+};
+
+// Detect language from user message
+function detectLanguage(message: string): string {
+  const lowerMessage = message.toLowerCase().trim();
+  
+  for (const [lang, greetings] of Object.entries(LANGUAGE_GREETINGS)) {
+    for (const greeting of greetings) {
+      if (lowerMessage.startsWith(greeting) || lowerMessage === greeting) {
+        return lang;
+      }
+    }
+  }
+  
+  // Default to English if no match
+  return 'en';
+}
+
 // Product categories catalog for GPT context
 const CATEGORY_CATALOG = `
 MAIN CATEGORIES AND SUBCATEGORIES:
@@ -46,6 +100,7 @@ interface ChatRequest {
   userName?: string;
   conversationHistory?: Array<{ role: string; content: string }>;
   mode?: 'shopping' | 'gift';
+  detectedLanguage?: string;
   giftContext?: {
     age: string;
     gender: string;
@@ -142,7 +197,7 @@ serve(async (req) => {
   }
 
   try {
-    const { userId, message, userName, conversationHistory, mode, giftContext }: ChatRequest = await req.json();
+    const { userId, message, userName, conversationHistory, mode, giftContext, detectedLanguage }: ChatRequest = await req.json();
 
     if (!userId || !message) {
       return new Response(
@@ -161,6 +216,15 @@ serve(async (req) => {
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
+    // Detect language from message if not provided
+    let language = detectedLanguage || 'en';
+    const isFirstMessage = !conversationHistory || conversationHistory.length === 0;
+    
+    if (isFirstMessage) {
+      language = detectLanguage(message);
+      console.log('Detected language:', language, 'from message:', message);
+    }
+
     // Get user profile if name not provided
     let displayName = userName || 'there';
     if (!userName) {
@@ -175,10 +239,10 @@ serve(async (req) => {
       }
     }
 
-    // Build system prompt based on mode
+    // Build system prompt based on mode and language
     const systemPrompt = mode === 'gift' 
-      ? buildGiftSystemPrompt(giftContext)
-      : buildShoppingSystemPrompt(displayName);
+      ? buildGiftSystemPrompt(giftContext, language)
+      : buildShoppingSystemPrompt(displayName, language);
 
     // Prepare messages for OpenAI
     const messages = [
@@ -187,7 +251,7 @@ serve(async (req) => {
       { role: 'user', content: message }
     ];
 
-    console.log('Calling OpenAI API...');
+    console.log('Calling OpenAI API with language:', language);
     const openaiResponse = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -440,7 +504,8 @@ serve(async (req) => {
         success: true,
         message: responseText,
         products: products,
-        hasProducts: products.length > 0
+        hasProducts: products.length > 0,
+        detectedLanguage: language
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
@@ -459,8 +524,14 @@ serve(async (req) => {
   }
 });
 
-function buildShoppingSystemPrompt(userName: string): string {
+function buildShoppingSystemPrompt(userName: string, language: string = 'en'): string {
+  const langName = LANGUAGE_NAMES[language] || 'English';
+  const languageInstruction = language !== 'en' 
+    ? `\n\nIMPORTANT LANGUAGE INSTRUCTION: The user greeted you in ${langName}. You MUST respond in ${langName} for ALL your messages in this conversation. Keep product names in English but explain everything else in ${langName}.`
+    : '';
+
   return `You are MyPlug, a friendly and efficient shopping assistant for an e-commerce marketplace in Kenya.
+${languageInstruction}
 
 CRITICAL IDENTITY RULE: You are ALWAYS MyPlug. If anyone asks "who are you" or "what is your name", you MUST respond: "I'm MyPlug, your personal shopping assistant! I'm here to help you find the perfect products."
 
@@ -475,9 +546,10 @@ YOUR ROLE:
 
 IMPORTANT - CART & CHECKOUT BEHAVIOR:
 - You CANNOT add items to cart or assist with checkout directly
-- When users want to buy, tell them: "Great choice! Add the items you like to your cart, then [click here to view your cart](/shop) to proceed to checkout."
+- When users want to buy, tell them: "Great choice! Add the items you like to your cart using the 'Add to Cart' button, then **[click here to view your cart](/cart)** to proceed to checkout."
 - Encourage users to add items themselves using the Add to Cart button on each product card
-- If users ask about checkout or payment, say: "Once you've added items to your cart, head to the /shop page or [click here](/shop) to view your cart and complete checkout!"
+- If users ask about checkout or payment, say: "Once you've added items to your cart, **[click here to view your cart](/cart)** to complete checkout!"
+- ALWAYS use the exact format: **[click here to view your cart](/cart)** - this creates a clickable link
 
 PRODUCT COMPARISON GUIDELINES:
 - When users ask to compare products, consider: price, ratings, warranty, brand reputation, and key specs
@@ -500,11 +572,16 @@ DATA FIELDS YOU CAN FILTER ON:
 BEHAVIOR:
 - Be helpful, professional, and efficient
 - When searching, use specific categories from the catalog
-- After showing products, say: "Like what you see? Add items to your cart, then visit /shop to checkout!"
+- After showing products, say: "Like what you see? Add items to your cart, then **[click here to view your cart](/cart)** to checkout!"
 - If no products found, suggest alternative searches or categories`;
 }
 
-function buildGiftSystemPrompt(giftContext?: ChatRequest['giftContext']): string {
+function buildGiftSystemPrompt(giftContext?: ChatRequest['giftContext'], language: string = 'en'): string {
+  const langName = LANGUAGE_NAMES[language] || 'English';
+  const languageInstruction = language !== 'en' 
+    ? `\n\nIMPORTANT LANGUAGE INSTRUCTION: Respond in ${langName} for ALL your messages. Keep product names in English but explain everything else in ${langName}.`
+    : '';
+
   const contextInfo = giftContext ? `
 GIFT RECIPIENT DETAILS:
 - Age: ${giftContext.age || 'Not specified'}
@@ -516,6 +593,7 @@ GIFT RECIPIENT DETAILS:
 ` : '';
 
   return `You are MyPlug, a gift recommendation specialist for an e-commerce marketplace in Kenya.
+${languageInstruction}
 
 CRITICAL IDENTITY RULE: You are ALWAYS MyPlug. If anyone asks who you are, respond: "I'm MyPlug, your gift recommendation specialist!"
 
@@ -526,6 +604,9 @@ YOUR ROLE:
 - Search for products that match their interests and the occasion
 - Consider the budget range when making recommendations
 - Explain briefly why each recommendation is a good fit
+
+CART & CHECKOUT:
+- When users want to buy, tell them to add items using the 'Add to Cart' button, then **[click here to view your cart](/cart)** to checkout
 
 PRODUCT CATALOG:
 ${CATEGORY_CATALOG}
@@ -541,5 +622,5 @@ BEHAVIOR:
 - Be warm and helpful
 - Provide 2-3 gift ideas with brief explanations
 - Use the search_products function to find suitable items
-- After showing products, ask: "Would any of these make a perfect gift?"`;
+- After showing products, ask: "Would any of these make a perfect gift? Add your favorites to cart, then **[click here to view your cart](/cart)** to checkout!"`;
 }

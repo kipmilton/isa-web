@@ -43,6 +43,44 @@ interface ConversationMessage {
   content: string;
 }
 
+// Helper function to render message content with clickable links
+const renderMessageContent = (content: string) => {
+  // Match markdown-style links: [text](url) or **[text](url)**
+  const linkRegex = /\*?\*?\[([^\]]+)\]\(([^)]+)\)\*?\*?/g;
+  const parts: React.ReactNode[] = [];
+  let lastIndex = 0;
+  let match;
+
+  while ((match = linkRegex.exec(content)) !== null) {
+    // Add text before the link
+    if (match.index > lastIndex) {
+      parts.push(content.slice(lastIndex, match.index));
+    }
+    
+    // Add the clickable link
+    const linkText = match[1];
+    const linkUrl = match[2];
+    parts.push(
+      <Link 
+        key={match.index} 
+        to={linkUrl} 
+        className="text-primary font-medium underline hover:text-primary/80 transition-colors"
+      >
+        {linkText}
+      </Link>
+    );
+    
+    lastIndex = match.index + match[0].length;
+  }
+  
+  // Add remaining text
+  if (lastIndex < content.length) {
+    parts.push(content.slice(lastIndex));
+  }
+  
+  return parts.length > 0 ? parts : content;
+};
+
 const Chat = () => {
   const { user, loading } = useAuth();
   const [showAuth, setShowAuth] = useState(false);
@@ -53,6 +91,7 @@ const Chat = () => {
   const [currentConversationId, setCurrentConversationId] = useState<string | null>(null);
   const [isLoadingConversations, setIsLoadingConversations] = useState(false);
   const [conversationHistory, setConversationHistory] = useState<ConversationMessage[]>([]);
+  const [detectedLanguage, setDetectedLanguage] = useState<string>('en');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   
   // Product quick view state
@@ -121,13 +160,29 @@ const Chat = () => {
   const loadConversationMessages = async (conversationId: string) => {
     try {
       const dbMessages = await ConversationService.getConversationMessages(conversationId);
-      const formattedMessages: Message[] = dbMessages.map(msg => ({
-        id: parseInt(msg.id.replace(/-/g, '').substring(0, 8), 16),
-        type: msg.role === 'myplug' ? 'isa' : 'user',
-        content: msg.content,
-        timestamp: new Date(msg.created_at)
-      }));
+      const formattedMessages: Message[] = dbMessages.map(msg => {
+        // Parse products from metadata if available
+        let products: ChatProduct[] | undefined;
+        if (msg.metadata && typeof msg.metadata === 'object' && 'products' in msg.metadata) {
+          products = (msg.metadata as any).products;
+        }
+        
+        return {
+          id: parseInt(msg.id.replace(/-/g, '').substring(0, 8), 16),
+          type: msg.role === 'myplug' ? 'isa' : 'user',
+          content: msg.content,
+          timestamp: new Date(msg.created_at),
+          products
+        };
+      });
       setMessages(formattedMessages);
+      
+      // Rebuild conversation history for context
+      const historyForGPT: ConversationMessage[] = formattedMessages.map(m => ({
+        role: m.type === 'user' ? 'user' : 'assistant',
+        content: m.content
+      }));
+      setConversationHistory(historyForGPT);
     } catch (error) {
       console.error('Error loading conversation messages:', error);
       toast.error('Failed to load conversation');
@@ -204,8 +259,14 @@ const Chat = () => {
         user.id,
         messageToSend,
         profile?.first_name || undefined,
-        historyForGPT
+        historyForGPT,
+        detectedLanguage
       );
+
+      // Store detected language for subsequent messages
+      if (gptResponse.detectedLanguage) {
+        setDetectedLanguage(gptResponse.detectedLanguage);
+      }
 
       // Remove typing indicator and add real response
       setMessages(prev => prev.filter(m => m.id !== typingMessage.id));
@@ -227,10 +288,16 @@ const Chat = () => {
         { role: 'assistant', content: gptResponse.message }
       ]);
 
-      // Save MyPlug AI response to database
+      // Save MyPlug AI response to database WITH products metadata
       if (conversationId && gptResponse.success) {
         try {
-          await ConversationService.addMessage(conversationId, user.id, 'myplug', gptResponse.message);
+          await ConversationService.addMessage(
+            conversationId, 
+            user.id, 
+            'myplug', 
+            gptResponse.message,
+            { products: gptResponse.products } // Store products in metadata
+          );
         } catch (error) {
           console.error('Error saving MyPlug AI message:', error);
         }
@@ -264,6 +331,7 @@ const Chat = () => {
     setMessages([]);
     setCurrentConversationId(null);
     setConversationHistory([]);
+    setDetectedLanguage('en'); // Reset language for new chat
   };
 
   const selectConversation = async (conversationId: string) => {
@@ -290,7 +358,7 @@ const Chat = () => {
       <div className="min-h-screen flex flex-col items-center justify-center text-xl gap-6">
         <div>You must be signed in to Ask MyPlug.</div>
         <Button
-          className="bg-orange-500 hover:bg-orange-600 text-white px-8 py-3 rounded-full text-lg shadow-lg"
+          className="bg-primary hover:bg-primary/90 text-primary-foreground px-8 py-3 rounded-full text-lg shadow-lg"
           onClick={() => setShowAuth(true)}
         >
           Sign In
@@ -302,16 +370,16 @@ const Chat = () => {
 
   return (
     <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gray-50 overflow-hidden">
-        <Sidebar className="border-r border-gray-200">
-          <SidebarHeader className="p-3 md:p-4 border-b border-gray-200">
+      <div className="min-h-screen flex w-full bg-background overflow-hidden">
+        <Sidebar className="border-r border-border">
+          <SidebarHeader className="p-3 md:p-4 border-b border-border">
             <div className="flex items-center space-x-2">
               <img src="/MyPlug.png" alt="MyPlug Logo" className="h-5 w-5 md:h-6 md:w-6" />
-              <span className="font-semibold text-gray-800 text-sm md:text-base">MyPlug Chat</span>
+              <span className="font-semibold text-foreground text-sm md:text-base">MyPlug Chat</span>
             </div>
             <Button 
               onClick={startNewChat}
-              className="w-full mt-3 bg-orange-500 hover:bg-orange-600 text-white text-xs md:text-sm"
+              className="w-full mt-3 bg-primary hover:bg-primary/90 text-primary-foreground text-xs md:text-sm"
               size="sm"
             >
               <Plus className="h-3 w-3 md:h-4 md:w-4 mr-2" />
@@ -321,32 +389,32 @@ const Chat = () => {
           
           <SidebarContent>
             <div className="p-3 md:p-4">
-              <div className="flex items-center space-x-2 text-xs md:text-sm text-gray-600 mb-3">
+              <div className="flex items-center space-x-2 text-xs md:text-sm text-muted-foreground mb-3">
                 <History className="h-3 w-3 md:h-4 md:w-4" />
                 <span>Recent Chats</span>
               </div>
               
               <SidebarMenu>
                 {isLoadingConversations ? (
-                  <div className="text-center py-4 text-gray-500 text-xs md:text-sm">Loading conversations...</div>
+                  <div className="text-center py-4 text-muted-foreground text-xs md:text-sm">Loading conversations...</div>
                 ) : chatHistory.length === 0 ? (
-                  <div className="text-center py-4 text-gray-500 text-xs md:text-sm">No conversations yet</div>
+                  <div className="text-center py-4 text-muted-foreground text-xs md:text-sm">No conversations yet</div>
                 ) : (
                   chatHistory.map((chat) => (
                     <SidebarMenuItem key={chat.id}>
                       <div className="flex items-center w-full gap-1">
                         <div 
-                          className="flex-1 p-2 md:p-3 hover:bg-gray-100 rounded-lg cursor-pointer"
+                          className="flex-1 p-2 md:p-3 hover:bg-muted rounded-lg cursor-pointer"
                           onClick={() => selectConversation(chat.id)}
                         >
                           <div className="flex-1 min-w-0">
-                            <div className="font-medium text-xs md:text-sm text-gray-800 truncate">
+                            <div className="font-medium text-xs md:text-sm text-foreground truncate">
                               {chat.title}
                             </div>
-                            <div className="text-xs text-gray-500 truncate mt-1">
+                            <div className="text-xs text-muted-foreground truncate mt-1">
                               {chat.preview}
                             </div>
-                            <div className="text-xs text-gray-400 mt-1">
+                            <div className="text-xs text-muted-foreground/70 mt-1">
                               {formatTime(new Date(chat.updated_at))}
                             </div>
                           </div>
@@ -376,16 +444,16 @@ const Chat = () => {
         <SidebarInset className="flex-1 overflow-hidden">
           <div className="flex flex-col h-screen max-w-full">
             {/* Header */}
-            <div className="flex items-center justify-between p-3 md:p-4 border-b border-gray-200 bg-white">
+            <div className="flex items-center justify-between p-3 md:p-4 border-b border-border bg-card">
               <div className="flex items-center space-x-2 md:space-x-3 min-w-0 flex-1">
                 <SidebarTrigger />
                 <div className="flex items-center space-x-2 min-w-0">
                   <img src="/MyPlug.png" alt="MyPlug Logo" className="h-5 w-5 md:h-6 md:w-6 flex-shrink-0" />
-                  <h1 className="text-lg md:text-xl font-semibold text-gray-800 truncate">Ask MyPlug</h1>
+                  <h1 className="text-lg md:text-xl font-semibold text-foreground truncate">Ask MyPlug</h1>
                 </div>
               </div>
               <div className="flex items-center space-x-2 md:space-x-4 flex-shrink-0">
-                <div className="text-xs md:text-sm text-gray-500 hidden md:block">
+                <div className="text-xs md:text-sm text-muted-foreground hidden md:block">
                   Your Shopping Assistant
                 </div>
                 {currentConversationId && (
@@ -414,10 +482,10 @@ const Chat = () => {
               {messages.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-full text-center px-4">
                   <img src="/MyPlug.png" alt="MyPlug Logo" className="h-12 w-12 md:h-16 md:w-16 mb-4" />
-                  <h2 className="text-xl md:text-2xl font-semibold text-gray-800 mb-2">
+                  <h2 className="text-xl md:text-2xl font-semibold text-foreground mb-2">
                     Hi! I'm MyPlug 👋
                   </h2>
-                  <p className="text-sm md:text-base text-gray-600 mb-6 max-w-md">
+                  <p className="text-sm md:text-base text-muted-foreground mb-6 max-w-md">
                   Tell me what you want - I'll ask about your budget and preferences - I'll instantly display the best products curated just for you - you can then proceed to checkout.
                   </p>
                 </div>
@@ -429,17 +497,17 @@ const Chat = () => {
                       className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}
                     >
                       <div
-                        className={`max-w-[85%] sm:max-w-xs lg:max-w-md px-3 md:px-4 py-2 md:py-3 rounded-2xl ${
+                        className={`max-w-[90%] md:max-w-[85%] lg:max-w-md px-3 md:px-4 py-2 md:py-3 rounded-2xl ${
                           message.type === 'user'
-                            ? 'bg-orange-500 text-white'
-                            : 'bg-white border border-gray-200 text-gray-800'
+                            ? 'bg-primary text-primary-foreground'
+                            : 'bg-card border border-border text-card-foreground'
                         }`}
                       >
                         {message.type === 'isa' && (
                           <div className="flex items-center justify-between mb-2">
                             <div className="flex items-center space-x-2">
                               <img src="/MyPlug.png" alt="MyPlug Logo" className="h-3 w-3 md:h-4 md:w-4" />
-                              <span className="text-xs font-medium text-orange-600">MyPlug</span>
+                              <span className="text-xs font-medium text-primary">MyPlug</span>
                             </div>
                             {currentConversationId && (
                               <div className="opacity-0 group-hover:opacity-100 transition-opacity hidden md:flex">
@@ -456,14 +524,16 @@ const Chat = () => {
                             )}
                           </div>
                         )}
-                        <p className="text-xs md:text-sm leading-relaxed break-words">{message.content}</p>
+                        <p className="text-xs md:text-sm leading-relaxed break-words">
+                          {renderMessageContent(message.content)}
+                        </p>
                         <div className="text-xs opacity-70 mt-1 md:mt-2">
                           {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </div>
                         
-                        {/* Product Cards Display - 1 col on mobile, 2 on desktop */}
+                        {/* Product Cards Display - Full width on mobile, 2 cols on desktop */}
                         {message.products && message.products.length > 0 && (
-                          <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-md">
+                          <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
                             {message.products.map((product) => (
                               <ChatProductCard
                                 key={product.id}
@@ -485,7 +555,7 @@ const Chat = () => {
           </ScrollArea>
 
             {/* Input Area */}
-            <div className="p-3 md:p-4 border-t border-gray-200 bg-white">
+            <div className="p-3 md:p-4 border-t border-border bg-card">
               <div className="max-w-4xl mx-auto">
                 <div className="flex space-x-2 md:space-x-3">
                   <Input
@@ -493,18 +563,18 @@ const Chat = () => {
                     onChange={(e) => setCurrentMessage(e.target.value)}
                     onKeyPress={handleKeyPress}
                     placeholder="Ask MyPlug about products..."
-                    className="flex-1 rounded-full border-gray-300 focus:border-orange-500 focus:ring-orange-500 text-sm md:text-base"
+                    className="flex-1 rounded-full border-border focus:border-primary focus:ring-primary text-sm md:text-base"
                   />
                   <Button
                     onClick={handleSendMessage}
                     disabled={!currentMessage.trim()}
-                    className="rounded-full bg-orange-500 hover:bg-orange-600 text-white px-3 md:px-4 flex-shrink-0"
+                    className="rounded-full bg-primary hover:bg-primary/90 text-primary-foreground px-3 md:px-4 flex-shrink-0"
                     size="icon"
                   >
                     <Send className="h-4 w-4" />
                   </Button>
                 </div>
-                <p className="text-xs text-gray-500 mt-2 text-center hidden md:block">
+                <p className="text-xs text-muted-foreground mt-2 text-center hidden md:block">
                   MyPlug can make mistakes. Please verify important information.
                 </p>
               </div>
@@ -527,4 +597,3 @@ const Chat = () => {
 };
 
 export default Chat;
-
