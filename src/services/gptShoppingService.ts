@@ -23,6 +23,7 @@ interface GPTResponse {
   products?: ChatProduct[];
   hasProducts: boolean;
   error?: string;
+  detectedLanguage?: string;
 }
 
 interface ConversationMessage {
@@ -51,7 +52,8 @@ export class GPTShoppingService {
     userId: string,
     message: string,
     userName?: string,
-    conversationHistory?: ConversationMessage[]
+    conversationHistory?: ConversationMessage[],
+    detectedLanguage?: string
   ): Promise<GPTResponse> {
     try {
       const response = await fetch(
@@ -67,7 +69,8 @@ export class GPTShoppingService {
             message,
             userName,
             conversationHistory,
-            mode: 'shopping'
+            mode: 'shopping',
+            detectedLanguage
           })
         }
       );

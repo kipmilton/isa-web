@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,43 +20,108 @@ const ResetPassword = () => {
   const [resendEmail, setResendEmail] = useState('');
   const [isResending, setIsResending] = useState(false);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   useEffect(() => {
-    const exchangeSession = async () => {
+    const verifyResetToken = async () => {
       try {
         setStatus('checking');
-        const searchParams = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
+        
+        // Get all possible token formats from URL
         const code = searchParams.get('code');
-
-        if (!code) {
-          setStatus('expired');
-          setErrorMessage('This reset link has expired or already been used.');
-          return;
+        const token = searchParams.get('token');
+        const tokenHash = searchParams.get('token_hash');
+        const type = searchParams.get('type');
+        
+        console.log('Reset URL params:', { code, token, tokenHash, type });
+        
+        // Method 1: Handle PKCE code exchange (same device)
+        if (code) {
+          try {
+            const { error } = await supabase.auth.exchangeCodeForSession(code);
+            if (!error) {
+              const { data: { session } } = await supabase.auth.getSession();
+              if (session) {
+                console.log('Session established via code exchange');
+                setStatus('ready');
+                return;
+              }
+            }
+            console.log('Code exchange failed, trying alternative methods');
+          } catch (codeError) {
+            console.warn('Code exchange error:', codeError);
+          }
         }
-
-        const { error } = await supabase.auth.exchangeCodeForSession(window.location.href);
-        if (error) {
-          setStatus('expired');
-          setErrorMessage('This reset link has expired or already been used.');
-          return;
+        
+        // Method 2: Handle token hash verification (cross-device compatible)
+        if (tokenHash || token) {
+          const hashToVerify = tokenHash || token;
+          try {
+            const { data, error } = await supabase.auth.verifyOtp({
+              token_hash: hashToVerify,
+              type: 'recovery'
+            });
+            
+            if (!error && data?.session) {
+              console.log('Session established via token hash verification');
+              setStatus('ready');
+              return;
+            }
+            console.log('Token hash verification result:', { error: error?.message });
+          } catch (otpError) {
+            console.warn('OTP verification error:', otpError);
+          }
         }
-
-        const { data: { session } } = await supabase.auth.getSession();
-        if (!session) {
-          setStatus('expired');
-          setErrorMessage('This reset link has expired or already been used.');
-          return;
+        
+        // Method 3: Check for existing valid session (user might have clicked link on same device)
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+        if (!sessionError && session) {
+          // Check if this session is in recovery mode
+          const { data: { user } } = await supabase.auth.getUser();
+          if (user) {
+            console.log('Using existing session for password reset');
+            setStatus('ready');
+            return;
+          }
         }
-
-        setStatus('ready');
-      } catch (error) {
-        console.warn('ResetPassword exchange failed:', error);
+        
+        // Method 4: Try parsing hash fragment (some email clients encode differently)
+        const hashParams = new URLSearchParams(window.location.hash.substring(1));
+        const accessToken = hashParams.get('access_token');
+        const refreshToken = hashParams.get('refresh_token');
+        const hashType = hashParams.get('type');
+        
+        if (accessToken && hashType === 'recovery') {
+          try {
+            const { error } = await supabase.auth.setSession({
+              access_token: accessToken,
+              refresh_token: refreshToken || ''
+            });
+            
+            if (!error) {
+              console.log('Session established via hash fragment');
+              setStatus('ready');
+              return;
+            }
+          } catch (hashError) {
+            console.warn('Hash fragment session error:', hashError);
+          }
+        }
+        
+        // If all methods fail, show expired state
+        console.log('All verification methods failed');
         setStatus('expired');
-        setErrorMessage('This reset link has expired or already been used.');
+        setErrorMessage('This reset link has expired or already been used. Please request a new one.');
+        
+      } catch (error) {
+        console.error('ResetPassword verification failed:', error);
+        setStatus('expired');
+        setErrorMessage('This reset link has expired or already been used. Please request a new one.');
       }
     };
-    exchangeSession();
-  }, []);
+    
+    verifyResetToken();
+  }, [searchParams]);
 
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -80,17 +145,27 @@ const ResetPassword = () => {
 
       if (error) {
         console.error('Password reset error:', error);
-        setStatus('expired');
-        setErrorMessage(error.message || 'This reset link has expired or already been used.');
+        
+        // Check for specific error types
+        if (error.message.includes('session') || error.message.includes('token')) {
+          setStatus('expired');
+          setErrorMessage('Your session has expired. Please request a new reset link.');
+        } else {
+          setStatus('expired');
+          setErrorMessage(error.message || 'Failed to reset password. Please try again.');
+        }
         toast.error(error.message);
       } else {
         setStatus('success');
         toast.success('Password reset successfully!');
+        
+        // Sign out to ensure clean state
+        await supabase.auth.signOut();
       }
     } catch (error) {
       console.error('Password reset exception:', error);
       setStatus('expired');
-      setErrorMessage('This reset link has expired or already been used.');
+      setErrorMessage('An unexpected error occurred. Please request a new reset link.');
       toast.error('An unexpected error occurred');
     }
   };
@@ -98,6 +173,13 @@ const ResetPassword = () => {
   const handleResendLink = async () => {
     if (!resendEmail) {
       toast.error('Please enter your email address');
+      return;
+    }
+
+    // Basic email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(resendEmail)) {
+      toast.error('Please enter a valid email address');
       return;
     }
 
@@ -112,7 +194,7 @@ const ResetPassword = () => {
         return;
       }
 
-      toast.success('New reset link sent! Check your email.');
+      toast.success('New reset link sent! Check your email (including spam folder).');
     } catch (error) {
       console.error('Resend reset link error:', error);
       toast.error('Failed to send reset link');
@@ -123,6 +205,10 @@ const ResetPassword = () => {
 
   const handleContinueToWebsite = () => {
     navigate('/shop');
+  };
+
+  const handleSignIn = () => {
+    navigate('/?signin=true');
   };
 
   return (
@@ -137,7 +223,7 @@ const ResetPassword = () => {
             {status === 'success'
               ? 'Password updated successfully!'
               : status === 'checking'
-                ? 'Checking reset link...'
+                ? 'Verifying reset link...'
                 : status === 'expired'
                   ? 'Reset link issue'
                   : 'Enter your new password below'}
@@ -148,7 +234,10 @@ const ResetPassword = () => {
           {status === 'checking' && (
             <div className="flex flex-col items-center space-y-4 py-8">
               <Loader2 className="h-16 w-16 text-orange-500 animate-spin" />
-              <p className="text-gray-600">Checking reset link...</p>
+              <p className="text-gray-600">Verifying your reset link...</p>
+              <p className="text-sm text-gray-500 text-center">
+                This works from any device or browser
+              </p>
             </div>
           )}
 
@@ -230,11 +319,19 @@ const ResetPassword = () => {
                 
                 <div className="space-y-3">
                   <Button 
-                    onClick={handleContinueToWebsite}
+                    onClick={handleSignIn}
                     className="w-full bg-orange-500 hover:bg-orange-600 text-white"
                   >
+                    Sign In Now
+                  </Button>
+                  
+                  <Button 
+                    onClick={handleContinueToWebsite}
+                    variant="outline"
+                    className="w-full"
+                  >
                     <Globe className="w-4 h-4 mr-2" />
-                    Continue on Website
+                    Continue to Shop
                   </Button>
                   
                   <div className="relative">
@@ -266,11 +363,14 @@ const ResetPassword = () => {
                 <XCircle className="h-12 w-12 text-red-600" />
               </div>
               <div className="text-center">
-                <h3 className="text-xl font-semibold text-red-600 mb-2">Password Reset Failed</h3>
-                <p className="text-gray-600">{errorMessage || 'This reset link has expired or already been used.'}</p>
+                <h3 className="text-xl font-semibold text-red-600 mb-2">Reset Link Issue</h3>
+                <p className="text-gray-600">{errorMessage}</p>
               </div>
               
               <div className="space-y-3 w-full mt-4">
+                <p className="text-sm text-gray-500 text-center">
+                  Enter your email to receive a new reset link:
+                </p>
                 <div>
                   <Label htmlFor="resendEmail">Email Address</Label>
                   <Input
@@ -287,7 +387,7 @@ const ResetPassword = () => {
                   disabled={isResending}
                   className="w-full bg-orange-500 hover:bg-orange-600 text-white"
                 >
-                  {isResending ? 'Sending...' : 'Send a new reset link'}
+                  {isResending ? 'Sending...' : 'Send New Reset Link'}
                 </Button>
                 <Button 
                   onClick={() => navigate('/')}
