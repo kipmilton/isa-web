@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Heart, ShoppingCart, Star, Eye } from "lucide-react";
@@ -28,14 +28,83 @@ const ChatProductCard = ({ product, onAddToCart, onViewDetails }: ChatProductCar
   const { user } = useAuth();
   const [isLiked, setIsLiked] = useState(false);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
+  const [actualRating, setActualRating] = useState<number | null>(null);
+  const [actualReviewCount, setActualReviewCount] = useState<number | null>(null);
+
+  // Fetch actual rating and review count from database
+  useEffect(() => {
+    const fetchProductRating = async () => {
+      try {
+        const { data: reviews, error } = await supabase
+          .from('product_reviews')
+          .select('rating')
+          .eq('product_id', product.id);
+
+        if (!error && reviews && reviews.length > 0) {
+          const avgRating = reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length;
+          setActualRating(avgRating);
+          setActualReviewCount(reviews.length);
+        }
+      } catch (error) {
+        console.error('Error fetching product rating:', error);
+      }
+    };
+
+    fetchProductRating();
+  }, [product.id]);
+
+  // Check if product is in wishlist
+  useEffect(() => {
+    const checkWishlist = async () => {
+      if (!user) return;
+      try {
+        const { data } = await supabase
+          .from('wishlist_items')
+          .select('id')
+          .eq('user_id', user.id)
+          .eq('product_id', product.id)
+          .maybeSingle();
+        
+        setIsLiked(!!data);
+      } catch (error) {
+        console.error('Error checking wishlist:', error);
+      }
+    };
+
+    checkWishlist();
+  }, [user, product.id]);
 
   const handleLike = async () => {
     if (!user) {
       toast.error("Please sign in to save items");
       return;
     }
-    setIsLiked(!isLiked);
-    toast.success(isLiked ? "Removed from wishlist" : "Added to wishlist ❤️");
+
+    try {
+      if (isLiked) {
+        // Remove from wishlist
+        await supabase
+          .from('wishlist_items')
+          .delete()
+          .eq('user_id', user.id)
+          .eq('product_id', product.id);
+        setIsLiked(false);
+        toast.success("Removed from wishlist");
+      } else {
+        // Add to wishlist
+        await supabase
+          .from('wishlist_items')
+          .insert({
+            user_id: user.id,
+            product_id: product.id
+          });
+        setIsLiked(true);
+        toast.success("Added to wishlist ❤️");
+      }
+    } catch (error) {
+      console.error('Wishlist error:', error);
+      toast.error("Failed to update wishlist");
+    }
   };
 
   const handleAddToCart = async () => {
@@ -52,7 +121,7 @@ const ChatProductCard = ({ product, onAddToCart, onViewDetails }: ChatProductCar
         .select('id, quantity')
         .eq('user_id', user.id)
         .eq('product_id', product.id)
-        .single();
+        .maybeSingle();
 
       if (existingItem) {
         // Update quantity
@@ -89,12 +158,14 @@ const ChatProductCard = ({ product, onAddToCart, onViewDetails }: ChatProductCar
     }).format(price);
   };
 
-  const rating = product.rating || (3.5 + Math.random() * 1.5);
-  const reviewCount = product.review_count || Math.floor(Math.random() * 50) + 5;
+  // Use actual rating if available, otherwise use provided or default
+  const displayRating = actualRating ?? product.rating ?? 0;
+  const displayReviewCount = actualReviewCount ?? product.review_count ?? 0;
 
   return (
-    <Card className="group overflow-hidden border border-border hover:shadow-lg transition-all duration-300 bg-card">
-      <div className="relative aspect-square overflow-hidden bg-muted">
+    <Card className="group overflow-hidden border border-border hover:shadow-lg transition-all duration-300 bg-card w-full">
+      {/* Image container - responsive sizing */}
+      <div className="relative aspect-square overflow-hidden bg-muted w-full">
         <img
           src={product.main_image || '/placeholder.svg'}
           alt={product.name}
@@ -130,24 +201,28 @@ const ChatProductCard = ({ product, onAddToCart, onViewDetails }: ChatProductCar
           {product.name}
         </h3>
 
-        {/* Rating */}
-        <div className="flex items-center gap-1">
-          <div className="flex items-center">
-            {[...Array(5)].map((_, i) => (
-              <Star
-                key={i}
-                className={`h-3 w-3 ${
-                  i < Math.floor(rating)
-                    ? 'text-yellow-400 fill-yellow-400'
-                    : 'text-muted-foreground/30'
-                }`}
-              />
-            ))}
+        {/* Rating - only show if there are reviews */}
+        {displayReviewCount > 0 && (
+          <div className="flex items-center gap-1">
+            <div className="flex items-center">
+              {[...Array(5)].map((_, i) => (
+                <Star
+                  key={i}
+                  className={`h-3 w-3 ${
+                    i < Math.floor(displayRating)
+                      ? 'text-yellow-400 fill-yellow-400'
+                      : i < displayRating
+                        ? 'text-yellow-400 fill-yellow-400/50'
+                        : 'text-muted-foreground/30'
+                  }`}
+                />
+              ))}
+            </div>
+            <span className="text-xs text-muted-foreground">
+              {displayRating.toFixed(1)} ({displayReviewCount})
+            </span>
           </div>
-          <span className="text-xs text-muted-foreground">
-            {rating.toFixed(1)} ({reviewCount})
-          </span>
-        </div>
+        )}
 
         {/* Price */}
         <div className="text-lg font-bold text-primary">
