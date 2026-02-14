@@ -112,6 +112,24 @@ const AuthCallback = () => {
               return;
             }
 
+            // Also create user_profiles entry for GPT tracking (Phase 2)
+            const { error: userProfileError } = await supabase
+              .from('user_profiles')
+              .insert({
+                id: user.id,
+                full_name: `${firstName} ${lastName}`.trim() || 'User',
+                gender: gender || null,
+                email: user.email,
+                role: userType === 'admin' ? 'admin' : 'user',
+                total_chats: 0,
+                last_chat_at: null
+              });
+
+            if (userProfileError) {
+              console.error('Error creating user_profiles entry:', userProfileError);
+              // Don't fail the signup if user_profiles creation fails, it's non-critical
+            }
+
             toast.success('Account created successfully!');
             
             // Redirect based on user type

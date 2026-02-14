@@ -23,7 +23,8 @@ import {
   MessageCircle,
   UserCog,
   FileText,
-  Search
+  Search,
+  MessageSquareText
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -47,6 +48,7 @@ export function AdminSidebar({ activeSection, onSectionChange, onLogout, userNam
     { id: 'orders', label: 'Orders', icon: ShoppingCart },
     { id: 'products', label: 'Products', icon: Package },
     { id: 'sku_search', label: 'SKU Search', icon: Search },
+    { id: 'conversations', label: 'AI Conversations', icon: MessageSquareText },
     { id: 'payments', label: 'Payments', icon: CreditCard },
     { id: 'loyalty', label: 'Loyalty Program', icon: Wallet },
     { id: 'subscriptions', label: 'Subscriptions', icon: CreditCard },

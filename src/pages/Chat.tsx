@@ -9,6 +9,7 @@ import { Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, S
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { ConversationService, ChatConversation } from "@/services/conversationService";
+import { ChatSessionService } from "@/services/chatSessionService";
 import EnhancedShareButton from "@/components/sharing/EnhancedShareButton";
 import { toast } from "sonner";
 import { GPTShoppingService } from "@/services/gptShoppingService";
@@ -89,6 +90,7 @@ const Chat = () => {
   const navigate = useNavigate();
   const [chatHistory, setChatHistory] = useState<ChatConversation[]>([]);
   const [currentConversationId, setCurrentConversationId] = useState<string | null>(null);
+  const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
   const [isLoadingConversations, setIsLoadingConversations] = useState(false);
   const [conversationHistory, setConversationHistory] = useState<ConversationMessage[]>([]);
   const [detectedLanguage, setDetectedLanguage] = useState<string>('en');
@@ -110,8 +112,33 @@ const Chat = () => {
   useEffect(() => {
     if (user) {
       loadConversations();
+      initializeChatSession();
     }
   }, [user]);
+
+  // Initialize or get existing chat session
+  const initializeChatSession = async () => {
+    if (!user) return;
+    
+    try {
+      const session = await ChatSessionService.getOrCreateActiveSession(user.id, 'website');
+      setCurrentSessionId(session.id);
+    } catch (error) {
+      console.error('Error initializing chat session:', error);
+      // Session is optional, don't block chat
+    }
+  };
+
+  // End session on component unmount
+  useEffect(() => {
+    return () => {
+      if (currentSessionId) {
+        ChatSessionService.endChatSession(currentSessionId).catch(error => {
+          console.error('Error ending chat session:', error);
+        });
+      }
+    };
+  }, [currentSessionId]);
 
   // Auto-scroll to latest message
   useEffect(() => {
@@ -327,11 +354,30 @@ const Chat = () => {
     }
   };
 
-  const startNewChat = () => {
+  const startNewChat = async () => {
     setMessages([]);
     setCurrentConversationId(null);
     setConversationHistory([]);
     setDetectedLanguage('en'); // Reset language for new chat
+
+    // End current session and start new one
+    if (currentSessionId) {
+      try {
+        await ChatSessionService.endChatSession(currentSessionId);
+      } catch (error) {
+        console.error('Error ending previous session:', error);
+      }
+    }
+
+    // Start new session
+    if (user) {
+      try {
+        const newSession = await ChatSessionService.createNewChatSession(user.id, 'website');
+        setCurrentSessionId(newSession.id);
+      } catch (error) {
+        console.error('Error creating new session:', error);
+      }
+    }
   };
 
   const selectConversation = async (conversationId: string) => {

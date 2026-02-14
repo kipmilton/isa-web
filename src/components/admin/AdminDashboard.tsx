@@ -23,6 +23,7 @@ import AdminManagement from "./sections/AdminManagement";
 import VendorGuidelines from "./sections/VendorGuidelines";
 import AdminSKUSearch from "./sections/AdminSKUSearch";
 import AdminModeration from "./sections/AdminModeration";
+import AdminConversations from "./sections/AdminConversations";
 import PasswordResetDialog from "./PasswordResetDialog";
 
 interface AdminDashboardProps {
@@ -63,6 +64,8 @@ const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminD
         return <AdminProducts />;
       case "sku_search":
         return <AdminSKUSearch />;
+      case "conversations":
+        return <AdminConversations />;
       case "payments":
         return <AdminPayments />;
       case "loyalty":
