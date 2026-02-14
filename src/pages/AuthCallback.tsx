@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useVendor } from '@/contexts/VendorContext';
 import { toast } from 'sonner';
@@ -7,11 +7,24 @@ import { toast } from 'sonner';
 const AuthCallback = () => {
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { setIsVendor, setVendorStatus } = useVendor();
 
   useEffect(() => {
     const handleAuthCallback = async () => {
       try {
+        // Check for OAuth callback token in URL
+        const token_hash = searchParams.get('token_hash');
+        const type = searchParams.get('type');
+
+        if (token_hash && type) {
+          // This is an OAuth callback (Google, etc.)
+          console.log('Processing OAuth callback');
+          // Supabase automatically creates session from token_hash
+          // We just need to wait for the session to be established
+          await new Promise(resolve => setTimeout(resolve, 500));
+        }
+
         const { data: { user }, error } = await supabase.auth.getUser();
         
         if (error) {
@@ -22,7 +35,15 @@ const AuthCallback = () => {
         }
 
         if (user) {
-          // Check if this is a new user (Google OAuth signup)
+          // Check if user is email verified
+          if (!user.email_confirmed_at) {
+            // User not verified yet, redirect to verify page
+            console.log('User email not confirmed, redirecting to verify');
+            navigate('/verify', { state: { email: user.email } });
+            return;
+          }
+
+          // Check if this is a new user (OTP signup or Google OAuth)
           const { data: profile, error: profileError } = await supabase
             .from('profiles')
             .select('*')
@@ -30,14 +51,40 @@ const AuthCallback = () => {
             .single();
 
           if (profileError && profileError.code === 'PGRST116') {
-            // New user - create profile after verification using stored metadata
+            // New user - create profile using stored metadata or signup_data
             const md = user.user_metadata || {};
-            const userType = (md.user_type as string) || 'customer';
-            const firstName = md.first_name || md.full_name?.split(' ')[0] || '';
-            const lastName = md.last_name || (md.full_name ? md.full_name.split(' ').slice(1).join(' ') : '');
-            const location = md.ward
+            
+            // Parse signup data if it exists
+            let signupData: any = {};
+            if (md.signup_data) {
+              try {
+                signupData = JSON.parse(md.signup_data);
+              } catch (e) {
+                console.warn('Could not parse signup_data:', e);
+              }
+            }
+
+            const userType = md.user_type || 'customer';
+            const firstName = signupData.firstName || md.first_name || md.full_name?.split(' ')[0] || '';
+            const lastName = signupData.lastName || md.last_name || (md.full_name ? md.full_name.split(' ').slice(1).join(' ') : '');
+            const phoneNumber = signupData.phoneNumber || md.phone_number || '';
+            const dob = signupData.dob || md.date_of_birth || null;
+            const gender = signupData.gender || md.gender || '';
+            const location = signupData.location || md.ward
               ? `${md.county}, ${md.constituency}, ${md.ward}`
               : (md.county && md.constituency ? `${md.county}, ${md.constituency}` : '');
+
+            // Calculate age if dob exists
+            let calculatedAge = null;
+            if (dob) {
+              const birthDate = new Date(dob);
+              const today = new Date();
+              calculatedAge = today.getFullYear() - birthDate.getFullYear();
+              const monthDiff = today.getMonth() - birthDate.getMonth();
+              if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+                calculatedAge--;
+              }
+            }
 
             const { error: insertError } = await supabase
               .from('profiles')
@@ -47,13 +94,15 @@ const AuthCallback = () => {
                 first_name: firstName,
                 last_name: lastName,
                 user_type: userType,
-                phone_number: md.phone_number || '',
-                date_of_birth: md.dob || null,
-                gender: md.gender || '',
+                phone_number: phoneNumber,
+                date_of_birth: dob,
+                age: calculatedAge,
+                gender,
                 location,
                 avatar_url: md.avatar_url || null,
                 status: userType === 'customer' ? 'approved' : 'pending',
-                account_setup_completed: false // Flag for account setup completion
+                account_setup_completed: userType === 'customer' && 
+                  firstName && lastName && phoneNumber && dob && gender && location ? true : false
               });
 
             if (insertError) {
@@ -63,8 +112,16 @@ const AuthCallback = () => {
               return;
             }
 
-            toast.success('Account created successfully! Please complete your profile setup.');
-            navigate('/shop');
+            toast.success('Account created successfully!');
+            
+            // Redirect based on user type
+            if (userType === 'vendor') {
+              setIsVendor(true);
+              setVendorStatus('pending');
+              navigate('/vendor-onboarding');
+            } else {
+              navigate('/shop');
+            }
           } else if (profile) {
             // Existing user - redirect based on user type and status
             if (profile.user_type === 'admin') {
@@ -111,10 +168,7 @@ const AuthCallback = () => {
                 navigate('/delivery-pending');
               }
             } else {
-              // Customer - check if account setup is completed
-              if (!(profile as any).account_setup_completed) {
-                toast.success('Welcome back! Please complete your profile setup for better recommendations.');
-              }
+              // Customer - redirect to shop
               navigate('/shop');
             }
           }
@@ -131,7 +185,7 @@ const AuthCallback = () => {
     };
 
     handleAuthCallback();
-  }, [navigate, setIsVendor, setVendorStatus]);
+  }, [navigate, searchParams, setIsVendor, setVendorStatus]);
 
   if (loading) {
     return (
@@ -147,4 +201,4 @@ const AuthCallback = () => {
   return null;
 };
 
-export default AuthCallback; 
+export default AuthCallback;

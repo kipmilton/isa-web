@@ -537,6 +537,8 @@ const Index = () => {
                     : post.button_text;
                   const forcedLinkUrl = index === 0
                     ? '/chat'
+                    : index === 1
+                    ? '/gift'
                     : index === 2
                     ? '/shop'
                     : post.link_url;

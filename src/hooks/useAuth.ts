@@ -5,12 +5,16 @@ import { supabase } from '@/integrations/supabase/client';
 export const useAuth = () => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isEmailVerified, setIsEmailVerified] = useState(false);
 
   useEffect(() => {
     // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (_event, session) => {
-        setUser(session?.user ?? null);
+        const sessionUser = session?.user ?? null;
+        setUser(sessionUser);
+        // Check if email is verified
+        setIsEmailVerified(sessionUser?.email_confirmed_at ? true : false);
         setLoading(false);
       }
     );
@@ -22,7 +26,9 @@ export const useAuth = () => {
         if (error) {
           console.warn('Error getting session:', error.message);
         }
-        setUser(session?.user ?? null);
+        const sessionUser = session?.user ?? null;
+        setUser(sessionUser);
+        setIsEmailVerified(sessionUser?.email_confirmed_at ? true : false);
       } catch (error) {
         // Handle SecurityError from Edge Tracking Prevention gracefully
         if (error instanceof Error && error.name === 'SecurityError') {
@@ -31,6 +37,7 @@ export const useAuth = () => {
           console.warn('Exception getting user:', error);
         }
         setUser(null);
+        setIsEmailVerified(false);
       } finally {
         setLoading(false);
       }
@@ -63,6 +70,8 @@ export const useAuth = () => {
       if (error) {
         console.error('Error signing out:', error);
       }
+      setUser(null);
+      setIsEmailVerified(false);
     } catch (error) {
       console.error('Exception signing out:', error);
     }
@@ -72,6 +81,9 @@ export const useAuth = () => {
     user, 
     loading, 
     isVendor,
-    signOut
+    signOut,
+    isEmailVerified,
+    isAuthenticated: !!user,
+    isFullyVerified: !!user && isEmailVerified
   };
 };

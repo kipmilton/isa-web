@@ -15,6 +15,7 @@ import { TurnstileComponent, TurnstileRef } from "@/components/ui/turnstile";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import PrivacyPolicy from "./PrivacyPolicy";
 import { loginRateLimiter } from "@/lib/rateLimiter";
+import { PasswordStrengthChecklist } from "./PasswordStrengthChecklist";
 
 interface AuthDialogProps {
   open: boolean;
@@ -143,20 +144,32 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
         setIsLoading(false);
         return;
       }
+
+      // Send password reset email with OTP code and magic link
       const { error } = await supabase.auth.resetPasswordForEmail(resetEmail, {
-        redirectTo: "https://myplug.co.ke/auth/reset-password",
-        captchaToken: turnstileEnabled ? resetCaptchaToken || undefined : undefined
+        redirectTo: `${window.location.origin}/verify-reset`
       });
 
       if (error) {
         toast.error(error.message);
       } else {
         setResetEmailSent(true);
-        toast.success("Password reset email sent! Check your inbox.");
+        toast.success("Verification code sent! Check your inbox.");
+        // Store reset email for verification page
+        try {
+          localStorage.setItem('reset_email', resetEmail);
+        } catch (e) {
+          console.warn('Could not save to localStorage:', e);
+        }
+        // Redirect to verify-reset page
+        setTimeout(() => {
+          onOpenChange(false);
+          navigate('/verify-reset', { state: { email: resetEmail } });
+        }, 1000);
       }
     } catch (error) {
       console.error('Password reset error:', error);
-      toast.error('Failed to send password reset email');
+      toast.error('Failed to send verification code');
     } finally {
       setIsLoading(false);
     }
@@ -176,9 +189,17 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
           return;
         }
 
-        // Validate password confirmation
+        // Validate passwords match
         if (signUpData.password !== signUpData.confirmPassword) {
-          toast.error("Passwords don't match!");
+          toast.error("Passwords do not match");
+          setIsLoading(false);
+          return;
+        }
+
+        // Validate password strength
+        const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[a-zA-Z\d@$!%*?&]{8,}$/;
+        if (!passwordRegex.test(signUpData.password)) {
+          toast.error("Password must be at least 8 characters with uppercase, lowercase, and number");
           setIsLoading(false);
           return;
         }
@@ -192,133 +213,96 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
           }
         }
 
-        // Create user account
+        // Send OTP for signup
         if (turnstileEnabled && !captchaToken) {
           // Trigger invisible captcha, then resume after token is set
           captchaRef.current?.execute?.();
           setIsLoading(false);
           return;
         }
-        const { data: authData, error: authError } = await supabase.auth.signUp({
+
+        // Check if email already exists
+        const { data: existingUser, error: checkError } = await supabase
+          .from('profiles')
+          .select('email')
+          .eq('email', signUpData.email)
+          .single();
+
+        if (existingUser) {
+          toast.error('Email already taken. Please use a different email or sign in.');
+          setIsLoading(false);
+          return;
+        }
+
+        if (checkError && checkError.code !== 'PGRST116') {
+          // PGRST116 means no row found, which is expected
+          console.error('Error checking email:', checkError);
+          toast.error('An error occurred. Please try again.');
+          setIsLoading(false);
+          return;
+        }
+
+        // Create account with signUp (with password)
+        const { data: signUpResult, error: signUpError } = await supabase.auth.signUp({
           email: signUpData.email,
           password: signUpData.password,
           options: {
-            emailRedirectTo: "https://myplug.co.ke/auth/verify",
-            captchaToken: turnstileEnabled ? captchaToken || undefined : undefined,
+            emailRedirectTo: `${window.location.origin}/auth/callback`,
             data: {
-              user_type: userType, // Use userType for signup
-              ...(userType === 'customer' ? {
-                first_name: customerData.firstName,
-                last_name: customerData.lastName,
-                phone_number: customerData.phoneNumber,
-                date_of_birth: customerData.dob,
-                gender: customerData.gender,
-                location: customerData.ward 
+              user_type: userType,
+              signup_data: JSON.stringify({
+                firstName: userType === 'customer' ? customerData.firstName : (userType === 'vendor' ? vendorData.firstName : ''),
+                lastName: userType === 'customer' ? customerData.lastName : (userType === 'vendor' ? vendorData.lastName : ''),
+                phoneNumber: userType === 'customer' ? customerData.phoneNumber : '',
+                dob: userType === 'customer' ? customerData.dob : '',
+                gender: userType === 'customer' ? customerData.gender : '',
+                location: userType === 'customer' ? (customerData.ward 
                   ? `${customerData.county}, ${customerData.constituency}, ${customerData.ward}`
-                  : `${customerData.county}, ${customerData.constituency}`
-              } : userType === 'vendor' ? {
-                first_name: vendorData.firstName,
-                last_name: vendorData.lastName,
-              } : {})
-              // For vendors, we don't include business details here - they'll be collected in onboarding
+                  : `${customerData.county}, ${customerData.constituency}`) : ''
+              })
             }
           }
         });
 
-        if (authError) {
-          toast.error(authError.message);
+        if (signUpError) {
+          toast.error(signUpError.message);
           setIsLoading(false);
           return;
         }
 
-        // If email confirmation is enabled, there is no session yet.
-        // Defer profile creation until after verification in AuthCallback.
-        if (!authData.session) {
-          setSignupEmailSent(true);
+        // Now send OTP for email verification (separate from account creation)
+        const { error: otpError } = await supabase.auth.signInWithOtp({
+          email: signUpData.email,
+          options: {
+            shouldCreateUser: false // Don't create user again, they're already created by signUp
+          }
+        });
+
+        if (otpError) {
+          toast.error(otpError.message);
           setIsLoading(false);
           return;
         }
 
-        // Create profile for new user (session exists)
-        if (authData.user) {
-          // Calculate age from date of birth for customers
-          let calculatedAge = null;
-          if (userType === 'customer' && customerData.dob) {
-            const birthDate = new Date(customerData.dob);
-            const today = new Date();
-            calculatedAge = today.getFullYear() - birthDate.getFullYear();
-            const monthDiff = today.getMonth() - birthDate.getMonth();
-            if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
-              calculatedAge--;
-            }
-          }
-
-          // Check if customer has all required fields for complete setup
-          const hasCompleteCustomerData = userType === 'customer' && 
-            customerData.firstName && 
-            customerData.lastName && 
-            customerData.phoneNumber && 
-            customerData.dob && 
-            customerData.gender && 
-            customerData.county && 
-            customerData.constituency;
-
-          // Prepare profile data with proper defaults
-          const profileData = {
-            id: authData.user.id,
-            email: signUpData.email,
-            user_type: userType,
-            account_setup_completed: hasCompleteCustomerData ? true : false,
-            first_name: '',
-            last_name: '',
-            phone_number: '',
-            date_of_birth: null,
-            age: null,
-            gender: '',
-            location: '',
-            status: userType === 'customer' ? 'approved' : 'pending'
-          };
-
-          // Add customer-specific data if user is customer
-          if (userType === 'customer') {
-            profileData.first_name = customerData.firstName || '';
-            profileData.last_name = customerData.lastName || '';
-            profileData.phone_number = customerData.phoneNumber || '';
-            profileData.date_of_birth = customerData.dob || null;
-            profileData.age = calculatedAge;
-            profileData.gender = customerData.gender || '';
-            profileData.location = customerData.county && customerData.constituency 
-              ? customerData.ward 
-                ? `${customerData.county}, ${customerData.constituency}, ${customerData.ward}`
-                : `${customerData.county}, ${customerData.constituency}`
-              : '';
-          } else if (userType === 'vendor') {
-            profileData.first_name = vendorData.firstName || '';
-            profileData.last_name = vendorData.lastName || '';
-          }
-
-          const { error: profileError } = await supabase
-            .from('profiles')
-            .insert(profileData);
-
-          if (profileError) {
-            console.error('Error creating profile:', profileError);
-            toast.error('Account created but profile setup failed. Please contact support.');
-          }
+        // Store signup data temporarily for verification page
+        try {
+          localStorage.setItem('signup_email', signUpData.email);
+          localStorage.setItem('signup_user_type', userType);
+          localStorage.setItem('signup_customer_data', JSON.stringify(customerData));
+          localStorage.setItem('signup_vendor_data', JSON.stringify(vendorData));
+        } catch (e) {
+          console.warn('Could not save to localStorage:', e);
         }
 
-        toast.success("Account created successfully!");
-        onOpenChange(false);
+        // Signal that OTP email was sent
+        setSignupEmailSent(true);
+        toast.success("Account created! Verification code sent to your email.");
         
-        // Redirect based on user type
-        if (userType === 'vendor') {
-          setIsVendor(true);
-          setVendorStatus('pending');
-          // Redirect to the new structured onboarding flow
-          navigate('/vendor-onboarding');
-        } else {
-          navigate('/shop');
-        }
+        // Redirect to verification page
+        setTimeout(() => {
+          onOpenChange(false);
+          navigate('/verify', { state: { email: signUpData.email, userType } });
+        }, 1000);
       } else {
         // Sign in flow with Turnstile and rate limiting
         
@@ -456,60 +440,100 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
     setCaptchaToken(token);
     // If we just got a token, try to submit again depending on tab
     if (isLoading) return; // avoid double-submit loop
-    const formEvent = { preventDefault: () => {} } as unknown as React.FormEvent;
     setIsLoading(true);
     try {
       if (isSignUp) {
-        // Re-run a minimal subset of validations from above
-        if (!acceptedTermsAndPrivacy || (signUpData.password !== signUpData.confirmPassword)) {
+        // Re-run signup with validated password
+        if (!acceptedTermsAndPrivacy) {
           setIsLoading(false);
           return;
         }
-        const { data: authData, error: authError } = await supabase.auth.signUp({
+
+        // Validate passwords match
+        if (signUpData.password !== signUpData.confirmPassword) {
+          toast.error("Passwords do not match");
+          setIsLoading(false);
+          return;
+        }
+
+        // Validate password strength
+        const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[a-zA-Z\d@$!%*?&]{8,}$/;
+        if (!passwordRegex.test(signUpData.password)) {
+          toast.error("Password must be at least 8 characters with uppercase, lowercase, and number");
+          setIsLoading(false);
+          return;
+        }
+
+        // Check if email already exists
+        const { data: existingUser, error: checkError } = await supabase
+          .from('profiles')
+          .select('email')
+          .eq('email', signUpData.email)
+          .single();
+
+        if (existingUser) {
+          toast.error('Email already taken. Please use a different email or sign in.');
+          setIsLoading(false);
+          return;
+        }
+
+        if (checkError && checkError.code !== 'PGRST116') {
+          // PGRST116 means no row found, which is expected
+          console.error('Error checking email:', checkError);
+          toast.error('An error occurred. Please try again.');
+          setIsLoading(false);
+          return;
+        }
+
+        // Create account with signUp (with password)
+        const { data: signUpResult, error: signUpError } = await supabase.auth.signUp({
           email: signUpData.email,
           password: signUpData.password,
           options: {
-            emailRedirectTo: "https://myplug.co.ke/auth/verify",
-            captchaToken: token,
+            emailRedirectTo: `${window.location.origin}/auth/callback`,
             data: {
               user_type: userType,
-              ...(userType === 'customer' ? {
-                first_name: customerData.firstName,
-                last_name: customerData.lastName,
-                phone_number: customerData.phoneNumber,
-                date_of_birth: customerData.dob,
-                gender: customerData.gender,
-                location: customerData.ward 
+              signup_data: JSON.stringify({
+                firstName: userType === 'customer' ? customerData.firstName : (userType === 'vendor' ? vendorData.firstName : ''),
+                lastName: userType === 'customer' ? customerData.lastName : (userType === 'vendor' ? vendorData.lastName : ''),
+                phoneNumber: userType === 'customer' ? customerData.phoneNumber : '',
+                dob: userType === 'customer' ? customerData.dob : '',
+                gender: userType === 'customer' ? customerData.gender : '',
+                location: userType === 'customer' ? (customerData.ward 
                   ? `${customerData.county}, ${customerData.constituency}, ${customerData.ward}`
-                  : `${customerData.county}, ${customerData.constituency}`
-              } : userType === 'vendor' ? {
-                first_name: vendorData.firstName,
-                last_name: vendorData.lastName,
-              } : {})
+                  : `${customerData.county}, ${customerData.constituency}`) : ''
+              })
             }
           }
         });
-        if (authError) {
-          toast.error(authError.message);
+
+        if (signUpError) {
+          toast.error(signUpError.message);
           setIsLoading(false);
           return;
         }
-        if (!authData.session) {
-          setSignupEmailSent(true);
-          setIsLoading(false);
-          return;
+
+        // signUp() automatically sends OTP email via "Confirm Signup" template
+        // No need to call signInWithOtp() for signup trigger
+
+        // Store signup data temporarily for verification page
+        try {
+          localStorage.setItem('signup_email', signUpData.email);
+          localStorage.setItem('signup_user_type', userType || '');
+          localStorage.setItem('signup_customer_data', JSON.stringify(customerData));
+          localStorage.setItem('signup_vendor_data', JSON.stringify(vendorData));
+        } catch (e) {
+          console.warn('Could not save to localStorage:', e);
         }
-        // fall through to existing post-signup logic by setting flags and letting existing code continue is complex
-        // Instead, mirror success branch minimally here
-        toast.success("Account created successfully!");
-        onOpenChange(false);
-        if (userType === 'vendor') {
-          setIsVendor(true);
-          setVendorStatus('pending');
-          navigate('/vendor-onboarding');
-        } else {
-          navigate('/shop');
-        }
+
+        setSignupEmailSent(true);
+        toast.success("Account created! Verification code sent to your email.");
+        
+        // Redirect to verification page
+        setTimeout(() => {
+          onOpenChange(false);
+          navigate('/verify', { state: { email: signUpData.email, userType } });
+        }, 1000);
       } else {
         const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
           email: signInData.email,
@@ -776,13 +800,19 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
                               type={showPassword ? "text" : "password"}
                               required 
                               className="mt-1 pr-10"
+                              placeholder="Create a strong password (min 8 characters)"
                               value={signUpData.password}
                               onChange={(e) => setSignUpData(prev => ({ ...prev, password: e.target.value }))}
                             />
-                            <button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400" onClick={() => setShowPassword(v => !v)} tabIndex={-1}>
-                              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                            <button
+                              type="button"
+                              onClick={() => setShowPassword(!showPassword)}
+                              className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                            >
+                              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                             </button>
                           </div>
+                          {signUpData.password && <PasswordStrengthChecklist password={signUpData.password} />}
                         </div>
                         
                         <div>
@@ -793,13 +823,24 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
                               type={showConfirmPassword ? "text" : "password"}
                               required 
                               className="mt-1 pr-10"
+                              placeholder="Confirm your password"
                               value={signUpData.confirmPassword}
                               onChange={(e) => setSignUpData(prev => ({ ...prev, confirmPassword: e.target.value }))}
                             />
-                            <button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400" onClick={() => setShowConfirmPassword(v => !v)} tabIndex={-1}>
-                              {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                            <button
+                              type="button"
+                              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                              className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                            >
+                              {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                             </button>
                           </div>
+                        </div>
+                        
+                        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                          <p className="text-sm text-blue-700">
+                            <strong>Secure Signup:</strong> Create your account and set your password. We'll send a verification code to confirm your email.
+                          </p>
                         </div>
                       </>
                     )}

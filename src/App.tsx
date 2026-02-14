@@ -38,6 +38,9 @@ import SharedContentPage from "./pages/SharedContent";
 import HelpCenter from "./pages/HelpCenter";
 import EmailVerification from "./pages/EmailVerification";
 import ResetPassword from "./pages/ResetPassword";
+import VerifyEmail from "./pages/VerifyEmail";
+import VerifyReset from "./pages/VerifyReset";
+import SetNewPassword from "./pages/SetNewPassword";
 
 const queryClient = new QueryClient();
 
@@ -120,6 +123,14 @@ const App = () => (
             <Route path="/auth/callback" element={<AuthCallback />} />
             <Route path="/auth/verify" element={<EmailVerification />} />
             <Route path="/auth/reset-password" element={<ResetPassword />} />
+            <Route path="/verify" element={<VerifyEmail />} />
+            <Route path="/verify-reset" element={<VerifyReset />} />
+            <Route path="/set-new-password" element={<SetNewPassword />} />
+            <Route path="/dashboard" element={
+              <AuthGuard requireAuth={true} allowedUserTypes={['customer']}>
+                <ShopDashboard />
+              </AuthGuard>
+            } />
             <Route path="/delivery-dashboard" element={
               <AuthGuard requireAuth={true} allowedUserTypes={['delivery']}>
                 <DeliveryDashboard />

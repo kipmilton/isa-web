@@ -6,6 +6,7 @@ import { Loader2 } from "lucide-react";
 interface AuthGuardProps {
   children: ReactNode;
   requireAuth?: boolean;
+  requireEmailVerified?: boolean;
   allowedUserTypes?: ('customer' | 'vendor' | 'admin' | 'delivery')[];
   allowedVendorStatuses?: ('pending' | 'approved' | 'rejected')[];
 }
@@ -13,6 +14,7 @@ interface AuthGuardProps {
 const AuthGuard = ({ 
   children, 
   requireAuth = false, 
+  requireEmailVerified = false,
   allowedUserTypes = [], 
   allowedVendorStatuses = [] 
 }: AuthGuardProps) => {
@@ -46,6 +48,13 @@ const AuthGuard = ({
         }
 
         setUser(user);
+
+        // Check email verification if required
+        if (requireEmailVerified && !user.email_confirmed_at) {
+          console.log('Email not verified, redirecting to verify page');
+          navigate('/verify', { state: { email: user.email } });
+          return;
+        }
 
         // Get user profile
         const { data: profile, error: profileError } = await supabase
@@ -117,7 +126,7 @@ const AuthGuard = ({
     };
 
     checkAuth();
-  }, [navigate, requireAuth]);
+  }, [navigate, requireAuth, requireEmailVerified]);
 
   if (loading) {
     return (
@@ -133,4 +142,4 @@ const AuthGuard = ({
   return <>{children}</>;
 };
 
-export default AuthGuard; 
+export default AuthGuard;
