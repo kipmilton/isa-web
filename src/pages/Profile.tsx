@@ -33,6 +33,7 @@ import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import UserWallet from "@/components/loyalty/UserWallet";
 import StyleQuiz from "@/components/loyalty/StyleQuiz";
 import LocationSelect from "@/components/auth/LocationSelect";
+import { DangerZone } from "@/components/auth/DangerZone";
 
 const Profile = () => {
   const [user, setUser] = useState<any>(null);
@@ -643,6 +644,12 @@ const Profile = () => {
                 </Button>
               </CardContent>
             </Card>
+
+            {/* Danger Zone */}
+            <DangerZone 
+              userEmail={user?.email}
+              userName={profile?.first_name ? `${profile.first_name} ${profile.last_name}` : user?.email?.split('@')[0]}
+            />
           </div>
         );
 

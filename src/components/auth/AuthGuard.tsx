@@ -9,14 +9,28 @@ interface AuthGuardProps {
   requireEmailVerified?: boolean;
   allowedUserTypes?: ('customer' | 'vendor' | 'admin' | 'delivery')[];
   allowedVendorStatuses?: ('pending' | 'approved' | 'rejected')[];
+  // Optional guest teaser config — when provided, render teaser instead of redirecting
+  guestTeaser?: {
+    pageTitle: string;
+    metaDescription: string;
+    h1: string;
+    body: string;
+    ctaText: string;
+    canonical?: string;
+  };
+  onAuthClick?: () => void;
 }
+
+import GuestTeaser from '@/components/GuestTeaser';
 
 const AuthGuard = ({ 
   children, 
   requireAuth = false, 
   requireEmailVerified = false,
   allowedUserTypes = [], 
-  allowedVendorStatuses = [] 
+  allowedVendorStatuses = [],
+  guestTeaser,
+  onAuthClick
 }: AuthGuardProps) => {
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<any>(null);
@@ -29,6 +43,23 @@ const AuthGuard = ({
         const { data: { user }, error } = await supabase.auth.getUser();
         
         if (error) {
+          // Supabase may return an AuthSessionMissingError when there's no session.
+          // Treat that as "no user" rather than an unexpected exception.
+          const msg = (error && (error.message || error.toString())) || '';
+          if (msg.includes('Auth session missing') || (error as any).name === 'AuthSessionMissingError') {
+            if (requireAuth) {
+              if (guestTeaser) {
+                setLoading(false);
+                setUser(null);
+                return;
+              }
+              navigate('/');
+              return;
+            }
+            setLoading(false);
+            return;
+          }
+
           console.error('Error getting session:', error);
           if (requireAuth) {
             navigate('/');
@@ -40,6 +71,12 @@ const AuthGuard = ({
 
         if (!user) {
           if (requireAuth) {
+            // If a guestTeaser is provided, render it instead of redirecting
+            if (guestTeaser) {
+              setLoading(false);
+              setUser(null);
+              return;
+            }
             navigate('/');
             return;
           }
@@ -115,6 +152,22 @@ const AuthGuard = ({
         }
 
       } catch (error) {
+        // If Supabase indicates there's no session, treat it as unauthenticated
+        const msg = (error && (error as any).message) || '';
+        if (msg.includes('Auth session missing') || (error as any).name === 'AuthSessionMissingError') {
+          if (requireAuth) {
+            if (guestTeaser) {
+              setLoading(false);
+              setUser(null);
+              return;
+            }
+            navigate('/');
+            return;
+          }
+          setLoading(false);
+          return;
+        }
+
         console.error('Error in auth guard:', error);
         if (requireAuth) {
           navigate('/');
@@ -136,6 +189,22 @@ const AuthGuard = ({
           <span>Loading...</span>
         </div>
       </div>
+    );
+  }
+
+  // If requireAuth was true, user is not authenticated, and a guestTeaser is provided,
+  // render the teaser (returns 200 and no client-side redirect).
+  if (requireAuth && !user && guestTeaser) {
+    return (
+      <GuestTeaser
+        pageTitle={guestTeaser.pageTitle}
+        metaDescription={guestTeaser.metaDescription}
+        h1={guestTeaser.h1}
+        body={guestTeaser.body}
+        ctaText={guestTeaser.ctaText}
+        canonical={guestTeaser.canonical}
+        onAuthClick={onAuthClick}
+      />
     );
   }
 

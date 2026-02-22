@@ -150,7 +150,8 @@ const Index = () => {
   };
 
   const handleTryFree = () => {
-    window.location.href = '/chat';
+    // Guests should see the SEO-friendly Ask MyPlug teaser; signed-in users go to SPA chat
+    window.location.href = '/ask-myplug';
   };
 
   const handleSignIn = () => {
@@ -173,24 +174,16 @@ const Index = () => {
   };
 
   const handleShopOnWeb = () => {
-    if (user) {
-      navigate('/shop');
-    } else {
-      // Store the intended destination
-      safeSessionStorage.setItem('intendedPath', '/shop');
-      setAuthType('customer');
-      setShowAuth(true);
-    }
+    // Allow guests to view the shop dashboard (with limited features) and signed-in users continue as before
+    navigate('/shop');
   };
 
   const handleTryISA = () => {
     if (user) {
       navigate('/chat');
     } else {
-      // Store the intended destination
-      safeSessionStorage.setItem('intendedPath', '/chat');
-      setAuthType('customer');
-      setShowAuth(true);
+      // For guests, send to static Ask MyPlug teaser (server-served 200)
+      window.location.href = '/chat';
     }
   };
 
@@ -198,10 +191,8 @@ const Index = () => {
     if (user) {
       navigate('/gift');
     } else {
-      // Store the intended destination
-      safeSessionStorage.setItem('intendedPath', '/gift');
-      setAuthType('customer');
-      setShowAuth(true);
+      // Send guests to the static gift teaser
+      window.location.href = '/gift';
     }
   };
 

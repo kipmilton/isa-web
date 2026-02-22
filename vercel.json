@@ -1,4 +1,11 @@
 {
+  "redirects": [
+    {
+      "source": "/shop-through-chat",
+      "destination": "/chat",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/(.*)",

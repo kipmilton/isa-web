@@ -733,9 +733,6 @@ const ProductDetail = () => {
                   {customerLocation?.constituency && `, ${customerLocation.constituency}`}
                   {customerLocation?.ward && `, ${customerLocation.ward}`})
                 </p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">
-                  Breakdown: {DeliveryCostService.getDeliveryCostBreakdown(deliveryCost)}
-                </p>
               </div>
             )}
 

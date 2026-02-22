@@ -166,10 +166,13 @@ const ShopDashboard = () => {
     }))) : undefined
   });
 
-  // Load products when component mounts and when filters change
+  // Load products when component mounts and when filters change (allow guests to view products)
   useEffect(() => {
+    // Products should be visible to guests as well
+    loadProducts();
+
+    // Only load user-specific data when authenticated
     if (user) {
-      loadProducts();
       loadCart();
       loadWishlist();
       loadSubscription();
@@ -336,7 +339,10 @@ const ShopDashboard = () => {
   }, [selectedCategory, searchQuery, priceRange]);
 
   const handleAddToCart = async (product: any) => {
-    if (!user?.id) return;
+    if (!user?.id) {
+      setShowAuth(true);
+      return;
+    }
     try {
       await OrderService.addToCart(user.id, {
         product_id: product.id,
@@ -353,7 +359,10 @@ const ShopDashboard = () => {
   };
 
   const handleToggleLike = async (product: any) => {
-    if (!user?.id) return;
+    if (!user?.id) {
+      setShowAuth(true);
+      return;
+    }
     const alreadyLiked = likedItems.some((item: any) => item.product_id === product.id);
     try {
       if (alreadyLiked) {
@@ -399,23 +408,10 @@ const ShopDashboard = () => {
     return SubscriptionService.convertPrice(priceKES, 'KES', selectedCurrency);
   };
 
+  const isGuest = !user;
+
   if (loading) {
     return <div className="min-h-screen flex items-center justify-center text-xl">Loading...</div>;
-  }
-
-  if (!user) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center text-xl gap-6">
-        <div>Please sign in to shop.</div>
-        <Button
-          className="bg-orange-500 hover:bg-orange-600 text-white px-8 py-3 rounded-full text-lg shadow-lg"
-          onClick={() => setShowAuth(true)}
-        >
-          Sign In
-        </Button>
-        <AuthDialog open={showAuth} onOpenChange={setShowAuth} />
-      </div>
-    );
   }
 
   return (
@@ -438,7 +434,7 @@ const ShopDashboard = () => {
             </Link>
             
             {/* Desktop Navigation Icons */}
-            <div className="hidden md:flex items-center space-x-2 lg:space-x-3">
+              <div className="hidden md:flex items-center space-x-2 lg:space-x-3">
               {/* Currency Selector */}
               <div className="flex items-center space-x-2">
                 <Globe className="w-4 h-4 text-gray-600" />
@@ -455,7 +451,8 @@ const ShopDashboard = () => {
                 </Select>
               </div>
 
-              <Link to="/chat">
+              {user ? (
+                <Link to="/chat">
 
           <Button 
             // Use 'outline' variant for a clean, professional look
@@ -470,6 +467,21 @@ const ShopDashboard = () => {
             <span className="text-sm font-semibold">Ask MyPlug</span>
           </Button>
         </Link>
+              ) : (
+                <a href="/chat">
+                  <Button 
+                    variant="outline" 
+                    className="flex items-center space-x-2 
+                      border-gray-300 text-gray-700 
+                      hover:bg-orange-50 hover:border-orange-500 hover:text-orange-600 
+                      transition-colors duration-200 
+                      px-4 py-2 rounded-lg shadow-sm"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    <span className="text-sm font-semibold">Ask MyPlug</span>
+                  </Button>
+                </a>
+              )}
               
               
               
@@ -488,12 +500,12 @@ const ShopDashboard = () => {
 </Link>
               
               {/* Notification Bell */}
-              {user && (
+              {user ? (
                 <NotificationBell 
                   userId={user.id} 
                   className="text-orange-600 hover:bg-orange-50 hover:text-orange-700"
                 />
-              )}
+              ) : null}
               
               <Button 
                 variant="ghost" 
@@ -525,66 +537,73 @@ const ShopDashboard = () => {
                 <span className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity">Cart</span>
               </Button>
               
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button 
-                    variant="ghost" 
-                    className="flex items-center space-x-2 text-gray-700 hover:bg-gray-50" 
-                  >
-                    <Avatar className="w-8 h-8 border-2 border-orange-200">
-                      <AvatarImage src={user?.avatar_url} />
-                      <AvatarFallback className="bg-orange-100 text-orange-600">{user?.email?.charAt(0)?.toUpperCase() || 'U'}</AvatarFallback>
-                    </Avatar>
-                    <span className="text-sm font-medium hidden lg:inline">{user?.email?.split('@')[0] || 'User'}</span>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56">
-                  {/* Premium Status Indicator */}
-                  {currentSubscription?.plan_type === 'premium' && (
-                    <div className="px-2 py-1.5 text-xs bg-gradient-to-r from-yellow-400 to-orange-400 text-white font-medium rounded-t-md text-center">
-                      ⭐ Premium Member
-                    </div>
-                  )}
-                  <DropdownMenuItem onClick={() => navigate('/profile?tab=profile')}>
-                    <User className="w-4 h-4 mr-2" />
-                    View Profile
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => navigate('/profile?tab=wallet')}>
-                    <Wallet className="w-4 h-4 mr-2" />
-                    My Wallet
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => navigate('/my-orders')}>
-                    <Package className="w-4 h-4 mr-2" />
-                    My Orders
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => navigate('/profile?tab=quiz')}>
-                    <Star className="w-4 h-4 mr-2" />
-                    Style Quiz
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => navigate('/shipping')}>
-                    <Truck className="w-4 h-4 mr-2" />
-                    My Shipping
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => navigate('/premium')}>
-                    <Crown className="w-4 h-4 mr-2" />
-                    Premium Plans
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setShowSubscriptionManager(true)}>
-                    <Crown className="w-4 h-4 mr-2" />
-                    Manage Subscription
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => navigate('/profile?tab=settings')}>
-                    <Settings className="w-4 h-4 mr-2" />
-                    Settings
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={handleLogout} className="text-red-600 focus:text-red-600">
-                    <LogOut className="w-4 h-4 mr-2" />
-                    Sign Out
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              {user ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button 
+                      variant="ghost" 
+                      className="flex items-center space-x-2 text-gray-700 hover:bg-gray-50" 
+                    >
+                      <Avatar className="w-8 h-8 border-2 border-orange-200">
+                        <AvatarImage src={user?.avatar_url} />
+                        <AvatarFallback className="bg-orange-100 text-orange-600">{user?.email?.charAt(0)?.toUpperCase() || 'U'}</AvatarFallback>
+                      </Avatar>
+                      <span className="text-sm font-medium hidden lg:inline">{user?.email?.split('@')[0] || 'User'}</span>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56">
+                    {/* Premium Status Indicator */}
+                    {currentSubscription?.plan_type === 'premium' && (
+                      <div className="px-2 py-1.5 text-xs bg-gradient-to-r from-yellow-400 to-orange-400 text-white font-medium rounded-t-md text-center">
+                        ⭐ Premium Member
+                      </div>
+                    )}
+                    <DropdownMenuItem onClick={() => navigate('/profile?tab=profile')}>
+                      <User className="w-4 h-4 mr-2" />
+                      View Profile
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => navigate('/profile?tab=wallet')}>
+                      <Wallet className="w-4 h-4 mr-2" />
+                      My Wallet
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => navigate('/my-orders')}>
+                      <Package className="w-4 h-4 mr-2" />
+                      My Orders
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => navigate('/profile?tab=quiz')}>
+                      <Star className="w-4 h-4 mr-2" />
+                      Style Quiz
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => navigate('/shipping')}>
+                      <Truck className="w-4 h-4 mr-2" />
+                      My Shipping
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => navigate('/premium')}>
+                      <Crown className="w-4 h-4 mr-2" />
+                      Premium Plans
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setShowSubscriptionManager(true)}>
+                      <Crown className="w-4 h-4 mr-2" />
+                      Manage Subscription
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => navigate('/profile?tab=settings')}>
+                      <Settings className="w-4 h-4 mr-2" />
+                      Settings
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={handleLogout} className="text-red-600 focus:text-red-600">
+                      <LogOut className="w-4 h-4 mr-2" />
+                      Sign Out
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
+                <div className="flex items-center gap-3">
+                  <Button onClick={() => setShowAuth(true)} className="px-4 py-2 bg-orange-500 text-white rounded">Sign In</Button>
+                  <button onClick={() => setShowAuth(true)} className="text-sm text-orange-600 hover:text-orange-700">Register</button>
+                </div>
+              )}
             </div>
 
             {/* Mobile Navigation */}
@@ -606,7 +625,7 @@ const ShopDashboard = () => {
               <Button 
                 variant="ghost" 
                 size="icon" 
-                onClick={() => setShowCart(true)}
+                onClick={() => user ? setShowCart(true) : setShowAuth(true)}
                 className="text-green-600 hover:bg-green-50 hover:text-green-700 relative"
               >
                 <ShoppingCart className="w-5 h-5" />
@@ -620,7 +639,7 @@ const ShopDashboard = () => {
               <Button 
                 variant="ghost" 
                 size="icon" 
-                onClick={() => setShowLikedItems(true)}
+                onClick={() => user ? setShowLikedItems(true) : setShowAuth(true)}
                 className="text-red-500 hover:bg-red-50 hover:text-red-600 relative"
               >
                 <Heart className="w-5 h-5" />
@@ -655,16 +674,29 @@ const ShopDashboard = () => {
           {mobileMenuOpen && (
             <div className="md:hidden border-t border-gray-200 bg-white/95 backdrop-blur-md">
               <div className="py-4 space-y-3">
-                <Link 
-                  to="/chat"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center space-x-3 px-4 py-3 text-gray-700 hover:bg-gray-50 rounded-lg transition-colors"
-                >
-                  <div className="w-8 h-8 bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg flex items-center justify-center">
-                    <MessageCircle className="w-4 h-4 text-white" />
-                  </div>
-                  <span className="font-medium">Ask MyPlug</span>
-                </Link>
+                {user ? (
+                  <Link 
+                    to="/chat"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center space-x-3 px-4 py-3 text-gray-700 hover:bg-gray-50 rounded-lg transition-colors"
+                  >
+                    <div className="w-8 h-8 bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg flex items-center justify-center">
+                      <MessageCircle className="w-4 h-4 text-white" />
+                    </div>
+                    <span className="font-medium">Ask MyPlug</span>
+                  </Link>
+                ) : (
+                  <a
+                    href="/chat"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center space-x-3 px-4 py-3 text-gray-700 hover:bg-gray-50 rounded-lg transition-colors"
+                  >
+                    <div className="w-8 h-8 bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg flex items-center justify-center">
+                      <MessageCircle className="w-4 h-4 text-white" />
+                    </div>
+                    <span className="font-medium">Ask MyPlug</span>
+                  </a>
+                )}
                 
                 <Link 
                   to="/gift"
@@ -677,16 +709,102 @@ const ShopDashboard = () => {
                   <span className="font-medium">Gift Someone</span>
                 </Link>
                 
-                <button
-                  onClick={() => { navigate('/profile?tab=profile'); setMobileMenuOpen(false); }}
-                  className="flex items-center space-x-3 px-4 py-3 text-gray-700 hover:bg-gray-50 rounded-lg transition-colors w-full"
-                >
-                  <Avatar className="w-8 h-8 border-2 border-orange-200">
-                    <AvatarImage src={user?.avatar_url} />
-                    <AvatarFallback className="bg-orange-100 text-orange-600">{user?.email?.charAt(0)?.toUpperCase() || 'U'}</AvatarFallback>
-                  </Avatar>
-                  <span className="font-medium">View Profile</span>
-                </button>
+                {user ? (
+                  <>
+                    <button
+                      onClick={() => { navigate('/profile?tab=profile'); setMobileMenuOpen(false); }}
+                      className="flex items-center space-x-3 px-4 py-3 text-gray-700 hover:bg-gray-50 rounded-lg transition-colors w-full"
+                    >
+                      <Avatar className="w-8 h-8 border-2 border-orange-200">
+                        <AvatarImage src={user?.avatar_url} />
+                        <AvatarFallback className="bg-orange-100 text-orange-600">{user?.email?.charAt(0)?.toUpperCase() || 'U'}</AvatarFallback>
+                      </Avatar>
+                      <span className="font-medium">View Profile</span>
+                    </button>
+
+                    <button
+                      onClick={() => { navigate('/profile?tab=wallet'); setMobileMenuOpen(false); }}
+                      className="flex items-center space-x-3 px-4 py-3 text-gray-700 hover:bg-gray-50 rounded-lg transition-colors w-full"
+                    >
+                      <div className="w-8 h-8 bg-gradient-to-r from-orange-500 to-yellow-500 rounded-lg flex items-center justify-center">
+                        <Wallet className="w-4 h-4 text-white" />
+                      </div>
+                      <span className="font-medium">My Wallet</span>
+                    </button>
+
+                    <button
+                      onClick={() => { navigate('/profile?tab=quiz'); setMobileMenuOpen(false); }}
+                      className="flex items-center space-x-3 px-4 py-3 text-gray-700 hover:bg-gray-50 rounded-lg transition-colors w-full"
+                    >
+                      <div className="w-8 h-8 bg-gradient-to-r from-purple-500 to-pink-500 rounded-lg flex items-center justify-center">
+                        <Star className="w-4 h-4 text-white" />
+                      </div>
+                      <span className="font-medium">Style Quiz</span>
+                    </button>
+
+                    <button
+                      onClick={() => { navigate('/shipping'); setMobileMenuOpen(false); }}
+                      className="flex items-center space-x-3 px-4 py-3 text-gray-700 hover:bg-gray-50 rounded-lg transition-colors w-full"
+                    >
+                      <div className="w-8 h-8 bg-gradient-to-r from-green-500 to-green-600 rounded-lg flex items-center justify-center">
+                        <Truck className="w-4 h-4 text-white" />
+                      </div>
+                      <span className="font-medium">My Shipping</span>
+                    </button>
+
+                    <button
+                      onClick={() => { setShowSubscriptionManager(true); setMobileMenuOpen(false); }}
+                      className="flex items-center space-x-3 px-4 py-3 text-gray-700 hover:bg-gray-50 rounded-lg transition-colors w-full"
+                    >
+                      <div className="w-8 h-8 bg-gradient-to-r from-orange-500 to-yellow-500 rounded-lg flex items-center justify-center">
+                        <Crown className="w-4 h-4 text-white" />
+                      </div>
+                      <span className="font-medium">Manage Subscription</span>
+                    </button>
+
+                    <button
+                      onClick={() => { navigate('/settings'); setMobileMenuOpen(false); }}
+                      className="flex items-center space-x-3 px-4 py-3 text-gray-700 hover:bg-gray-50 rounded-lg transition-colors w-full"
+                    >
+                      <div className="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center">
+                        <Settings className="w-4 h-4 text-gray-600" />
+                      </div>
+                      <span className="font-medium">Settings</span>
+                    </button>
+
+                    <button
+                      onClick={() => { handleLogout(); setMobileMenuOpen(false); }}
+                      className="flex items-center space-x-3 px-4 py-3 text-red-600 hover:bg-red-50 rounded-lg transition-colors w-full"
+                    >
+                      <div className="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center">
+                        <LogOut className="w-4 h-4 text-red-600" />
+                      </div>
+                      <span className="font-medium">Sign Out</span>
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      onClick={() => { setShowAuth(true); setMobileMenuOpen(false); }}
+                      className="flex items-center space-x-3 px-4 py-3 text-gray-700 hover:bg-gray-50 rounded-lg transition-colors w-full"
+                    >
+                      <div className="w-8 h-8 bg-orange-100 rounded-lg flex items-center justify-center">
+                        <User className="w-4 h-4 text-orange-600" />
+                      </div>
+                      <span className="font-medium">Sign In</span>
+                    </button>
+
+                    <button
+                      onClick={() => { setShowAuth(true); setMobileMenuOpen(false); }}
+                      className="flex items-center space-x-3 px-4 py-3 text-gray-700 hover:bg-gray-50 rounded-lg transition-colors w-full"
+                    >
+                      <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center">
+                        <UserCheck className="w-4 h-4 text-gray-600" />
+                      </div>
+                      <span className="font-medium">Register</span>
+                    </button>
+                  </>
+                )}
 
                 <button
                   onClick={() => { navigate('/profile?tab=wallet'); setMobileMenuOpen(false); }}
@@ -806,45 +924,33 @@ const ShopDashboard = () => {
           </div>
         )}
 
-        {/* Upgrade to Premium Banner */}
-        {!currentSubscription && showUpgradeBanner && (
-          <div className="mb-6 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-lg p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                  <Crown className="w-5 h-5 text-blue-600" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-blue-800">Upgrade to Premium</h3>
-                  <p className="text-sm text-blue-700">
-                    Get unlimited AI assistance, ad-free browsing, and exclusive features
-                  </p>
-                </div>
-              </div>
-              <Button
-                onClick={() => setShowSubscriptionManager(true)}
-                className="bg-blue-500 hover:bg-blue-600 text-white"
-                size="sm"
-              >
-                Upgrade Now
-              </Button>
-            </div>
-          </div>
-        )}
+
 
         {/* Categories and Search */}
         <div className="mb-6 sm:mb-8 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-semibold text-gray-800">Shop by Category</h3>
-            <Button 
-              variant="outline" 
-              size="sm" 
-              className="text-gray-600"
-              onClick={() => setShowFilters(!showFilters)}
-            >
-              <Filter className="w-4 h-4 mr-2" />
-              Filters
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="text-gray-600"
+                onClick={() => setShowFilters(!showFilters)}
+              >
+                <Filter className="w-4 h-4 mr-2" />
+                Filters
+              </Button>
+              {user && !currentSubscription && (
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="text-orange-600 border-orange-200 hover:bg-orange-50"
+                  onClick={() => setShowSubscriptionManager(true)}
+                >
+                  Try Premium
+                </Button>
+              )}
+            </div>
           </div>
           
           {/* Price Range Filter */}
@@ -941,7 +1047,13 @@ const ShopDashboard = () => {
                         product={product}
                         className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-300 cursor-pointer"
                         alt={product.name}
-                        onClick={() => navigate(`/product/${product.id}`)}
+                        onClick={() => {
+                          if (!user) {
+                            setShowAuth(true);
+                            return;
+                          }
+                          navigate(`/product/${product.id}`);
+                        }}
                       />
                       
                       {/* Floating heart button */}
@@ -983,7 +1095,13 @@ const ShopDashboard = () => {
                         <div className="flex items-center justify-between">
                           <h3 
                             className="font-semibold text-gray-900 line-clamp-2 group-hover:text-orange-600 transition-colors cursor-pointer flex-1"
-                            onClick={() => navigate(`/product/${product.id}`)}
+                            onClick={() => {
+                              if (!user) {
+                                setShowAuth(true);
+                                return;
+                              }
+                              navigate(`/product/${product.id}`);
+                            }}
                           >
                             {product.name}
                           </h3>
@@ -1129,9 +1247,12 @@ const ShopDashboard = () => {
       <EnhancedWishlistModal
         open={showLikedItems}
         onOpenChange={setShowLikedItems}
-        userId={user.id}
+        userId={user?.id}
         onAddToCart={handleAddToCart}
       />
+
+      {/* Auth Dialog (for prompting guests to sign in) */}
+      <AuthDialog open={showAuth} onOpenChange={setShowAuth} />
 
       {/* Ask MyPlug Welcome Dialog */}
       <Dialog open={showAskIsaDialog} onOpenChange={setShowAskIsaDialog}>
@@ -1152,7 +1273,7 @@ const ShopDashboard = () => {
               <Button className="w-full sm:w-auto bg-orange-500 hover:bg-orange-600" onClick={() => setShowAskIsaDialog(false)}>
                 Proceed to Shopping
               </Button>
-              <Button className="w-full sm:w-auto" variant="outline" onClick={() => { setShowAskIsaDialog(false); navigate('/chat'); }}>
+              <Button className="w-full sm:w-auto" variant="outline" onClick={() => { setShowAskIsaDialog(false); if (user) { navigate('/chat'); } else { window.location.href = '/chat'; } }}>
                 Try MyPlug Chat
               </Button>
             </div>
