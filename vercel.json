@@ -5,16 +5,16 @@
       "destination": "/chat",
       "permanent": true
     }
-  ,"functions": {
-    "middleware.ts": {
-      "runtime": "edge"
-    }
-  }
   ],
   "rewrites": [
     {
       "source": "/(.*)",
       "destination": "/index.html"
     }
-  ]
+  ],
+  "functions": {
+    "middleware.ts": {
+      "runtime": "edge"
+    }
+  }
 }
