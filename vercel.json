@@ -5,6 +5,11 @@
       "destination": "/chat",
       "permanent": true
     }
+  ,"functions": {
+    "middleware.ts": {
+      "runtime": "edge"
+    }
+  }
   ],
   "rewrites": [
     {
