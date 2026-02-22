@@ -12,9 +12,5 @@
       "destination": "/index.html"
     }
   ],
-  "functions": {
-    "middleware.ts": {
-      "runtime": "edge"
-    }
-  }
+  
 }
