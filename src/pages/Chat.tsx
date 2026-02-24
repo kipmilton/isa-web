@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { GPTShoppingService } from "@/services/gptShoppingService";
 import ChatProductCard from "@/components/shop/ChatProductCard";
 import ChatProductQuickView from "@/components/shop/ChatProductQuickView";
+import CartModal from "@/components/CartModal";
 import useSEO from "@/hooks/useSEO";
 import { PAGE_SEO } from "@/utils/seo/seoConfig";
 
@@ -45,7 +46,7 @@ interface ConversationMessage {
 }
 
 // Helper function to render message content with clickable links
-const renderMessageContent = (content: string) => {
+const renderMessageContent = (content: string, onCartClick?: () => void) => {
   // Match markdown-style links: [text](url) or **[text](url)**
   const linkRegex = /\*?\*?\[([^\]]+)\]\(([^)]+)\)\*?\*?/g;
   const parts: React.ReactNode[] = [];
@@ -61,15 +62,38 @@ const renderMessageContent = (content: string) => {
     // Add the clickable link
     const linkText = match[1];
     const linkUrl = match[2];
-    parts.push(
-      <Link 
-        key={match.index} 
-        to={linkUrl} 
-        className="text-primary font-medium underline hover:text-primary/80 transition-colors"
-      >
-        {linkText}
-      </Link>
-    );
+    let isCartLink = linkUrl === "/cart";
+    if (!isCartLink) {
+      try {
+        const parsedUrl = new URL(linkUrl, window.location.origin);
+        isCartLink = parsedUrl.pathname === "/cart";
+      } catch {
+        isCartLink = false;
+      }
+    }
+
+    if (isCartLink && onCartClick) {
+      parts.push(
+        <button
+          key={match.index}
+          type="button"
+          onClick={onCartClick}
+          className="text-orange-600 font-medium underline hover:text-orange-700 transition-colors"
+        >
+          {linkText}
+        </button>
+      );
+    } else {
+      parts.push(
+        <Link
+          key={match.index}
+          to={linkUrl}
+          className="text-orange-600 font-medium underline hover:text-orange-700 transition-colors"
+        >
+          {linkText}
+        </Link>
+      );
+    }
     
     lastIndex = match.index + match[0].length;
   }
@@ -99,6 +123,7 @@ const Chat = () => {
   // Product quick view state
   const [selectedProduct, setSelectedProduct] = useState<ChatProduct | null>(null);
   const [showProductQuickView, setShowProductQuickView] = useState(false);
+  const [showCart, setShowCart] = useState(false);
 
   // SEO for chat page
   useSEO({
@@ -404,7 +429,7 @@ const Chat = () => {
       <div className="min-h-screen flex flex-col items-center justify-center text-xl gap-6">
         <div>You must be signed in to Ask MyPlug.</div>
         <Button
-          className="bg-primary hover:bg-primary/90 text-primary-foreground px-8 py-3 rounded-full text-lg shadow-lg"
+          className="bg-orange-500 hover:bg-orange-600 text-white px-8 py-3 rounded-full text-lg shadow-lg"
           onClick={() => setShowAuth(true)}
         >
           Sign In
@@ -425,7 +450,7 @@ const Chat = () => {
             </div>
             <Button 
               onClick={startNewChat}
-              className="w-full mt-3 bg-primary hover:bg-primary/90 text-primary-foreground text-xs md:text-sm"
+              className="w-full mt-3 bg-orange-500 hover:bg-orange-600 text-white text-xs md:text-sm"
               size="sm"
             >
               <Plus className="h-3 w-3 md:h-4 md:w-4 mr-2" />
@@ -515,7 +540,7 @@ const Chat = () => {
                   />
                 )}
                 <Link to="/shop">
-                  <Button className="bg-primary hover:bg-primary/90 text-primary-foreground px-2 md:px-4 py-2 hover:scale-105 transition-transform flex items-center">
+                  <Button className="bg-white border border-orange-300 text-orange-600 hover:bg-orange-50 px-2 md:px-4 py-2 hover:scale-105 transition-transform flex items-center">
                     <ShoppingBag className="h-4 w-4 md:mr-2" />
                     <span className="hidden md:inline">Back to Shop</span>
                   </Button>
@@ -545,9 +570,9 @@ const Chat = () => {
                       <div
                         className={`max-w-[90%] md:max-w-[85%] lg:max-w-md px-3 md:px-4 py-2 md:py-3 rounded-2xl ${
                           message.type === 'user'
-                            ? 'bg-primary text-primary-foreground'
+                            ? 'bg-orange-500 text-white'
                             : 'bg-card border border-border text-card-foreground'
-                        }`}
+                        } ${message.type === 'isa' && message.products?.length ? 'w-full md:w-[90%] lg:w-[88%] lg:max-w-none' : ''}`}
                       >
                         {message.type === 'isa' && (
                           <div className="flex items-center justify-between mb-2">
@@ -571,15 +596,15 @@ const Chat = () => {
                           </div>
                         )}
                         <p className="text-xs md:text-sm leading-relaxed break-words">
-                          {renderMessageContent(message.content)}
+                          {renderMessageContent(message.content, () => setShowCart(true))}
                         </p>
                         <div className="text-xs opacity-70 mt-1 md:mt-2">
                           {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </div>
                         
-                        {/* Product Cards Display - Full width on mobile, 2 cols on desktop */}
+                        {/* Product Cards Display */}
                         {message.products && message.products.length > 0 && (
-                          <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
+                          <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5 w-full">
                             {message.products.map((product) => (
                               <ChatProductCard
                                 key={product.id}
@@ -614,7 +639,7 @@ const Chat = () => {
                   <Button
                     onClick={handleSendMessage}
                     disabled={!currentMessage.trim()}
-                    className="rounded-full bg-primary hover:bg-primary/90 text-primary-foreground px-3 md:px-4 flex-shrink-0"
+                    className="rounded-full bg-orange-500 hover:bg-orange-600 text-white px-3 md:px-4 flex-shrink-0"
                     size="icon"
                   >
                     <Send className="h-4 w-4" />
@@ -637,6 +662,14 @@ const Chat = () => {
           setShowProductQuickView(false);
           setSelectedProduct(null);
         }}
+      />
+      <CartModal
+        isOpen={showCart}
+        onClose={() => setShowCart(false)}
+        user={user}
+        cartItems={[]}
+        onRemoveFromCart={() => {}}
+        onUpdateQuantity={() => {}}
       />
     </SidebarProvider>
   );

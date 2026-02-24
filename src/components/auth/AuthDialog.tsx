@@ -130,6 +130,27 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
     }
   };
 
+  const handleAppleSignIn = async () => {
+    setIsLoading(true);
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'apple',
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback`
+        }
+      });
+
+      if (error) {
+        toast.error(error.message);
+      }
+    } catch (error) {
+      console.error('Apple sign in error:', error);
+      toast.error('Failed to sign in with Apple');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handlePasswordReset = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!resetEmail) {
@@ -182,6 +203,8 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
 
     try {
       if (isSignUp) {
+        const normalizedSignUpEmail = signUpData.email.trim().toLowerCase();
+
         // Check if terms and privacy are accepted for signup
         if (!acceptedTermsAndPrivacy) {
           toast.error("Please accept the Terms & Conditions and Privacy Policy to continue");
@@ -225,7 +248,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
         const { data: existingUser, error: checkError } = await supabase
           .from('profiles')
           .select('email')
-          .eq('email', signUpData.email)
+          .eq('email', normalizedSignUpEmail)
           .single();
 
         if (existingUser) {
@@ -244,7 +267,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
 
         // Create account with signUp (with password)
         const { data: signUpResult, error: signUpError } = await supabase.auth.signUp({
-          email: signUpData.email,
+          email: normalizedSignUpEmail,
           password: signUpData.password,
           options: {
             emailRedirectTo: `${window.location.origin}/auth/callback`,
@@ -270,9 +293,20 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
           return;
         }
 
+        const isExistingAccount =
+          !!signUpResult.user &&
+          Array.isArray(signUpResult.user.identities) &&
+          signUpResult.user.identities.length === 0;
+
+        if (isExistingAccount) {
+          toast.error('Email already taken. Please use a different email or sign in.');
+          setIsLoading(false);
+          return;
+        }
+
         // Now send OTP for email verification (separate from account creation)
         const { error: otpError } = await supabase.auth.signInWithOtp({
-          email: signUpData.email,
+          email: normalizedSignUpEmail,
           options: {
             shouldCreateUser: false // Don't create user again, they're already created by signUp
           }
@@ -286,7 +320,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
 
         // Store signup data temporarily for verification page
         try {
-          localStorage.setItem('signup_email', signUpData.email);
+          localStorage.setItem('signup_email', normalizedSignUpEmail);
           localStorage.setItem('signup_user_type', userType);
           localStorage.setItem('signup_customer_data', JSON.stringify(customerData));
           localStorage.setItem('signup_vendor_data', JSON.stringify(vendorData));
@@ -301,7 +335,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
         // Redirect to verification page
         setTimeout(() => {
           onOpenChange(false);
-          navigate('/verify', { state: { email: signUpData.email, userType } });
+          navigate('/verify', { state: { email: normalizedSignUpEmail, userType } });
         }, 1000);
       } else {
         // Sign in flow with Turnstile and rate limiting
@@ -443,6 +477,8 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
     setIsLoading(true);
     try {
       if (isSignUp) {
+        const normalizedSignUpEmail = signUpData.email.trim().toLowerCase();
+
         // Re-run signup with validated password
         if (!acceptedTermsAndPrivacy) {
           setIsLoading(false);
@@ -468,7 +504,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
         const { data: existingUser, error: checkError } = await supabase
           .from('profiles')
           .select('email')
-          .eq('email', signUpData.email)
+          .eq('email', normalizedSignUpEmail)
           .single();
 
         if (existingUser) {
@@ -487,7 +523,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
 
         // Create account with signUp (with password)
         const { data: signUpResult, error: signUpError } = await supabase.auth.signUp({
-          email: signUpData.email,
+          email: normalizedSignUpEmail,
           password: signUpData.password,
           options: {
             emailRedirectTo: `${window.location.origin}/auth/callback`,
@@ -513,12 +549,23 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
           return;
         }
 
+        const isExistingAccount =
+          !!signUpResult.user &&
+          Array.isArray(signUpResult.user.identities) &&
+          signUpResult.user.identities.length === 0;
+
+        if (isExistingAccount) {
+          toast.error('Email already taken. Please use a different email or sign in.');
+          setIsLoading(false);
+          return;
+        }
+
         // signUp() automatically sends OTP email via "Confirm Signup" template
         // No need to call signInWithOtp() for signup trigger
 
         // Store signup data temporarily for verification page
         try {
-          localStorage.setItem('signup_email', signUpData.email);
+          localStorage.setItem('signup_email', normalizedSignUpEmail);
           localStorage.setItem('signup_user_type', userType || '');
           localStorage.setItem('signup_customer_data', JSON.stringify(customerData));
           localStorage.setItem('signup_vendor_data', JSON.stringify(vendorData));
@@ -532,7 +579,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
         // Redirect to verification page
         setTimeout(() => {
           onOpenChange(false);
-          navigate('/verify', { state: { email: signUpData.email, userType } });
+          navigate('/verify', { state: { email: normalizedSignUpEmail, userType } });
         }, 1000);
       } else {
         const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
@@ -761,6 +808,19 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
                         </svg>
                         Continue with Google
                       </Button>
+
+                      <Button
+                        type="button"
+                        onClick={handleAppleSignIn}
+                        variant="outline"
+                        className="w-full flex items-center justify-center gap-2"
+                        disabled={isLoading}
+                      >
+                        <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                          <path d="M16.37 12.72c.02 2.25 1.97 2.99 1.99 3-.02.05-.31 1.08-1.03 2.14-.62.92-1.26 1.84-2.27 1.86-.99.02-1.31-.59-2.45-.59-1.14 0-1.5.57-2.43.61-.97.04-1.71-.98-2.34-1.89-1.28-1.85-2.26-5.22-.94-7.52.66-1.14 1.84-1.86 3.12-1.88.97-.02 1.89.65 2.45.65.56 0 1.62-.8 2.73-.68.46.02 1.76.19 2.59 1.41-.07.04-1.55.9-1.52 2.9zm-2.05-5.07c.52-.63.87-1.5.78-2.37-.75.03-1.66.5-2.2 1.13-.48.55-.9 1.44-.79 2.29.84.07 1.69-.42 2.21-1.05z" />
+                        </svg>
+                        Continue with Apple
+                      </Button>
                       
                       <div className="text-center">
                         <button
@@ -837,11 +897,6 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
                           </div>
                         </div>
                         
-                        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-                          <p className="text-sm text-blue-700">
-                            <strong>Secure Signup:</strong> Create your account and set your password. We'll send a verification code to confirm your email.
-                          </p>
-                        </div>
                       </>
                     )}
 
@@ -1021,11 +1076,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
                         <div className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-center text-xs text-green-700">
                           Account created. Check your email to verify, then return to sign in.
                         </div>
-                      ) : (
-                        <p className="text-xs text-muted-foreground text-center">
-                          After clicking Create Account, check your email to verify, then come back and sign in.
-                        </p>
-                      )}
+                      ) : null}
                     
                     <div className="relative">
                       <div className="absolute inset-0 flex items-center">
@@ -1050,6 +1101,19 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
                         <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
                       </svg>
                       Continue with Google
+                    </Button>
+
+                    <Button
+                      type="button"
+                      onClick={handleAppleSignIn}
+                      variant="outline"
+                      className="w-full flex items-center justify-center gap-2"
+                      disabled={isLoading}
+                    >
+                      <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M16.37 12.72c.02 2.25 1.97 2.99 1.99 3-.02.05-.31 1.08-1.03 2.14-.62.92-1.26 1.84-2.27 1.86-.99.02-1.31-.59-2.45-.59-1.14 0-1.5.57-2.43.61-.97.04-1.71-.98-2.34-1.89-1.28-1.85-2.26-5.22-.94-7.52.66-1.14 1.84-1.86 3.12-1.88.97-.02 1.89.65 2.45.65.56 0 1.62-.8 2.73-.68.46.02 1.76.19 2.59 1.41-.07.04-1.55.9-1.52 2.9zm-2.05-5.07c.52-.63.87-1.5.78-2.37-.75.03-1.66.5-2.2 1.13-.48.55-.9 1.44-.79 2.29.84.07 1.69-.42 2.21-1.05z" />
+                      </svg>
+                      Continue with Apple
                     </Button>
                   </form>
                 </TabsContent>

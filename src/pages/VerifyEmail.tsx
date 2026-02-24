@@ -147,8 +147,11 @@ const VerifyEmail = () => {
         }, 2000);
       } catch (parseError) {
         console.error('Error parsing stored data:', parseError);
-        // Proceed anyway
-        navigate('/dashboard');
+        if (userType === 'vendor') {
+          navigate('/vendor-onboarding');
+        } else {
+          navigate('/dashboard');
+        }
       }
     } catch (err) {
       console.error('Error in verification success handler:', err);

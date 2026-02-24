@@ -81,20 +81,53 @@ export class OrderService {
   }
 
   static async addToCart(userId: string, item: { product_id: string; product_name?: string; product_category?: string; quantity?: number; price?: number; }) {
-    const { error } = await supabase
+    const quantityToAdd = item.quantity || 1;
+
+    const { data: existingItem, error: existingError } = await supabase
+      .from('user_cart_items')
+      .select('id, quantity')
+      .eq('user_id', userId)
+      .eq('product_id', item.product_id)
+      .maybeSingle();
+
+    if (existingError) {
+      throw new Error(existingError.message);
+    }
+
+    if (existingItem) {
+      const { error: updateError } = await supabase
+        .from('user_cart_items')
+        .update({
+          quantity: (existingItem.quantity || 0) + quantityToAdd,
+          removed_at: null,
+          added_at: new Date().toISOString(),
+          product_name: item.product_name,
+          product_category: item.product_category,
+          price: item.price
+        })
+        .eq('id', existingItem.id);
+
+      if (updateError) {
+        throw new Error(updateError.message);
+      }
+      return;
+    }
+
+    const { error: insertError } = await supabase
       .from('user_cart_items')
       .insert({
         user_id: userId,
         product_id: item.product_id,
         product_name: item.product_name,
         product_category: item.product_category,
-        quantity: item.quantity || 1,
+        quantity: quantityToAdd,
         price: item.price,
         added_at: new Date().toISOString(),
         removed_at: null
       });
-    if (error) {
-      throw new Error(error.message);
+
+    if (insertError) {
+      throw new Error(insertError.message);
     }
   }
 

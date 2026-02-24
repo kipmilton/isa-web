@@ -5,6 +5,7 @@ import { Heart, ShoppingCart, Star, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { OrderService } from "@/services/orderService";
 
 interface ChatProduct {
   id: string;
@@ -28,6 +29,7 @@ const ChatProductCard = ({ product, onAddToCart, onViewDetails }: ChatProductCar
   const { user } = useAuth();
   const [isLiked, setIsLiked] = useState(false);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
+  const [isInCart, setIsInCart] = useState(false);
   const [actualRating, setActualRating] = useState<number | null>(null);
   const [actualReviewCount, setActualReviewCount] = useState<number | null>(null);
 
@@ -74,6 +76,23 @@ const ChatProductCard = ({ product, onAddToCart, onViewDetails }: ChatProductCar
     checkWishlist();
   }, [user, product.id]);
 
+  useEffect(() => {
+    const checkCart = async () => {
+      if (!user) {
+        setIsInCart(false);
+        return;
+      }
+      try {
+        const cartItems = await OrderService.getCartItems(user.id);
+        setIsInCart(cartItems.some(item => item.product_id === product.id));
+      } catch (error) {
+        console.error('Error checking cart:', error);
+      }
+    };
+
+    checkCart();
+  }, [user, product.id]);
+
   const handleLike = async () => {
     if (!user) {
       toast.error("Please sign in to save items");
@@ -115,32 +134,30 @@ const ChatProductCard = ({ product, onAddToCart, onViewDetails }: ChatProductCar
 
     setIsAddingToCart(true);
     try {
-      // Check if item already in cart
-      const { data: existingItem } = await supabase
-        .from('cart_items')
-        .select('id, quantity')
-        .eq('user_id', user.id)
-        .eq('product_id', product.id)
-        .maybeSingle();
+      const cartItems = await OrderService.getCartItems(user.id);
+      const existingItems = cartItems.filter(item => item.product_id === product.id);
+      const existingItem = existingItems[0];
 
-      if (existingItem) {
-        // Update quantity
-        await supabase
-          .from('cart_items')
-          .update({ quantity: existingItem.quantity + 1 })
-          .eq('id', existingItem.id);
+      if (isInCart && existingItems.length > 0) {
+        await Promise.all(existingItems.map(item => OrderService.removeFromCart(item.id)));
+        setIsInCart(false);
+        toast.success("Removed from cart!");
+      } else if (existingItem) {
+        await OrderService.updateCartItem(existingItem.id, existingItem.quantity + 1);
+        setIsInCart(true);
+        toast.success("Added to cart!");
       } else {
-        // Add new item
-        await supabase
-          .from('cart_items')
-          .insert({
-            user_id: user.id,
-            product_id: product.id,
-            quantity: 1
-          });
+        await OrderService.addToCart(user.id, {
+          product_id: product.id,
+          product_name: product.name,
+          product_category: product.main_category,
+          price: product.price,
+          quantity: 1
+        });
+        setIsInCart(true);
+        toast.success("Added to cart!");
       }
 
-      toast.success("Added to cart! 🛒");
       onAddToCart?.(product);
     } catch (error) {
       console.error('Error adding to cart:', error);
@@ -241,16 +258,20 @@ const ChatProductCard = ({ product, onAddToCart, onViewDetails }: ChatProductCar
             onClick={handleAddToCart}
             disabled={isAddingToCart}
             size="sm"
-            className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground text-xs"
+            className={`flex-1 text-xs ${
+              isInCart
+                ? 'bg-green-600 hover:bg-green-700 text-white'
+                : 'bg-orange-500 hover:bg-orange-600 text-white'
+            }`}
           >
             <ShoppingCart className="h-3 w-3 mr-1" />
-            {isAddingToCart ? 'Adding...' : 'Add to Cart'}
+            {isAddingToCart ? 'Updating...' : isInCart ? 'Remove from Cart' : 'Add to Cart'}
           </Button>
           
           <Button
             variant="outline"
             size="sm"
-            className="text-xs border-border hover:border-primary hover:text-primary"
+            className="text-xs border-orange-300 bg-white text-orange-600 hover:bg-orange-50 hover:border-orange-400"
             onClick={() => onViewDetails?.(product)}
           >
             <Eye className="h-3 w-3" />

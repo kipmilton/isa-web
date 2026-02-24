@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Heart, ShoppingCart, Star, ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import { OrderService } from "@/services/orderService";
 
 interface ChatProduct {
   id: string;
@@ -42,12 +43,30 @@ const ChatProductQuickView = ({ product, open, onClose }: ChatProductQuickViewPr
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isLiked, setIsLiked] = useState(false);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
+  const [isInCart, setIsInCart] = useState(false);
 
   useEffect(() => {
     if (product && open) {
       fetchProductDetails(product.id);
     }
   }, [product, open]);
+
+  useEffect(() => {
+    const checkCart = async () => {
+      if (!user || !product) {
+        setIsInCart(false);
+        return;
+      }
+      try {
+        const cartItems = await OrderService.getCartItems(user.id);
+        setIsInCart(cartItems.some(item => item.product_id === product.id));
+      } catch (error) {
+        console.error('Error checking cart:', error);
+      }
+    };
+
+    checkCart();
+  }, [user, product]);
 
   const fetchProductDetails = async (productId: string) => {
     setLoading(true);
@@ -122,29 +141,29 @@ const ChatProductQuickView = ({ product, open, onClose }: ChatProductQuickViewPr
 
     setIsAddingToCart(true);
     try {
-      const { data: existingItem } = await supabase
-        .from('cart_items')
-        .select('id, quantity')
-        .eq('user_id', user.id)
-        .eq('product_id', details.id)
-        .single();
+      const cartItems = await OrderService.getCartItems(user.id);
+      const existingItems = cartItems.filter(item => item.product_id === details.id);
+      const existingItem = existingItems[0];
 
-      if (existingItem) {
-        await supabase
-          .from('cart_items')
-          .update({ quantity: existingItem.quantity + 1 })
-          .eq('id', existingItem.id);
+      if (isInCart && existingItems.length > 0) {
+        await Promise.all(existingItems.map(item => OrderService.removeFromCart(item.id)));
+        setIsInCart(false);
+        toast.success("Removed from cart!");
+      } else if (existingItem) {
+        await OrderService.updateCartItem(existingItem.id, existingItem.quantity + 1);
+        setIsInCart(true);
+        toast.success("Added to cart!");
       } else {
-        await supabase
-          .from('cart_items')
-          .insert({
-            user_id: user.id,
-            product_id: details.id,
-            quantity: 1
-          });
+        await OrderService.addToCart(user.id, {
+          product_id: details.id,
+          product_name: details.name,
+          product_category: details.main_category,
+          price: details.price,
+          quantity: 1
+        });
+        setIsInCart(true);
+        toast.success("Added to cart!");
       }
-
-      toast.success("Added to cart! 🛒");
     } catch (error) {
       console.error('Error adding to cart:', error);
       toast.error("Failed to add to cart");
@@ -184,6 +203,9 @@ const ChatProductQuickView = ({ product, open, onClose }: ChatProductQuickViewPr
             <DialogTitle className="text-lg font-semibold truncate max-w-[200px]">
               {loading ? 'Loading...' : 'Product Details'}
             </DialogTitle>
+            <DialogDescription className="sr-only">
+              View product details and add or remove the item from your cart.
+            </DialogDescription>
             <div className="w-20" /> {/* Spacer for centering */}
           </div>
         </DialogHeader>
@@ -323,10 +345,14 @@ const ChatProductQuickView = ({ product, open, onClose }: ChatProductQuickViewPr
               <Button
                 onClick={handleAddToCart}
                 disabled={isAddingToCart}
-                className="flex-1 bg-orange-500 hover:bg-orange-600 text-white"
+                className={`flex-1 ${
+                  isInCart
+                    ? 'bg-green-600 hover:bg-green-700 text-white'
+                    : 'bg-orange-500 hover:bg-orange-600 text-white'
+                }`}
               >
                 <ShoppingCart className="h-4 w-4 mr-2" />
-                {isAddingToCart ? 'Adding...' : 'Add to Cart'}
+                {isAddingToCart ? 'Updating...' : isInCart ? 'Remove from Cart' : 'Add to Cart'}
               </Button>
             </div>
           </div>

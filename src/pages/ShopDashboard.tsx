@@ -344,17 +344,25 @@ const ShopDashboard = () => {
       return;
     }
     try {
-      await OrderService.addToCart(user.id, {
-        product_id: product.id,
-        product_name: product.name,
-        product_category: product.category,
-        price: product.price,
-      });
-      await loadCart();
-      toast({ title: "Added to cart!", description: "Item has been added to your shopping cart." });
-      try { playAddToCart(); } catch {}
+      const existingCartItems = cartItems.filter((item: any) => item.product_id === product.id);
+
+      if (existingCartItems.length > 0) {
+        await Promise.all(existingCartItems.map((item: any) => OrderService.removeFromCart(item.id)));
+        await loadCart();
+        toast({ title: "Removed from cart", description: "Item has been removed from your shopping cart." });
+      } else {
+        await OrderService.addToCart(user.id, {
+          product_id: product.id,
+          product_name: product.name,
+          product_category: product.category,
+          price: product.price,
+        });
+        await loadCart();
+        toast({ title: "Added to cart!", description: "Item has been added to your shopping cart." });
+        try { playAddToCart(); } catch {}
+      }
     } catch (e: any) {
-      toast({ title: "Failed to add to cart", description: e.message || "Please try again." });
+      toast({ title: "Failed to update cart", description: e.message || "Please try again." });
     }
   };
 
@@ -1040,6 +1048,7 @@ const ShopDashboard = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {products.map(product => {
                 const liked = likedItems.some((item: any) => item.product_id === product.id);
+                const isInCart = cartItems.some((item: any) => item.product_id === product.id);
                 return (
                   <Card key={product.id} className="group hover:shadow-xl transition-all duration-300 hover:-translate-y-1 bg-white rounded-xl overflow-hidden border-0 shadow-md">
                     <div className="relative h-48 overflow-hidden">
@@ -1141,11 +1150,15 @@ const ShopDashboard = () => {
                       
                       <Button 
                         onClick={() => handleAddToCart(product)}
-                        className="w-full bg-gray-50 hover:bg-gray-100 text-gray-700 border border-gray-200 font-medium rounded-lg transition-all duration-200 hover:shadow-md"
+                        className={`w-full font-medium rounded-lg transition-all duration-200 hover:shadow-md ${
+                          isInCart
+                            ? 'bg-green-600 hover:bg-green-700 text-white border border-green-700'
+                            : 'bg-gray-50 hover:bg-gray-100 text-gray-700 border border-gray-200'
+                        }`}
                         variant="outline"
                       >
                         <ShoppingCart className="w-4 h-4 mr-2" />
-                        Add to Cart
+                        {isInCart ? 'Remove from Cart' : 'Add to Cart'}
                       </Button>
                     </CardContent>
                   </Card>
