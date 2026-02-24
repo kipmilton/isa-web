@@ -18,6 +18,7 @@ import {
 import { ImageUploadService } from "@/services/imageUploadService";
 import { useToast } from "@/hooks/use-toast";
 import ProductImageFallback from "@/components/ProductImageFallback";
+import VendorImageCapture from "./VendorImageCapture";
 
 interface ImageUploadProps {
   onImageUpload: (result: any) => void;
@@ -91,6 +92,40 @@ const ImageUpload = ({
       setImages(prev => [...prev, newImage]);
       onImageUpload(result);
       
+      toast({
+        title: "Success",
+        description: "Image uploaded successfully"
+      });
+    } catch (error) {
+      toast({
+        title: "Upload Failed",
+        description: error instanceof Error ? error.message : "Failed to upload image",
+        variant: "destructive"
+      });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleCapturedImage = async (file: File) => {
+    setUploading(true);
+    try {
+      const result = await ImageUploadService.uploadImage(file);
+
+      if (result.error) {
+        throw new Error(result.error);
+      }
+
+      const newImage: ImageData = {
+        url: result.url,
+        description: `Image ${images.length + 1}`,
+        isMain: images.length === 0,
+        type: 'upload'
+      };
+
+      setImages(prev => [...prev, newImage]);
+      onImageUpload(result);
+
       toast({
         title: "Success",
         description: "Image uploaded successfully"
@@ -193,6 +228,10 @@ const ImageUpload = ({
         onDrop={handleDrop}
       >
         <div className="space-y-4">
+          <VendorImageCapture
+            onImageReady={handleCapturedImage}
+            disabled={images.length >= maxImages || uploading}
+          />
           <div className="flex justify-center">
             <Camera className="w-12 h-12 text-gray-400" />
           </div>
@@ -202,6 +241,9 @@ const ImageUpload = ({
             </p>
             <p className="text-sm text-gray-600">
               Drag and drop images here, or click to browse
+            </p>
+            <p className="text-xs text-gray-500 mt-1">
+              Input max 10MB. Auto square-crop, resize 1000-2048px, compress under ~500KB.
             </p>
             <p className="text-xs text-gray-500 mt-1">
               {images.length}/{maxImages} images uploaded

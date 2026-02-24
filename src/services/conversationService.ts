@@ -117,7 +117,10 @@ export class ConversationService {
           user_id: userId,
           role,
           content,
-          metadata
+          metadata: {
+            platform: 'website',
+            ...(metadata || {})
+          }
         })
         .select()
         .single();

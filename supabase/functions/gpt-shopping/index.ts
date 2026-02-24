@@ -65,8 +65,8 @@ function detectLanguage(message: string): string {
   return 'en';
 }
 
-// Product categories catalog for GPT context
-const CATEGORY_CATALOG = `
+// Product categories catalog fallback for GPT context
+const DEFAULT_CATEGORY_CATALOG = `
 MAIN CATEGORIES AND SUBCATEGORIES:
 - Fashion: Men's Clothing, Women's Clothing, Kids' Clothing, Shoes, Bags, Accessories
 - Electronics: Mobile Phones & Tablets, Computers & Laptops, Audio & Headphones, Cameras, Gaming, TVs & Home Entertainment
@@ -78,6 +78,14 @@ MAIN CATEGORIES AND SUBCATEGORIES:
 - Health & Wellness: Supplements, Medical Devices, Personal Care
 - Automotive: Car Accessories, Motorcycle Gear, Tools & Equipment
 - Books & Stationery: Books, Office Supplies, Art Supplies
+`;
+
+const DEFAULT_FEATURE_CONTEXT = `
+Core filterable fields:
+- brand, search_terms, min_price, max_price
+- has_warranty, warranty_period, warranty_unit
+- materials, tags
+- attributes: size, color, material, style, gender, age_group, shoe_size, clothing_type
 `;
 
 interface Product {
@@ -191,6 +199,66 @@ async function applyAttributeFilters(
   return query;
 }
 
+async function buildCatalogContext(supabase: any): Promise<{ categoryCatalog: string; featureContext: string }> {
+  let categoryCatalog = DEFAULT_CATEGORY_CATALOG;
+  let featureContext = DEFAULT_FEATURE_CONTEXT;
+
+  try {
+    const { data: categoriesData } = await supabase
+      .from('products')
+      .select('main_category, subcategory, sub_subcategory')
+      .eq('status', 'approved')
+      .eq('is_active', true)
+      .eq('banned', false)
+      .limit(3000);
+
+    if (categoriesData && categoriesData.length > 0) {
+      const grouped = new Map<string, Set<string>>();
+      categoriesData.forEach((row: any) => {
+        const main = row.main_category || 'Other';
+        const sub = row.subcategory || 'General';
+        const subsub = row.sub_subcategory || '';
+        const key = main;
+        if (!grouped.has(key)) grouped.set(key, new Set());
+        grouped.get(key)!.add(subsub ? `${sub} > ${subsub}` : sub);
+      });
+
+      const lines = Array.from(grouped.entries())
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([main, subs]) => `- ${main}: ${Array.from(subs).sort().join(', ')}`);
+
+      if (lines.length > 0) {
+        categoryCatalog = `MAIN CATEGORIES AND SUBCATEGORIES:\n${lines.join('\n')}`;
+      }
+    }
+
+    const { data: attributesData } = await supabase
+      .from('product_attributes')
+      .select('attribute_name')
+      .limit(2000);
+
+    const attributeNames = Array.from(
+      new Set(
+        (attributesData || [])
+          .map((row: any) => row.attribute_name)
+          .filter((name: string | null) => !!name)
+      )
+    ).sort();
+
+    if (attributeNames.length > 0) {
+      featureContext = `Core filterable fields:
+- brand, search_terms, min_price, max_price
+- has_warranty, warranty_period, warranty_unit
+- materials, tags
+- attributes from live catalog: ${attributeNames.join(', ')}`;
+    }
+  } catch (error) {
+    console.error('Failed to build dynamic catalog context:', error);
+  }
+
+  return { categoryCatalog, featureContext };
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -240,9 +308,10 @@ serve(async (req) => {
     }
 
     // Build system prompt based on mode and language
+    const { categoryCatalog, featureContext } = await buildCatalogContext(supabase);
     const systemPrompt = mode === 'gift' 
-      ? buildGiftSystemPrompt(giftContext, language)
-      : buildShoppingSystemPrompt(displayName, language);
+      ? buildGiftSystemPrompt(giftContext, language, categoryCatalog, featureContext)
+      : buildShoppingSystemPrompt(displayName, language, categoryCatalog, featureContext);
 
     // Prepare messages for OpenAI
     const messages = [
@@ -524,7 +593,12 @@ serve(async (req) => {
   }
 });
 
-function buildShoppingSystemPrompt(userName: string, language: string = 'en'): string {
+function buildShoppingSystemPrompt(
+  userName: string,
+  language: string = 'en',
+  categoryCatalog: string = DEFAULT_CATEGORY_CATALOG,
+  featureContext: string = DEFAULT_FEATURE_CONTEXT
+): string {
   const langName = LANGUAGE_NAMES[language] || 'English';
   const languageInstruction = language !== 'en' 
     ? `\n\nIMPORTANT LANGUAGE INSTRUCTION: The user greeted you in ${langName}. You MUST respond in ${langName} for ALL your messages in this conversation. Keep product names in English but explain everything else in ${langName}.`
@@ -558,25 +632,24 @@ PRODUCT COMPARISON GUIDELINES:
 - Provide a clear recommendation based on value for money and user needs
 
 PRODUCT CATALOG:
-${CATEGORY_CATALOG}
+${categoryCatalog}
 
 DATA FIELDS YOU CAN FILTER ON:
-- main_category, subcategory, sub_subcategory (use exact names from catalog)
-- brand, search_terms (name/description keywords)
-- min_price, max_price (in KES)
-- gender (male, female, unisex, kids, baby) - for fashion/swimwear
-- has_warranty, warranty_period, warranty_unit
-- materials, tags (arrays)
-- attributes (size, color, material, style, etc.)
+${featureContext}
 
 BEHAVIOR:
 - Be helpful, professional, and efficient
-- When searching, use specific categories from the catalog
+- When searching, use exact category names from the live catalog above
 - After showing products, say: "Like what you see? Add items to your cart, then **[click here to view your cart](/cart)** to checkout!"
 - If no products found, suggest alternative searches or categories`;
 }
 
-function buildGiftSystemPrompt(giftContext?: ChatRequest['giftContext'], language: string = 'en'): string {
+function buildGiftSystemPrompt(
+  giftContext?: ChatRequest['giftContext'],
+  language: string = 'en',
+  categoryCatalog: string = DEFAULT_CATEGORY_CATALOG,
+  featureContext: string = DEFAULT_FEATURE_CONTEXT
+): string {
   const langName = LANGUAGE_NAMES[language] || 'English';
   const languageInstruction = language !== 'en' 
     ? `\n\nIMPORTANT LANGUAGE INSTRUCTION: Respond in ${langName} for ALL your messages. Keep product names in English but explain everything else in ${langName}.`
@@ -609,7 +682,10 @@ CART & CHECKOUT:
 - When users want to buy, tell them to add items using the 'Add to Cart' button, then **[click here to view your cart](/cart)** to checkout
 
 PRODUCT CATALOG:
-${CATEGORY_CATALOG}
+${categoryCatalog}
+
+DATA FIELDS YOU CAN FILTER ON:
+${featureContext}
 
 GIFT RECOMMENDATION STRATEGY:
 1. Consider the recipient's age and gender for appropriate categories
