@@ -79,6 +79,11 @@ export const PAGE_SEO = {
     description: 'Get help with your MyPlug orders, payments, and account. FAQs, contact support, returns policy. We\'re here to help you shop smarter.',
     keywords: 'MyPlug help, customer support Kenya, shopping help, order support, returns policy'
   },
+  privacyPolicy: {
+    title: 'Privacy Policy | MyPlug Kenya',
+    description: 'Read the MyPlug Privacy Policy for details on data collection, processing, retention, account deletion, and your privacy rights.',
+    keywords: 'MyPlug privacy policy, data protection, GDPR transparency, account deletion, cookies policy'
+  },
   product: (name: string, category: string, price: number) => ({
     title: `${name} - KES ${price.toLocaleString()} | Buy via Chat on MyPlug`,
     description: `Buy ${name} on MyPlug Kenya. Shop through chat, secure mobile payment, fast delivery in Nairobi. ${category} product available now.`,

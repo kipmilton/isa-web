@@ -531,6 +531,20 @@ const HelpCenter: React.FC = () => {
           </div>
         </CardContent>
       </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Legal and Privacy</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <p className="text-gray-600 dark:text-gray-300">
+            Read our full Privacy Policy for details on data collection, usage, retention, and your rights.
+          </p>
+          <Link to="/privacy-policy" className="shrink-0">
+            <Button variant="outline">View Privacy Policy</Button>
+          </Link>
+        </CardContent>
+      </Card>
     </div>
   );
 

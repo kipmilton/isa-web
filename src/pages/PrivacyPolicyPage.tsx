@@ -1,292 +1,199 @@
-import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import Footer from "@/components/layout/Footer";
+import Header from "@/components/layout/Header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import useSEO from "@/hooks/useSEO";
+import { PAGE_SEO } from "@/utils/seo/seoConfig";
+import { Link } from "react-router-dom";
 
 export default function PrivacyPolicyPage() {
-  const navigate = useNavigate();
+  useSEO({
+    title: PAGE_SEO.privacyPolicy.title,
+    description: PAGE_SEO.privacyPolicy.description,
+    keywords: PAGE_SEO.privacyPolicy.keywords,
+    url: "https://myplug.co.ke/privacy-policy",
+  });
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-blue-50">
-      {/* Header */}
-      <header className="bg-white/80 backdrop-blur-md shadow-lg border-b border-orange-200 sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-4">
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                onClick={() => navigate(-1)}
-                className="text-gray-600 hover:text-gray-800"
-              >
-                <ArrowLeft className="w-5 h-5" />
-              </Button>
-              <div>
-                <h1 className="text-xl font-bold text-orange-600">Privacy Policy</h1>
-                <p className="text-sm text-gray-500">MyPlug Technologies Limited</p>
-              </div>
-            </div>
+    <div className="min-h-screen bg-gray-50 dark:bg-slate-900 flex flex-col">
+      <Header />
+
+      <main className="flex-1 container mx-auto px-4 py-8">
+        <div className="max-w-5xl mx-auto">
+          <div className="text-sm text-gray-500 mb-5">
+            <Link to="/" className="hover:text-primary">
+              Home
+            </Link>
+            <span className="mx-2">/</span>
+            <span className="text-gray-800 dark:text-gray-200">Privacy Policy</span>
           </div>
-        </div>
-      </header>
 
-      <div className="max-w-4xl mx-auto px-4 py-8">
-        <Card>
-          <CardHeader>
-            <CardTitle>Privacy Policy & Data Protection</CardTitle>
-            <p className="text-sm text-gray-500 mt-2">
-              Last Updated: February 22, 2026 | Effective Date: January 1, 2026
-            </p>
-          </CardHeader>
-          <CardContent className="space-y-8 prose prose-sm max-w-none">
-            <section>
-              <h2 className="text-2xl font-bold text-gray-900">Why We Collect Your Data</h2>
-              <div className="space-y-4 mt-4">
-                <div>
-                  <h3 className="font-semibold text-lg text-gray-800">
-                    👗 Gender & Age
-                  </h3>
-                  <p className="text-gray-700">
-                    We collect your gender and age to recommend specialized products suited to your
-                    preferences and needs. This helps us personalize your shopping experience and suggest
-                    items that are more likely to interest you.
-                  </p>
-                </div>
-
-                <div>
-                  <h3 className="font-semibold text-lg text-gray-800">
-                    📍 Location (County, Constituency, Ward)
-                  </h3>
-                  <p className="text-gray-700">
-                    Your location data is essential for calculating delivery fees accurately and ensuring
-                    we serve your area. We use this information to determine shipping costs, delivery
-                    timeframes, and service availability in your region.
-                  </p>
-                </div>
-
-                <div>
-                  <h3 className="font-semibold text-lg text-gray-800">
-                    📧 Email & Phone
-                  </h3>
-                  <p className="text-gray-700">
-                    Your email and phone number are used for:
-                  </p>
-                  <ul className="list-disc list-inside text-gray-700 space-y-1 mt-2">
-                    <li>Order confirmations and shipping updates</li>
-                    <li>Customer support and issue resolution</li>
-                    <li>Important communications about your purchases</li>
-                    <li>Account security and verification</li>
-                  </ul>
-                </div>
-
-                <div>
-                  <h3 className="font-semibold text-lg text-gray-800">
-                    📋 Order History
-                  </h3>
-                  <p className="text-gray-700">
-                    We maintain your order history to:
-                  </p>
-                  <ul className="list-disc list-inside text-gray-700 space-y-1 mt-2">
-                    <li>Provide you with purchase records</li>
-                    <li>Enable returns and exchanges</li>
-                    <li>Improve our services based on your preferences</li>
-                    <li>Comply with legal and tax requirements</li>
-                  </ul>
-                </div>
-              </div>
-            </section>
-
-            <section>
-              <h2 className="text-2xl font-bold text-gray-900">Your Privacy Rights</h2>
-              <div className="space-y-4 mt-4">
-                <div className="bg-blue-50 border border-blue-200 p-4 rounded-lg">
-                  <h3 className="font-semibold text-gray-800 mb-2">
-                    ✓ Right to Access and View
-                  </h3>
-                  <p className="text-gray-700">
-                    You have the right to view and access all your personal information anytime through
-                    your account settings or by requesting it from us.
-                  </p>
-                </div>
-
-                <div className="bg-green-50 border border-green-200 p-4 rounded-lg">
-                  <h3 className="font-semibold text-gray-800 mb-2">
-                    ✏️ Right to Edit and Correct
-                  </h3>
-                  <p className="text-gray-700">
-                    You can edit your personal information at any time, including:
-                  </p>
-                  <ul className="list-disc list-inside text-gray-700 space-y-1 mt-2">
-                    <li>Name, email, and phone number</li>
-                    <li>Date of birth and gender</li>
-                    <li>Location (county, constituency, ward)</li>
-                  </ul>
-                </div>
-
-                <div className="bg-purple-50 border border-purple-200 p-4 rounded-lg">
-                  <h3 className="font-semibold text-gray-800 mb-2">
-                    📥 Right to Data Portability
-                  </h3>
-                  <p className="text-gray-700">
-                    You can request a copy of your data in a readable format (JSON or PDF) that you can
-                    download and transfer to another service.
-                  </p>
-                </div>
-
-                <div className="bg-red-50 border border-red-200 p-4 rounded-lg">
-                  <h3 className="font-semibold text-gray-800 mb-2">
-                    🗑️ Right to Delete Your Account
-                  </h3>
-                  <p className="text-gray-700">
-                    You can permanently delete your account and have your login credentials removed. Your
-                    order history will be retained (anonymized) for business records and legal compliance,
-                    but you will not be able to log in.
-                  </p>
-                </div>
-              </div>
-            </section>
-
-            <section>
-              <h2 className="text-2xl font-bold text-gray-900">Data Deletion & Retention</h2>
-              <div className="bg-yellow-50 border border-yellow-200 p-4 rounded-lg space-y-3 mt-4">
-                <p className="text-gray-700">
-                  <strong>When you delete your account:</strong>
-                </p>
-                <ul className="list-disc list-inside text-gray-700 space-y-2">
-                  <li>
-                    <strong>Deleted:</strong> Your authentication credentials, name, email, phone, and
-                    date of birth will be permanently removed
-                  </li>
-                  <li>
-                    <strong>Retained (Anonymized):</strong> Your order history will be kept for 7 years
-                    for business records and regulatory compliance
-                  </li>
-                  <li>
-                    <strong>Retained for Analytics:</strong> Your gender and region data (county,
-                    constituency, ward) will be kept for analytics and service improvement
-                  </li>
-                  <li>
-                    <strong>Reconnection:</strong> You can sign up again anytime with a new account using
-                    the same or different email
-                  </li>
-                </ul>
-              </div>
-            </section>
-
-            <section>
-              <h2 className="text-2xl font-bold text-gray-900">Compliance & Legal Basis</h2>
-              <div className="space-y-4 mt-4">
-                <p className="text-gray-700">
-                  MyPlug Technologies Limited is committed to complying with:
-                </p>
-                <ul className="space-y-2 text-gray-700">
-                  <li className="flex items-start gap-2">
-                    <span className="text-orange-500 font-bold">✓</span>
-                    <span>
-                      <strong>GDPR (General Data Protection Regulation)</strong> - European data protection
-                      standards
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="text-orange-500 font-bold">✓</span>
-                    <span>
-                      <strong>POPIA (Protection of Personal Information Act)</strong> - South African
-                      data protection law
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="text-orange-500 font-bold">✓</span>
-                    <span>
-                      <strong>Kenya Data Protection Act, 2019</strong> - Kenyan data protection
-                      requirements
-                    </span>
-                  </li>
-                </ul>
-              </div>
-            </section>
-
-            <section>
-              <h2 className="text-2xl font-bold text-gray-900">How to Exercise Your Rights</h2>
-              <div className="bg-blue-50 p-4 rounded-lg space-y-3 mt-4">
-                <p className="text-gray-700">
-                  You can exercise your privacy rights by:
-                </p>
-                <ul className="list-disc list-inside text-gray-700 space-y-2">
-                  <li>
-                    <strong>View & Edit:</strong> Access the "My Data" section in your account settings
-                  </li>
-                  <li>
-                    <strong>Download Your Data:</strong> Use the data export feature to download your
-                    personal information
-                  </li>
-                  <li>
-                    <strong>Delete Account:</strong> Visit the "Danger Zone" section under account
-                    settings
-                  </li>
-                  <li>
-                    <strong>Contact Us:</strong> Email privacy@myplug.co.ke for additional requests
-                  </li>
-                </ul>
-              </div>
-            </section>
-
-            <section>
-              <h2 className="text-2xl font-bold text-gray-900">Data Security</h2>
-              <p className="text-gray-700 mt-4">
-                We implement industry-standard security measures to protect your information:
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-2xl">Privacy Policy for MyPlug</CardTitle>
+              <p className="text-sm text-gray-600 dark:text-gray-300">Effective Date: February 23, 2026</p>
+              <p className="text-sm text-gray-600 dark:text-gray-300">
+                This policy applies to the MyPlug mobile app and website.
               </p>
-              <ul className="list-disc list-inside text-gray-700 space-y-2 mt-2">
-                <li>Encryption of data in transit and at rest</li>
-                <li>Secure payment processing through certified providers</li>
-                <li>Access controls and authentication systems</li>
-                <li>Regular security audits and vulnerability assessments</li>
-                <li>Employee training on data protection practices</li>
-              </ul>
-            </section>
+            </CardHeader>
 
-            <section>
-              <h2 className="text-2xl font-bold text-gray-900">Contact Us</h2>
-              <div className="bg-gray-50 p-4 rounded-lg space-y-2 mt-4 text-gray-700">
+            <CardContent className="space-y-6 text-sm text-gray-700 dark:text-gray-200 leading-6">
+              <section>
                 <p>
-                  <strong>For Privacy Inquiries:</strong>
-                  <br />
-                  Email: privacy@myplug.co.ke
+                  Welcome to MyPlug. This Privacy Policy explains how MyPlug ("we," "us," or "our")
+                  collects, uses, discloses, and protects your information when you use our ecommerce
+                  mobile app and website (collectively, the "Service"). MyPlug enables users to browse
+                  and purchase physical goods.
                 </p>
-                <p>
-                  <strong>For Support & General Inquiries:</strong>
-                  <br />
-                  Email: support@myplug.co.ke
-                </p>
-                <p>
-                  <strong>Data Protection Officer:</strong>
-                  <br />
-                  Email: dpo@myplug.co.ke
-                </p>
-              </div>
-            </section>
+              </section>
 
-            <section>
-              <div className="bg-orange-50 border-2 border-orange-200 p-4 rounded-lg">
-                <p className="text-gray-800">
-                  <strong>Welcome Message:</strong>
-                  <br />
-                  <span className="text-lg mt-2 block">
-                    😢 <em>We're sad to see you go, but you're welcome back anytime!</em>
-                  </span>
-                </p>
-              </div>
-            </section>
-          </CardContent>
-        </Card>
+              <section>
+                <h2 className="font-semibold text-base mb-2">1. Information We Collect</h2>
+                <p className="mb-2">We collect the following categories of personal and technical information:</p>
+                <ul className="list-disc list-inside space-y-1">
+                  <li>Name</li>
+                  <li>Email address</li>
+                  <li>Phone number</li>
+                  <li>Shipping address</li>
+                  <li>Order history</li>
+                  <li>Authentication profile details from Google Sign-In and Sign in with Apple</li>
+                  <li>
+                    Device and technical information (such as device type, operating system, app version,
+                    IP address, and usage events where applicable)
+                  </li>
+                  <li>Push notification token and preferences (if notifications are enabled)</li>
+                </ul>
+                <p className="mt-2">We use Supabase as our authentication and database provider.</p>
+              </section>
 
-        <div className="mt-8 text-center text-sm text-gray-600">
-          <p>This Privacy Policy was last updated on February 22, 2026</p>
-          <p className="mt-2">
-            By using MyPlug, you acknowledge that you have read, understood, and agree to this Privacy
-            Policy.
-          </p>
+              <section>
+                <h2 className="font-semibold text-base mb-2">2. How We Use Your Data</h2>
+                <p className="mb-2">We process personal data for clear, specific, and legitimate purposes, including to:</p>
+                <ul className="list-disc list-inside space-y-1">
+                  <li>Create and manage user accounts</li>
+                  <li>Authenticate users and secure access</li>
+                  <li>Process and fulfill orders for physical goods</li>
+                  <li>Provide shipping, delivery, and order status updates</li>
+                  <li>Respond to support and service requests</li>
+                  <li>Send transactional notifications and, where permitted, promotional messages</li>
+                  <li>Improve app functionality, reliability, and user experience</li>
+                  <li>Detect fraud, abuse, and security risks</li>
+                  <li>Comply with legal and regulatory obligations</li>
+                </ul>
+              </section>
+
+              <section>
+                <h2 className="font-semibold text-base mb-2">3. Payments and Financial Data</h2>
+                <p>
+                  MyPlug supports online payments through third-party providers, including M-Pesa,
+                  Stripe, and PayPal (as available by region and integration status). Payments are
+                  processed securely by these payment partners.
+                </p>
+                <p className="mt-2">
+                  We do not store full card numbers, CVV codes, or complete card credentials on our systems.
+                </p>
+              </section>
+
+              <section>
+                <h2 className="font-semibold text-base mb-2">4. Data Sharing With Third Parties</h2>
+                <p className="mb-2">We may share data with trusted third parties only where necessary to operate the Service:</p>
+                <ul className="list-disc list-inside space-y-1">
+                  <li>Supabase for authentication and database infrastructure</li>
+                  <li>Google and Apple for social sign-in authentication flows</li>
+                  <li>Payment providers (for example M-Pesa, Stripe, and PayPal) to process payments</li>
+                  <li>Delivery and logistics partners for order fulfillment</li>
+                  <li>Analytics, security, and infrastructure providers acting on our behalf</li>
+                  <li>Regulators, courts, or law enforcement when required by law</li>
+                </ul>
+                <p className="mt-2">We do not sell your personal data.</p>
+              </section>
+
+              <section>
+                <h2 className="font-semibold text-base mb-2">5. Data Retention</h2>
+                <p>
+                  We retain personal data only for as long as necessary to provide the Service, fulfill
+                  transactions, resolve disputes, enforce agreements, and meet legal obligations. Retention
+                  periods vary by data type and legal requirements.
+                </p>
+              </section>
+
+              <section>
+                <h2 className="font-semibold text-base mb-2">6. Your Privacy Rights</h2>
+                <p className="mb-2">Consistent with GDPR-style transparency principles, you may have the right to:</p>
+                <ul className="list-disc list-inside space-y-1">
+                  <li>Access the personal data we hold about you</li>
+                  <li>Request correction of inaccurate or incomplete data</li>
+                  <li>Request deletion of your personal data, subject to legal exceptions</li>
+                  <li>Object to or request restriction of certain processing activities</li>
+                  <li>Request data portability where technically feasible</li>
+                  <li>Withdraw consent for optional processing at any time</li>
+                </ul>
+              </section>
+
+              <section>
+                <h2 className="font-semibold text-base mb-2">7. Account Deletion Instructions</h2>
+                <p className="mb-2">You can request account deletion from within the app:</p>
+                <p className="font-medium">Profile -&gt; Settings -&gt; Danger Zone -&gt; Delete Account</p>
+                <p className="mt-2">
+                  After deletion, your account access is removed and personal data is deleted or anonymized,
+                  except where retention is required for legal, tax, fraud-prevention, or regulatory reasons.
+                </p>
+              </section>
+
+              <section>
+                <h2 className="font-semibold text-base mb-2">8. Cookies and Similar Technologies</h2>
+                <p className="mb-2">Our website may use cookies and related technologies to:</p>
+                <ul className="list-disc list-inside space-y-1">
+                  <li>Maintain login sessions and core functionality</li>
+                  <li>Remember user preferences</li>
+                  <li>Measure performance and improve usability</li>
+                  <li>Protect platform security and prevent abuse</li>
+                </ul>
+                <p className="mt-2">You can manage cookie settings through your browser controls.</p>
+              </section>
+
+              <section>
+                <h2 className="font-semibold text-base mb-2">9. Security Measures</h2>
+                <p className="mb-2">We implement administrative, technical, and organizational safeguards, such as:</p>
+                <ul className="list-disc list-inside space-y-1">
+                  <li>Encryption in transit and, where appropriate, at rest</li>
+                  <li>Access controls and least-privilege permissions</li>
+                  <li>Authentication security controls</li>
+                  <li>Monitoring and incident response procedures</li>
+                </ul>
+                <p className="mt-2">
+                  No system can guarantee absolute security, but we continuously work to protect your data.
+                </p>
+              </section>
+
+              <section>
+                <h2 className="font-semibold text-base mb-2">10. Children&apos;s Privacy (13+)</h2>
+                <p>
+                  MyPlug is intended for users aged 13 and above. We do not knowingly collect personal data
+                  from children under 13 without appropriate authorization. If we learn that data from a child
+                  under 13 was collected without authorization, we will take steps to delete it.
+                </p>
+              </section>
+
+              <section>
+                <h2 className="font-semibold text-base mb-2">11. Changes to This Policy</h2>
+                <p>
+                  We may update this Privacy Policy from time to time. Material updates will be posted on
+                  this page with a revised effective date. Continued use of the Service after updates means
+                  you accept the revised policy.
+                </p>
+              </section>
+
+              <section>
+                <h2 className="font-semibold text-base mb-2">12. Contact Us</h2>
+                <p>If you have privacy questions, requests, or complaints, contact us at:</p>
+                <p className="mt-2 font-medium">support@myplug.co.ke</p>
+              </section>
+            </CardContent>
+          </Card>
         </div>
-      </div>
+      </main>
+
+      <Footer />
     </div>
   );
 }
