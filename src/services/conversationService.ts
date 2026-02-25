@@ -110,22 +110,41 @@ export class ConversationService {
     metadata?: any
   ): Promise<ChatMessage> {
     try {
-      const { data, error } = await supabase
+      const sessionId = metadata?.session_id;
+      const gptMetadata = metadata?.gpt_metadata || {};
+      const insertPayload: any = {
+        conversation_id: conversationId,
+        user_id: userId,
+        role,
+        content,
+        metadata: {
+          platform: 'website',
+          ...(metadata || {})
+        }
+      };
+
+      if (sessionId) {
+        insertPayload.session_id = sessionId;
+        insertPayload.sender_type = role === 'myplug' ? 'bot' : role === 'system' ? 'system' : 'user';
+        insertPayload.message_text = content;
+        insertPayload.gpt_model = gptMetadata.model_used;
+        insertPayload.gpt_tokens_used = gptMetadata.tokens;
+        insertPayload.gpt_sql_queries = gptMetadata.sql_queries;
+        insertPayload.gpt_function_calls = gptMetadata.function_calls;
+      }
+
+      const { data, error } = await (supabase as any)
         .from('chat_messages')
-        .insert({
-          conversation_id: conversationId,
-          user_id: userId,
-          role,
-          content,
-          metadata: {
-            platform: 'website',
-            ...(metadata || {})
-          }
-        })
+        .insert(insertPayload)
         .select()
         .single();
 
       if (error) throw error;
+
+      if (sessionId) {
+        await (supabase as any).rpc('increment_session_message_count', { session_id: sessionId });
+      }
+
       return {
         ...data,
         role: data.role as 'user' | 'myplug' | 'system'

@@ -75,46 +75,142 @@ export default function ConversationDetailModal({
   const fetchConversationDetails = async () => {
     setLoading(true);
     try {
-      // Fetch session (without relationship join)
+      const getDisplayProfile = async (userId: string) => {
+        const { data: userProfile } = await supabase
+          .from('user_profiles' as any)
+          .select('id, full_name, gender, email')
+          .eq('id', userId)
+          .maybeSingle();
+
+        if (userProfile) {
+          return {
+            full_name: userProfile.full_name || 'Unknown',
+            gender: userProfile.gender,
+            email: userProfile.email || 'unknown@example.com'
+          };
+        }
+
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('id, first_name, last_name, gender, email')
+          .eq('id', userId)
+          .maybeSingle();
+
+        const fullName = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ').trim();
+        return {
+          full_name: fullName || 'Unknown',
+          gender: profile?.gender,
+          email: profile?.email || 'unknown@example.com'
+        };
+      };
+
+      // Prefer session-based records (admin-visible with existing RLS policies)
       const { data: sessionData, error: sessionError } = await supabase
-        .from('chat_sessions')
+        .from('chat_sessions' as any)
+        .select('*')
+        .eq('id', conversationId)
+        .maybeSingle();
+
+      if (!sessionError && sessionData) {
+        const [profileData, { data: messagesData, error: messagesError }] = await Promise.all([
+          getDisplayProfile(sessionData.user_id),
+          supabase
+            .from('chat_messages' as any)
+            .select('*')
+            .eq('session_id', conversationId)
+            .order('created_at', { ascending: true })
+        ]);
+
+        if (messagesError) throw messagesError;
+
+        const mappedMessages: Message[] = (messagesData || []).map((msg: any) => ({
+          id: msg.id,
+          created_at: msg.created_at,
+          sender_type: msg.sender_type || (msg.role === 'myplug' ? 'bot' : msg.role) || 'user',
+          message_text: msg.message_text || msg.content || '',
+          gpt_model: msg.gpt_model || msg?.metadata?.gpt_metadata?.model_used,
+          gpt_tokens_used: msg.gpt_tokens_used || msg?.metadata?.gpt_metadata?.tokens,
+          gpt_sql_queries: msg.gpt_sql_queries || msg?.metadata?.gpt_metadata?.sql_queries || [],
+          gpt_function_calls: msg.gpt_function_calls || msg?.metadata?.gpt_metadata?.function_calls || [],
+          products: msg.products || msg?.metadata?.products
+        }));
+
+        setMessages(mappedMessages);
+        setSession({
+          id: sessionData.id,
+          user_id: sessionData.user_id,
+          session_title: sessionData.session_title,
+          platform: sessionData.platform || 'website',
+          language: sessionData.language || 'en',
+          started_at: sessionData.started_at || sessionData.created_at,
+          ended_at: sessionData.ended_at || sessionData.updated_at,
+          is_active: !!sessionData.is_active,
+          message_count: sessionData.message_count ?? mappedMessages.length,
+          user_profiles: {
+            full_name: profileData.full_name,
+            gender: profileData.gender,
+            email: profileData.email
+          }
+        });
+        return;
+      }
+
+      // Fetch conversation (source of truth)
+      const { data: conversationData, error: conversationError } = await supabase
+        .from('chat_conversations')
         .select('*')
         .eq('id', conversationId)
         .single();
 
-      if (sessionError) throw sessionError;
+      if (conversationError) throw conversationError;
 
-      // Fetch user profile separately to avoid RLS/relationship recursion
-      let userProfile: any = null;
-      try {
-        if (sessionData?.user_id) {
-          const { data: profileData, error: profileError } = await supabase
-            .from('user_profiles')
-            .select('id, full_name, gender, email')
-            .eq('id', sessionData.user_id)
-            .maybeSingle();
-
-          if (!profileError) {
-            userProfile = profileData || null;
-          } else {
-            console.warn('Error fetching user profile for session:', profileError);
-          }
-        }
-      } catch (err) {
-        console.warn('Unexpected error fetching user profile:', err);
-      }
-
-      setSession({ ...(sessionData as Session), user_profiles: userProfile });
+      const userProfile = await getDisplayProfile(conversationData.user_id);
 
       // Fetch messages
       const { data: messagesData, error: messagesError } = await supabase
         .from('chat_messages')
         .select('*')
-        .eq('session_id', conversationId)
+        .eq('conversation_id', conversationId)
         .order('created_at', { ascending: true });
 
       if (messagesError) throw messagesError;
-      setMessages(messagesData as Message[]);
+      const mappedMessages: Message[] = (messagesData || []).map((msg: any) => {
+        const metadata = (msg.metadata && typeof msg.metadata === 'object') ? msg.metadata : {};
+        const gptMetadata = (metadata.gpt_metadata && typeof metadata.gpt_metadata === 'object') ? metadata.gpt_metadata : {};
+        return {
+          id: msg.id,
+          created_at: msg.created_at,
+          sender_type: msg.role === 'myplug' ? 'bot' : msg.role,
+          message_text: msg.content || '',
+          gpt_model: gptMetadata.model_used,
+          gpt_tokens_used: gptMetadata.tokens,
+          gpt_sql_queries: gptMetadata.sql_queries || [],
+          gpt_function_calls: gptMetadata.function_calls || [],
+          products: metadata.products
+        };
+      });
+      setMessages(mappedMessages);
+
+      const language = ((messagesData || []).map((m: any) => m.metadata?.language).find(Boolean) || 'en') as string;
+      const platformRaw = ((messagesData || []).map((m: any) => m.metadata?.platform).find(Boolean) || 'website') as string;
+      const platform = ['mobile_app', 'app', 'mobile', 'android', 'ios'].includes(platformRaw?.toLowerCase()) ? 'mobile_app' : 'website';
+
+      setSession({
+        id: conversationData.id,
+        user_id: conversationData.user_id,
+        session_title: conversationData.title,
+        platform,
+        language,
+        started_at: conversationData.created_at,
+        ended_at: conversationData.updated_at,
+        is_active: false,
+        message_count: mappedMessages.length,
+        user_profiles: {
+          full_name: userProfile.full_name,
+          gender: userProfile.gender,
+          email: userProfile.email
+        }
+      });
     } catch (error) {
       console.error('Error fetching conversation details:', error);
       toast.error('Failed to load conversation details');

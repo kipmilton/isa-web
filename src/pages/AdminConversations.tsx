@@ -78,12 +78,12 @@ export default function AdminConversations() {
       if (!user) return;
 
       const { data, error } = await supabase
-        .from('user_profiles')
-        .select('role')
+        .from('profiles')
+        .select('user_type')
         .eq('id', user.id)
-        .single();
+        .maybeSingle();
 
-      if (error || data?.role !== 'admin') {
+      if (error || data?.user_type !== 'admin') {
         toast.error('You do not have permission to access this page');
         window.location.href = '/';
       }
@@ -107,41 +107,7 @@ export default function AdminConversations() {
         };
 
         const { data, count } = await getAllConversationsForAdmin(pageSize, page * pageSize, filters);
-
-        // Enrich data with GPT stats
-        const enrichedData = await Promise.all(
-          (data || []).map(async (conv) => {
-            const { data: messages } = await supabase
-              .from('chat_messages')
-              .select('gpt_model, gpt_sql_queries, gpt_tokens_used')
-              .eq('session_id', conv.id);
-
-            const gptModels: { [key: string]: number } = {};
-            let sqlQueryCount = 0;
-            let totalTokens = 0;
-
-            (messages || []).forEach((msg) => {
-              if (msg.gpt_model) {
-                gptModels[msg.gpt_model] = (gptModels[msg.gpt_model] || 0) + 1;
-              }
-              if (msg.gpt_sql_queries) {
-                sqlQueryCount += Array.isArray(msg.gpt_sql_queries) ? msg.gpt_sql_queries.length : 0;
-              }
-              if (msg.gpt_tokens_used?.total_tokens) {
-                totalTokens += msg.gpt_tokens_used.total_tokens;
-              }
-            });
-
-            return {
-              ...conv,
-              gpt_model_count: gptModels,
-              sql_query_count: sqlQueryCount,
-              total_tokens: totalTokens,
-            };
-          })
-        );
-
-        setConversations(enrichedData);
+        setConversations(data as Conversation[]);
         setTotalCount(count);
       } catch (error) {
         console.error('Error fetching conversations:', error);

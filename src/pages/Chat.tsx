@@ -270,14 +270,23 @@ const Chat = () => {
       }
     }
 
-    // Save user message to database
-    if (conversationId) {
-      try {
-        await ConversationService.addMessage(conversationId, user.id, 'user', currentMessage);
-      } catch (error) {
-        console.error('Error saving user message:', error);
+      // Save user message to database
+      if (conversationId) {
+        try {
+          await ConversationService.addMessage(
+            conversationId,
+            user.id,
+            'user',
+            currentMessage,
+            {
+              language: detectedLanguage,
+              session_id: currentSessionId
+            }
+          );
+        } catch (error) {
+          console.error('Error saving user message:', error);
+        }
       }
-    }
 
     // Clear input immediately for better UX
     const messageToSend = currentMessage;
@@ -316,6 +325,7 @@ const Chat = () => {
       );
 
       // Store detected language for subsequent messages
+      const resolvedLanguage = gptResponse.detectedLanguage || detectedLanguage;
       if (gptResponse.detectedLanguage) {
         setDetectedLanguage(gptResponse.detectedLanguage);
       }
@@ -343,12 +353,23 @@ const Chat = () => {
       // Save MyPlug AI response to database WITH products metadata
       if (conversationId && gptResponse.success) {
         try {
+          const gptResponseAny = gptResponse as any;
           await ConversationService.addMessage(
             conversationId, 
             user.id, 
             'myplug', 
             gptResponse.message,
-            { products: gptResponse.products } // Store products in metadata
+            {
+              products: gptResponse.products,
+              language: resolvedLanguage,
+              session_id: currentSessionId,
+              gpt_metadata: {
+                model_used: gptResponseAny.model_used || gptResponseAny.gpt_model,
+                tokens: gptResponseAny.tokens || gptResponseAny.gpt_tokens_used,
+                sql_queries: gptResponseAny.sql_queries || gptResponseAny.gpt_sql_queries || [],
+                function_calls: gptResponseAny.function_calls || gptResponseAny.gpt_function_calls || []
+              }
+            }
           );
         } catch (error) {
           console.error('Error saving MyPlug AI message:', error);
