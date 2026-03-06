@@ -8,6 +8,7 @@ import { Separator } from '@/components/ui/separator';
 import { X, Check, Download, Truck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { OrderService } from '@/services/orderService';
+import { NotificationService } from '@/services/notificationService';
 import { DeliveryCostService, DeliveryCostCalculation } from '@/services/deliveryCostService';
 import PesaPalPayment from '@/components/payments/PesaPalPayment';
 import LocationSelect from '@/components/auth/LocationSelect';
@@ -172,18 +173,24 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
   const createOrder = async () => {
     return OrderService.createOrder(user.id, {
-        items: cartItems.map(item => ({ product_id: item.product_id, quantity: item.quantity })),
+        items: cartItems.map(item => ({ 
+          product_id: item.product_id, 
+          quantity: item.quantity,
+          unit_price: item.product.price
+        })),
+        subtotal: subtotal,
+        total_amount: totalAmount,
         shipping_address: {
           street: deliveryAddress,
-          city: 'Nairobi',
-          state: 'Nairobi',
+          city: deliveryLocation.constituency || 'Nairobi',
+          state: deliveryLocation.county || 'Nairobi',
           zip: '',
           country: 'Kenya'
         },
         billing_address: {
           street: deliveryAddress,
-          city: 'Nairobi',
-          state: 'Nairobi',
+          city: deliveryLocation.constituency || 'Nairobi',
+          state: deliveryLocation.county || 'Nairobi',
           zip: '',
           country: 'Kenya'
         },
@@ -216,6 +223,15 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
     setShowPesaPal(false);
     setShowRating(true);
     setCurrentStep('complete');
+    
+    // Send payment success notification
+    try {
+      await NotificationService.notifyPaymentSuccess(user.id, totalAmount, tx.provider);
+    } catch (error) {
+      console.error('Error sending payment notification:', error);
+      // Don't fail the whole flow if notification fails
+    }
+    
     onOrderComplete();
   };
 

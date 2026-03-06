@@ -42,7 +42,34 @@ const writeCookie = (name: string, value: string, options?: Partial<typeof cooki
   document.cookie = parts.join('; ');
 };
 
+// create a wrapper around fetch that always requests JSON.
+// PostgREST will return 406 when the Accept header doesn't include
+// application/json (default browsers/SSR often send text/html).  The
+// wrapper handles both string URLs *and* Request objects.
+const jsonFetch: typeof fetch = async (input, init) => {
+  // If the caller passed a Request object we need to clone it and
+  // inject/override the header on the copy.  `fetch(request, init)`
+  // uses the headers from the Request first and then merges `init`,
+  // so modifying `init` alone isn't sufficient.
+  if (input instanceof Request) {
+    const headers = new Headers(input.headers);
+    headers.set('Accept', 'application/json');
+    const req = new Request(input, { headers });
+    return fetch(req, init);
+  }
+
+  const updated: RequestInit = {
+    ...init,
+    headers: {
+      ...(init?.headers as Record<string, any> || {}),
+      Accept: 'application/json'
+    }
+  };
+  return fetch(input, updated);
+};
+
 export const supabase = createBrowserClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  fetch: jsonFetch,
   cookies: {
     get(name) {
       try {

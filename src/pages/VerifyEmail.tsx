@@ -15,6 +15,7 @@ const VerifyEmail = () => {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [message, setMessage] = useState('');
+  const [initialNotice, setInitialNotice] = useState('');
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [canResend, setCanResend] = useState(false);
   const [resendCountdown, setResendCountdown] = useState(0);
@@ -28,6 +29,14 @@ const VerifyEmail = () => {
                       (location.state as any)?.email || 
                       localStorage.getItem('signup_email') || '';
     setEmail(initEmail);
+
+    if (initEmail) {
+      setInitialNotice(
+        'A confirmation link has been sent to your inbox. ' +
+        'Click it to complete your account setup. ' +
+        'If you prefer to verify with a code, you can request one below.'
+      );
+    }
   }, [searchParams, location.state]);
 
   // Resend countdown timer
@@ -265,7 +274,12 @@ const VerifyEmail = () => {
         </CardHeader>
 
         <CardContent className="space-y-6">
-          {(status === 'idle' || status === 'error' || status === 'too-many-attempts' || status === 'loading') && (
+          {initialNotice && (
+        <div className="mb-4 text-sm text-gray-700">
+          {initialNotice}
+        </div>
+      )}
+      {(status === 'idle' || status === 'error' || status === 'too-many-attempts' || status === 'loading') && (
             <form onSubmit={handleVerifyCode} className="space-y-4">
               <div>
                 <Label htmlFor="email">Email Address</Label>

@@ -145,16 +145,23 @@ export class SharedContentService {
 
   static async shareConversation(userId: string, conversationId: string): Promise<ShareResult> {
     try {
-      // Get conversation details for metadata
+      // Get conversation details for metadata from new table
       const { data: conversation } = await supabase
-        .from('chat_conversations')
-        .select('title, preview')
+        .from('conversations')
+        .select('title, summary, last_message_at, created_at')
         .eq('id', conversationId)
         .single();
 
+      const { count: messageCount } = await supabase
+        .from('messages')
+        .select('*', { count: 'exact', head: true })
+        .eq('conversation_id', conversationId);
+
       return await this.createShare(userId, 'conversation', conversationId, {
         conversation_title: conversation?.title,
-        conversation_preview: conversation?.preview
+        conversation_preview: conversation?.summary || '',
+        message_count: messageCount || 0,
+        last_message_at: conversation?.last_message_at || conversation?.created_at
       });
     } catch (error) {
       console.error('Error sharing conversation:', error);

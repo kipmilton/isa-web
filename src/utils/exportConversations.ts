@@ -117,7 +117,7 @@ async function getDisplayProfile(userId: string) {
 
 async function getConversationWithMessages(conversationId: string) {
   const { data: conversation, error: conversationError } = await supabase
-    .from('chat_conversations')
+    .from('conversations')
     .select('*')
     .eq('id', conversationId)
     .single();
@@ -125,7 +125,7 @@ async function getConversationWithMessages(conversationId: string) {
   if (conversationError || !conversation) throw conversationError || new Error('Conversation not found');
 
   const { data: messagesData, error: messagesError } = await supabase
-    .from('chat_messages')
+    .from('messages')
     .select('*')
     .eq('conversation_id', conversationId)
     .order('created_at', { ascending: true });
@@ -137,18 +137,19 @@ async function getConversationWithMessages(conversationId: string) {
 }
 
 async function getSessionWithMessages(sessionId: string) {
-  const { data: session, error: sessionError } = await supabase
-    .from('chat_sessions' as any)
+  // Try the new conversations table first
+  const { data: conversation, error: conversationError } = await supabase
+    .from('conversations')
     .select('*')
     .eq('id', sessionId)
     .maybeSingle();
 
-  if (sessionError || !session) return null;
+  if (conversationError || !conversation) return null;
 
   const { data: messagesData, error: messagesError } = await supabase
-    .from('chat_messages' as any)
+    .from('messages')
     .select('*')
-    .eq('session_id', sessionId)
+    .eq('conversation_id', sessionId)
     .order('created_at', { ascending: true });
 
   if (messagesError) throw messagesError;
@@ -157,25 +158,21 @@ async function getSessionWithMessages(sessionId: string) {
     const metadata = (msg?.metadata && typeof msg.metadata === 'object') ? msg.metadata : {};
     return {
       id: msg.id,
-      role: msg.sender_type === 'bot' ? 'bot' : msg.sender_type === 'system' ? 'system' : 'user',
-      content: msg.message_text || msg.content || '',
+      role: msg.role === 'myplug' ? 'bot' : msg.role === 'system' ? 'system' : 'user',
+      content: msg.content || '',
       created_at: msg.created_at,
-      products: msg.products || metadata.products,
-      platform: msg.platform || metadata.platform,
-      language: msg.language || metadata.language,
-      gpt_metadata: {
-        model_used: msg.gpt_model || metadata?.gpt_metadata?.model_used,
-        tokens: msg.gpt_tokens_used || metadata?.gpt_metadata?.tokens,
-        sql_queries: msg.gpt_sql_queries || metadata?.gpt_metadata?.sql_queries || [],
-        function_calls: msg.gpt_function_calls || metadata?.gpt_metadata?.function_calls || []
-      }
+      products: metadata.products,
+      platform: metadata.platform,
+      language: metadata.language,
+      gpt_metadata: metadata.gpt_metadata
     };
   });
 
-  return { session, messages };
+  return { session: conversation, messages };
 }
 
 export async function exportChatForTraining(conversationId: string): Promise<ExportedConversation> {
+  // Try session/conversation-based fetch
   const sessionBundle = await getSessionWithMessages(conversationId);
 
   if (sessionBundle) {
@@ -183,8 +180,8 @@ export async function exportChatForTraining(conversationId: string): Promise<Exp
     const userProfile = await getDisplayProfile(session.user_id);
 
     const { totalTokens, totalSQLQueries } = aggregateStats(messages);
-    const platform = normalizePlatform(session.platform || messages.find((m) => !!m.platform)?.platform);
-    const language = session.language || messages.find((m) => !!m.language)?.language || 'en';
+    const platform = normalizePlatform(messages.find((m) => !!m.platform)?.platform);
+    const language = messages.find((m) => !!m.language)?.language || 'en';
 
     return {
       session_info: {
@@ -194,8 +191,8 @@ export async function exportChatForTraining(conversationId: string): Promise<Exp
         user_email: userProfile.email,
         platform,
         language,
-        started_at: session.started_at || session.created_at,
-        ended_at: session.ended_at || session.updated_at,
+        started_at: session.created_at,
+        ended_at: session.updated_at,
         total_messages: messages.length,
         total_tokens: totalTokens,
         total_sql_queries: totalSQLQueries
@@ -217,27 +214,21 @@ export async function exportChatForTraining(conversationId: string): Promise<Exp
     };
   }
 
+  // Fallback to conversation-based fetch
   const { conversation, messages } = await getConversationWithMessages(conversationId);
 
-  let profile: any = null;
-  const { data: profileData } = await supabase
-    .from('profiles')
-    .select('id, first_name, last_name, gender, email')
-    .eq('id', conversation.user_id)
-    .maybeSingle();
-  profile = profileData || null;
+  const userProfile = await getDisplayProfile(conversation.user_id);
 
   const { totalTokens, totalSQLQueries } = aggregateStats(messages);
   const platform = normalizePlatform(messages.find((m) => !!m.platform)?.platform);
   const language = messages.find((m) => !!m.language)?.language || 'en';
-  const fullName = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ').trim();
 
   return {
     session_info: {
       session_id: conversation.id,
-      user_name: fullName || 'Unknown',
-      user_gender: profile?.gender,
-      user_email: profile?.email || 'unknown@example.com',
+      user_name: userProfile.full_name,
+      user_gender: userProfile.gender,
+      user_email: userProfile.email,
       platform,
       language,
       started_at: conversation.created_at,
@@ -368,32 +359,28 @@ export async function getAllConversationsForAdmin(
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error('Not authenticated');
 
-  let query = supabase
-    .from('chat_sessions' as any)
-    .select('*', { count: 'exact' });
+  const { data: allConversations, error: convError, count } = await supabase
+    .from('conversations')
+    .select('*', { count: 'exact' })
+    .order('created_at', { ascending: false });
+  
+  if (convError) throw convError;
 
-  if (filters?.startDate) query = query.gte('started_at', filters.startDate);
-  if (filters?.endDate) query = query.lte('started_at', filters.endDate);
-
-  const { data: conversations, error } = await query
-    .order('started_at', { ascending: false })
-    .range(offset, offset + limit - 1);
-  if (error) throw error;
-
-  const rows = await Promise.all((conversations || []).map(async (conv: any) => {
-    const [profile, { data: rawMessages }] = await Promise.all([
+  // Fetch messages for each conversation
+  const rows = await Promise.all((allConversations || []).map(async (conv: any) => {
+    const [profile, { data: messagesData }] = await Promise.all([
       getDisplayProfile(conv.user_id),
       supabase
-        .from('chat_messages' as any)
+        .from('messages')
         .select('*')
-        .eq('session_id', conv.id)
+        .eq('conversation_id', conv.id)
         .order('created_at', { ascending: true })
     ]);
 
-    const messages = (rawMessages || []).map(parseMessage);
+    const messages = (messagesData || []).map(parseMessage);
     const { totalTokens, totalSQLQueries } = aggregateStats(messages);
-    const platform = normalizePlatform(conv.platform || messages.find((m) => !!m.platform)?.platform);
-    const language = conv.language || messages.find((m) => !!m.language)?.language || 'en';
+    const platform = normalizePlatform(messages.find((m) => !!m.platform)?.platform);
+    const language = messages.find((m) => !!m.language)?.language || 'en';
 
     return {
       id: conv.id,
@@ -404,10 +391,10 @@ export async function getAllConversationsForAdmin(
       },
       platform,
       language,
-      started_at: conv.started_at || conv.created_at,
-      ended_at: conv.ended_at || conv.updated_at,
-      is_active: !!conv.is_active,
-      message_count: conv.message_count ?? messages.length,
+      started_at: conv.created_at,
+      ended_at: conv.updated_at,
+      is_active: !conv.is_archived,
+      message_count: messages.length,
       sql_query_count: totalSQLQueries,
       total_tokens: totalTokens
     };
@@ -416,6 +403,8 @@ export async function getAllConversationsForAdmin(
   let filtered = rows;
   if (filters?.platform) filtered = filtered.filter((r) => r.platform === filters.platform);
   if (filters?.language) filtered = filtered.filter((r) => r.language === filters.language);
+  if (filters?.startDate) filtered = filtered.filter((r) => new Date(r.started_at) >= new Date(filters.startDate!));
+  if (filters?.endDate) filtered = filtered.filter((r) => new Date(r.started_at) <= new Date(filters.endDate!));
   if (filters?.searchTerm) {
     const s = filters.searchTerm.toLowerCase();
     filtered = filtered.filter((r) =>
@@ -424,5 +413,8 @@ export async function getAllConversationsForAdmin(
     );
   }
 
-  return { data: filtered, count: filtered.length };
+  // Apply pagination
+  const paginatedData = filtered.slice(offset, offset + limit);
+
+  return { data: paginatedData, count: filtered.length };
 }

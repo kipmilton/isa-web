@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { pushNotificationService, PushNotificationData } from './pushNotificationService';
+import { EmailService } from './emailService';
 
 export interface UserNotification {
   id: string;
@@ -224,8 +225,18 @@ export class NotificationService {
         notification.click_action
       );
 
-      // Send push notification
-      await pushNotificationService.sendToUser(userId, notification);
+      // For web: send email instead of push (app handles push).
+      // Choose template from notification.data.templateName if provided, otherwise use generic.
+      const templateName = (notification.data && notification.data.templateName) || 'generic_notification';
+      const variables = Object.assign({ body: notification.body, title: notification.title, click_action: notification.click_action }, notification.data || {});
+      const dedupKey = (notification.data && notification.data.dedupKey) || null;
+
+      try {
+        await EmailService.sendEmailToUser(userId, notification.title, templateName, variables, dedupKey || undefined);
+      } catch (emailErr) {
+        // Log but don't block the flow
+        console.error('Error sending email notification:', emailErr);
+      }
     } catch (error) {
       console.error('Error sending push notification:', error);
     }
@@ -239,7 +250,9 @@ export class NotificationService {
       data: {
         action_type: 'order_update',
         order_number: orderNumber,
-        status: status
+        status: status,
+        templateName: 'order_update',
+        dedupKey: `order_${orderNumber}_status_${status}`
       },
       click_action: '/orders'
     };
@@ -255,7 +268,9 @@ export class NotificationService {
       data: {
         action_type: 'payment_success',
         amount: amount,
-        method: method
+        method: method,
+        templateName: 'payment_success',
+        dedupKey: `payment_${userId}_${Date.now()}`
       },
       click_action: '/wallet'
     };
@@ -270,7 +285,9 @@ export class NotificationService {
       body: `${senderName} sent you a message`,
       data: {
         action_type: 'new_message',
-        sender_name: senderName
+        sender_name: senderName,
+        templateName: 'new_message',
+        dedupKey: `msg_from_${senderName}_${userId}_${Date.now()}`
       },
       click_action: '/chat'
     };
@@ -286,7 +303,9 @@ export class NotificationService {
       data: {
         action_type: 'points_earned',
         points: points,
-        reason: reason
+        reason: reason,
+        templateName: 'points_earned',
+        points: points
       },
       click_action: '/wallet'
     };
@@ -302,7 +321,9 @@ export class NotificationService {
       data: {
         action_type: 'vendor_order',
         order_number: orderNumber,
-        total: total
+        total: total,
+        templateName: 'vendor_new_order',
+        dedupKey: `vendor_order_${orderNumber}`
       },
       click_action: '/vendor-dashboard?section=orders'
     };
@@ -311,18 +332,43 @@ export class NotificationService {
   }
 
   // Send promotional notification
+  // marketing push: only send to users who have opted-in
   static async sendPromotionalNotification(userIds: string[], title: string, message: string, actionUrl?: string) {
-    const notification: PushNotificationData = {
-      title,
-      body: message,
-      data: {
-        action_type: 'promotional',
-        action_url: actionUrl
-      },
-      click_action: actionUrl || '/'
-    };
+    // filter by marketing opt-in
+    try {
+      const { data: profiles, error } = await supabase
+        .from('profiles')
+        .select('id')
+        .in('id', userIds)
+        .eq('marketing_notifications', true);
 
-    await pushNotificationService.sendToUsers(userIds, notification);
+      if (error) {
+        console.error('Error filtering marketing opt-in users:', error);
+      }
+      const allowedIds = (profiles || []).map((p: any) => p.id);
+      if (allowedIds.length === 0) return;
+
+      const notification: PushNotificationData = {
+        title,
+        body: message,
+        data: {
+          action_type: 'promotional',
+          action_url: actionUrl
+        },
+        click_action: actionUrl || '/'
+      };
+
+      await pushNotificationService.sendToUsers(allowedIds, notification);
+    } catch (err) {
+      console.error('sendPromotionalNotification failed:', err);
+    }
+  }
+
+  // helper for marketing from admin: supply a list of user IDs
+  // this will respect each user's marketing opt-in before dispatching.
+  static async sendMarketingNotification(userIds: string[], title: string, message: string, actionUrl?: string) {
+    // simply call sendPromotionalNotification which already filters
+    return this.sendPromotionalNotification(userIds, title, message, actionUrl);
   }
 
   // Send custom notification with full control

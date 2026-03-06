@@ -1,12 +1,140 @@
 import { supabase } from "@/integrations/supabase/client";
 import { OrderWithDetails } from "@/types/order";
+import { NotificationService } from "./notificationService";
 
 export class OrderService {
   static async createOrder(userId: string, orderData: any) {
-    // Simulate order creation
+    try {
+      // Generate order number using the same pattern as app
+      const { data: orderNumber, error: orderNumberError } = await supabase.rpc('generate_order_number');
+      
+      if (orderNumberError) {
+        console.error('Error generating order number:', orderNumberError);
+        // Fallback to timestamp-based order number
+        const fallbackOrderNumber = `OR${Date.now()}`;
+        return this.createOrderFallback(userId, orderData, fallbackOrderNumber);
+      }
+
+      // Create the order in the database
+      const { data: order, error: orderError } = await supabase
+        .from('orders')
+        .insert({
+          user_id: userId,
+          order_number: orderNumber,
+          status: 'pending',
+          total_amount: orderData.total_amount || 0,
+          subtotal: orderData.subtotal || 0,
+          delivery_fee: orderData.delivery_fee || 0,
+          customer_email: orderData.customer_email,
+          customer_phone: orderData.customer_phone,
+          shipping_address: orderData.shipping_address,
+          billing_address: orderData.billing_address,
+          payment_method: orderData.payment_method,
+          delivery_type: orderData.delivery_type,
+          delivery_location_address: orderData.delivery_location_address,
+          is_gift: orderData.is_gift || false,
+          notes: orderData.notes
+        })
+        .select()
+        .single();
+
+      if (orderError) {
+        console.error('Error creating order:', orderError);
+        throw orderError;
+      }
+
+      // Create order items from cart
+      if (orderData.items && orderData.items.length > 0) {
+        const orderItems = orderData.items.map((item: any) => ({
+          order_id: order.id,
+          product_id: item.product_id,
+          quantity: item.quantity,
+          unit_price: item.unit_price || 0,
+          total_price: (item.unit_price || 0) * item.quantity
+        }));
+
+        const { error: itemsError } = await supabase
+          .from('order_items')
+          .insert(orderItems);
+
+        if (itemsError) {
+          console.error('Error creating order items:', itemsError);
+        }
+      }
+
+      // Send customer notification
+      try {
+        await NotificationService.notifyOrderUpdate(userId, orderNumber, 'created');
+      } catch (notificationError) {
+        console.error('Error sending customer notification:', notificationError);
+      }
+
+      // Send vendor notifications
+      if (orderData.items && orderData.items.length > 0) {
+        try {
+          // Get vendor information for each item
+          const { data: products } = await supabase
+            .from('products')
+            .select('id, vendor_id, price')
+            .in('id', orderData.items.map((item: any) => item.product_id));
+
+          if (products && products.length > 0) {
+            // Group by vendor
+            const vendorGroups = new Map();
+            products.forEach((product: any) => {
+              const vendorId = product.vendor_id;
+              if (!vendorGroups.has(vendorId)) {
+                vendorGroups.set(vendorId, []);
+              }
+              vendorGroups.get(vendorId).push(product);
+            });
+
+            // Send notification to each vendor
+            for (const [vendorId, vendorProducts] of vendorGroups) {
+              const vendorTotal = vendorProducts.reduce((sum: number, p: any) => {
+                const item = orderData.items.find((i: any) => i.product_id === p.id);
+                return sum + (item ? (p.price * item.quantity) : 0);
+              }, 0);
+
+              try {
+                await NotificationService.notifyVendorNewOrder(vendorId, orderNumber, vendorTotal);
+              } catch (vendorNotificationError) {
+                console.error(`Error sending vendor notification for ${vendorId}:`, vendorNotificationError);
+              }
+            }
+          }
+        } catch (vendorError) {
+          console.error('Error sending vendor notifications:', vendorError);
+        }
+      }
+
+      return {
+        id: order.id,
+        order_number: orderNumber,
+        user_id: userId,
+        status: 'pending',
+        ...orderData
+      };
+    } catch (error: any) {
+      console.error('Error in createOrder:', error);
+      throw error;
+    }
+  }
+
+  private static async createOrderFallback(userId: string, orderData: any, orderNumber: string) {
+    // Fallback if database order creation fails
+    console.warn('Using fallback order creation');
+    
+    try {
+      // Send customer notification anyway
+      await NotificationService.notifyOrderUpdate(userId, orderNumber, 'created');
+    } catch (e) {
+      console.error('Error sending fallback notification:', e);
+    }
+
     return {
       id: `order_${Date.now()}`,
-      order_number: `OR${Date.now()}`,
+      order_number: orderNumber,
       user_id: userId,
       ...orderData
     };

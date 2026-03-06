@@ -244,28 +244,28 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
           return;
         }
 
-        // Check if email already exists
-        const { data: existingUser, error: checkError } = await supabase
-          .from('profiles')
-          .select('email')
-          .eq('email', normalizedSignUpEmail)
-          .single();
+        // optional: perform a shallow existence check for better UI feedback
+        // if the check fails for any reason (network, 406, etc.) we ignore it
+        // because the signUp() call below will itself return an error if the
+        // email is already registered.
+        try {
+          const { data: existingUser } = await supabase
+            .from('profiles')
+            .select('email')
+            .eq('email', normalizedSignUpEmail)
+            .single();
 
-        if (existingUser) {
-          toast.error('Email already taken. Please use a different email or sign in.');
-          setIsLoading(false);
-          return;
+          if (existingUser) {
+            toast.error('Email already taken. Please use a different email or sign in.');
+            setIsLoading(false);
+            return;
+          }
+        } catch (err: any) {
+          // ignore; 406, network hiccups, etc. will be handled by signUp
+          console.warn('could not verify existing email, continuing', err?.message || err);
         }
 
-        if (checkError && checkError.code !== 'PGRST116') {
-          // PGRST116 means no row found, which is expected
-          console.error('Error checking email:', checkError);
-          toast.error('An error occurred. Please try again.');
-          setIsLoading(false);
-          return;
-        }
-
-        // Create account with signUp (with password)
+        // create account (supabase will send the confirmation link automatically)
         const { data: signUpResult, error: signUpError } = await supabase.auth.signUp({
           email: normalizedSignUpEmail,
           password: signUpData.password,
@@ -304,21 +304,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
           return;
         }
 
-        // Now send OTP for email verification (separate from account creation)
-        const { error: otpError } = await supabase.auth.signInWithOtp({
-          email: normalizedSignUpEmail,
-          options: {
-            shouldCreateUser: false // Don't create user again, they're already created by signUp
-          }
-        });
-
-        if (otpError) {
-          toast.error(otpError.message);
-          setIsLoading(false);
-          return;
-        }
-
-        // Store signup data temporarily for verification page
+        // persist the signup metadata for the verification callback page
         try {
           localStorage.setItem('signup_email', normalizedSignUpEmail);
           localStorage.setItem('signup_user_type', userType);
@@ -328,15 +314,16 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
           console.warn('Could not save to localStorage:', e);
         }
 
-        // Signal that OTP email was sent
         setSignupEmailSent(true);
-        toast.success("Account created! Verification code sent to your email.");
-        
-        // Redirect to verification page
+        toast.success('Account created! Check your inbox for a confirmation link.');
+
+        // immediately close dialog and navigate – the delay is just to give the
+        // toast a moment to show and to avoid jarring UI shifts.  reduce it to
+        // 0.5s so the flow feels snappier.
         setTimeout(() => {
           onOpenChange(false);
           navigate('/verify', { state: { email: normalizedSignUpEmail, userType } });
-        }, 1000);
+        }, 500);
       } else {
         // Sign in flow with Turnstile and rate limiting
         
@@ -500,28 +487,23 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
           return;
         }
 
-        // Check if email already exists
-        const { data: existingUser, error: checkError } = await supabase
-          .from('profiles')
-          .select('email')
-          .eq('email', normalizedSignUpEmail)
-          .single();
+        // shallow existence check (swallow any errors)
+        try {
+          const { data: existingUser } = await supabase
+            .from('profiles')
+            .select('email')
+            .eq('email', normalizedSignUpEmail)
+            .single();
 
-        if (existingUser) {
-          toast.error('Email already taken. Please use a different email or sign in.');
-          setIsLoading(false);
-          return;
+          if (existingUser) {
+            toast.error('Email already taken. Please use a different email or sign in.');
+            setIsLoading(false);
+            return;
+          }
+        } catch (err: any) {
+          console.warn('could not verify existing email, ignoring', err?.message || err);
         }
 
-        if (checkError && checkError.code !== 'PGRST116') {
-          // PGRST116 means no row found, which is expected
-          console.error('Error checking email:', checkError);
-          toast.error('An error occurred. Please try again.');
-          setIsLoading(false);
-          return;
-        }
-
-        // Create account with signUp (with password)
         const { data: signUpResult, error: signUpError } = await supabase.auth.signUp({
           email: normalizedSignUpEmail,
           password: signUpData.password,
@@ -560,10 +542,6 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
           return;
         }
 
-        // signUp() automatically sends OTP email via "Confirm Signup" template
-        // No need to call signInWithOtp() for signup trigger
-
-        // Store signup data temporarily for verification page
         try {
           localStorage.setItem('signup_email', normalizedSignUpEmail);
           localStorage.setItem('signup_user_type', userType || '');
@@ -574,13 +552,12 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
         }
 
         setSignupEmailSent(true);
-        toast.success("Account created! Verification code sent to your email.");
+        toast.success('Account created! Check your inbox for a confirmation link.');
         
-        // Redirect to verification page
         setTimeout(() => {
           onOpenChange(false);
           navigate('/verify', { state: { email: normalizedSignUpEmail, userType } });
-        }, 1000);
+        }, 500);
       } else {
         const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
           email: signInData.email,
@@ -942,19 +919,6 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
                           </div>
                         </div>
                         
-                        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                          <div className="flex items-start space-x-3">
-                            <div className="w-6 h-6 bg-blue-500 text-white rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
-                              <span className="text-sm font-bold">i</span>
-                            </div>
-                            <div>
-                              <h4 className="font-medium text-blue-800 mb-1">Vendor Account Setup</h4>
-                              <p className="text-sm text-blue-700">
-                                Your account will be created with basic information. You'll complete your business details and training in the next step.
-                              </p>
-                            </div>
-                          </div>
-                        </div>
                       </>
                     )}
 

@@ -40,7 +40,7 @@ const Index = () => {
   // Check for rejected vendors and delivery users on page load
   useEffect(() => {
     const redirectAuthFlows = () => {
-      if (typeof window === 'undefined') return;
+      if (typeof window === 'undefined') return false;
       const hash = window.location.hash?.replace(/^#/, '') || '';
       const hashParams = new URLSearchParams(hash);
       const searchParams = new URLSearchParams(window.location.search || '');
@@ -126,11 +126,58 @@ const Index = () => {
       }
     };
 
+    // Only run redirect flows and trending posts on initial mount
     if (!redirectAuthFlows()) {
-      checkUserStatus();
+      loadTrendingPosts();
     }
-    loadTrendingPosts();
-  }, [navigate]);
+  }, []);
+
+  // Check user status when user or loading state changes
+  useEffect(() => {
+    // Skip if still loading or no user
+    if (loading) return;
+    if (!user) return;
+
+    const checkUserStatus = async () => {
+      try {
+        if (!safeStorage.isAvailable()) return;
+
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('user_type, status')
+          .eq('id', user.id)
+          .single();
+        
+        if (profile?.user_type === 'vendor' && profile.status === 'rejected') {
+          navigate('/vendor-rejection', { replace: true });
+        } else if (profile?.user_type === 'delivery') {
+          console.log('Index - Delivery user detected, checking status...');
+          const { data: deliveryProfile, error: deliveryError } = await supabase
+            .from('delivery_personnel')
+            .select('status')
+            .eq('user_id', user.id)
+            .single();
+
+          if (!deliveryError && deliveryProfile) {
+            console.log('Index - Delivery status:', deliveryProfile.status);
+            if (deliveryProfile.status === 'approved') {
+              navigate('/delivery-dashboard', { replace: true });
+            } else if (deliveryProfile.status === 'rejected') {
+              navigate('/delivery-rejection', { replace: true });
+            } else {
+              navigate('/delivery-pending', { replace: true });
+            }
+          } else {
+            navigate('/delivery-pending', { replace: true });
+          }
+        }
+      } catch (error) {
+        console.error('Error checking user status:', error);
+      }
+    };
+
+    checkUserStatus();
+  }, [user, loading, navigate]);
 
   const handleThemeToggle = () => {
     setIsDarkTheme(!isDarkTheme);

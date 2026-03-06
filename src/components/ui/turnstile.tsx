@@ -1,5 +1,5 @@
 import { Turnstile } from '@marsidev/react-turnstile';
-import { forwardRef, useImperativeHandle, useRef } from 'react';
+import { forwardRef, useImperativeHandle, useRef, useEffect } from 'react';
 
 interface TurnstileComponentProps {
   onVerify: (token: string) => void;
@@ -25,6 +25,20 @@ export const TurnstileComponent = forwardRef<TurnstileRef, TurnstileComponentPro
 
   // Cloudflare Turnstile site key (must be provided in VITE_TURNSTILE_SITE_KEY)
   const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY;
+
+  // detect common mistakes: people accidentally put a reCAPTCHA key here
+  // (they start with "6L" or "6Le" etc).  Cloudflare Turnstile keys
+  // have a very different format, so warn loudly and call the error
+  // handler so upstream logic can stop.
+  useEffect(() => {
+    if (siteKey && siteKey.startsWith('6L')) {
+      console.error(
+        'TurnstileComponent: detected a reCAPTCHA key in VITE_TURNSTILE_SITE_KEY.\n' +
+        'Please obtain a Cloudflare Turnstile site key and update your env file.'
+      );
+      if (onError) onError();
+    }
+  }, [siteKey, onError]);
 
   useImperativeHandle(ref, () => ({
     reset: () => {

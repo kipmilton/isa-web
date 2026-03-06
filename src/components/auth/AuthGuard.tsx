@@ -1,6 +1,9 @@
 import { useEffect, useState, ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { useUserProfile } from "@/contexts/UserProfileContext";
+import { getPreviousLocation, clearPreviousLocation } from "@/lib/navigationHistory";
 import { Loader2 } from "lucide-react";
 
 interface AuthGuardProps {
@@ -32,156 +35,128 @@ const AuthGuard = ({
   guestTeaser,
   onAuthClick
 }: AuthGuardProps) => {
+  const { user, loading: authLoading } = useAuth();
+  const { profile, loading: profileLoading } = useUserProfile();
   const [loading, setLoading] = useState(true);
-  const [user, setUser] = useState<any>(null);
-  const [userProfile, setUserProfile] = useState<any>(null);
   const navigate = useNavigate();
+  const [authCheckComplete, setAuthCheckComplete] = useState(false);
 
   useEffect(() => {
-    const checkAuth = async () => {
+    const checkPermissions = async () => {
       try {
-        const { data: { user }, error } = await supabase.auth.getUser();
-        
-        if (error) {
-          // Supabase may return an AuthSessionMissingError when there's no session.
-          // Treat that as "no user" rather than an unexpected exception.
-          const msg = (error && (error.message || error.toString())) || '';
-          if (msg.includes('Auth session missing') || (error as any).name === 'AuthSessionMissingError') {
-            if (requireAuth) {
-              if (guestTeaser) {
-                setLoading(false);
-                setUser(null);
-                return;
-              }
-              navigate('/');
-              return;
-            }
-            setLoading(false);
-            return;
-          }
-
-          console.error('Error getting session:', error);
-          if (requireAuth) {
-            navigate('/');
-            return;
-          }
-          setLoading(false);
+        // If auth is still loading, wait
+        if (authLoading || profileLoading) {
           return;
         }
-
-        if (!user) {
-          if (requireAuth) {
-            // If a guestTeaser is provided, render it instead of redirecting
-            if (guestTeaser) {
-              setLoading(false);
-              setUser(null);
-              return;
-            }
-            navigate('/');
-            return;
-          }
-          setLoading(false);
-          return;
-        }
-
-        setUser(user);
 
         // Check email verification if required
-        if (requireEmailVerified && !user.email_confirmed_at) {
+        if (requireEmailVerified && user && !user.email_confirmed_at) {
           console.log('Email not verified, redirecting to verify page');
           navigate('/verify', { state: { email: user.email } });
+          setLoading(false);
+          setAuthCheckComplete(true);
           return;
         }
 
-        // Get user profile
-        const { data: profile, error: profileError } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', user.id)
-          .single();
+        // No auth required and no user = allow access
+        if (!requireAuth && !user) {
+          setLoading(false);
+          setAuthCheckComplete(true);
+          return;
+        }
 
-        if (profileError) {
-          console.error('Error getting profile:', profileError);
-          if (requireAuth) {
-            navigate('/');
+        // Auth required but no user
+        if (requireAuth && !user) {
+          if (guestTeaser) {
+            setLoading(false);
+            setAuthCheckComplete(true);
             return;
           }
+          navigate('/', { replace: true });
           setLoading(false);
+          setAuthCheckComplete(true);
           return;
         }
 
-        setUserProfile(profile);
+        // User exists, check profile
+        if (user && profile) {
+          // Check if user is a rejected vendor
+          if (profile.user_type === 'vendor' && profile.status === 'rejected') {
+            navigate('/vendor-rejection', { replace: true });
+            setLoading(false);
+            setAuthCheckComplete(true);
+            return;
+          }
 
-        // Check if user is a rejected vendor
-        if (profile.user_type === 'vendor' && profile.status === 'rejected') {
-          navigate('/vendor-rejection');
-          return;
-        }
+          // Check if user is a delivery personnel and check their status
+          if (profile.user_type === 'delivery') {
+            const { data: deliveryProfile, error: deliveryError } = await supabase
+              .from('delivery_personnel')
+              .select('status')
+              .eq('user_id', user.id)
+              .single();
 
-        // Check if user is a delivery personnel and check their status
-        if (profile.user_type === 'delivery') {
-          const { data: deliveryProfile, error: deliveryError } = await supabase
-            .from('delivery_personnel')
-            .select('status')
-            .eq('user_id', user.id)
-            .single();
-
-          if (!deliveryError && deliveryProfile) {
-            if (deliveryProfile.status === 'rejected') {
-              navigate('/delivery-rejection');
-              return;
-            } else if (deliveryProfile.status === 'pending') {
-              navigate('/delivery-pending');
-              return;
+            if (!deliveryError && deliveryProfile) {
+              if (deliveryProfile.status === 'rejected') {
+                navigate('/delivery-rejection', { replace: true });
+                setLoading(false);
+                setAuthCheckComplete(true);
+                return;
+              } else if (deliveryProfile.status === 'pending') {
+                navigate('/delivery-pending', { replace: true });
+                setLoading(false);
+                setAuthCheckComplete(true);
+                return;
+              }
             }
           }
-        }
 
-        // Check user type restrictions
-        if (allowedUserTypes.length > 0 && !allowedUserTypes.includes(profile.user_type as any)) {
-          navigate('/');
-          return;
-        }
-
-        // Check vendor status restrictions
-        if (profile.user_type === 'vendor' && allowedVendorStatuses.length > 0) {
-          if (!allowedVendorStatuses.includes(profile.status as any)) {
-            navigate('/');
+          // Check user type restrictions
+          if (allowedUserTypes.length > 0 && !allowedUserTypes.includes(profile.user_type as any)) {
+            navigate('/', { replace: true });
+            setLoading(false);
+            setAuthCheckComplete(true);
             return;
           }
-        }
 
-      } catch (error) {
-        // If Supabase indicates there's no session, treat it as unauthenticated
-        const msg = (error && (error as any).message) || '';
-        if (msg.includes('Auth session missing') || (error as any).name === 'AuthSessionMissingError') {
-          if (requireAuth) {
-            if (guestTeaser) {
+          // Check vendor status restrictions
+          if (profile.user_type === 'vendor' && allowedVendorStatuses.length > 0) {
+            if (!allowedVendorStatuses.includes(profile.status as any)) {
+              navigate('/', { replace: true });
               setLoading(false);
-              setUser(null);
+              setAuthCheckComplete(true);
               return;
             }
-            navigate('/');
-            return;
           }
-          setLoading(false);
-          return;
-        }
 
+          // All checks passed! Try to restore previous location if available
+          const previousLocation = getPreviousLocation();
+          if (previousLocation && previousLocation.pathname !== window.location.pathname) {
+            clearPreviousLocation();
+            navigate(previousLocation.pathname + previousLocation.search + previousLocation.hash, { replace: true });
+          }
+
+          setLoading(false);
+          setAuthCheckComplete(true);
+        } else if (user && !profile) {
+          // User exists but profile not loaded yet or doesn't exist
+          setLoading(false);
+          setAuthCheckComplete(true);
+        }
+      } catch (error) {
         console.error('Error in auth guard:', error);
         if (requireAuth) {
-          navigate('/');
-          return;
+          navigate('/', { replace: true });
         }
-      } finally {
         setLoading(false);
+        setAuthCheckComplete(true);
       }
     };
 
-    checkAuth();
-  }, [navigate, requireAuth, requireEmailVerified]);
+    checkPermissions();
+  }, [authLoading, profileLoading, user, profile, navigate, requireAuth, requireEmailVerified, allowedUserTypes, allowedVendorStatuses, guestTeaser]);
 
-  if (loading) {
+  if (loading || !authCheckComplete) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="flex items-center space-x-2">

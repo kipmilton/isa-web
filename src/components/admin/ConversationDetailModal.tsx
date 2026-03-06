@@ -104,48 +104,60 @@ export default function ConversationDetailModal({
         };
       };
 
-      // Prefer session-based records (admin-visible with existing RLS policies)
-      const { data: sessionData, error: sessionError } = await supabase
-        .from('chat_sessions' as any)
-        .select('*')
-        .eq('id', conversationId)
-        .maybeSingle();
+      // Attempt to load conversation via maybeSingle (graceful, may return null)
+      let conversationData: any = null;
 
-      if (!sessionError && sessionData) {
+      {
+        const { data, error } = await supabase
+          .from('conversations')
+          .select('*')
+          .eq('id', conversationId)
+          .maybeSingle();
+        if (!error && data) {
+          conversationData = data;
+        }
+      }
+
+      // If we found it, set up messages and session immediately
+      if (conversationData) {
         const [profileData, { data: messagesData, error: messagesError }] = await Promise.all([
-          getDisplayProfile(sessionData.user_id),
+          getDisplayProfile(conversationData.user_id),
           supabase
-            .from('chat_messages' as any)
+            .from('messages')
             .select('*')
-            .eq('session_id', conversationId)
+            .eq('conversation_id', conversationId)
             .order('created_at', { ascending: true })
         ]);
 
         if (messagesError) throw messagesError;
 
-        const mappedMessages: Message[] = (messagesData || []).map((msg: any) => ({
-          id: msg.id,
-          created_at: msg.created_at,
-          sender_type: msg.sender_type || (msg.role === 'myplug' ? 'bot' : msg.role) || 'user',
-          message_text: msg.message_text || msg.content || '',
-          gpt_model: msg.gpt_model || msg?.metadata?.gpt_metadata?.model_used,
-          gpt_tokens_used: msg.gpt_tokens_used || msg?.metadata?.gpt_metadata?.tokens,
-          gpt_sql_queries: msg.gpt_sql_queries || msg?.metadata?.gpt_metadata?.sql_queries || [],
-          gpt_function_calls: msg.gpt_function_calls || msg?.metadata?.gpt_metadata?.function_calls || [],
-          products: msg.products || msg?.metadata?.products
-        }));
+        const mappedMessages: Message[] = (messagesData || []).map((msg: any) => {
+          const metadata = (msg.metadata && typeof msg.metadata === 'object') ? msg.metadata : {};
+          const gptMetadata = (metadata.gpt_metadata && typeof metadata.gpt_metadata === 'object') ? metadata.gpt_metadata : {};
+          return {
+            id: msg.id,
+            created_at: msg.created_at,
+            sender_type: msg.role === 'myplug' ? 'bot' : msg.role,
+            message_text: msg.content || '',
+            gpt_model: gptMetadata.model_used,
+            gpt_tokens_used: gptMetadata.tokens,
+            gpt_sql_queries: gptMetadata.sql_queries || [],
+            gpt_function_calls: gptMetadata.function_calls || [],
+            products: metadata.products
+          };
+        });
 
         setMessages(mappedMessages);
         setSession({
-          id: sessionData.id,
-          user_id: sessionData.user_id,
-          session_title: sessionData.session_title,
-          platform: sessionData.platform || 'website',
-          language: sessionData.language || 'en',
-          started_at: sessionData.started_at || sessionData.created_at,
-          ended_at: sessionData.ended_at || sessionData.updated_at,
-          is_active: !!sessionData.is_active,
-          message_count: sessionData.message_count ?? mappedMessages.length,
+          id: conversationData.id,
+          user_id: conversationData.user_id,
+          session_title: conversationData.title,
+          platform: 'website',
+          language: 'en',
+          started_at: conversationData.created_at,
+          ended_at: conversationData.updated_at,
+          is_active: !conversationData.is_archived,
+          message_count: mappedMessages.length,
           user_profiles: {
             full_name: profileData.full_name,
             gender: profileData.gender,
@@ -155,20 +167,21 @@ export default function ConversationDetailModal({
         return;
       }
 
-      // Fetch conversation (source of truth)
-      const { data: conversationData, error: conversationError } = await supabase
-        .from('chat_conversations')
+      // Fallback: fetch with strict single (will throw if missing)
+      const { data: conversationDataStrict, error: conversationErrorStrict } = await supabase
+        .from('conversations')
         .select('*')
         .eq('id', conversationId)
         .single();
 
-      if (conversationError) throw conversationError;
+      if (conversationErrorStrict) throw conversationErrorStrict;
+      conversationData = conversationDataStrict;
 
       const userProfile = await getDisplayProfile(conversationData.user_id);
 
       // Fetch messages
       const { data: messagesData, error: messagesError } = await supabase
-        .from('chat_messages')
+        .from('messages')
         .select('*')
         .eq('conversation_id', conversationId)
         .order('created_at', { ascending: true });
@@ -203,7 +216,7 @@ export default function ConversationDetailModal({
         language,
         started_at: conversationData.created_at,
         ended_at: conversationData.updated_at,
-        is_active: false,
+        is_active: !conversationData.is_archived,
         message_count: mappedMessages.length,
         user_profiles: {
           full_name: userProfile.full_name,

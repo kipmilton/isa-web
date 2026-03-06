@@ -39,6 +39,7 @@ interface GiftContext {
   budgetMin: string;
   budgetMax: string;
   occasion: string;
+  additionalInfo?: string;
 }
 
 const SUPABASE_URL = 'https://cwaeldxeuqxzcohnflun.supabase.co';
@@ -102,7 +103,11 @@ export class GPTShoppingService {
     giftContext: GiftContext
   ): Promise<GPTResponse> {
     try {
-      const message = `Find gift recommendations for a ${giftContext.age} year old ${giftContext.gender} who is my ${giftContext.relationship}. They enjoy ${giftContext.hobbies}. The occasion is ${giftContext.occasion}. Budget is KES ${giftContext.budgetMin} to ${giftContext.budgetMax}.`;
+      let message = `Find gift recommendations for a ${giftContext.age} year old ${giftContext.gender} who is my ${giftContext.relationship}. They enjoy ${giftContext.hobbies}. The occasion is ${giftContext.occasion}. Budget is KES ${giftContext.budgetMin} to ${giftContext.budgetMax}.`;
+      
+      if (giftContext.additionalInfo) {
+        message += ` Additional info: ${giftContext.additionalInfo}`;
+      }
 
       const response = await fetch(
         `${SUPABASE_URL}/functions/v1/gpt-shopping`,

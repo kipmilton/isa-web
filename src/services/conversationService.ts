@@ -20,86 +20,40 @@ export interface ChatMessage {
 }
 
 export class ConversationService {
-  static async createConversation(
-    userId: string,
-    title: string,
-    preview?: string
-  ): Promise<ChatConversation> {
-    try {
-      const { data, error } = await supabase
-        .from('chat_conversations')
-        .insert({
-          user_id: userId,
-          title,
-          preview
-        })
-        .select()
-        .single();
+  // helper wrappers that talk to the new edge function when possible
 
-      if (error) throw error;
-      return data;
-    } catch (error) {
-      console.error('Error creating conversation:', error);
-      throw error;
-    }
+  static async newConversation(userId: string) {
+    const { data, error } = await supabase.functions.invoke('myplug-chat', {
+      body: { action: 'new_conversation', userId }
+    });
+    if (error) throw error;
+    return data?.conversation;
   }
 
   static async getUserConversations(userId: string): Promise<ChatConversation[]> {
-    try {
-      const { data, error } = await supabase
-        .from('chat_conversations')
-        .select('*')
-        .eq('user_id', userId)
-        .order('updated_at', { ascending: false });
-
-      if (error) throw error;
-      return data || [];
-    } catch (error) {
-      console.error('Error getting user conversations:', error);
-      throw error;
-    }
+    const { data, error } = await supabase.functions.invoke('myplug-chat', {
+      body: { action: 'get_conversations', userId }
+    });
+    if (error) throw error;
+    return data?.conversations || [];
   }
 
   static async getConversation(conversationId: string, userId: string): Promise<ChatConversation | null> {
-    try {
-      const { data, error } = await supabase
-        .from('chat_conversations')
-        .select('*')
-        .eq('id', conversationId)
-        .eq('user_id', userId)
-        .single();
-
-      if (error) {
-        if (error.code === 'PGRST116') {
-          return null;
-        }
-        throw error;
-      }
-
-      return data;
-    } catch (error) {
-      console.error('Error getting conversation:', error);
-      throw error;
-    }
+    // either call function to fetch the list and filter or query table directly
+    const conversations = await this.getUserConversations(userId);
+    return conversations.find(c => c.id === conversationId) || null;
   }
 
   static async getConversationMessages(conversationId: string): Promise<ChatMessage[]> {
-    try {
-      const { data, error } = await supabase
-        .from('chat_messages')
-        .select('*')
-        .eq('conversation_id', conversationId)
-        .order('created_at', { ascending: true });
-
-      if (error) throw error;
-      return (data || []).map(msg => ({
-        ...msg,
-        role: msg.role as 'user' | 'myplug' | 'system'
-      }));
-    } catch (error) {
-      console.error('Error getting conversation messages:', error);
-      throw error;
-    }
+    const { data: { user } } = await supabase.auth.getUser();
+    const { data, error } = await supabase.functions.invoke('myplug-chat', {
+      body: { action: 'get_messages', userId: user?.id, conversationId }
+    });
+    if (error) throw error;
+    return (data?.messages || []).map(msg => ({
+      ...msg,
+      role: msg.role as 'user' | 'myplug' | 'system'
+    }));
   }
 
   static async addMessage(
@@ -108,51 +62,13 @@ export class ConversationService {
     role: 'user' | 'myplug' | 'system',
     content: string,
     metadata?: any
-  ): Promise<ChatMessage> {
-    try {
-      const sessionId = metadata?.session_id;
-      const gptMetadata = metadata?.gpt_metadata || {};
-      const insertPayload: any = {
-        conversation_id: conversationId,
-        user_id: userId,
-        role,
-        content,
-        metadata: {
-          platform: 'website',
-          ...(metadata || {})
-        }
-      };
-
-      if (sessionId) {
-        insertPayload.session_id = sessionId;
-        insertPayload.sender_type = role === 'myplug' ? 'bot' : role === 'system' ? 'system' : 'user';
-        insertPayload.message_text = content;
-        insertPayload.gpt_model = gptMetadata.model_used;
-        insertPayload.gpt_tokens_used = gptMetadata.tokens;
-        insertPayload.gpt_sql_queries = gptMetadata.sql_queries;
-        insertPayload.gpt_function_calls = gptMetadata.function_calls;
-      }
-
-      const { data, error } = await (supabase as any)
-        .from('chat_messages')
-        .insert(insertPayload)
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      if (sessionId) {
-        await (supabase as any).rpc('increment_session_message_count', { session_id: sessionId });
-      }
-
-      return {
-        ...data,
-        role: data.role as 'user' | 'myplug' | 'system'
-      };
-    } catch (error) {
-      console.error('Error adding message:', error);
-      throw error;
-    }
+  ): Promise<any> {
+    // we can proxy through chat action if desired (note: messages are stored automatically by the edge function)
+    const { data, error } = await supabase.functions.invoke('myplug-chat', {
+      body: { action: 'chat', conversationId, userId, message: content }
+    });
+    if (error) throw error;
+    return data;
   }
 
   static async updateConversation(
@@ -175,16 +91,12 @@ export class ConversationService {
   }
 
   static async deleteConversation(conversationId: string, userId: string): Promise<void> {
-    try {
-      const { error } = await supabase
-        .from('chat_conversations')
-        .delete()
-        .eq('id', conversationId)
-        .eq('user_id', userId);
-
-      if (error) throw error;
-    } catch (error) {
-      console.error('Error deleting conversation:', error);
+    // use edge function which also cleans up associated messages
+    const { error } = await supabase.functions.invoke('myplug-chat', {
+      body: { action: 'delete_conversation', userId, conversationId }
+    });
+    if (error) {
+      console.error('Error deleting conversation via function:', error);
       throw error;
     }
   }

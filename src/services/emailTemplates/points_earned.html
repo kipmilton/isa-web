@@ -1,0 +1,8 @@
+<div style="font-family: Arial, sans-serif; max-width:600px; margin:0 auto; padding:20px; color:#333;">
+  <h2>{{ title }}</h2>
+  <p>{{ body }}</p>
+  <p>Points earned: {{ points }}</p>
+  {{#if click_action}}
+    <p><a href="{{ click_action }}" style="display:inline-block;padding:10px 16px;background:#FF8C00;color:#fff;text-decoration:none;border-radius:6px;">View Wallet</a></p>
+  {{/if}}
+</div>

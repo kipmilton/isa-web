@@ -203,7 +203,9 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: VendorA
   const handleSubmit = async () => {
     setLoading(true);
     try {
-      const captchaEnabled = import.meta.env.VITE_ENABLE_TURNSTILE === 'true' || import.meta.env.VITE_ENABLE_HCAPTCHA === 'true';
+      const captchaEnabled =
+        (import.meta.env.VITE_ENABLE_TURNSTILE === 'true' && !!import.meta.env.VITE_TURNSTILE_SITE_KEY) ||
+        (import.meta.env.VITE_ENABLE_HCAPTCHA === 'true' && !!import.meta.env.VITE_HCAPTCHA_SITE_KEY);
       if (captchaEnabled && !captchaToken) {
         toast({ title: "Verification required", description: "Please complete the captcha verification.", variant: "destructive" });
         setLoading(false);
@@ -783,6 +785,19 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: VendorA
                 />
               </div>
             </div>
+
+            {import.meta.env.VITE_TURNSTILE_SITE_KEY ? (
+              <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                <Label className="text-base font-semibold text-gray-900 mb-3 block">Security Verification *</Label>
+                <TurnstileComponent
+                  onVerify={(t) => setCaptchaToken(t)}
+                  onError={() => {
+                    setCaptchaToken(null);
+                    toast({ title: 'Captcha error', description: 'Captcha verification failed. Please try again.', variant: 'destructive' });
+                  }}
+                />
+              </div>
+            ) : null}
 
             <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
               <div className="flex items-start space-x-3">

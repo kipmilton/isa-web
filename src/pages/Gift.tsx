@@ -35,7 +35,8 @@ const Gift = () => {
     budgetMax: "",
     relationship: "",
     gender: "",
-    specialOccasion: ""
+    specialOccasion: "",
+    additionalInfo: ""
   });
   const [suggestions, setSuggestions] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -112,6 +113,7 @@ const Gift = () => {
           gender: formData.gender || 'Not specified',
           relationship: formData.relationship || 'Not specified',
           hobbies: formData.hobbies,
+          additionalInfo: formData.additionalInfo || undefined,
           budgetMin: formData.budgetMin,
           budgetMax: formData.budgetMax,
           occasion: formData.specialOccasion || 'General'
@@ -250,6 +252,7 @@ const Gift = () => {
     const age = parseInt(data.age);
     const normalizedGender = normalizeGender(data.gender || '');
     const hobbyText = data.hobbies.toLowerCase();
+    const additionalText = data.additionalInfo.toLowerCase();
 
     if (!Number.isNaN(age)) {
       if (age < 3) categories.add('Baby & Kids');
@@ -277,6 +280,23 @@ const Gift = () => {
     }
     if (hobbyText.includes('home') || hobbyText.includes('decor') || hobbyText.includes('kitchen')) {
       categories.add('Home & Garden');
+    }
+
+    // Check additional info for extra keywords
+    if (additionalText.includes('minimalist') || additionalText.includes('modern') || additionalText.includes('design')) {
+      categories.add('Home & Garden');
+      categories.add('Fashion');
+    }
+    if (additionalText.includes('eco') || additionalText.includes('sustainable') || additionalText.includes('green')) {
+      categories.add('Books & Media');
+      categories.add('Home & Garden');
+    }
+    if (additionalText.includes('travel') || additionalText.includes('adventure')) {
+      categories.add('Sports & Outdoors');
+      categories.add('Fashion');
+    }
+    if (additionalText.includes('pet') || additionalText.includes('dog') || additionalText.includes('cat')) {
+      categories.add('Pet Supplies');
     }
 
     if (normalizedGender && (normalizedGender === 'male' || normalizedGender === 'female')) {
@@ -546,6 +566,25 @@ const Gift = () => {
                   onChange={handleInputChange}
                   className="mt-1"
                 />
+              </div>
+
+              <div>
+                <Label htmlFor="additionalInfo" className="text-gray-700 font-medium">Additional Info About Recipient</Label>
+                <Textarea
+                  id="additionalInfo"
+                  name="additionalInfo"
+                  placeholder="e.g., They love minimalist designs, recently moved to a new apartment, prefer eco-friendly products..."
+                  value={formData.additionalInfo}
+                  onChange={(e) => setFormData({
+                    ...formData,
+                    additionalInfo: e.target.value
+                  })}
+                  rows={3}
+                  className="mt-1"
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  Any extra details to help us pick the perfect gift
+                </p>
               </div>
 
               <div className="grid grid-cols-2 gap-4">

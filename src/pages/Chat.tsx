@@ -9,10 +9,10 @@ import { Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, S
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { ConversationService, ChatConversation } from "@/services/conversationService";
+// ChatSessionService is still used for analytics but conversation persistence now handled by edge function
 import { ChatSessionService } from "@/services/chatSessionService";
 import EnhancedShareButton from "@/components/sharing/EnhancedShareButton";
 import { toast } from "sonner";
-import { GPTShoppingService } from "@/services/gptShoppingService";
 import ChatProductCard from "@/components/shop/ChatProductCard";
 import ChatProductQuickView from "@/components/shop/ChatProductQuickView";
 import CartModal from "@/components/CartModal";
@@ -116,7 +116,8 @@ const Chat = () => {
   const [currentConversationId, setCurrentConversationId] = useState<string | null>(null);
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
   const [isLoadingConversations, setIsLoadingConversations] = useState(false);
-  const [conversationHistory, setConversationHistory] = useState<ConversationMessage[]>([]);
+  // conversationHistory no longer tracked client-side; backend loads history
+  // const [conversationHistory, setConversationHistory] = useState<ConversationMessage[]>([]);
   const [detectedLanguage, setDetectedLanguage] = useState<string>('en');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   
@@ -213,15 +214,29 @@ const Chat = () => {
     try {
       const dbMessages = await ConversationService.getConversationMessages(conversationId);
       const formattedMessages: Message[] = dbMessages.map(msg => {
-        // Parse products from metadata if available
+        // Parse products from metadata if available (handle both object and JSON-string)
         let products: ChatProduct[] | undefined;
-        if (msg.metadata && typeof msg.metadata === 'object' && 'products' in msg.metadata) {
-          products = (msg.metadata as any).products;
+        if (msg.metadata) {
+          try {
+            const meta = typeof msg.metadata === 'string' ? JSON.parse(msg.metadata) : msg.metadata;
+            if (meta && typeof meta === 'object' && 'products' in meta) {
+              products = (meta as any).products;
+            }
+          } catch (e) {
+            console.warn('Failed to parse message metadata:', e);
+          }
+        }
+        
+        // Determine message type based on role
+        // Support both 'myplug' and 'assistant' roles for compatibility with old conversations
+        let messageType: 'user' | 'isa' = 'user';
+        if (msg.role === 'myplug' || msg.role === 'assistant' || msg.role === 'system') {
+          messageType = 'isa';
         }
         
         return {
           id: parseInt(msg.id.replace(/-/g, '').substring(0, 8), 16),
-          type: msg.role === 'myplug' ? 'isa' : 'user',
+          type: messageType,
           content: msg.content,
           timestamp: new Date(msg.created_at),
           products
@@ -229,12 +244,12 @@ const Chat = () => {
       });
       setMessages(formattedMessages);
       
-      // Rebuild conversation history for context
-      const historyForGPT: ConversationMessage[] = formattedMessages.map(m => ({
-        role: m.type === 'user' ? 'user' : 'assistant',
-        content: m.content
-      }));
-      setConversationHistory(historyForGPT);
+      // conversationHistory not needed on frontend now
+      // const historyForGPT: ConversationMessage[] = formattedMessages.map(m => ({
+      //   role: m.type === 'user' ? 'user' : 'assistant',
+      //   content: m.content
+      // }));
+      // setConversationHistory(historyForGPT);
     } catch (error) {
       console.error('Error loading conversation messages:', error);
       toast.error('Failed to load conversation');
@@ -253,143 +268,59 @@ const Chat = () => {
 
     setMessages(prev => [...prev, newUserMessage]);
 
-    // Create conversation if it doesn't exist
+    // ensure conversation exists
     let conversationId = currentConversationId;
     if (!conversationId) {
       try {
-        const title = ConversationService.generateConversationTitle(currentMessage);
-        const conversation = await ConversationService.createConversation(user.id, title, currentMessage);
-        conversationId = conversation.id;
+        const conv = await ConversationService.newConversation(user.id);
+        conversationId = conv?.id || null;
         setCurrentConversationId(conversationId);
-        
-        // Add to chat history
-        setChatHistory(prev => [conversation, ...prev]);
-      } catch (error) {
-        console.error('Error creating conversation:', error);
-        toast.error('Failed to save conversation');
+        if (conv) setChatHistory(prev => [conv, ...prev]);
+      } catch (err) {
+        console.error('Error creating conversation:', err);
+        toast.error('Failed to create conversation');
       }
     }
 
-      // Save user message to database
-      if (conversationId) {
-        try {
-          await ConversationService.addMessage(
-            conversationId,
-            user.id,
-            'user',
-            currentMessage,
-            {
-              language: detectedLanguage,
-              session_id: currentSessionId
-            }
-          );
-        } catch (error) {
-          console.error('Error saving user message:', error);
-        }
-      }
-
-    // Clear input immediately for better UX
+    // Clear input for UX
     const messageToSend = currentMessage;
     setCurrentMessage("");
 
-    // Show typing indicator
-    const typingMessage: Message = {
-      id: Date.now() + 1,
-      type: 'isa',
-      content: '...',
-      timestamp: new Date()
-    };
+    // show typing
+    const typingMessage: Message = { id: Date.now() + 1, type: 'isa', content: '...', timestamp: new Date() };
     setMessages(prev => [...prev, typingMessage]);
 
     try {
-      // Get user's first name for personalized greeting
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('first_name')
-        .eq('id', user.id)
-        .single();
+      // call chat API
+      const { data: { user: authUser } } = await supabase.auth.getUser();
+      const { data: chatResult, error: chatError } = await supabase.functions.invoke('myplug-chat', {
+        body: {
+          action: 'chat',
+          message: messageToSend,
+          userId: authUser?.id,
+          conversationId
+        }
+      });
+      if (chatError) throw chatError;
 
-      // Build conversation history for context
-      const historyForGPT: ConversationMessage[] = [
-        ...conversationHistory,
-        { role: 'user', content: messageToSend }
-      ];
-
-      // ⭐ USE GPT SHOPPING SERVICE FOR PRODUCT DISCOVERY ⭐
-      const gptResponse = await GPTShoppingService.sendShoppingMessage(
-        user.id,
-        messageToSend,
-        profile?.first_name || undefined,
-        historyForGPT,
-        detectedLanguage
-      );
-
-      // Store detected language for subsequent messages
-      const resolvedLanguage = gptResponse.detectedLanguage || detectedLanguage;
-      if (gptResponse.detectedLanguage) {
-        setDetectedLanguage(gptResponse.detectedLanguage);
-      }
-
-      // Remove typing indicator and add real response
-      setMessages(prev => prev.filter(m => m.id !== typingMessage.id));
-
+      const assistantText = chatResult?.response || "I'm sorry, I couldn't process that.";
       const isaResponse: Message = {
         id: Date.now() + 2,
         type: 'isa',
-        content: gptResponse.message,
+        content: assistantText,
         timestamp: new Date(),
-        products: gptResponse.products
+        products: chatResult?.products || []
       };
-      
+
+      setMessages(prev => prev.filter(m => m.id !== typingMessage.id));
       setMessages(prev => [...prev, isaResponse]);
 
-      // Update conversation history
-      setConversationHistory(prev => [
-        ...prev,
-        { role: 'user', content: messageToSend },
-        { role: 'assistant', content: gptResponse.message }
-      ]);
-
-      // Save MyPlug AI response to database WITH products metadata
-      if (conversationId && gptResponse.success) {
-        try {
-          const gptResponseAny = gptResponse as any;
-          await ConversationService.addMessage(
-            conversationId, 
-            user.id, 
-            'myplug', 
-            gptResponse.message,
-            {
-              products: gptResponse.products,
-              language: resolvedLanguage,
-              session_id: currentSessionId,
-              gpt_metadata: {
-                model_used: gptResponseAny.model_used || gptResponseAny.gpt_model,
-                tokens: gptResponseAny.tokens || gptResponseAny.gpt_tokens_used,
-                sql_queries: gptResponseAny.sql_queries || gptResponseAny.gpt_sql_queries || [],
-                function_calls: gptResponseAny.function_calls || gptResponseAny.gpt_function_calls || []
-              }
-            }
-          );
-        } catch (error) {
-          console.error('Error saving MyPlug AI message:', error);
-        }
-      }
-
-    } catch (error) {
-      // Remove typing indicator
+      // refresh conversation history state if needed (not required for backend)
+      await loadConversations();
+    } catch (err) {
+      console.error('Chat send error:', err);
       setMessages(prev => prev.filter(m => m.id !== typingMessage.id));
-      
-      // Show error message
-      const errorMessage: Message = {
-        id: Date.now() + 4,
-        type: 'isa',
-        content: "I'm having trouble right now. Please try again in a moment.",
-        timestamp: new Date()
-      };
-      
-      setMessages(prev => [...prev, errorMessage]);
-      toast.error('Failed to get response from MyPlug');
+      setMessages(prev => [...prev, { id: Date.now()+3, type: 'isa', content: "An error occurred. Please try again.", timestamp: new Date() }]);
     }
   };
 
@@ -403,7 +334,7 @@ const Chat = () => {
   const startNewChat = async () => {
     setMessages([]);
     setCurrentConversationId(null);
-    setConversationHistory([]);
+    // conversationHistory is no longer used client-side
     setDetectedLanguage('en'); // Reset language for new chat
 
     // End current session and start new one
@@ -484,6 +415,13 @@ const Chat = () => {
               <div className="flex items-center space-x-2 text-xs md:text-sm text-muted-foreground mb-3">
                 <History className="h-3 w-3 md:h-4 md:w-4" />
                 <span>Recent Chats</span>
+                <button
+                  onClick={startNewChat}
+                  className="ml-auto text-gray-400 hover:text-gray-600"
+                  title="New chat"
+                >
+                  <Plus className="h-3 w-3 md:h-4 md:w-4" />
+                </button>
               </div>
               
               <SidebarMenu>
@@ -512,7 +450,7 @@ const Chat = () => {
                           </div>
                         </div>
                         {currentConversationId === chat.id && (
-                          <div className="flex-shrink-0">
+                          <div className="flex-shrink-0 flex items-center space-x-1">
                             <EnhancedShareButton
                               contentType="conversation"
                               contentId={chat.id}
@@ -522,6 +460,33 @@ const Chat = () => {
                               size="sm"
                               showText={false}
                             />
+                            <button
+                              onClick={async (e) => {
+                                e.stopPropagation();
+                                if (!user) return;
+                                const confirmed = window.confirm('Are you sure you want to delete this conversation?');
+                                if (!confirmed) return;
+                                try {
+                                  await ConversationService.deleteConversation(chat.id, user.id);
+                                  setChatHistory(prev => prev.filter(c => c.id !== chat.id));
+                                  if (currentConversationId === chat.id) {
+                                    if (chatHistory.length > 1) {
+                                      const next = chatHistory.find(c => c.id !== chat.id);
+                                      if (next) selectConversation(next.id);
+                                    } else {
+                                      startNewChat();
+                                    }
+                                  }
+                                } catch (err) {
+                                  console.error('Failed to delete conversation', err);
+                                  toast.error('Could not delete conversation');
+                                }
+                              }}
+                              className="text-gray-400 hover:text-red-500"
+                              title="Delete conversation"
+                            >
+                              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                            </button>
                           </div>
                         )}
                       </div>

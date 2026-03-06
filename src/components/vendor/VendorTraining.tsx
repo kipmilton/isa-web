@@ -139,43 +139,6 @@ const VendorTraining = ({ userId, onComplete, onProgressChange }: VendorTraining
         title: "Module Completed",
         description: "Great job! You've completed this training module."
       });
-
-      // Check if all modules are completed
-      const allCompleted = modules.every(module => 
-        progress.some(p => p.module_id === module.id && p.is_completed) || 
-        module.id === moduleId
-      );
-
-      if (allCompleted) {
-        const captchaEnabled = import.meta.env.VITE_ENABLE_TURNSTILE === 'true' || import.meta.env.VITE_ENABLE_HCAPTCHA === 'true';
-        if (captchaEnabled && !captchaToken) {
-          toast({ title: "Verification required", description: "Please complete the captcha before finishing training.", variant: "destructive" });
-          return;
-        }
-        // Save training completion step
-        await supabase
-          .from('vendor_application_steps')
-          .upsert({
-            user_id: userId,
-            step_name: 'training_completed',
-            is_completed: true,
-            completed_at: new Date().toISOString()
-          });
-
-        // Trigger confetti celebration for training completion
-        triggerConfetti({
-          duration: 5000,
-          particleCount: 200,
-          colors: ['#FFD700', '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7', '#DDA0DD', '#98D8C8']
-        });
-
-        toast({
-          title: "Training Completed!",
-          description: "You've completed all training modules. You can now access the vendor dashboard once approved."
-        });
-
-        onComplete();
-      }
     } catch (error) {
       console.error('Error marking module complete:', error);
       toast({
@@ -187,7 +150,9 @@ const VendorTraining = ({ userId, onComplete, onProgressChange }: VendorTraining
   };
 
   const submitSupportRequest = async () => {
-    const captchaEnabled = import.meta.env.VITE_ENABLE_TURNSTILE === 'true' || import.meta.env.VITE_ENABLE_HCAPTCHA === 'true';
+    const captchaEnabled =
+      (import.meta.env.VITE_ENABLE_TURNSTILE === 'true' && !!import.meta.env.VITE_TURNSTILE_SITE_KEY) ||
+      (import.meta.env.VITE_ENABLE_HCAPTCHA === 'true' && !!import.meta.env.VITE_HCAPTCHA_SITE_KEY);
     if (!supportData.phone || !supportData.message) {
       toast({
         title: "Error",
@@ -304,7 +269,15 @@ const VendorTraining = ({ userId, onComplete, onProgressChange }: VendorTraining
                     />
                   </div>
                   <div className="flex flex-col sm:flex-row justify-end space-y-2 sm:space-y-0 sm:space-x-2">
-                    <TurnstileComponent onVerify={(t) => setCaptchaToken(t)} onError={() => setCaptchaToken(null)} />
+                    {import.meta.env.VITE_TURNSTILE_SITE_KEY ? (
+                      <TurnstileComponent
+                        onVerify={(t) => setCaptchaToken(t)}
+                        onError={() => {
+                          setCaptchaToken(null);
+                          toast({ title: 'Captcha error', description: 'Captcha verification failed. Please try again.', variant: 'destructive' });
+                        }}
+                      />
+                    ) : null}
                     <Button variant="outline" onClick={() => setShowSupportDialog(false)} className="w-full sm:w-auto">
                       Cancel
                     </Button>
@@ -399,6 +372,86 @@ const VendorTraining = ({ userId, onComplete, onProgressChange }: VendorTraining
                 )}
               </div>
             </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Captcha Verification Card - shown when all modules completed */}
+      {completedCount === modules.length && modules.length > 0 && (
+        <Card className="border-blue-200 bg-blue-50">
+          <CardHeader>
+            <CardTitle className="flex items-center space-x-2">
+              <CheckCircle className="w-5 h-5 text-green-600" />
+              <span>Complete Your Training</span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-gray-700">
+              Great job completing all training modules! Please verify below to finish and unlock your vendor dashboard.
+            </p>
+            
+            {import.meta.env.VITE_TURNSTILE_SITE_KEY ? (
+              <div className="bg-white border border-blue-200 rounded-lg p-4">
+                <Label className="text-base font-semibold text-gray-900 mb-3 block">Security Verification *</Label>
+                <TurnstileComponent
+                  onVerify={(t) => setCaptchaToken(t)}
+                  onError={() => {
+                    setCaptchaToken(null);
+                    toast({ title: 'Captcha error', description: 'Captcha verification failed. Please try again.', variant: 'destructive' });
+                  }}
+                />
+              </div>
+            ) : null}
+            
+            <Button
+              onClick={async () => {
+                const captchaEnabled =
+                  (import.meta.env.VITE_ENABLE_TURNSTILE === 'true' && !!import.meta.env.VITE_TURNSTILE_SITE_KEY) ||
+                  (import.meta.env.VITE_ENABLE_HCAPTCHA === 'true' && !!import.meta.env.VITE_HCAPTCHA_SITE_KEY);
+                if (captchaEnabled && !captchaToken) {
+                  toast({ title: 'Verification required', description: 'Please complete the security verification below.', variant: 'destructive' });
+                  return;
+                }
+                
+                setLoading(true);
+                try {
+                  await supabase
+                    .from('vendor_application_steps')
+                    .upsert({
+                      user_id: userId,
+                      step_name: 'training_completed',
+                      is_completed: true,
+                      completed_at: new Date().toISOString()
+                    });
+
+                  triggerConfetti({
+                    duration: 5000,
+                    particleCount: 200,
+                    colors: ['#FFD700', '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7', '#DDA0DD', '#98D8C8']
+                  });
+
+                  toast({
+                    title: 'Training Completed!',
+                    description: 'You\'ve completed all training modules. You can now access the vendor dashboard once approved.'
+                  });
+
+                  onComplete();
+                } catch (error) {
+                  console.error('Error completing training:', error);
+                  toast({
+                    title: 'Error',
+                    description: 'Failed to complete training',
+                    variant: 'destructive'
+                  });
+                } finally {
+                  setLoading(false);
+                }
+              }}
+              disabled={loading}
+              className="w-full bg-green-600 hover:bg-green-700 h-12 text-base font-semibold"
+            >
+              {loading ? 'Finishing Training...' : 'Finish Training'}
+            </Button>
           </CardContent>
         </Card>
       )}

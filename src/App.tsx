@@ -3,14 +3,16 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { Routes, Route, useLocation } from "react-router-dom";
 import { useEffect } from "react";
 import { VendorProvider } from "@/contexts/VendorContext";
 import { ConfettiProvider } from "@/contexts/ConfettiContext";
 import AuthGuard from "./components/auth/AuthGuard";
+import LocationTracker from "./components/LocationTracker";
 import { SoundProvider } from "@/contexts/SoundContext";
 import AuthDialog from "./components/auth/AuthDialog";
 import { useAuthModal } from "@/contexts/AuthModalContext";
+import { UserProfileProvider } from "@/contexts/UserProfileContext";
 import Index from "./pages/Index";
 import { PolicyModalProvider } from '@/contexts/PolicyModalContext';
 import Vendors from "./pages/Vendors";
@@ -59,165 +61,162 @@ const GATracker = () => {
   return null;
 };
 
-const AppContent = () => {
+const App = () => {
   const { showAuthModal, closeAuthModal } = useAuthModal();
 
   return (
-    <BrowserRouter>
-      <GATracker />
-      <PolicyModalProvider>
-        <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/vendors" element={<Vendors />} />
-            <Route path="/chat" element={
-              <AuthGuard requireAuth={true} allowedUserTypes={['customer']} 
-                guestTeaser={{
-                  pageTitle: 'Ask MyPlug - Shop Through Chat | MyPlug.co.ke',
-                  metaDescription: "Chat your way to your next purchase with Ask MyPlug. Describe what you need, get instant vendor suggestions, and checkout — all inside a conversation.",
-                  h1: 'Meet MyPlug — The Smarter Way to Shop Through Chat',
-                  body: 'Ask MyPlug is a conversational way of shopping that lets customers describe exactly what they\'re looking for and instantly receive matched products from local vendors. Instead of browsing endless pages, simply chat your request and get curated suggestions in seconds. When you\'re ready, checkout happens seamlessly inside the same conversation — no page-jumping required.',
-                  ctaText: 'Sign In to Start shopping',
-                  canonical: 'https://myplug.co.ke/chat'
-                }}>
-                <Chat />
-              </AuthGuard>
-            } />
-            <Route path="/gift" element={
-              <AuthGuard requireAuth={true} allowedUserTypes={['customer']}
-                guestTeaser={{
-                  pageTitle: 'Gift Ideas for Loved Ones | MyPlug Gifting',
-                  metaDescription: "Find the perfect gift for someone special with MyPlug's smart gifting program. Get personalized suggestions based on their interests, age, and your budget.",
-                  h1: 'The Thoughtful Way to Gift — Personalized Suggestions for Every Loved One',
-                  body: "MyPlug's gifting program takes the guesswork out of finding the perfect present by suggesting curated gifts tailored to your recipient's personality and your budget. Whether it's a birthday, anniversary, or just because — our smart recommendations pull from hundreds of local vendors so every gift feels personal. Sign in to save wishlists, track gift orders, and send directly to your loved one's door.",
-                  ctaText: 'Sign In to Find the Perfect Gift',
-                  canonical: 'https://myplug.co.ke/gift'
-                }}>
-                <Gift />
-              </AuthGuard>
-            } />
-            <Route path="/help-center" element={<HelpCenter />} />
-            <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
-          <Route path="/admin" element={<Admin />} />
-          <Route path="/earth/*" element={<Earth />} />
-            <Route path="/vendor-dashboard" element={
-              <AuthGuard requireAuth={true} allowedUserTypes={['vendor']} allowedVendorStatuses={['approved']}
-                guestTeaser={{
-                  pageTitle: 'Vendor Dashboard | MyPlug - Manage Your Online Store',
-                  metaDescription: "Run your MyPlug store from one dashboard. Track real-time sales, manage inventory, respond to customers, and grow your business across Kenya.",
-                  h1: 'Your Business, Fully in Control — The MyPlug Vendor Dashboard',
-                  body: 'The MyPlug Vendor Dashboard is the central hub where merchants track sales in real time, manage product inventory, and communicate directly with customers — all from one place. Whether you\'re a first-time seller or scaling an established business, our tools are built to help you grow faster across Kenya. Join hundreds of active vendors already using MyPlug to run their shops smarter.',
-                  ctaText: 'Sign In to Manage Your Store',
-                  canonical: 'https://myplug.co.ke/vendor-dashboard'
-                }}>
-                <VendorDashboard />
-              </AuthGuard>
-            } />
-            <Route path="/vendor-order/:orderId" element={
-              <AuthGuard requireAuth={true} allowedUserTypes={['vendor']} allowedVendorStatuses={['approved']}>
-                <VendorOrderDetailPage />
-              </AuthGuard>
-            } />
-            <Route path="/vendor-status" element={
-              <AuthGuard requireAuth={true} allowedUserTypes={['vendor']} allowedVendorStatuses={['pending']}>
-                <VendorStatus />
-              </AuthGuard>
-            } />
-            <Route path="/vendor-onboarding" element={
-              <AuthGuard requireAuth={true} allowedUserTypes={['vendor']} allowedVendorStatuses={['pending']}>
-                <VendorOnboarding />
-              </AuthGuard>
-            } />
-            <Route path="/vendor-rejection" element={
-              <AuthGuard requireAuth={true} allowedUserTypes={['vendor']} allowedVendorStatuses={['rejected']}>
-                <VendorRejection />
-              </AuthGuard>
-            } />
-            <Route path="/vendor-subscription" element={
-              <AuthGuard requireAuth={true} allowedUserTypes={['vendor']} allowedVendorStatuses={['approved']}>
-                <VendorSubscription />
-              </AuthGuard>
-            } />
-            <Route path="/shop" element={
-              <AuthGuard requireAuth={false} allowedUserTypes={['customer']}>
-                <ShopDashboard />
-              </AuthGuard>
-            } />
-            <Route path="/product/:productId" element={
-              <AuthGuard requireAuth={true} allowedUserTypes={['customer']}>
-                <ProductDetail />
-              </AuthGuard>
-            } />
-            <Route path="/my-orders" element={
-              <AuthGuard requireAuth={true} allowedUserTypes={['customer']}>
-                <MyOrders />
-              </AuthGuard>
-            } />
-            <Route path="/auth/callback" element={<AuthCallback />} />
-            <Route path="/auth/verify" element={<EmailVerification />} />
-            <Route path="/auth/reset-password" element={<ResetPassword />} />
-            <Route path="/verify" element={<VerifyEmail />} />
-            <Route path="/verify-reset" element={<VerifyReset />} />
-            <Route path="/set-new-password" element={<SetNewPassword />} />
-            <Route path="/dashboard" element={
-              <AuthGuard requireAuth={true} allowedUserTypes={['customer']}>
-                <ShopDashboard />
-              </AuthGuard>
-            } />
-            <Route path="/delivery-dashboard" element={
-              <AuthGuard requireAuth={true} allowedUserTypes={['delivery']}>
-                <DeliveryDashboard />
-              </AuthGuard>
-            } />
-            <Route path="/delivery-pending" element={
-              <AuthGuard requireAuth={true} allowedUserTypes={['delivery']}>
-                <DeliveryPending />
-              </AuthGuard>
-            } />
-            <Route path="/delivery-rejection" element={
-              <AuthGuard requireAuth={true} allowedUserTypes={['delivery']}>
-                <DeliveryRejection />
-              </AuthGuard>
-            } />
-            <Route path="/shipping" element={
-              <AuthGuard requireAuth={true} allowedUserTypes={['customer']}>
-                <Shipping />
-              </AuthGuard>
-            } />
-            <Route path="/profile" element={
-              <AuthGuard requireAuth={true} allowedUserTypes={['customer']}>
-                <Profile />
-              </AuthGuard>
-            } />
-            <Route path="/premium" element={
-              <AuthGuard requireAuth={true} allowedUserTypes={['customer']}>
-                <CustomerPremium />
-              </AuthGuard>
-            } />
-            <Route path="/shared/:shareCode" element={<SharedContentPage />} />
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-          <AuthDialog open={showAuthModal} onOpenChange={closeAuthModal} />
-        </PolicyModalProvider>
-      </BrowserRouter>
-    );
+    <QueryClientProvider client={queryClient}>
+      <VendorProvider>
+        <ConfettiProvider>
+          <SoundProvider>
+            <UserProfileProvider>
+              <TooltipProvider>
+                <Toaster />
+                <Sonner />
+                <LocationTracker />
+                <GATracker />
+                <PolicyModalProvider>
+                  <Routes>
+                      <Route path="/" element={<Index />} />
+                      <Route path="/vendors" element={<Vendors />} />
+                      <Route path="/chat" element={
+                        <AuthGuard requireAuth={true} allowedUserTypes={['customer']} 
+                          guestTeaser={{
+                            pageTitle: 'Ask MyPlug - Shop Through Chat | MyPlug.co.ke',
+                            metaDescription: "Chat your way to your next purchase with Ask MyPlug. Describe what you need, get instant vendor suggestions, and checkout — all inside a conversation.",
+                            h1: 'Meet MyPlug — The Smarter Way to Shop Through Chat',
+                            body: 'Ask MyPlug is a conversational way of shopping that lets customers describe exactly what they\'re looking for and instantly receive matched products from local vendors. Instead of browsing endless pages, simply chat your request and get curated suggestions in seconds. When you\'re ready, checkout happens seamlessly inside the same conversation — no page-jumping required.',
+                            ctaText: 'Sign In to Start shopping',
+                            canonical: 'https://myplug.co.ke/chat'
+                          }}>
+                          <Chat />
+                        </AuthGuard>
+                      } />
+                      <Route path="/gift" element={
+                        <AuthGuard requireAuth={true} allowedUserTypes={['customer']}
+                          guestTeaser={{
+                            pageTitle: 'Gift Ideas for Loved Ones | MyPlug Gifting',
+                            metaDescription: "Find the perfect gift for someone special with MyPlug's smart gifting program. Get personalized suggestions based on their interests, age, and your budget.",
+                            h1: 'The Thoughtful Way to Gift — Personalized Suggestions for Every Loved One',
+                            body: "MyPlug's gifting program takes the guesswork out of finding the perfect present by suggesting curated gifts tailored to your recipient's personality and your budget. Whether it's a birthday, anniversary, or just because — our smart recommendations pull from hundreds of local vendors so every gift feels personal. Sign in to save wishlists, track gift orders, and send directly to your loved one's door.",
+                            ctaText: 'Sign In to Find the Perfect Gift',
+                            canonical: 'https://myplug.co.ke/gift'
+                          }}>
+                          <Gift />
+                        </AuthGuard>
+                      } />
+                      <Route path="/help-center" element={<HelpCenter />} />
+                      <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+                    <Route path="/admin" element={<Admin />} />
+                    <Route path="/earth/*" element={<Earth />} />
+                      <Route path="/vendor-dashboard" element={
+                        <AuthGuard requireAuth={true} allowedUserTypes={['vendor']} allowedVendorStatuses={['approved']}
+                          guestTeaser={{
+                            pageTitle: 'Vendor Dashboard | MyPlug - Manage Your Online Store',
+                            metaDescription: "Run your MyPlug store from one dashboard. Track real-time sales, manage inventory, respond to customers, and grow your business across Kenya.",
+                            h1: 'Your Business, Fully in Control — The MyPlug Vendor Dashboard',
+                            body: 'The MyPlug Vendor Dashboard is the central hub where merchants track sales in real time, manage product inventory, and communicate directly with customers — all from one place. Whether you\'re a first-time seller or scaling an established business, our tools are built to help you grow faster across Kenya. Join hundreds of active vendors already using MyPlug to run their shops smarter.',
+                            ctaText: 'Sign In to Manage Your Store',
+                            canonical: 'https://myplug.co.ke/vendor-dashboard'
+                          }}>
+                          <VendorDashboard />
+                        </AuthGuard>
+                      } />
+                      <Route path="/vendor-order/:orderId" element={
+                        <AuthGuard requireAuth={true} allowedUserTypes={['vendor']} allowedVendorStatuses={['approved']}>
+                          <VendorOrderDetailPage />
+                        </AuthGuard>
+                      } />
+                      <Route path="/vendor-status" element={
+                        <AuthGuard requireAuth={true} allowedUserTypes={['vendor']} allowedVendorStatuses={['pending']}>
+                          <VendorStatus />
+                        </AuthGuard>
+                      } />
+                      <Route path="/vendor-onboarding" element={
+                        <AuthGuard requireAuth={true} allowedUserTypes={['vendor']} allowedVendorStatuses={['pending']}>
+                          <VendorOnboarding />
+                        </AuthGuard>
+                      } />
+                      <Route path="/vendor-rejection" element={
+                        <AuthGuard requireAuth={true} allowedUserTypes={['vendor']} allowedVendorStatuses={['rejected']}>
+                          <VendorRejection />
+                        </AuthGuard>
+                      } />
+                      <Route path="/vendor-subscription" element={
+                        <AuthGuard requireAuth={true} allowedUserTypes={['vendor']} allowedVendorStatuses={['approved']}>
+                          <VendorSubscription />
+                        </AuthGuard>
+                      } />
+                      <Route path="/shop" element={
+                        <AuthGuard requireAuth={false} allowedUserTypes={['customer']}>
+                          <ShopDashboard />
+                        </AuthGuard>
+                      } />
+                      <Route path="/product/:productId" element={
+                        <AuthGuard requireAuth={true} allowedUserTypes={['customer']}>
+                          <ProductDetail />
+                        </AuthGuard>
+                      } />
+                      <Route path="/my-orders" element={
+                        <AuthGuard requireAuth={true} allowedUserTypes={['customer']}>
+                          <MyOrders />
+                        </AuthGuard>
+                      } />
+                      <Route path="/auth/callback" element={<AuthCallback />} />
+                      <Route path="/auth/verify" element={<EmailVerification />} />
+                      <Route path="/auth/reset-password" element={<ResetPassword />} />
+                      <Route path="/verify" element={<VerifyEmail />} />
+                      <Route path="/verify-reset" element={<VerifyReset />} />
+                      <Route path="/set-new-password" element={<SetNewPassword />} />
+                      <Route path="/dashboard" element={
+                        <AuthGuard requireAuth={true} allowedUserTypes={['customer']}>
+                          <ShopDashboard />
+                        </AuthGuard>
+                      } />
+                      <Route path="/delivery-dashboard" element={
+                        <AuthGuard requireAuth={true} allowedUserTypes={['delivery']}>
+                          <DeliveryDashboard />
+                        </AuthGuard>
+                      } />
+                      <Route path="/delivery-pending" element={
+                        <AuthGuard requireAuth={true} allowedUserTypes={['delivery']}>
+                          <DeliveryPending />
+                        </AuthGuard>
+                      } />
+                      <Route path="/delivery-rejection" element={
+                        <AuthGuard requireAuth={true} allowedUserTypes={['delivery']}>
+                          <DeliveryRejection />
+                        </AuthGuard>
+                      } />
+                      <Route path="/shipping" element={
+                        <AuthGuard requireAuth={true} allowedUserTypes={['customer']}>
+                          <Shipping />
+                        </AuthGuard>
+                      } />
+                      <Route path="/profile" element={
+                        <AuthGuard requireAuth={true} allowedUserTypes={['customer']}>
+                          <Profile />
+                        </AuthGuard>
+                      } />
+                      <Route path="/premium" element={
+                        <AuthGuard requireAuth={true} allowedUserTypes={['customer']}>
+                          <CustomerPremium />
+                        </AuthGuard>
+                      } />
+                      <Route path="/shared/:shareCode" element={<SharedContentPage />} />
+                      {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+                      <Route path="*" element={<NotFound />} />
+                    </Routes>
+                    <AuthDialog open={showAuthModal} onOpenChange={closeAuthModal} />
+                  </PolicyModalProvider>
+              </TooltipProvider>
+            </UserProfileProvider>
+          </SoundProvider>
+        </ConfettiProvider>
+      </VendorProvider>
+      <Analytics />
+    </QueryClientProvider>
+  );
 };
-
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <VendorProvider>
-      <ConfettiProvider>
-        <SoundProvider>
-          <TooltipProvider>
-            <Toaster />
-            <Sonner />
-            <AppContent />
-          </TooltipProvider>
-        </SoundProvider>
-      </ConfettiProvider>
-    </VendorProvider>
-    <Analytics />
-  </QueryClientProvider>
-);
 
 export default App;

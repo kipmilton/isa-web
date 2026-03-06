@@ -10,34 +10,41 @@ All authentication triggers have been updated to use correct Supabase methods th
 
 ### Step 1: Signup Form Submit (AuthDialog.tsx)
 ```tsx
-// Calls supabase.auth.signUp() - Creates account AND sends OTP email
+// Calls supabase.auth.signUp() - creates account and sends confirmation link
+// (the "Confirm Signup" template is used by default).  We no longer need
+// to fire an explicit OTP request here, which was triggering rate limits.
 const { data, error } = await supabase.auth.signUp({
   email,
   password,
   options: {
+    emailRedirectTo: `${window.location.origin}/auth/callback`,
     data: { user_type, signup_data }
   }
 });
 
-// signUp() automatically triggers "Confirm Signup" email template with 6-digit OTP
-// NO NEED to call signInWithOtp() for signup - it's automatic
+// signUp() sends an email with a magic link that navigates to /auth/callback.
+// That callback component handles profile creation and final redirect.
+// The user may still verify with a code if they choose (see Step 3).
 ```
 
 ### Step 2: Redirect to /verify
-- User redirected to verification page after successful signup
-- Email containing 6-digit code is sent automatically
+- Immediately after signUp we navigate the user to `/verify` with the
+  supplied email so they see instructions.
+- The verification email contains a magic **link**; clicking it will take
+  them through the callback flow.  Alternatively, they can request/enter a
+  6‑digit code on `/verify` as a fallback.
 
 ### Step 3: Email Verification (VerifyEmail.tsx)
 ```tsx
-// User enters 6-digit code from email
+// Optional: if user prefers a code, they can enter it here.
 const { error } = await supabase.auth.verifyOtp({
   email,
-  token: code,  // 6-digit code from email
-  type: 'email'  // Type: 'email' for signup verification
+  token: code,     // 6-digit code from email (if used)
+  type: 'email'    // still type 'email' for signup verification
 });
 
 if (!error) {
-  // Redirect to /dashboard
+  // handleVerificationSuccess() will create the profile and redirect
 }
 ```
 
@@ -159,11 +166,12 @@ const { error } = await supabase.auth.resetPasswordForEmail(email, {
 ### Signup Flow
 - [ ] Form accepts email and password
 - [ ] signUp() is called (not signInWithOtp)
-- [ ] User redirected to /verify
-- [ ] Email arrives with 6-digit code
-- [ ] verifyOtp() with type: 'email' confirms email
-- [ ] Resend button works
-- [ ] User redirected to /dashboard on success
+- [ ] User redirected to /verify and shown instructions
+- [ ] Email arrives with a confirmation link (and optional code)
+- [ ] Clicking link triggers /auth/callback and account is finalised
+- [ ] verifyOtp() with type: 'email' still works if using a code
+- [ ] Resend button on /verify sends a new code (no rate‑limit errors)
+- [ ] Vendor users should navigate to onboarding after verification
 
 ### Password Reset Flow
 - [ ] "Forgot Password" sends resetPasswordForEmail()
