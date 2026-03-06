@@ -185,8 +185,8 @@ const AdminDelivery = () => {
           status: 'approved',
           admin_notes: null,
           updated_at: new Date().toISOString()
-        })
-        .eq('id', personnel.id);
+        } as any)
+        .eq('id', personnel.id as any);
 
       if (error) {
         console.error('Error approving delivery personnel:', error);
