@@ -218,8 +218,8 @@ const AdminDelivery = () => {
           status: 'rejected',
           admin_notes: rejectionReason,
           updated_at: new Date().toISOString()
-        })
-        .eq('id', selectedPersonnel.id);
+        } as any)
+        .eq('id', selectedPersonnel.id as any);
 
       if (error) {
         console.error('Error rejecting delivery personnel:', error);
