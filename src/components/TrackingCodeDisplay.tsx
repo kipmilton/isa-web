@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Copy, Check, Package, MapPin, Clock } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -24,31 +23,29 @@ const TrackingCodeDisplay: React.FC<TrackingCodeDisplayProps> = ({
 
   const fetchTrackingCode = async () => {
     try {
-      // Get delivery order with tracking updates
       const { data: deliveryOrder, error } = await supabase
         .from('delivery_orders')
         .select('tracking_updates')
-        .eq('order_id', orderId)
+        .eq('order_id', orderId as any)
         .single();
 
       if (error) {
-        // If table doesn't exist or no delivery order found, that's okay
         console.log('No delivery order found or table not accessible:', error.message);
         setTrackingCode(null);
         return;
       }
 
-      // Extract tracking code from tracking updates
-      const trackingUpdates = Array.isArray(deliveryOrder?.tracking_updates) 
-        ? deliveryOrder.tracking_updates 
+      const row = deliveryOrder as any;
+      const trackingUpdates = Array.isArray(row?.tracking_updates) 
+        ? row.tracking_updates 
         : [];
       const fikishaUpdate = trackingUpdates.find((update: any) => 
         update && typeof update === 'object' && update.type === 'sent_to_fikisha' && update.fikisha_tracking_code
       );
 
-      if (fikishaUpdate && typeof fikishaUpdate === 'object' && (fikishaUpdate as any).fikisha_tracking_code) {
-        setTrackingCode((fikishaUpdate as any).fikisha_tracking_code);
-        onTrackingCodeGenerated?.((fikishaUpdate as any).fikisha_tracking_code);
+      if (fikishaUpdate && typeof fikishaUpdate === 'object' && fikishaUpdate.fikisha_tracking_code) {
+        setTrackingCode(fikishaUpdate.fikisha_tracking_code);
+        onTrackingCodeGenerated?.(fikishaUpdate.fikisha_tracking_code);
       }
     } catch (error) {
       console.error('Error fetching tracking code:', error);

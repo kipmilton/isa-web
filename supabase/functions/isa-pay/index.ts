@@ -3,8 +3,6 @@ import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { STATUS_CODE } from "https://deno.land/std@0.224.0/http/status.ts";
 import { routeRequest } from "./utils.ts";
 import { initiateCardPayment, verifyCardPayment } from "./providers/pesapal.ts";
-import { initiateMpesaPayment, verifyMpesaPayment } from "./providers/mpesa.ts";
-import { initiateAirtelPayment, verifyAirtelPayment } from "./providers/airtel.ts";
 import { initiatePaypalPayment, verifyPaypalPayment } from "./providers/paypal.ts";
 import type { InitiateRequestBody, ProviderName, IsaPayResponse } from "./types.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -29,17 +27,14 @@ async function handleInitiate(req: Request): Promise<Response> {
     return Response.json({ error: "Invalid request" }, { status: 400 });
   }
 
-  const provider: ProviderName = payload.method === 'card_bank' ? 'Pesapal' : (payload.method === 'mpesa' ? 'M-Pesa' : (payload.method === 'airtel' ? 'Airtel' : 'PayPal'));
+  // All payments now go through PesaPal or PayPal
+  const provider: ProviderName = payload.method === 'paypal' ? 'PayPal' : 'Pesapal';
 
   let result: IsaPayResponse;
-  if (provider === 'Pesapal') {
-    result = await initiateCardPayment(payload);
-  } else if (provider === 'M-Pesa') {
-    result = await initiateMpesaPayment(payload);
-  } else if (provider === 'Airtel') {
-    result = await initiateAirtelPayment(payload);
-  } else {
+  if (provider === 'PayPal') {
     result = await initiatePaypalPayment(payload);
+  } else {
+    result = await initiateCardPayment(payload);
   }
 
   // store transaction
@@ -80,18 +75,14 @@ async function handleWebhook(req: Request): Promise<Response> {
   const providerHeader = req.headers.get('x-isa-provider');
   const provider = (providerHeader as ProviderName) || 'Pesapal';
 
-  // Verify signature (provider-specific) inside respective verify functions
   const body = await req.json();
 
   let verified: { status: 'success' | 'failed' | 'pending'; reference_id?: string; transaction_id?: string } | null = null;
-  if (provider === 'Pesapal') verified = await verifyCardPayment(req, body);
-  else if (provider === 'M-Pesa') verified = await verifyMpesaPayment(req, body);
-  else if (provider === 'Airtel') verified = await verifyAirtelPayment(req, body);
-  else verified = await verifyPaypalPayment(req, body);
+  if (provider === 'PayPal') verified = await verifyPaypalPayment(req, body);
+  else verified = await verifyCardPayment(req, body);
 
   if (!verified) return Response.json({ error: 'Invalid signature' }, { status: 401 });
 
-  // update transaction
   const txId = verified.transaction_id ?? body.transaction_id;
   if (!txId) return Response.json({ error: 'Missing transaction id' }, { status: 400 });
 
@@ -114,5 +105,3 @@ serve(async (req: Request) => {
 
   return new Response('Method Not Allowed', { status: STATUS_CODE.MethodNotAllowed });
 });
-
-
