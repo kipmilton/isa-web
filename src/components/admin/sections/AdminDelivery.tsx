@@ -131,7 +131,7 @@ const AdminDelivery = () => {
       const { data: countyCostsData, error: countyCostsError } = await supabase
         .from('delivery_county_costs')
         .select('*')
-        .eq('is_active', true);
+        .eq('is_active', true as any);
       
       if (countyCostsError) throw countyCostsError;
       

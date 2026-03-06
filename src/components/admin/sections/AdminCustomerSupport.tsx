@@ -110,7 +110,7 @@ const AdminCustomerSupport = () => {
       const { error } = await supabase
         .from('support_requests')
         .update(updateData)
-        .eq('id', requestId);
+        .eq('id', requestId as any);
 
       if (error) throw error;
 
