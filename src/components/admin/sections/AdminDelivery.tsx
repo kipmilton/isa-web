@@ -120,12 +120,12 @@ const AdminDelivery = () => {
       const { data: baseCostData, error: baseCostError } = await supabase
         .from('delivery_base_cost')
         .select('*')
-        .eq('is_active', true)
+        .eq('is_active', true as any)
         .order('created_at', { ascending: false })
         .limit(1);
       
       if (baseCostError) throw baseCostError;
-      setBaseCost(baseCostData?.[0] || null);
+      setBaseCost((baseCostData as any)?.[0] || null);
 
       // Fetch county costs with county names
       const { data: countyCostsData, error: countyCostsError } = await supabase
