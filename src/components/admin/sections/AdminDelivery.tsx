@@ -136,9 +136,9 @@ const AdminDelivery = () => {
       if (countyCostsError) throw countyCostsError;
       
       // Enrich with county names
-      const enrichedCountyCosts = (countyCostsData || []).map(cost => {
-        const fromCounty = countiesData?.find(c => c.id === cost.from_county_id);
-        const toCounty = countiesData?.find(c => c.id === cost.to_county_id);
+      const enrichedCountyCosts = ((countyCostsData || []) as any[]).map((cost: any) => {
+        const fromCounty = (countiesData as any[])?.find((c: any) => c.id === cost.from_county_id);
+        const toCounty = (countiesData as any[])?.find((c: any) => c.id === cost.to_county_id);
         return {
           ...cost,
           from_county: fromCounty,
