@@ -96,7 +96,7 @@ const AdminDelivery = () => {
         .order('name');
       
       if (countiesError) throw countiesError;
-      setCounties(countiesData || []);
+      setCounties((countiesData || []) as any);
 
       // Fetch constituencies
       const { data: constituenciesData, error: constituenciesError } = await supabase
