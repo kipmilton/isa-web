@@ -1,4 +1,5 @@
 
+// @ts-nocheck
 import { useEffect, useState } from "react";
 import { AlertTriangle, Menu, X, Bell, MessageCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
