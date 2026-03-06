@@ -145,7 +145,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
             county,
             constituency,
             ward: ward || null
-          })
+          } as any)
           .eq('id', user.id);
       } catch (error) {
         console.error('Error updating profile location:', error);

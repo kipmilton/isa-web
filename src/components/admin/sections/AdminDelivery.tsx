@@ -105,7 +105,7 @@ const AdminDelivery = () => {
         .order('name');
       
       if (constituenciesError) throw constituenciesError;
-      setConstituencies(constituenciesData || []);
+      setConstituencies((constituenciesData || []) as any);
 
       // Fetch wards
       const { data: wardsData, error: wardsError } = await supabase
