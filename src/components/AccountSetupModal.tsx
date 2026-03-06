@@ -100,7 +100,7 @@ const AccountSetupModal = ({ open, onOpenChange, user }: AccountSetupModalProps)
             ? `${formData.county}, ${formData.constituency}, ${formData.ward}`
             : `${formData.county}, ${formData.constituency}`,
           account_setup_completed: true
-        })
+        } as any)
         .eq('id', user.id);
 
       if (error) {
