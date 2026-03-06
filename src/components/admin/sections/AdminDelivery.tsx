@@ -167,7 +167,7 @@ const AdminDelivery = () => {
         return;
       }
 
-      setDeliveryPersonnel((data || []) as DeliveryPersonnel[]);
+      setDeliveryPersonnel((data || []) as unknown as DeliveryPersonnel[]);
     } catch (error) {
       console.error('Error:', error);
       toast.error('Failed to fetch delivery personnel');
