@@ -14,6 +14,98 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_deletion_requests: {
+        Row: {
+          cancellation_reason: string | null
+          cancelled_at: string | null
+          completed_at: string | null
+          confirmation_code: string | null
+          confirmation_expires_at: string | null
+          confirmed_at: string | null
+          created_at: string | null
+          deletion_method: string | null
+          id: string
+          ip_address: string | null
+          performed_by: string | null
+          reason: string | null
+          requested_at: string | null
+          status: string
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          cancellation_reason?: string | null
+          cancelled_at?: string | null
+          completed_at?: string | null
+          confirmation_code?: string | null
+          confirmation_expires_at?: string | null
+          confirmed_at?: string | null
+          created_at?: string | null
+          deletion_method?: string | null
+          id?: string
+          ip_address?: string | null
+          performed_by?: string | null
+          reason?: string | null
+          requested_at?: string | null
+          status?: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          cancellation_reason?: string | null
+          cancelled_at?: string | null
+          completed_at?: string | null
+          confirmation_code?: string | null
+          confirmation_expires_at?: string | null
+          confirmed_at?: string | null
+          created_at?: string | null
+          deletion_method?: string | null
+          id?: string
+          ip_address?: string | null
+          performed_by?: string | null
+          reason?: string | null
+          requested_at?: string | null
+          status?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      admin_activity_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          id: string
+          metadata: Json | null
+          target_vendor_id: string | null
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          target_vendor_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          target_vendor_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_activity_log_target_vendor_id_fkey"
+            columns: ["target_vendor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       admin_roles: {
         Row: {
           created_at: string | null
@@ -89,6 +181,51 @@ export type Database = {
         }
         Relationships: []
       }
+      audit_logs: {
+        Row: {
+          action: string
+          action_type: string
+          created_at: string | null
+          details: string | null
+          id: string
+          ip_address: string | null
+          new_values: Json | null
+          old_values: Json | null
+          resource_id: string | null
+          resource_type: string
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          action: string
+          action_type: string
+          created_at?: string | null
+          details?: string | null
+          id?: string
+          ip_address?: string | null
+          new_values?: Json | null
+          old_values?: Json | null
+          resource_id?: string | null
+          resource_type: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          action?: string
+          action_type?: string
+          created_at?: string | null
+          details?: string | null
+          id?: string
+          ip_address?: string | null
+          new_values?: Json | null
+          old_values?: Json | null
+          resource_id?: string | null
+          resource_type?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       cart_items: {
         Row: {
           created_at: string | null
@@ -138,6 +275,44 @@ export type Database = {
           },
           {
             foreignKeyName: "cart_items_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cart_sessions: {
+        Row: {
+          cart_id: string | null
+          created_at: string | null
+          id: string
+          reminder_1_sent_at: string | null
+          reminder_2_sent_at: string | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          cart_id?: string | null
+          created_at?: string | null
+          id?: string
+          reminder_1_sent_at?: string | null
+          reminder_2_sent_at?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          cart_id?: string | null
+          created_at?: string | null
+          id?: string
+          reminder_1_sent_at?: string | null
+          reminder_2_sent_at?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cart_sessions_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -204,27 +379,66 @@ export type Database = {
           content: string
           conversation_id: string
           created_at: string | null
+          gpt_error_logs: Json | null
+          gpt_function_calls: Json | null
+          gpt_model: string | null
+          gpt_reasoning: string | null
+          gpt_request: Json | null
+          gpt_response: Json | null
+          gpt_sql_queries: Json | null
+          gpt_sql_results: Json | null
+          gpt_tokens_used: Json | null
+          gpt_tools_used: Json | null
           id: string
+          message_type: string | null
           metadata: Json | null
           role: string
+          sender_type: string | null
+          session_id: string | null
           user_id: string
         }
         Insert: {
           content: string
           conversation_id: string
           created_at?: string | null
+          gpt_error_logs?: Json | null
+          gpt_function_calls?: Json | null
+          gpt_model?: string | null
+          gpt_reasoning?: string | null
+          gpt_request?: Json | null
+          gpt_response?: Json | null
+          gpt_sql_queries?: Json | null
+          gpt_sql_results?: Json | null
+          gpt_tokens_used?: Json | null
+          gpt_tools_used?: Json | null
           id?: string
+          message_type?: string | null
           metadata?: Json | null
           role: string
+          sender_type?: string | null
+          session_id?: string | null
           user_id: string
         }
         Update: {
           content?: string
           conversation_id?: string
           created_at?: string | null
+          gpt_error_logs?: Json | null
+          gpt_function_calls?: Json | null
+          gpt_model?: string | null
+          gpt_reasoning?: string | null
+          gpt_request?: Json | null
+          gpt_response?: Json | null
+          gpt_sql_queries?: Json | null
+          gpt_sql_results?: Json | null
+          gpt_tokens_used?: Json | null
+          gpt_tools_used?: Json | null
           id?: string
+          message_type?: string | null
           metadata?: Json | null
           role?: string
+          sender_type?: string | null
+          session_id?: string | null
           user_id?: string
         }
         Relationships: [
@@ -235,7 +449,56 @@ export type Database = {
             referencedRelation: "chat_conversations"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "chat_messages_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "chat_sessions"
+            referencedColumns: ["id"]
+          },
         ]
+      }
+      chat_sessions: {
+        Row: {
+          created_at: string | null
+          ended_at: string | null
+          id: string
+          is_active: boolean | null
+          language: string | null
+          message_count: number | null
+          platform: string
+          session_title: string | null
+          started_at: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          ended_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          language?: string | null
+          message_count?: number | null
+          platform?: string
+          session_title?: string | null
+          started_at?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          ended_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          language?: string | null
+          message_count?: number | null
+          platform?: string
+          session_title?: string | null
+          started_at?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
       }
       constituencies: {
         Row: {
@@ -268,6 +531,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      conversations: {
+        Row: {
+          created_at: string
+          id: string
+          is_archived: boolean
+          last_message_at: string
+          summary: string | null
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_archived?: boolean
+          last_message_at?: string
+          summary?: string | null
+          title?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_archived?: boolean
+          last_message_at?: string
+          summary?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       counties: {
         Row: {
@@ -338,6 +634,54 @@ export type Database = {
           user_id?: string
           ward?: string | null
           whatsapp_number?: string | null
+        }
+        Relationships: []
+      }
+      data_exports: {
+        Row: {
+          completed_at: string | null
+          created_at: string | null
+          download_count: number | null
+          error_message: string | null
+          expires_at: string | null
+          export_format: string
+          file_path: string | null
+          file_size: number | null
+          id: string
+          last_downloaded_at: string | null
+          requested_at: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string | null
+          download_count?: number | null
+          error_message?: string | null
+          expires_at?: string | null
+          export_format: string
+          file_path?: string | null
+          file_size?: number | null
+          id?: string
+          last_downloaded_at?: string | null
+          requested_at?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string | null
+          download_count?: number | null
+          error_message?: string | null
+          expires_at?: string | null
+          export_format?: string
+          file_path?: string | null
+          file_size?: number | null
+          id?: string
+          last_downloaded_at?: string | null
+          requested_at?: string | null
+          status?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -784,6 +1128,105 @@ export type Database = {
           },
         ]
       }
+      disputes: {
+        Row: {
+          created_at: string
+          id: string
+          notes: string | null
+          order_id: string | null
+          reason: string | null
+          status: string
+          updated_at: string
+          user_id: string | null
+          vendor_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          notes?: string | null
+          order_id?: string | null
+          reason?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+          vendor_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          notes?: string | null
+          order_id?: string | null
+          reason?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+          vendor_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "disputes_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "disputes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "disputes_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      email_logs: {
+        Row: {
+          id: string
+          message_id: string | null
+          sent_at: string | null
+          subject: string
+          template: string | null
+          to_address: string
+          user_id: string | null
+          variables: Json | null
+        }
+        Insert: {
+          id?: string
+          message_id?: string | null
+          sent_at?: string | null
+          subject: string
+          template?: string | null
+          to_address: string
+          user_id?: string | null
+          variables?: Json | null
+        }
+        Update: {
+          id?: string
+          message_id?: string | null
+          sent_at?: string | null
+          subject?: string
+          template?: string | null
+          to_address?: string
+          user_id?: string | null
+          variables?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_logs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       homepage_reviews: {
         Row: {
           created_at: string
@@ -870,6 +1313,41 @@ export type Database = {
           },
         ]
       }
+      messages: {
+        Row: {
+          content: string
+          conversation_id: string
+          created_at: string
+          id: string
+          metadata: Json | null
+          role: string
+        }
+        Insert: {
+          content: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          role: string
+        }
+        Update: {
+          content?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       moderation_logs: {
         Row: {
           action_taken: string
@@ -907,6 +1385,47 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notification_logs: {
+        Row: {
+          body: string | null
+          data: Json | null
+          dedup_key: string | null
+          id: string
+          sent_at: string | null
+          title: string
+          type: string
+          user_id: string | null
+        }
+        Insert: {
+          body?: string | null
+          data?: Json | null
+          dedup_key?: string | null
+          id?: string
+          sent_at?: string | null
+          title: string
+          type: string
+          user_id?: string | null
+        }
+        Update: {
+          body?: string | null
+          data?: Json | null
+          dedup_key?: string | null
+          id?: string
+          sent_at?: string | null
+          title?: string
+          type?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_logs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -1127,39 +1646,70 @@ export type Database = {
           admin_notes: string | null
           created_at: string
           customer_id: string
+          customer_message: string | null
           description: string | null
           id: string
+          linked_return_request_id: string | null
           order_id: string
+          processed_at: string | null
           processed_by: string | null
+          product_id: string | null
           reason: string
+          responded_at: string | null
+          return_type: string | null
           status: string
           updated_at: string
+          vendor_id: string | null
+          vendor_notes: string | null
         }
         Insert: {
           admin_notes?: string | null
           created_at?: string
           customer_id: string
+          customer_message?: string | null
           description?: string | null
           id?: string
+          linked_return_request_id?: string | null
           order_id: string
+          processed_at?: string | null
           processed_by?: string | null
+          product_id?: string | null
           reason: string
+          responded_at?: string | null
+          return_type?: string | null
           status?: string
           updated_at?: string
+          vendor_id?: string | null
+          vendor_notes?: string | null
         }
         Update: {
           admin_notes?: string | null
           created_at?: string
           customer_id?: string
+          customer_message?: string | null
           description?: string | null
           id?: string
+          linked_return_request_id?: string | null
           order_id?: string
+          processed_at?: string | null
           processed_by?: string | null
+          product_id?: string | null
           reason?: string
+          responded_at?: string | null
+          return_type?: string | null
           status?: string
           updated_at?: string
+          vendor_id?: string | null
+          vendor_notes?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "order_returns_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "order_returns_order_id_fkey"
             columns: ["order_id"]
@@ -1920,20 +2470,26 @@ export type Database = {
           bank_name: string | null
           brand_name: string | null
           business_type: string | null
+          can_be_deleted: boolean
           chat_count: number | null
           company: string | null
           company_website: string | null
           constituency: string | null
           county: string | null
           created_at: string | null
+          data_retention_until: string | null
           date_of_birth: string | null
+          deletion_completed_at: string | null
+          deletion_requested_at: string | null
           email: string | null
           first_name: string | null
           gender: string | null
           heard_about_us: string | null
           id: string
+          is_anonymized: boolean | null
           last_name: string | null
           location: string | null
+          marketing_notifications: boolean | null
           phone_number: string | null
           plan: string | null
           plan_expiry: string | null
@@ -1944,6 +2500,9 @@ export type Database = {
           tax_id: string | null
           updated_at: string | null
           user_type: string | null
+          vendor_account_status:
+            | Database["public"]["Enums"]["vendor_account_status"]
+            | null
           vendor_serial_number: string | null
           ward: string | null
           website_url: string | null
@@ -1959,20 +2518,26 @@ export type Database = {
           bank_name?: string | null
           brand_name?: string | null
           business_type?: string | null
+          can_be_deleted?: boolean
           chat_count?: number | null
           company?: string | null
           company_website?: string | null
           constituency?: string | null
           county?: string | null
           created_at?: string | null
+          data_retention_until?: string | null
           date_of_birth?: string | null
+          deletion_completed_at?: string | null
+          deletion_requested_at?: string | null
           email?: string | null
           first_name?: string | null
           gender?: string | null
           heard_about_us?: string | null
           id: string
+          is_anonymized?: boolean | null
           last_name?: string | null
           location?: string | null
+          marketing_notifications?: boolean | null
           phone_number?: string | null
           plan?: string | null
           plan_expiry?: string | null
@@ -1983,6 +2548,9 @@ export type Database = {
           tax_id?: string | null
           updated_at?: string | null
           user_type?: string | null
+          vendor_account_status?:
+            | Database["public"]["Enums"]["vendor_account_status"]
+            | null
           vendor_serial_number?: string | null
           ward?: string | null
           website_url?: string | null
@@ -1998,20 +2566,26 @@ export type Database = {
           bank_name?: string | null
           brand_name?: string | null
           business_type?: string | null
+          can_be_deleted?: boolean
           chat_count?: number | null
           company?: string | null
           company_website?: string | null
           constituency?: string | null
           county?: string | null
           created_at?: string | null
+          data_retention_until?: string | null
           date_of_birth?: string | null
+          deletion_completed_at?: string | null
+          deletion_requested_at?: string | null
           email?: string | null
           first_name?: string | null
           gender?: string | null
           heard_about_us?: string | null
           id?: string
+          is_anonymized?: boolean | null
           last_name?: string | null
           location?: string | null
+          marketing_notifications?: boolean | null
           phone_number?: string | null
           plan?: string | null
           plan_expiry?: string | null
@@ -2022,6 +2596,9 @@ export type Database = {
           tax_id?: string | null
           updated_at?: string | null
           user_type?: string | null
+          vendor_account_status?:
+            | Database["public"]["Enums"]["vendor_account_status"]
+            | null
           vendor_serial_number?: string | null
           ward?: string | null
           website_url?: string | null
@@ -2067,6 +2644,103 @@ export type Database = {
           updated_at?: string | null
         }
         Relationships: []
+      }
+      return_requests: {
+        Row: {
+          admin_notes: string | null
+          created_at: string
+          id: string
+          linked_order_return_id: string | null
+          message: string | null
+          order_id: string
+          processed_at: string | null
+          product_id: string | null
+          reason: string
+          return_type: string
+          status: string
+          updated_at: string
+          user_id: string
+          vendor_id: string | null
+          vendor_notes: string | null
+        }
+        Insert: {
+          admin_notes?: string | null
+          created_at?: string
+          id?: string
+          linked_order_return_id?: string | null
+          message?: string | null
+          order_id: string
+          processed_at?: string | null
+          product_id?: string | null
+          reason: string
+          return_type?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+          vendor_id?: string | null
+          vendor_notes?: string | null
+        }
+        Update: {
+          admin_notes?: string | null
+          created_at?: string
+          id?: string
+          linked_order_return_id?: string | null
+          message?: string | null
+          order_id?: string
+          processed_at?: string | null
+          product_id?: string | null
+          reason?: string
+          return_type?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+          vendor_id?: string | null
+          vendor_notes?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "return_requests_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "return_requests_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "product_popularity"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "return_requests_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "product_popularity"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "return_requests_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "return_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "return_requests_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       security_events: {
         Row: {
@@ -2502,6 +3176,83 @@ export type Database = {
           },
         ]
       }
+      user_consent: {
+        Row: {
+          consent_date: string | null
+          consent_given: boolean
+          consent_type: string
+          created_at: string | null
+          id: string
+          ip_address: string | null
+          updated_at: string | null
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          consent_date?: string | null
+          consent_given?: boolean
+          consent_type: string
+          created_at?: string | null
+          id?: string
+          ip_address?: string | null
+          updated_at?: string | null
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          consent_date?: string | null
+          consent_given?: boolean
+          consent_type?: string
+          created_at?: string | null
+          id?: string
+          ip_address?: string | null
+          updated_at?: string | null
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_devices: {
+        Row: {
+          created_at: string | null
+          device_type: string | null
+          id: string
+          is_active: boolean | null
+          last_seen_at: string | null
+          push_token: string
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          device_type?: string | null
+          id?: string
+          is_active?: boolean | null
+          last_seen_at?: string | null
+          push_token: string
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          device_type?: string | null
+          id?: string
+          is_active?: boolean | null
+          last_seen_at?: string | null
+          push_token?: string
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_devices_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_likes: {
         Row: {
           created_at: string | null
@@ -2691,6 +3442,42 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      user_profiles: {
+        Row: {
+          created_at: string | null
+          email: string | null
+          full_name: string | null
+          gender: string | null
+          id: string
+          last_chat_at: string | null
+          role: string | null
+          total_chats: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          email?: string | null
+          full_name?: string | null
+          gender?: string | null
+          id: string
+          last_chat_at?: string | null
+          role?: string | null
+          total_chats?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          email?: string | null
+          full_name?: string | null
+          gender?: string | null
+          id?: string
+          last_chat_at?: string | null
+          role?: string | null
+          total_chats?: number | null
+          updated_at?: string | null
+        }
+        Relationships: []
       }
       user_purchases: {
         Row: {
@@ -3288,6 +4075,88 @@ export type Database = {
           },
         ]
       }
+      warranty_claims: {
+        Row: {
+          created_at: string
+          id: string
+          notes: string | null
+          order_id: string | null
+          product_id: string | null
+          reason: string | null
+          status: string
+          updated_at: string
+          user_id: string | null
+          vendor_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          notes?: string | null
+          order_id?: string | null
+          product_id?: string | null
+          reason?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+          vendor_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          notes?: string | null
+          order_id?: string | null
+          product_id?: string | null
+          reason?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+          vendor_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "warranty_claims_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "warranty_claims_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "product_popularity"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "warranty_claims_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "product_popularity"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "warranty_claims_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "warranty_claims_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "warranty_claims_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wishlist_groups: {
         Row: {
           created_at: string
@@ -3490,6 +4359,15 @@ export type Database = {
       }
     }
     Functions: {
+      admin_approve_vendor_permanent_deletion: {
+        Args: { v_vendor_id: string }
+        Returns: boolean
+      }
+      admin_reactivate_vendor: {
+        Args: { v_vendor_id: string }
+        Returns: boolean
+      }
+      anonymize_user_data: { Args: { p_user_id: string }; Returns: undefined }
       approve_product: { Args: { product_id: string }; Returns: boolean }
       approve_vendor_application: {
         Args: { admin_notes?: string; application_id: string }
@@ -3547,6 +4425,17 @@ export type Database = {
           user_id: string
         }[]
       }
+      delete_user_account: {
+        Args: { p_reason?: string; p_user_id: string }
+        Returns: Json
+      }
+      derive_return_item_fields: {
+        Args: { p_order_id: string }
+        Returns: {
+          product_id: string
+          vendor_id: string
+        }[]
+      }
       disable_customer_premium: { Args: never; Returns: undefined }
       enable_customer_premium: { Args: never; Returns: undefined }
       generate_completion_code: { Args: never; Returns: string }
@@ -3562,10 +4451,29 @@ export type Database = {
       }
       generate_share_code: { Args: never; Returns: string }
       generate_vendor_serial: { Args: never; Returns: string }
+      get_abandoned_carts_for_reminder: {
+        Args: never
+        Returns: {
+          cart_id: string
+          user_id: string
+        }[]
+      }
       get_current_user_role: { Args: never; Returns: string }
+      get_return_counts: {
+        Args: never
+        Returns: {
+          order_returns_count: number
+          return_requests_count: number
+        }[]
+      }
+      get_user_data_export: { Args: { p_user_id: string }; Returns: Json }
       get_user_violation_count: {
         Args: { user_uuid: string; violation_type_param: string }
         Returns: number
+      }
+      get_vendor_account_status: {
+        Args: { v_user_id: string }
+        Returns: Database["public"]["Enums"]["vendor_account_status"]
       }
       get_vendor_applications_with_emails: {
         Args: never
@@ -3590,15 +4498,29 @@ export type Database = {
         Returns: boolean
       }
       has_role: { Args: { _role: string; _user_id: string }; Returns: boolean }
+      increment_session_message_count: {
+        Args: { session_id: string }
+        Returns: undefined
+      }
+      increment_user_chat_count: {
+        Args: { user_id: string }
+        Returns: undefined
+      }
       is_admin:
         | { Args: never; Returns: boolean }
         | { Args: { user_id: string }; Returns: boolean }
       is_admin_active: { Args: { _user_id?: string }; Returns: boolean }
+      is_admin_actor: { Args: { p_user_id: string }; Returns: boolean }
+      is_admin_for_chat: { Args: { _uid?: string }; Returns: boolean }
       is_admin_for_reviews: { Args: never; Returns: boolean }
       is_admin_user: { Args: { _user_id?: string }; Returns: boolean }
       is_main_admin: { Args: { _user_id?: string }; Returns: boolean }
       is_main_admin_for_roles: { Args: never; Returns: boolean }
       is_user_suspended: { Args: { user_uuid: string }; Returns: boolean }
+      is_vendor_account_active: {
+        Args: { v_user_id: string }
+        Returns: boolean
+      }
       is_vendor_order:
         | { Args: { order_id: number }; Returns: boolean }
         | {
@@ -3608,6 +4530,28 @@ export type Database = {
             }
             Returns: boolean
           }
+      log_admin_activity: {
+        Args: {
+          p_action: string
+          p_actor_id: string
+          p_metadata?: Json
+          p_target_vendor_id: string
+        }
+        Returns: undefined
+      }
+      log_audit_event: {
+        Args: {
+          p_action: string
+          p_action_type: string
+          p_details?: string
+          p_new_values?: Json
+          p_old_values?: Json
+          p_resource_id?: string
+          p_resource_type: string
+          p_user_id: string
+        }
+        Returns: string
+      }
       log_security_event: {
         Args: {
           p_action: string
@@ -3626,6 +4570,10 @@ export type Database = {
         Args: { notification_id: string }
         Returns: boolean
       }
+      recompute_vendor_deletion_eligibility: {
+        Args: { v_vendor_id: string }
+        Returns: boolean
+      }
       redeem_points: {
         Args: {
           order_id_param?: string
@@ -3642,6 +4590,7 @@ export type Database = {
         Args: { admin_notes?: string; application_id: string }
         Returns: boolean
       }
+      request_vendor_account_deactivation: { Args: never; Returns: boolean }
       reset_admin_password: {
         Args: {
           _current_password: string
@@ -3656,7 +4605,11 @@ export type Database = {
       }
     }
     Enums: {
-      [_ in never]: never
+      vendor_account_status:
+        | "active"
+        | "deactivated"
+        | "pending_deletion"
+        | "deleted"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -3783,6 +4736,13 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      vendor_account_status: [
+        "active",
+        "deactivated",
+        "pending_deletion",
+        "deleted",
+      ],
+    },
   },
 } as const
