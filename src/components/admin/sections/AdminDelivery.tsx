@@ -114,7 +114,7 @@ const AdminDelivery = () => {
         .order('name');
       
       if (wardsError) throw wardsError;
-      setWards(wardsData || []);
+      setWards((wardsData || []) as any);
 
       // Fetch base cost
       const { data: baseCostData, error: baseCostError } = await supabase
