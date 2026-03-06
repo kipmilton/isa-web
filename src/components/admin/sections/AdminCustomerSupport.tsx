@@ -66,7 +66,7 @@ const AdminCustomerSupport = () => {
       if (requestsError) throw requestsError;
 
       // Fetch user profiles for all requests
-      const userIds = [...new Set(requestsData?.map(req => req.user_id) || [])];
+      const userIds = [...new Set((requestsData as any[])?.map((req: any) => req.user_id) || [])];
       const { data: profilesData, error: profilesError } = await supabase
         .from('profiles')
         .select('id, first_name, last_name, email')
@@ -75,8 +75,8 @@ const AdminCustomerSupport = () => {
       if (profilesError) throw profilesError;
 
       // Combine the data
-      const profilesMap = new Map(profilesData?.map(profile => [profile.id, profile]) || []);
-      const combinedData = requestsData?.map(request => ({
+      const profilesMap = new Map((profilesData as any[])?.map((profile: any) => [profile.id, profile]) || []);
+      const combinedData = (requestsData as any[])?.map((request: any) => ({
         ...request,
         status: request.status as 'pending' | 'in_progress' | 'resolved',
         user: profilesMap.get(request.user_id)
