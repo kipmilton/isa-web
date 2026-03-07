@@ -534,6 +534,7 @@ export type Database = {
       }
       conversations: {
         Row: {
+          channel: string | null
           created_at: string
           id: string
           is_archived: boolean
@@ -544,6 +545,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          channel?: string | null
           created_at?: string
           id?: string
           is_archived?: boolean
@@ -554,6 +556,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          channel?: string | null
           created_at?: string
           id?: string
           is_archived?: boolean
@@ -1315,28 +1318,40 @@ export type Database = {
       }
       messages: {
         Row: {
+          channel: string | null
           content: string
           conversation_id: string
           created_at: string
           id: string
+          message_type: string | null
           metadata: Json | null
+          read_at: string | null
           role: string
+          sender_name: string | null
         }
         Insert: {
+          channel?: string | null
           content: string
           conversation_id: string
           created_at?: string
           id?: string
+          message_type?: string | null
           metadata?: Json | null
+          read_at?: string | null
           role: string
+          sender_name?: string | null
         }
         Update: {
+          channel?: string | null
           content?: string
           conversation_id?: string
           created_at?: string
           id?: string
+          message_type?: string | null
           metadata?: Json | null
+          read_at?: string | null
           role?: string
+          sender_name?: string | null
         }
         Relationships: [
           {
@@ -3110,6 +3125,38 @@ export type Database = {
           updated_at?: string | null
         }
         Relationships: []
+      }
+      typing_indicators: {
+        Row: {
+          conversation_id: string
+          id: string
+          is_typing: boolean | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          conversation_id: string
+          id?: string
+          is_typing?: boolean | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          conversation_id?: string
+          id?: string
+          is_typing?: boolean | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "typing_indicators_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_cart_items: {
         Row: {
