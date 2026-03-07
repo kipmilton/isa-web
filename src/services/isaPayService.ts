@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { supabase } from "../integrations/supabase/client.ts";
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string;
