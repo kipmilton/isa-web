@@ -124,6 +124,7 @@ const ChatProductCard = ({ product, onAddToCart, onViewDetails }: ChatProductCar
           });
         setIsLiked(true);
         toast.success("Added to wishlist ❤️");
+        try { playLike(); } catch {}
       }
     } catch (error) {
       console.error('Wishlist error:', error);
