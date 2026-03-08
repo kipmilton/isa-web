@@ -27,6 +27,8 @@ interface GiftCartItem {
 
 const Gift = () => {
   const { user, loading } = useAuth();
+  const playAddToCart = useUISound("add_to_cart");
+  const playLike = useUISound("like_toggle");
   const [showAuth, setShowAuth] = useState(false);
   const navigate = useNavigate();
   const [formData, setFormData] = useState({

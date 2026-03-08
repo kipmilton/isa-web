@@ -40,6 +40,8 @@ interface ChatProductQuickViewProps {
 
 const ChatProductQuickView = ({ product, open, onClose }: ChatProductQuickViewProps) => {
   const { user } = useAuth();
+  const playAddToCart = useUISound("add_to_cart");
+  const playLike = useUISound("like_toggle");
   const [details, setDetails] = useState<ProductDetails | null>(null);
   const [loading, setLoading] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
