@@ -113,6 +113,7 @@ const ChatProductCard = ({ product, onAddToCart, onViewDetails }: ChatProductCar
           .eq('product_id', product.id);
         setIsLiked(false);
         toast.success("Removed from wishlist");
+        try { playLike(); } catch {}
       } else {
         // Add to wishlist
         await supabase
