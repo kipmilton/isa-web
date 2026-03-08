@@ -362,6 +362,7 @@ const ShopDashboard = () => {
         await Promise.all(existingCartItems.map((item: any) => OrderService.removeFromCart(item.id)));
         await loadCart();
         toast({ title: "Removed from cart", description: "Item has been removed from your shopping cart." });
+        try { playAddToCart(); } catch {}
       } else {
         await OrderService.addToCart(user.id, {
           product_id: product.id,

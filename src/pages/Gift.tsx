@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { GiftIcon, Heart, Sparkles, ArrowLeft, ShoppingCart, Plus, Minus, X, Star, Eye } from "lucide-react";
+import { useUISound } from "@/contexts/SoundContext";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -26,6 +27,8 @@ interface GiftCartItem {
 
 const Gift = () => {
   const { user, loading } = useAuth();
+  const playAddToCart = useUISound("add_to_cart");
+  const playLike = useUISound("like_toggle");
   const [showAuth, setShowAuth] = useState(false);
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
@@ -352,6 +355,7 @@ const Gift = () => {
       }
     });
     toast.success("Added to gift cart!");
+    try { playAddToCart(); } catch {}
   };
 
   const removeFromGiftCart = (productId: string) => {
@@ -660,8 +664,19 @@ const Gift = () => {
                       }}
                     />
                     <button
-                      onClick={() => {
-                        toast.success("Added to wishlist ❤️");
+                      onClick={async () => {
+                        if (!user) { toast.error("Please sign in to save items"); return; }
+                        try {
+                          const { data: existing } = await supabase.from('wishlist_items').select('id').eq('user_id', user.id).eq('product_id', suggestion.id).maybeSingle();
+                          if (existing) {
+                            await supabase.from('wishlist_items').delete().eq('id', existing.id);
+                            toast.success("Removed from wishlist");
+                          } else {
+                            await supabase.from('wishlist_items').insert({ user_id: user.id, product_id: suggestion.id });
+                            toast.success("Added to wishlist ❤️");
+                          }
+                          try { playLike(); } catch {}
+                        } catch { toast.error("Failed to update wishlist"); }
                       }}
                       className="absolute top-2 right-2 p-2 rounded-full bg-white/90 hover:bg-red-50 text-gray-600 hover:text-red-500 transition-colors"
                     >

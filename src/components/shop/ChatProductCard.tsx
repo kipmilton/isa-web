@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { OrderService } from "@/services/orderService";
+import { useUISound } from "@/contexts/SoundContext";
 
 interface ChatProduct {
   id: string;
@@ -28,6 +29,8 @@ interface ChatProductCardProps {
 
 const ChatProductCard = ({ product, onAddToCart, onViewDetails }: ChatProductCardProps) => {
   const { user } = useAuth();
+  const playAddToCart = useUISound("add_to_cart");
+  const playLike = useUISound("like_toggle");
   const [isLiked, setIsLiked] = useState(false);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
   const [isInCart, setIsInCart] = useState(false);
@@ -110,6 +113,7 @@ const ChatProductCard = ({ product, onAddToCart, onViewDetails }: ChatProductCar
           .eq('product_id', product.id);
         setIsLiked(false);
         toast.success("Removed from wishlist");
+        try { playLike(); } catch {}
       } else {
         // Add to wishlist
         await supabase
@@ -120,6 +124,7 @@ const ChatProductCard = ({ product, onAddToCart, onViewDetails }: ChatProductCar
           });
         setIsLiked(true);
         toast.success("Added to wishlist ❤️");
+        try { playLike(); } catch {}
       }
     } catch (error) {
       console.error('Wishlist error:', error);
@@ -143,9 +148,11 @@ const ChatProductCard = ({ product, onAddToCart, onViewDetails }: ChatProductCar
         await Promise.all(existingItems.map(item => OrderService.removeFromCart(item.id)));
         setIsInCart(false);
         toast.success("Removed from cart!");
+        try { playAddToCart(); } catch {}
       } else if (existingItem) {
         await OrderService.updateCartItem(existingItem.id, existingItem.quantity + 1);
         setIsInCart(true);
+        try { playAddToCart(); } catch {}
         toast.success("Added to cart!");
       } else {
         await OrderService.addToCart(user.id, {
@@ -157,6 +164,7 @@ const ChatProductCard = ({ product, onAddToCart, onViewDetails }: ChatProductCar
         });
         setIsInCart(true);
         toast.success("Added to cart!");
+        try { playAddToCart(); } catch {}
       }
 
       onAddToCart?.(product);

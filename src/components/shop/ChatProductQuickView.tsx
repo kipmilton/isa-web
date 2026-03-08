@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { OrderService } from "@/services/orderService";
+import { useUISound } from "@/contexts/SoundContext";
 
 interface ChatProduct {
   id: string;
@@ -39,6 +40,8 @@ interface ChatProductQuickViewProps {
 
 const ChatProductQuickView = ({ product, open, onClose }: ChatProductQuickViewProps) => {
   const { user } = useAuth();
+  const playAddToCart = useUISound("add_to_cart");
+  const playLike = useUISound("like_toggle");
   const [details, setDetails] = useState<ProductDetails | null>(null);
   const [loading, setLoading] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -150,10 +153,12 @@ const ChatProductQuickView = ({ product, open, onClose }: ChatProductQuickViewPr
         await Promise.all(existingItems.map(item => OrderService.removeFromCart(item.id)));
         setIsInCart(false);
         toast.success("Removed from cart!");
+        try { playAddToCart(); } catch {}
       } else if (existingItem) {
         await OrderService.updateCartItem(existingItem.id, existingItem.quantity + 1);
         setIsInCart(true);
         toast.success("Added to cart!");
+        try { playAddToCart(); } catch {}
       } else {
         await OrderService.addToCart(user.id, {
           product_id: details.id,
@@ -164,6 +169,7 @@ const ChatProductQuickView = ({ product, open, onClose }: ChatProductQuickViewPr
         });
         setIsInCart(true);
         toast.success("Added to cart!");
+        try { playAddToCart(); } catch {}
       }
     } catch (error) {
       console.error('Error adding to cart:', error);
@@ -178,8 +184,22 @@ const ChatProductQuickView = ({ product, open, onClose }: ChatProductQuickViewPr
       toast.error("Please sign in to save items");
       return;
     }
-    setIsLiked(!isLiked);
-    toast.success(isLiked ? "Removed from wishlist" : "Added to wishlist ❤️");
+    if (!details) return;
+    try {
+      if (isLiked) {
+        await supabase.from('wishlist_items').delete().eq('user_id', user.id).eq('product_id', details.id);
+        setIsLiked(false);
+        toast.success("Removed from wishlist");
+      } else {
+        await supabase.from('wishlist_items').insert({ user_id: user.id, product_id: details.id });
+        setIsLiked(true);
+        toast.success("Added to wishlist ❤️");
+      }
+      try { playLike(); } catch {}
+    } catch (error) {
+      console.error('Wishlist error:', error);
+      toast.error("Failed to update wishlist");
+    }
   };
 
   const formatPrice = (price: number) => {
