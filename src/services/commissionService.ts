@@ -78,16 +78,16 @@ export class CommissionService {
     } catch (error) {
       console.error('Error getting commission info:', error);
       const rate = 10.0;
-      const isa_commission = (price * rate) / 100;
-      const vendor_earnings = price - isa_commission;
+      const myplug_commission = (price * rate) / 100;
+      const vendor_earnings = price - myplug_commission;
       
       return {
         rate,
         plan: 'freemium',
         category_path: categoryPath,
-        estimated_earnings: isa_commission,
+        estimated_earnings: myplug_commission,
         vendor_earnings,
-        isa_commission
+        myplug_commission
       };
     }
   }
