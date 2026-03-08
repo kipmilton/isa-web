@@ -358,6 +358,25 @@ const MyOrders = () => {
                     </div>
 
                     <div className="mt-4 pt-4 border-t">
+                      {/* Return Window Countdown */}
+                      {order.status === 'delivered' && order.actual_delivery_date && isReturnEligible(order) && !returnRequest && (
+                        <div className="mb-3 p-3 bg-orange-50 border border-orange-200 rounded-lg">
+                          <div className="flex items-center gap-2 text-orange-700">
+                            <Clock className="w-4 h-4" />
+                            <span className="text-sm font-medium">
+                              Return window: {(() => {
+                                const deliveryDate = new Date(order.actual_delivery_date!);
+                                const deadline = new Date(deliveryDate.getTime() + 24 * 60 * 60 * 1000);
+                                const now = new Date();
+                                const hoursLeft = Math.max(0, Math.floor((deadline.getTime() - now.getTime()) / (1000 * 60 * 60)));
+                                const minutesLeft = Math.max(0, Math.floor(((deadline.getTime() - now.getTime()) % (1000 * 60 * 60)) / (1000 * 60)));
+                                return `${hoursLeft}h ${minutesLeft}m remaining`;
+                              })()}
+                            </span>
+                          </div>
+                        </div>
+                      )}
+
                       <div className="flex flex-wrap gap-2">
                         <Button 
                           variant="outline" 
