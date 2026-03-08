@@ -327,7 +327,7 @@ const Index = () => {
           <div className="md:hidden absolute top-full left-0 w-full bg-white shadow-lg border-b z-50 animate-fade-in">
             <div className="flex flex-col space-y-2 px-6 py-4">
               <button
-                onClick={() => { setMobileMenuOpen(false); handleTryISA(); }}
+                onClick={() => { setMobileMenuOpen(false); handleTryMyPlug(); }}
                 className="py-2 text-left text-gray-700 hover:text-orange-600 border-b border-gray-100 bg-transparent border-none w-full cursor-pointer"
               >
                 Ask MyPlug
