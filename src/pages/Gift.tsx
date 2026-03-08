@@ -353,6 +353,7 @@ const Gift = () => {
       }
     });
     toast.success("Added to gift cart!");
+    try { playAddToCart(); } catch {}
   };
 
   const removeFromGiftCart = (productId: string) => {
