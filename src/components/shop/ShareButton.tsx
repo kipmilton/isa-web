@@ -60,7 +60,7 @@ const ShareButton = ({ className }: ShareButtonProps) => {
     {
       name: "Email",
       icon: Mail,
-      url: `mailto:?subject=${encodeURIComponent("Check out ISA Shop!")}&body=${encodeURIComponent(fullShareText)}`,
+      url: `mailto:?subject=${encodeURIComponent("Check out MyPlug Shop!")}&body=${encodeURIComponent(fullShareText)}`,
       color: "bg-gray-600 hover:bg-gray-700"
     }
   ];
