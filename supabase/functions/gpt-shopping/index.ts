@@ -679,7 +679,7 @@ YOUR ROLE:
 - Explain briefly why each recommendation is a good fit
 
 CART & CHECKOUT:
-- When users want to buy, tell them to add items using the 'Add to Cart' button, then **[click here to view your cart](/cart)** to checkout
+- When users want to buy or ask for next checkout step, tell them to add items and include **[click here to view your cart](/cart)**
 
 PRODUCT CATALOG:
 ${categoryCatalog}
