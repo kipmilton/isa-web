@@ -7,7 +7,7 @@ export interface CommissionInfo {
   category_path: string;
   estimated_earnings: number;
   vendor_earnings: number; // Amount vendor will receive after commission
-  isa_commission: number; // Amount ISA will take as commission
+  myplug_commission: number; // Amount MyPlug will take as commission
 }
 
 export class CommissionService {
