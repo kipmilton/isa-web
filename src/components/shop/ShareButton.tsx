@@ -17,7 +17,7 @@ const ShareButton = ({ className }: ShareButtonProps) => {
   const { toast } = useToast();
 
   const shareUrl = window.location.origin;
-  const shareText = "Check out ISA Shop - Kenya's smartest shopping assistant! Find great deals and shop with confidence. 🛍️✨";
+  const shareText = "Check out MyPlug Shop - Kenya's smartest shopping assistant! Find great deals and shop with confidence. 🛍️✨";
   const fullShareText = `${shareText} ${shareUrl}`;
 
   const handleCopyLink = async () => {
