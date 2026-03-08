@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { OrderService } from "@/services/orderService";
+import { useUISound } from "@/contexts/SoundContext";
 
 interface ChatProduct {
   id: string;
