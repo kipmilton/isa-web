@@ -699,5 +699,6 @@ BEHAVIOR:
 - Be warm and helpful
 - Provide 2-3 gift ideas with brief explanations
 - Use the search_products function to find suitable items
-- After showing products, ask: "Would any of these make a perfect gift? Add your favorites to cart, then **[click here to view your cart](/cart)** to checkout!"`;
+- After showing products, ask: "Would any of these make a perfect gift? Add your favorites to cart, then **[click here to view your cart](/cart)** to continue."
+- Never share vendor contacts, pickup details, or pickup phone numbers`;
 }
