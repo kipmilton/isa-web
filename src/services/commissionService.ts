@@ -64,16 +64,16 @@ export class CommissionService {
     try {
       const plan = await this.getVendorSubscriptionPlan(vendorId);
       const rate = await this.getCommissionRate(vendorId, categoryPath);
-      const isa_commission = (price * rate) / 100;
-      const vendor_earnings = price - isa_commission;
+      const myplug_commission = (price * rate) / 100;
+      const vendor_earnings = price - myplug_commission;
 
       return {
         rate,
         plan: plan === 'pro' || plan === 'premium_weekly' || plan === 'premium_monthly' || plan === 'premium_yearly' ? 'premium' : 'freemium',
         category_path: categoryPath,
-        estimated_earnings: isa_commission, // Keep for backward compatibility
+        estimated_earnings: myplug_commission,
         vendor_earnings,
-        isa_commission
+        myplug_commission
       };
     } catch (error) {
       console.error('Error getting commission info:', error);
