@@ -107,16 +107,11 @@ const VendorOrderDetail = () => {
 
   const confirmAcceptAndPackage = async () => {
     try {
-      const { error } = await supabase
-        .from('orders')
-        .update({ status: 'out_for_delivery' })
-        .eq('id', orderId);
-
-      if (error) throw error;
+      await OrderService.updateOrderStatus(orderId!, 'out_for_delivery');
 
       toast({
         title: "Order Accepted",
-        description: "Order status updated to 'Out for Delivery'. Start packaging now!"
+        description: "Order status updated to 'Out for Delivery'. Customer has been notified. Start packaging now!"
       });
 
       fetchOrderDetails();
