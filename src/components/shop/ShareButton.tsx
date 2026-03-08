@@ -77,8 +77,8 @@ const ShareButton = ({ className }: ShareButtonProps) => {
           className={`flex items-center space-x-2 bg-gradient-to-r from-orange-500 to-red-500 text-white hover:from-orange-600 hover:to-red-600 border-none shadow-lg ${className}`}
         >
           <Share2 className="w-4 h-4" />
-          <span className="hidden sm:inline">Tell a friend about ISA</span>
-          <span className="sm:hidden">Share ISA</span>
+          <span className="hidden sm:inline">Tell a friend about MyPlug</span>
+          <span className="sm:hidden">Share MyPlug</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px]">
