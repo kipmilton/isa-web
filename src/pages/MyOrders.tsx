@@ -145,10 +145,16 @@ const MyOrders = () => {
   const getOrderStatus = (order: OrderWithDetails) => {
     if (order.status === 'completed') {
       return { label: 'Completed', color: 'bg-green-500', icon: CheckCircle };
+    } else if (order.status === 'delivered') {
+      return { label: 'Delivered', color: 'bg-green-500', icon: CheckCircle };
+    } else if (order.status === 'out_for_delivery') {
+      return { label: 'Out for Delivery', color: 'bg-purple-500', icon: Truck };
+    } else if (order.status === 'processing') {
+      return { label: 'Processing', color: 'bg-blue-500', icon: Package };
     } else if (order.status === 'pending') {
       return { label: 'Pending', color: 'bg-yellow-500', icon: Clock };
-    } else if (order.status === 'delivered') {
-      return { label: 'Delivered', color: 'bg-blue-500', icon: Truck };
+    } else if (order.status === 'cancelled') {
+      return { label: 'Cancelled', color: 'bg-red-500', icon: AlertCircle };
     }
     return { label: order.status, color: 'bg-gray-500', icon: Package };
   };
