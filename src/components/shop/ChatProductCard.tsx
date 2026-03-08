@@ -29,6 +29,8 @@ interface ChatProductCardProps {
 
 const ChatProductCard = ({ product, onAddToCart, onViewDetails }: ChatProductCardProps) => {
   const { user } = useAuth();
+  const playAddToCart = useUISound("add_to_cart");
+  const playLike = useUISound("like_toggle");
   const [isLiked, setIsLiked] = useState(false);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
   const [isInCart, setIsInCart] = useState(false);
