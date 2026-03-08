@@ -363,13 +363,13 @@ const VendorDashboard = ({ user, onLogout }: VendorDashboardProps) => {
               </button>
             </div>
           )}
-          {/* Add notification bell to the top right of the dashboard (desktop and mobile) */}
+          {/* Notification bell - hide title on mobile since mobile header already shows it */}
           <div className="flex items-center justify-between mb-4">
-            <div>
+            <div className="hidden md:block">
               <h1 className="text-lg font-semibold text-gray-900">Vendor Portal</h1>
               <p className="text-sm text-gray-600">{user.name}</p>
             </div>
-            <div className="relative">
+            <div className="relative ml-auto">
               <Button variant="ghost" size="icon" onClick={handleOpenNotifications}>
                 <Bell className="w-6 h-6 text-gray-700" />
                 {unreadCount > 0 && (
