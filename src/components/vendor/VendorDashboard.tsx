@@ -160,7 +160,7 @@ const VendorDashboard = ({ user, onLogout }: VendorDashboardProps) => {
 
   const renderContent = () => {
     const UpgradeButton = () => (
-      <div className="mb-6 bg-gradient-to-r from-orange-50 to-yellow-50 border border-orange-200 rounded-lg p-4">
+      <div className="hidden md:block mb-6 bg-gradient-to-r from-orange-50 to-yellow-50 border border-orange-200 rounded-lg p-4">
         <div className="flex items-center justify-between">
           <div className="flex-1">
             <div className="flex items-center gap-2 mb-2">
