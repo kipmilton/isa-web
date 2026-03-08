@@ -164,6 +164,7 @@ const ChatProductCard = ({ product, onAddToCart, onViewDetails }: ChatProductCar
         });
         setIsInCart(true);
         toast.success("Added to cart!");
+        try { playAddToCart(); } catch {}
       }
 
       onAddToCart?.(product);
