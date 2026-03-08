@@ -152,6 +152,7 @@ const ChatProductCard = ({ product, onAddToCart, onViewDetails }: ChatProductCar
       } else if (existingItem) {
         await OrderService.updateCartItem(existingItem.id, existingItem.quantity + 1);
         setIsInCart(true);
+        try { playAddToCart(); } catch {}
         toast.success("Added to cart!");
       } else {
         await OrderService.addToCart(user.id, {
