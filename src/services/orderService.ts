@@ -85,43 +85,31 @@ export class OrderService {
         console.error('Error sending customer notification:', notificationError);
       }
 
-      // Send vendor notifications
-      if (orderData.items && orderData.items.length > 0) {
-        try {
-          // Get vendor information for each item
-          const { data: products } = await supabase
-            .from('products')
-            .select('id, vendor_id, price')
-            .in('id', orderData.items.map((item: any) => item.product_id));
+      // Send vendor notifications (use already-fetched product data)
+      try {
+        const { data: orderItemsWithVendor } = await supabase
+          .from('order_items')
+          .select('vendor_id, total_price')
+          .eq('order_id', order.id);
 
-          if (products && products.length > 0) {
-            // Group by vendor
-            const vendorGroups = new Map();
-            products.forEach((product: any) => {
-              const vendorId = product.vendor_id;
-              if (!vendorGroups.has(vendorId)) {
-                vendorGroups.set(vendorId, []);
-              }
-              vendorGroups.get(vendorId).push(product);
-            });
+        if (orderItemsWithVendor && orderItemsWithVendor.length > 0) {
+          const vendorTotals = new Map<string, number>();
+          orderItemsWithVendor.forEach((item: any) => {
+            if (item.vendor_id) {
+              vendorTotals.set(item.vendor_id, (vendorTotals.get(item.vendor_id) || 0) + (item.total_price || 0));
+            }
+          });
 
-            // Send notification to each vendor
-            for (const [vendorId, vendorProducts] of vendorGroups) {
-              const vendorTotal = vendorProducts.reduce((sum: number, p: any) => {
-                const item = orderData.items.find((i: any) => i.product_id === p.id);
-                return sum + (item ? (p.price * item.quantity) : 0);
-              }, 0);
-
-              try {
-                await NotificationService.notifyVendorNewOrder(vendorId, orderNumber, vendorTotal);
-              } catch (vendorNotificationError) {
-                console.error(`Error sending vendor notification for ${vendorId}:`, vendorNotificationError);
-              }
+          for (const [vendorId, vendorTotal] of vendorTotals) {
+            try {
+              await NotificationService.notifyVendorNewOrder(vendorId, orderNumber, vendorTotal);
+            } catch (vendorNotificationError) {
+              console.error(`Error sending vendor notification for ${vendorId}:`, vendorNotificationError);
             }
           }
-        } catch (vendorError) {
-          console.error('Error sending vendor notifications:', vendorError);
         }
+      } catch (vendorError) {
+        console.error('Error sending vendor notifications:', vendorError);
       }
 
       return {
