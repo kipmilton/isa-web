@@ -44,15 +44,30 @@ export class OrderService {
         throw orderError;
       }
 
-      // Create order items from cart
+      // Create order items from cart with product details
       if (orderData.items && orderData.items.length > 0) {
-        const orderItems = orderData.items.map((item: any) => ({
-          order_id: order.id,
-          product_id: item.product_id,
-          quantity: item.quantity,
-          unit_price: item.unit_price || 0,
-          total_price: (item.unit_price || 0) * item.quantity
-        }));
+        // Fetch product details for names, images, vendor IDs
+        const { data: products } = await supabase
+          .from('products')
+          .select('id, name, main_image, vendor_id, sku')
+          .in('id', orderData.items.map((item: any) => item.product_id));
+
+        const productMap = new Map((products || []).map((p: any) => [p.id, p]));
+
+        const orderItems = orderData.items.map((item: any) => {
+          const product = productMap.get(item.product_id);
+          return {
+            order_id: order.id,
+            product_id: item.product_id,
+            product_name: product?.name || item.product_name || 'Unknown Product',
+            product_image: product?.main_image || null,
+            product_sku: product?.sku || null,
+            vendor_id: product?.vendor_id || null,
+            quantity: item.quantity,
+            unit_price: item.unit_price || 0,
+            total_price: (item.unit_price || 0) * item.quantity
+          };
+        });
 
         const { error: itemsError } = await supabase
           .from('order_items')
