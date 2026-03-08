@@ -292,7 +292,7 @@ const SubscriptionManager = ({ userId, isOpen, onClose }: SubscriptionManagerPro
               </div>
             )}
 
-            {/* Currency: fixed to KES for ISA Pay */}
+            {/* Currency: fixed to KES for MyPlug Pay */}
             <div>
               <Label>Currency</Label>
               <div className="text-sm text-muted-foreground">KES (Kenyan Shilling)</div>
