@@ -151,10 +151,12 @@ const ChatProductQuickView = ({ product, open, onClose }: ChatProductQuickViewPr
         await Promise.all(existingItems.map(item => OrderService.removeFromCart(item.id)));
         setIsInCart(false);
         toast.success("Removed from cart!");
+        try { playAddToCart(); } catch {}
       } else if (existingItem) {
         await OrderService.updateCartItem(existingItem.id, existingItem.quantity + 1);
         setIsInCart(true);
         toast.success("Added to cart!");
+        try { playAddToCart(); } catch {}
       } else {
         await OrderService.addToCart(user.id, {
           product_id: details.id,
@@ -165,6 +167,7 @@ const ChatProductQuickView = ({ product, open, onClose }: ChatProductQuickViewPr
         });
         setIsInCart(true);
         toast.success("Added to cart!");
+        try { playAddToCart(); } catch {}
       }
     } catch (error) {
       console.error('Error adding to cart:', error);
