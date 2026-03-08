@@ -225,7 +225,7 @@ const UserWallet = ({ user }: UserWalletProps) => {
         <CardHeader>
           <CardTitle className="flex items-center space-x-2 text-orange-800">
             <Wallet className="w-6 h-6" />
-            <span>ISA Points Wallet</span>
+            <span>MyPlug Points Wallet</span>
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">

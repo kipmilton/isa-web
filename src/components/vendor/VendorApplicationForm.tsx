@@ -435,7 +435,7 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: VendorA
                   <SelectValue placeholder="Select how you heard about us" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="isa_contact">I was contacted by ISA</SelectItem>
+                  <SelectItem value="isa_contact">I was contacted by MyPlug</SelectItem>
                   <SelectItem value="tiktok">TikTok</SelectItem>
                   <SelectItem value="facebook">Facebook</SelectItem>
                   <SelectItem value="instagram">Instagram</SelectItem>

@@ -1477,7 +1477,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                           />
                           {formData.price > 0 && commissionInfo && (
                             <div className="text-xs text-gray-600 mt-1">
-                              You will receive <span className="font-semibold">Ksh {commissionInfo.vendor_earnings.toFixed(2)}</span>, <span className="font-semibold">Ksh {commissionInfo.isa_commission.toFixed(2)}</span> goes to ISA commission
+                              You will receive <span className="font-semibold">Ksh {commissionInfo.vendor_earnings.toFixed(2)}</span>, <span className="font-semibold">Ksh {commissionInfo.isa_commission.toFixed(2)}</span> goes to MyPlug commission
                             </div>
                           )}
                         </div>
@@ -1531,7 +1531,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                             <span className="font-semibold ml-1 text-gray-800">Ksh {formData.price.toLocaleString()}</span>
                           </div>
                           <div>
-                            <span className="text-gray-600">ISA Commission ({commissionInfo.rate}%):</span>
+                            <span className="text-gray-600">MyPlug Commission ({commissionInfo.rate}%):</span>
                             <span className="font-semibold ml-1 text-red-600">Ksh {commissionInfo.isa_commission.toFixed(2)}</span>
                           </div>
                           <div className="col-span-2">
@@ -2440,7 +2440,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                       />
                                              {formData.price > 0 && commissionInfo && (
                          <div className="text-xs text-gray-600 mt-1">
-                           You will receive <span className="font-semibold">Ksh {commissionInfo.vendor_earnings.toFixed(2)}</span>, <span className="font-semibold">Ksh {commissionInfo.isa_commission.toFixed(2)}</span> goes to ISA commission
+                           You will receive <span className="font-semibold">Ksh {commissionInfo.vendor_earnings.toFixed(2)}</span>, <span className="font-semibold">Ksh {commissionInfo.isa_commission.toFixed(2)}</span> goes to MyPlug commission
                          </div>
                        )}
                     </div>
@@ -2495,7 +2495,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                          <span className="font-semibold ml-1 text-gray-800">Ksh {formData.price.toLocaleString()}</span>
                        </div>
                        <div>
-                         <span className="text-gray-600">ISA Commission ({commissionInfo.rate}%):</span>
+                         <span className="text-gray-600">MyPlug Commission ({commissionInfo.rate}%):</span>
                          <span className="font-semibold ml-1 text-red-600">Ksh {commissionInfo.isa_commission.toFixed(2)}</span>
                        </div>
                        <div className="col-span-2">

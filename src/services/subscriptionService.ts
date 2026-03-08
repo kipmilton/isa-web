@@ -51,7 +51,7 @@ export class SubscriptionService {
         'Standard delivery',
         'Basic customer support'
       ],
-      description: 'Perfect for getting started with ISA'
+      description: 'Perfect for getting started with MyPlug'
     },
     {
       id: 'premium_weekly',
@@ -68,7 +68,7 @@ export class SubscriptionService {
         'Multiple wishlists (e.g., "Vacation", "Workwear", "Gift Ideas")',
         'Advanced personalization across style, budget, and mood (personal stylist)'
       ],
-      description: 'For shoppers who want the full, ad-free ISA experience'
+      description: 'For shoppers who want the full, ad-free MyPlug experience'
     },
     {
       id: 'premium_monthly',
@@ -85,7 +85,7 @@ export class SubscriptionService {
         'Multiple wishlists (e.g., "Vacation", "Workwear", "Gift Ideas")',
         'Advanced personalization across style, budget, and mood (personal stylist)'
       ],
-      description: 'For shoppers who want the full, ad-free ISA experience'
+      description: 'For shoppers who want the full, ad-free MyPlug experience'
     },
     {
       id: 'premium_yearly',
@@ -102,7 +102,7 @@ export class SubscriptionService {
         'Multiple wishlists (e.g., "Vacation", "Workwear", "Gift Ideas")',
         'Advanced personalization across style, budget, and mood (personal stylist)'
       ],
-      description: 'For shoppers who want the full, ad-free ISA experience'
+      description: 'For shoppers who want the full, ad-free MyPlug experience'
     }
   ];
 

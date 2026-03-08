@@ -21,7 +21,7 @@ const SubscriptionManager = ({ userId, isOpen, onClose }: SubscriptionManagerPro
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [selectedPlan, setSelectedPlan] = useState<string>('');
   const [selectedCurrency, setSelectedCurrency] = useState<string>('KES');
-  // Payment selection handled exclusively by ISA Pay
+  // Payment selection handled exclusively by MyPlug Pay
   const [isProcessing, setIsProcessing] = useState(false);
   const [showIsaPay, setShowIsaPay] = useState(false);
   const [pendingUpgrade, setPendingUpgrade] = useState<{ planId: string; amount: number; currency: string } | null>(null);
@@ -292,13 +292,13 @@ const SubscriptionManager = ({ userId, isOpen, onClose }: SubscriptionManagerPro
               </div>
             )}
 
-            {/* Currency: fixed to KES for ISA Pay */}
+            {/* Currency: fixed to KES for MyPlug Pay */}
             <div>
               <Label>Currency</Label>
               <div className="text-sm text-muted-foreground">KES (Kenyan Shilling)</div>
             </div>
 
-            {/* Payment handled via ISA Pay after clicking Pay & Upgrade */}
+            {/* Payment handled via MyPlug Pay after clicking Pay & Upgrade */}
 
                          <div className="flex gap-2 pt-4">
                <Button variant="outline" onClick={() => setShowUpgradeDialog(false)} className="flex-1">

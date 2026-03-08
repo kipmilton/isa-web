@@ -25,10 +25,17 @@ export const UserProfileProvider = ({ children }: { children: ReactNode }) => {
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
-    // Don't fetch if still loading from auth or no user
-    if (authLoading || !user) {
+    // Wait for auth to finish before deciding profile state
+    if (authLoading) {
+      setLoading(true);
+      return;
+    }
+
+    // Guest user: no profile fetch needed
+    if (!user) {
       setProfile(null);
-      setLoading(!user || authLoading);
+      setError(null);
+      setLoading(false);
       return;
     }
 

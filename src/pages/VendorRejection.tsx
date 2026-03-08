@@ -50,12 +50,12 @@ const VendorRejection = () => {
   }, [navigate]);
 
   const handleContactSupport = () => {
-    const subject = encodeURIComponent("Vendor Application Appeal - ISA Platform");
+    const subject = encodeURIComponent("Vendor Application Appeal - MyPlug Platform");
     const body = encodeURIComponent(
-      `Hello ISA Support Team,\n\nI would like to appeal my vendor application rejection.\n\nMy email: ${userEmail}\n\nPlease provide more information about why my application was rejected and what steps I can take to improve my application.\n\nThank you,\n[Your Name]`
+      `Hello MyPlug Support Team,\n\nI would like to appeal my vendor application rejection.\n\nMy email: ${userEmail}\n\nPlease provide more information about why my application was rejected and what steps I can take to improve my application.\n\nThank you,\n[Your Name]`
     );
     
-    window.open(`mailto:support@isa.com?subject=${subject}&body=${body}`, '_blank');
+    window.open(`mailto:support@myplug.co.ke?subject=${subject}&body=${body}`, '_blank');
   };
 
   const handleSignOut = async () => {

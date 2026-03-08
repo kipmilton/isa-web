@@ -582,7 +582,7 @@ const DeliverySignupDialog = ({ open, onOpenChange }: DeliverySignupDialogProps)
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-2xl font-bold text-center text-gray-900">
-            Join ISA Delivery
+            Join MyPlug Delivery
           </DialogTitle>
           <p className="text-center text-gray-600 mt-2">
             Become a delivery partner and earn money by delivering orders

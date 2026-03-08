@@ -188,7 +188,7 @@ const MyOrders = () => {
 
       toast({
         title: "Return Request Submitted",
-        description: "Successfully submitted, expect a call from ISA soon"
+        description: "Successfully submitted, expect a call from MyPlug soon"
       });
 
       setShowReturnForm(false);

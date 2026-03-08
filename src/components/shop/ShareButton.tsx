@@ -17,7 +17,7 @@ const ShareButton = ({ className }: ShareButtonProps) => {
   const { toast } = useToast();
 
   const shareUrl = window.location.origin;
-  const shareText = "Check out ISA Shop - Kenya's smartest shopping assistant! Find great deals and shop with confidence. 🛍️✨";
+  const shareText = "Check out MyPlug Shop - Kenya's smartest shopping assistant! Find great deals and shop with confidence. 🛍️✨";
   const fullShareText = `${shareText} ${shareUrl}`;
 
   const handleCopyLink = async () => {
@@ -60,7 +60,7 @@ const ShareButton = ({ className }: ShareButtonProps) => {
     {
       name: "Email",
       icon: Mail,
-      url: `mailto:?subject=${encodeURIComponent("Check out ISA Shop!")}&body=${encodeURIComponent(fullShareText)}`,
+      url: `mailto:?subject=${encodeURIComponent("Check out MyPlug Shop!")}&body=${encodeURIComponent(fullShareText)}`,
       color: "bg-gray-600 hover:bg-gray-700"
     }
   ];
@@ -77,15 +77,15 @@ const ShareButton = ({ className }: ShareButtonProps) => {
           className={`flex items-center space-x-2 bg-gradient-to-r from-orange-500 to-red-500 text-white hover:from-orange-600 hover:to-red-600 border-none shadow-lg ${className}`}
         >
           <Share2 className="w-4 h-4" />
-          <span className="hidden sm:inline">Tell a friend about ISA</span>
-          <span className="sm:hidden">Share ISA</span>
+          <span className="hidden sm:inline">Tell a friend about MyPlug</span>
+          <span className="sm:hidden">Share MyPlug</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle className="flex items-center space-x-2">
             <Share2 className="w-5 h-5" />
-            <span>Share ISA Shop</span>
+            <span>Share MyPlug Shop</span>
           </DialogTitle>
         </DialogHeader>
         

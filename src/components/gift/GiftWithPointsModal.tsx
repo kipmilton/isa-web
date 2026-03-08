@@ -198,7 +198,7 @@ const GiftWithPointsModal = ({ open, onOpenChange }: GiftWithPointsModalProps) =
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Gift className="w-5 h-5" />
-              Gift with ISA Points
+              Gift with MyPlug Points
             </DialogTitle>
           </DialogHeader>
           <div className="text-center py-8">
@@ -223,7 +223,7 @@ const GiftWithPointsModal = ({ open, onOpenChange }: GiftWithPointsModalProps) =
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Gift className="w-5 h-5" />
-            Gift a Loved One with ISA Points
+            Gift a Loved One with MyPlug Points
           </DialogTitle>
         </DialogHeader>
 
@@ -233,7 +233,7 @@ const GiftWithPointsModal = ({ open, onOpenChange }: GiftWithPointsModalProps) =
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-gray-600">Available ISA Points</p>
+                  <p className="text-sm text-gray-600">Available MyPlug Points</p>
                   <p className="text-2xl font-bold text-primary">{userPoints.toLocaleString()}</p>
                 </div>
                 <Badge variant="outline" className="text-sm">
@@ -321,7 +321,7 @@ const GiftWithPointsModal = ({ open, onOpenChange }: GiftWithPointsModalProps) =
                 </div>
 
                 <div>
-                  <Label htmlFor="pointsRedeem">ISA Points to Redeem</Label>
+                  <Label htmlFor="pointsRedeem">MyPlug Points to Redeem</Label>
                   <Input
                     id="pointsRedeem"
                     type="number"

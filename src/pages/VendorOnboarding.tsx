@@ -162,8 +162,8 @@ const VendorOnboarding = () => {
                   }`}>
                     Step 2: Training Modules
                   </div>
-                  <div className="text-sm text-gray-500">
-                    {trainingCompleted ? 'Completed' : 'Learn about selling on ISA'}
+                    <div className="text-sm text-gray-500">
+                      {trainingCompleted ? 'Completed' : 'Learn about selling on MyPlug'}
                   </div>
                 </div>
               </div>
