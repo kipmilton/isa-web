@@ -224,12 +224,18 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
     setShowRating(true);
     setCurrentStep('complete');
     
+    // Mark payment as completed on the order
+    try {
+      await OrderService.updatePaymentStatus(orderId, 'completed');
+    } catch (error) {
+      console.error('Error updating payment status:', error);
+    }
+
     // Send payment success notification
     try {
       await NotificationService.notifyPaymentSuccess(user.id, totalAmount, tx.provider);
     } catch (error) {
       console.error('Error sending payment notification:', error);
-      // Don't fail the whole flow if notification fails
     }
     
     onOrderComplete();
