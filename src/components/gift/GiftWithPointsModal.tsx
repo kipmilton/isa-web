@@ -233,7 +233,7 @@ const GiftWithPointsModal = ({ open, onOpenChange }: GiftWithPointsModalProps) =
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-gray-600">Available ISA Points</p>
+                  <p className="text-sm text-gray-600">Available MyPlug Points</p>
                   <p className="text-2xl font-bold text-primary">{userPoints.toLocaleString()}</p>
                 </div>
                 <Badge variant="outline" className="text-sm">
