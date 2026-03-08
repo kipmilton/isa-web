@@ -36,7 +36,7 @@ export async function initiatePaypalPayment(payload: InitiateRequestBody): Promi
         amount: { currency_code: payload.currency, value: payload.amount.toFixed(2) }
       }],
       application_context: {
-        brand_name: 'ISA Pay',
+        brand_name: 'MyPlug Pay',
         user_action: 'PAY_NOW',
         return_url: payload.callback_url ?? 'https://example.com/paypal/return',
         cancel_url: payload.callback_url ?? 'https://example.com/paypal/cancel'
