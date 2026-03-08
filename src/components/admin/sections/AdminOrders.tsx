@@ -12,6 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { generateAdminOrderPdf } from "@/utils/orderPdfGenerator";
+import { OrderService } from "@/services/orderService";
 
 const AdminOrders = () => {
   const [orders, setOrders] = useState<any[]>([]);

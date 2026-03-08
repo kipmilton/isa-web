@@ -11,6 +11,7 @@ import { ArrowLeft, Package, CheckCircle, Download, MapPin } from 'lucide-react'
 import { format } from 'date-fns';
 import OrderMessaging from '@/components/order/OrderMessaging';
 import { generateVendorOrderPdf } from '@/utils/orderPdfGenerator';
+import { OrderService } from '@/services/orderService';
 
 interface OrderDetail {
   id: string;

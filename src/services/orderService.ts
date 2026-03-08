@@ -172,10 +172,39 @@ export class OrderService {
     }
   }
 
-  static async updateOrderStatus(orderId: string, status: string) {
+  static async updateOrderStatus(orderId: string, status: string, notifyCustomer = true) {
+    const updateData: any = { status };
+
+    // Set actual_delivery_date when marking as delivered (triggers return window)
+    if (status === 'delivered') {
+      updateData.actual_delivery_date = new Date().toISOString();
+    }
+
+    const { data, error } = await supabase
+      .from('orders')
+      .update(updateData)
+      .eq('id', orderId)
+      .select('user_id, order_number')
+      .single();
+
+    if (error) throw error;
+
+    // Notify the customer about status change
+    if (notifyCustomer && data) {
+      try {
+        await NotificationService.notifyOrderUpdate(data.user_id, data.order_number, status);
+      } catch (notifError) {
+        console.error('Error notifying customer of status change:', notifError);
+      }
+    }
+
+    return { data, error: null };
+  }
+
+  static async updatePaymentStatus(orderId: string, paymentStatus: string) {
     return await supabase
       .from('orders')
-      .update({ status })
+      .update({ payment_status: paymentStatus })
       .eq('id', orderId);
   }
 

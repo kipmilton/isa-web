@@ -249,12 +249,20 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
     setShowRating(false);
   };
 
-  const handlePaymentFailure = () => {
+  const handlePaymentFailure = async () => {
+    // Mark payment as failed on the order
+    try {
+      await OrderService.updatePaymentStatus(orderId, 'failed');
+    } catch (error) {
+      console.error('Error updating payment status:', error);
+    }
+
     toast({ 
       title: 'Payment Failed', 
-      description: 'Please try again or contact support', 
+      description: 'Your payment was not successful. Please try again.', 
       variant: 'destructive' 
     });
+    setShowPesaPal(false);
   };
 
   const downloadReceipt = () => {
