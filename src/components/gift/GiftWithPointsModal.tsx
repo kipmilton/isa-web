@@ -223,7 +223,7 @@ const GiftWithPointsModal = ({ open, onOpenChange }: GiftWithPointsModalProps) =
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Gift className="w-5 h-5" />
-            Gift a Loved One with ISA Points
+            Gift a Loved One with MyPlug Points
           </DialogTitle>
         </DialogHeader>
 
