@@ -71,8 +71,10 @@ const ShopDashboard = () => {
   useEffect(() => {
     const getSession = async () => {
       try {
-        const { data: { user } } = await supabase.auth.getUser();
-        setUser(user || null);
+        // Use getSession (reads from cache) instead of getUser (network call)
+        // This prevents long loading for guests
+        const { data: { session } } = await supabase.auth.getSession();
+        setUser(session?.user || null);
       } catch (error) {
         console.warn('ShopDashboard auth check failed:', error);
         setUser(null);
@@ -81,6 +83,15 @@ const ShopDashboard = () => {
       }
     };
     getSession();
+
+    // Listen for auth state changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        setUser(session?.user ?? null);
+      }
+    );
+
+    return () => subscription.unsubscribe();
   }, []);
 
   // Hide upgrade banner after 60 seconds
