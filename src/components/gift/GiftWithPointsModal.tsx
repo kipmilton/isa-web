@@ -321,7 +321,7 @@ const GiftWithPointsModal = ({ open, onOpenChange }: GiftWithPointsModalProps) =
                 </div>
 
                 <div>
-                  <Label htmlFor="pointsRedeem">ISA Points to Redeem</Label>
+                  <Label htmlFor="pointsRedeem">MyPlug Points to Redeem</Label>
                   <Input
                     id="pointsRedeem"
                     type="number"

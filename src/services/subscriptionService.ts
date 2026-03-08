@@ -102,7 +102,7 @@ export class SubscriptionService {
         'Multiple wishlists (e.g., "Vacation", "Workwear", "Gift Ideas")',
         'Advanced personalization across style, budget, and mood (personal stylist)'
       ],
-      description: 'For shoppers who want the full, ad-free ISA experience'
+      description: 'For shoppers who want the full, ad-free MyPlug experience'
     }
   ];
 

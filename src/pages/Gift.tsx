@@ -429,7 +429,7 @@ const Gift = () => {
               Back to Home
             </Link>
             <div className="flex items-center space-x-3">
-              <img src="/MyPlug.png" alt="ISA Logo" className="h-8 w-8" />
+              <img src="/MyPlug.png" alt="MyPlug Logo" className="h-8 w-8" />
               <span className="text-xl font-bold text-gray-800">MyPlug Gifts</span>
             </div>
             <Button

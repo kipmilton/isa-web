@@ -343,7 +343,7 @@ const StyleQuiz = ({ user, onComplete }: StyleQuizProps) => {
                 Congratulations!
               </h3>
               <p className="text-gray-600 mb-4">
-                You've completed the ISA Style Quiz and earned points!
+                You've completed the MyPlug Style Quiz and earned points!
               </p>
               <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">
                 <div className="flex items-center justify-center space-x-2">

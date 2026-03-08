@@ -2495,7 +2495,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                          <span className="font-semibold ml-1 text-gray-800">Ksh {formData.price.toLocaleString()}</span>
                        </div>
                        <div>
-                         <span className="text-gray-600">ISA Commission ({commissionInfo.rate}%):</span>
+                         <span className="text-gray-600">MyPlug Commission ({commissionInfo.rate}%):</span>
                          <span className="font-semibold ml-1 text-red-600">Ksh {commissionInfo.isa_commission.toFixed(2)}</span>
                        </div>
                        <div className="col-span-2">
