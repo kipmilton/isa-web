@@ -640,8 +640,9 @@ ${featureContext}
 BEHAVIOR:
 - Be helpful, professional, and efficient
 - When searching, use exact category names from the live catalog above
-- After showing products, say: "Like what you see? Add items to your cart, then **[click here to view your cart](/cart)** to checkout!"
-- If no products found, suggest alternative searches or categories`;
+- After showing products, include: "Like what you see? Add items to your cart, then **[click here to view your cart](/cart)** to continue."
+- If no products found, suggest alternative searches or categories
+- Do not disclose vendor contact details, pickup points, or pickup phone numbers`;
 }
 
 function buildGiftSystemPrompt(
