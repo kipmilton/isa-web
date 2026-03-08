@@ -143,7 +143,30 @@
     <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NLPN9LTX"
     height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <!-- End Google Tag Manager (noscript) -->
-    <div id="root"></div>
+    <div id="root">
+      <!-- SSR fallback for crawlers (replaced by React on mount) -->
+      <main style="max-width:960px;margin:0 auto;padding:24px;font-family:system-ui,sans-serif">
+        <h1 style="font-size:2.5rem;font-weight:700;color:#111;margin-bottom:16px">Shop Smarter, Through Chat — MyPlug Kenya</h1>
+        <p style="font-size:1.125rem;color:#555;max-width:640px;margin-bottom:24px">Kenya's first Shop Through Chat marketplace. Describe what you need, get instant product suggestions from local vendors, and checkout — all inside a conversation. Fast delivery in Nairobi &amp; nationwide.</p>
+        <nav aria-label="Main navigation">
+          <ul style="list-style:none;padding:0;display:flex;gap:16px;flex-wrap:wrap">
+            <li><a href="/chat" style="color:#ea580c;font-weight:600">Start Shopping</a></li>
+            <li><a href="/gift" style="color:#ea580c;font-weight:600">Gift Cards</a></li>
+            <li><a href="/help-center" style="color:#ea580c;font-weight:600">Help Center</a></li>
+            <li><a href="/vendors" style="color:#ea580c;font-weight:600">Browse Vendors</a></li>
+          </ul>
+        </nav>
+        <section style="margin-top:32px">
+          <h2 style="font-size:1.5rem;font-weight:600;margin-bottom:12px">How MyPlug Works</h2>
+          <ol style="color:#444;line-height:1.8">
+            <li>Tell us what you're looking for via chat</li>
+            <li>Get matched products from verified local vendors</li>
+            <li>Pay securely with M-Pesa, card, or cash on delivery</li>
+            <li>Track your order and get fast delivery across Kenya</li>
+          </ol>
+        </section>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
