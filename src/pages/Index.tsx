@@ -226,7 +226,7 @@ const Index = () => {
     navigate('/shop');
   };
 
-  const handleTryISA = () => {
+  const handleTryMyPlug = () => {
     if (user) {
       navigate('/chat');
     } else {
