@@ -44,15 +44,30 @@ export class OrderService {
         throw orderError;
       }
 
-      // Create order items from cart
+      // Create order items from cart with product details
       if (orderData.items && orderData.items.length > 0) {
-        const orderItems = orderData.items.map((item: any) => ({
-          order_id: order.id,
-          product_id: item.product_id,
-          quantity: item.quantity,
-          unit_price: item.unit_price || 0,
-          total_price: (item.unit_price || 0) * item.quantity
-        }));
+        // Fetch product details for names, images, vendor IDs
+        const { data: products } = await supabase
+          .from('products')
+          .select('id, name, main_image, vendor_id, sku')
+          .in('id', orderData.items.map((item: any) => item.product_id));
+
+        const productMap = new Map((products || []).map((p: any) => [p.id, p]));
+
+        const orderItems = orderData.items.map((item: any) => {
+          const product = productMap.get(item.product_id);
+          return {
+            order_id: order.id,
+            product_id: item.product_id,
+            product_name: product?.name || item.product_name || 'Unknown Product',
+            product_image: product?.main_image || null,
+            product_sku: product?.sku || null,
+            vendor_id: product?.vendor_id || null,
+            quantity: item.quantity,
+            unit_price: item.unit_price || 0,
+            total_price: (item.unit_price || 0) * item.quantity
+          };
+        });
 
         const { error: itemsError } = await supabase
           .from('order_items')
@@ -70,43 +85,31 @@ export class OrderService {
         console.error('Error sending customer notification:', notificationError);
       }
 
-      // Send vendor notifications
-      if (orderData.items && orderData.items.length > 0) {
-        try {
-          // Get vendor information for each item
-          const { data: products } = await supabase
-            .from('products')
-            .select('id, vendor_id, price')
-            .in('id', orderData.items.map((item: any) => item.product_id));
+      // Send vendor notifications (use already-fetched product data)
+      try {
+        const { data: orderItemsWithVendor } = await supabase
+          .from('order_items')
+          .select('vendor_id, total_price')
+          .eq('order_id', order.id);
 
-          if (products && products.length > 0) {
-            // Group by vendor
-            const vendorGroups = new Map();
-            products.forEach((product: any) => {
-              const vendorId = product.vendor_id;
-              if (!vendorGroups.has(vendorId)) {
-                vendorGroups.set(vendorId, []);
-              }
-              vendorGroups.get(vendorId).push(product);
-            });
+        if (orderItemsWithVendor && orderItemsWithVendor.length > 0) {
+          const vendorTotals = new Map<string, number>();
+          orderItemsWithVendor.forEach((item: any) => {
+            if (item.vendor_id) {
+              vendorTotals.set(item.vendor_id, (vendorTotals.get(item.vendor_id) || 0) + (item.total_price || 0));
+            }
+          });
 
-            // Send notification to each vendor
-            for (const [vendorId, vendorProducts] of vendorGroups) {
-              const vendorTotal = vendorProducts.reduce((sum: number, p: any) => {
-                const item = orderData.items.find((i: any) => i.product_id === p.id);
-                return sum + (item ? (p.price * item.quantity) : 0);
-              }, 0);
-
-              try {
-                await NotificationService.notifyVendorNewOrder(vendorId, orderNumber, vendorTotal);
-              } catch (vendorNotificationError) {
-                console.error(`Error sending vendor notification for ${vendorId}:`, vendorNotificationError);
-              }
+          for (const [vendorId, vendorTotal] of vendorTotals) {
+            try {
+              await NotificationService.notifyVendorNewOrder(vendorId, orderNumber, vendorTotal);
+            } catch (vendorNotificationError) {
+              console.error(`Error sending vendor notification for ${vendorId}:`, vendorNotificationError);
             }
           }
-        } catch (vendorError) {
-          console.error('Error sending vendor notifications:', vendorError);
         }
+      } catch (vendorError) {
+        console.error('Error sending vendor notifications:', vendorError);
       }
 
       return {
@@ -169,10 +172,39 @@ export class OrderService {
     }
   }
 
-  static async updateOrderStatus(orderId: string, status: string) {
+  static async updateOrderStatus(orderId: string, status: string, notifyCustomer = true) {
+    const updateData: any = { status };
+
+    // Set actual_delivery_date when marking as delivered (triggers return window)
+    if (status === 'delivered') {
+      updateData.actual_delivery_date = new Date().toISOString();
+    }
+
+    const { data, error } = await supabase
+      .from('orders')
+      .update(updateData)
+      .eq('id', orderId)
+      .select('user_id, order_number')
+      .single();
+
+    if (error) throw error;
+
+    // Notify the customer about status change
+    if (notifyCustomer && data) {
+      try {
+        await NotificationService.notifyOrderUpdate(data.user_id, data.order_number, status);
+      } catch (notifError) {
+        console.error('Error notifying customer of status change:', notifError);
+      }
+    }
+
+    return { data, error: null };
+  }
+
+  static async updatePaymentStatus(orderId: string, paymentStatus: string) {
     return await supabase
       .from('orders')
-      .update({ status })
+      .update({ payment_status: paymentStatus })
       .eq('id', orderId);
   }
 

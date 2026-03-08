@@ -145,10 +145,16 @@ const MyOrders = () => {
   const getOrderStatus = (order: OrderWithDetails) => {
     if (order.status === 'completed') {
       return { label: 'Completed', color: 'bg-green-500', icon: CheckCircle };
+    } else if (order.status === 'delivered') {
+      return { label: 'Delivered', color: 'bg-green-500', icon: CheckCircle };
+    } else if (order.status === 'out_for_delivery') {
+      return { label: 'Out for Delivery', color: 'bg-purple-500', icon: Truck };
+    } else if (order.status === 'processing') {
+      return { label: 'Processing', color: 'bg-blue-500', icon: Package };
     } else if (order.status === 'pending') {
       return { label: 'Pending', color: 'bg-yellow-500', icon: Clock };
-    } else if (order.status === 'delivered') {
-      return { label: 'Delivered', color: 'bg-blue-500', icon: Truck };
+    } else if (order.status === 'cancelled') {
+      return { label: 'Cancelled', color: 'bg-red-500', icon: AlertCircle };
     }
     return { label: order.status, color: 'bg-gray-500', icon: Package };
   };
@@ -352,6 +358,25 @@ const MyOrders = () => {
                     </div>
 
                     <div className="mt-4 pt-4 border-t">
+                      {/* Return Window Countdown */}
+                      {order.status === 'delivered' && order.actual_delivery_date && isReturnEligible(order) && !returnRequest && (
+                        <div className="mb-3 p-3 bg-orange-50 border border-orange-200 rounded-lg">
+                          <div className="flex items-center gap-2 text-orange-700">
+                            <Clock className="w-4 h-4" />
+                            <span className="text-sm font-medium">
+                              Return window: {(() => {
+                                const deliveryDate = new Date(order.actual_delivery_date!);
+                                const deadline = new Date(deliveryDate.getTime() + 24 * 60 * 60 * 1000);
+                                const now = new Date();
+                                const hoursLeft = Math.max(0, Math.floor((deadline.getTime() - now.getTime()) / (1000 * 60 * 60)));
+                                const minutesLeft = Math.max(0, Math.floor(((deadline.getTime() - now.getTime()) % (1000 * 60 * 60)) / (1000 * 60)));
+                                return `${hoursLeft}h ${minutesLeft}m remaining`;
+                              })()}
+                            </span>
+                          </div>
+                        </div>
+                      )}
+
                       <div className="flex flex-wrap gap-2">
                         <Button 
                           variant="outline" 

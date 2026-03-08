@@ -224,12 +224,18 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
     setShowRating(true);
     setCurrentStep('complete');
     
+    // Mark payment as completed on the order
+    try {
+      await OrderService.updatePaymentStatus(orderId, 'completed');
+    } catch (error) {
+      console.error('Error updating payment status:', error);
+    }
+
     // Send payment success notification
     try {
       await NotificationService.notifyPaymentSuccess(user.id, totalAmount, tx.provider);
     } catch (error) {
       console.error('Error sending payment notification:', error);
-      // Don't fail the whole flow if notification fails
     }
     
     onOrderComplete();
@@ -243,12 +249,20 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
     setShowRating(false);
   };
 
-  const handlePaymentFailure = () => {
+  const handlePaymentFailure = async () => {
+    // Mark payment as failed on the order
+    try {
+      await OrderService.updatePaymentStatus(orderId, 'failed');
+    } catch (error) {
+      console.error('Error updating payment status:', error);
+    }
+
     toast({ 
       title: 'Payment Failed', 
-      description: 'Please try again or contact support', 
+      description: 'Your payment was not successful. Please try again.', 
       variant: 'destructive' 
     });
+    setShowPesaPal(false);
   };
 
   const downloadReceipt = () => {

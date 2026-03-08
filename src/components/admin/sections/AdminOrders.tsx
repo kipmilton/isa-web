@@ -12,6 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { generateAdminOrderPdf } from "@/utils/orderPdfGenerator";
+import { OrderService } from "@/services/orderService";
 
 const AdminOrders = () => {
   const [orders, setOrders] = useState<any[]>([]);
@@ -130,16 +131,11 @@ const AdminOrders = () => {
 
   const handleOrderStatusUpdate = async (orderId: string, newStatus: string) => {
     try {
-      const { error } = await supabase
-        .from('orders')
-        .update({ status: newStatus })
-        .eq('id', orderId);
-
-      if (error) throw error;
+      await OrderService.updateOrderStatus(orderId, newStatus);
 
       toast({
         title: "Order Status Updated",
-        description: `Order status has been updated to ${newStatus}.`
+        description: `Order status has been updated to ${newStatus}. Customer has been notified.`
       });
 
       fetchOrders();

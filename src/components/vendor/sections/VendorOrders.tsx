@@ -123,7 +123,7 @@ const VendorOrders = ({ vendorId }: VendorOrdersProps) => {
       await OrderService.updateOrderStatus(selectedOrderId, 'out_for_delivery');
       toast({
         title: "Order Accepted",
-        description: "Order status updated to 'Out for Delivery'. Start packaging now!"
+        description: "Order status updated to 'Out for Delivery'. Customer has been notified. Start packaging now!"
       });
       await fetchOrders();
     } catch (error) {
