@@ -278,7 +278,7 @@ const Index = () => {
             {/* Desktop Nav */}
             <div className="hidden md:flex items-center space-x-6">
               <button 
-                onClick={handleTryISA}
+                onClick={handleTryMyPlug}
                 className="text-gray-600 hover:text-orange-600 transition-colors bg-transparent border-none p-0 m-0 cursor-pointer"
               >
                 Ask MyPlug

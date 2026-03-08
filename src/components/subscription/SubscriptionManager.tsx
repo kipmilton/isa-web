@@ -21,7 +21,7 @@ const SubscriptionManager = ({ userId, isOpen, onClose }: SubscriptionManagerPro
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [selectedPlan, setSelectedPlan] = useState<string>('');
   const [selectedCurrency, setSelectedCurrency] = useState<string>('KES');
-  // Payment selection handled exclusively by ISA Pay
+  // Payment selection handled exclusively by MyPlug Pay
   const [isProcessing, setIsProcessing] = useState(false);
   const [showIsaPay, setShowIsaPay] = useState(false);
   const [pendingUpgrade, setPendingUpgrade] = useState<{ planId: string; amount: number; currency: string } | null>(null);
