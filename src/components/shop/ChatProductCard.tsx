@@ -148,6 +148,7 @@ const ChatProductCard = ({ product, onAddToCart, onViewDetails }: ChatProductCar
         await Promise.all(existingItems.map(item => OrderService.removeFromCart(item.id)));
         setIsInCart(false);
         toast.success("Removed from cart!");
+        try { playAddToCart(); } catch {}
       } else if (existingItem) {
         await OrderService.updateCartItem(existingItem.id, existingItem.quantity + 1);
         setIsInCart(true);
