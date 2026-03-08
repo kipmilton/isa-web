@@ -51,7 +51,7 @@ export class SubscriptionService {
         'Standard delivery',
         'Basic customer support'
       ],
-      description: 'Perfect for getting started with ISA'
+      description: 'Perfect for getting started with MyPlug'
     },
     {
       id: 'premium_weekly',

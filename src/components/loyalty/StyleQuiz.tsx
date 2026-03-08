@@ -222,7 +222,7 @@ const StyleQuiz = ({ user, onComplete }: StyleQuizProps) => {
         <CardHeader>
           <CardTitle className="flex items-center space-x-2 text-purple-800">
             <Sparkles className="w-6 h-6" />
-            <span>ISA Style Quiz</span>
+            <span>MyPlug Style Quiz</span>
             <Badge className="bg-purple-500 text-white">
               {questions.length} Questions
             </Badge>

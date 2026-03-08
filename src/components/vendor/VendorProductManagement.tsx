@@ -1477,7 +1477,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                           />
                           {formData.price > 0 && commissionInfo && (
                             <div className="text-xs text-gray-600 mt-1">
-                              You will receive <span className="font-semibold">Ksh {commissionInfo.vendor_earnings.toFixed(2)}</span>, <span className="font-semibold">Ksh {commissionInfo.isa_commission.toFixed(2)}</span> goes to ISA commission
+                              You will receive <span className="font-semibold">Ksh {commissionInfo.vendor_earnings.toFixed(2)}</span>, <span className="font-semibold">Ksh {commissionInfo.isa_commission.toFixed(2)}</span> goes to MyPlug commission
                             </div>
                           )}
                         </div>
