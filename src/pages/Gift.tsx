@@ -835,7 +835,7 @@ const Gift = () => {
               </div>
             </div>
 
-            {/* Recipient Details (only if ISA delivery is selected) */}
+            {/* Recipient Details (only if MyPlug delivery is selected) */}
             {deliveryOption === 'isa' && (
               <div className="space-y-4 p-4 border rounded-lg bg-gray-50">
                 <h3 className="font-semibold text-lg">Recipient Details</h3>

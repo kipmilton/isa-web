@@ -298,7 +298,7 @@ const SubscriptionManager = ({ userId, isOpen, onClose }: SubscriptionManagerPro
               <div className="text-sm text-muted-foreground">KES (Kenyan Shilling)</div>
             </div>
 
-            {/* Payment handled via ISA Pay after clicking Pay & Upgrade */}
+            {/* Payment handled via MyPlug Pay after clicking Pay & Upgrade */}
 
                          <div className="flex gap-2 pt-4">
                <Button variant="outline" onClick={() => setShowUpgradeDialog(false)} className="flex-1">
