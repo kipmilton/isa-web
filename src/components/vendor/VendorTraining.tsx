@@ -182,7 +182,7 @@ const VendorTraining = ({ userId, onComplete, onProgressChange }: VendorTraining
 
       toast({
         title: "Request Submitted",
-        description: "An ISA agent will contact you shortly for assistance."
+        description: "A MyPlug agent will contact you shortly for assistance."
       });
 
       setShowSupportDialog(false);

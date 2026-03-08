@@ -85,7 +85,7 @@ const ShareButton = ({ className }: ShareButtonProps) => {
         <DialogHeader>
           <DialogTitle className="flex items-center space-x-2">
             <Share2 className="w-5 h-5" />
-            <span>Share ISA Shop</span>
+            <span>Share MyPlug Shop</span>
           </DialogTitle>
         </DialogHeader>
         
