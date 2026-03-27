@@ -24,6 +24,9 @@ import VendorGuidelines from "./sections/VendorGuidelines";
 import AdminSKUSearch from "./sections/AdminSKUSearch";
 import AdminModeration from "./sections/AdminModeration";
 import AdminConversations from "./sections/AdminConversations";
+import AdminCategories from "./sections/AdminCategories";
+import AdminProductApprovals from "./sections/AdminProductApprovals";
+import AdminSubscriptionManagement from "./sections/AdminSubscriptionManagement";
 import PasswordResetDialog from "./PasswordResetDialog";
 
 interface AdminDashboardProps {
@@ -100,6 +103,12 @@ const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminD
         return <VendorGuidelines />;
       case "moderation":
         return <AdminModeration />;
+      case "categories":
+        return <AdminCategories />;
+      case "product_approvals":
+        return <AdminProductApprovals />;
+      case "subscription_management":
+        return <AdminSubscriptionManagement />;
       case "settings":
         return (
           <div className="space-y-4">
