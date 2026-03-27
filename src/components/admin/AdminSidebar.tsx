@@ -24,7 +24,11 @@ import {
   UserCog,
   FileText,
   Search,
-  MessageSquareText
+  MessageSquareText,
+  FolderTree,
+  CheckSquare,
+  Crown,
+  BarChart3
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -47,11 +51,14 @@ export function AdminSidebar({ activeSection, onSectionChange, onLogout, userNam
     { id: 'vendors', label: 'Vendors', icon: Store },
     { id: 'orders', label: 'Orders', icon: ShoppingCart },
     { id: 'products', label: 'Products', icon: Package },
+    { id: 'product_approvals', label: 'Product Approvals', icon: CheckSquare },
+    { id: 'categories', label: 'Categories', icon: FolderTree },
     { id: 'sku_search', label: 'SKU Search', icon: Search },
     { id: 'conversations', label: 'AI Conversations', icon: MessageSquareText },
     { id: 'payments', label: 'Payments', icon: CreditCard },
     { id: 'loyalty', label: 'Loyalty Program', icon: Wallet },
     { id: 'subscriptions', label: 'Subscriptions', icon: CreditCard },
+    { id: 'subscription_management', label: 'Vendor Plans', icon: Crown },
     { id: 'style-quiz', label: 'Style Quiz', icon: Star },
     { id: 'returns', label: 'Item Returns', icon: RotateCcw },
     { id: 'delivery', label: 'Manage Delivery', icon: Truck },

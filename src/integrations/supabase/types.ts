@@ -1230,6 +1230,42 @@ export type Database = {
           },
         ]
       }
+      enterprise_contact_requests: {
+        Row: {
+          admin_notes: string | null
+          created_at: string
+          email: string
+          id: string
+          message: string
+          name: string
+          status: string
+          updated_at: string
+          vendor_id: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          created_at?: string
+          email: string
+          id?: string
+          message: string
+          name: string
+          status?: string
+          updated_at?: string
+          vendor_id: string
+        }
+        Update: {
+          admin_notes?: string | null
+          created_at?: string
+          email?: string
+          id?: string
+          message?: string
+          name?: string
+          status?: string
+          updated_at?: string
+          vendor_id?: string
+        }
+        Relationships: []
+      }
       homepage_reviews: {
         Row: {
           created_at: string
@@ -1266,6 +1302,63 @@ export type Database = {
           reviewer_type?: string | null
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      imported_products: {
+        Row: {
+          category: string | null
+          created_at: string
+          description: string | null
+          id: string
+          image_url: string | null
+          images: Json | null
+          name: string
+          price: number | null
+          raw_data: Json | null
+          selected: boolean | null
+          session_id: string
+          source: string | null
+          stock: number | null
+          sub_subcategory: string | null
+          subcategory: string | null
+          vendor_id: string
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          images?: Json | null
+          name: string
+          price?: number | null
+          raw_data?: Json | null
+          selected?: boolean | null
+          session_id: string
+          source?: string | null
+          stock?: number | null
+          sub_subcategory?: string | null
+          subcategory?: string | null
+          vendor_id: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          images?: Json | null
+          name?: string
+          price?: number | null
+          raw_data?: Json | null
+          selected?: boolean | null
+          session_id?: string
+          source?: string | null
+          stock?: number | null
+          sub_subcategory?: string | null
+          subcategory?: string | null
+          vendor_id?: string
         }
         Relationships: []
       }
@@ -1942,6 +2035,45 @@ export type Database = {
           },
         ]
       }
+      plans: {
+        Row: {
+          created_at: string
+          features: Json | null
+          id: string
+          is_active: boolean
+          name: string
+          price_annually: number
+          price_monthly: number
+          product_limit: number
+          slug: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          features?: Json | null
+          id?: string
+          is_active?: boolean
+          name: string
+          price_annually?: number
+          price_monthly?: number
+          product_limit?: number
+          slug: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          features?: Json | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          price_annually?: number
+          price_monthly?: number
+          product_limit?: number
+          slug?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       points_config: {
         Row: {
           created_at: string
@@ -2087,6 +2219,7 @@ export type Database = {
           id: string
           image_url: string | null
           is_active: boolean | null
+          level: number | null
           name: string
           parent_id: string | null
           sort_order: number | null
@@ -2097,6 +2230,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean | null
+          level?: number | null
           name: string
           parent_id?: string | null
           sort_order?: number | null
@@ -2107,6 +2241,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean | null
+          level?: number | null
           name?: string
           parent_id?: string | null
           sort_order?: number | null
@@ -4053,11 +4188,15 @@ export type Database = {
       }
       vendor_subscriptions: {
         Row: {
+          amount_paid: number | null
           auto_renew: boolean
+          billing_cycle: string | null
           created_at: string
           expires_at: string | null
           id: string
           monthly_fee_usd: number
+          onboarded_by_admin: string | null
+          plan_id: string | null
           plan_type: string
           started_at: string
           status: string
@@ -4065,11 +4204,15 @@ export type Database = {
           vendor_id: string
         }
         Insert: {
+          amount_paid?: number | null
           auto_renew?: boolean
+          billing_cycle?: string | null
           created_at?: string
           expires_at?: string | null
           id?: string
           monthly_fee_usd?: number
+          onboarded_by_admin?: string | null
+          plan_id?: string | null
           plan_type: string
           started_at?: string
           status?: string
@@ -4077,18 +4220,30 @@ export type Database = {
           vendor_id: string
         }
         Update: {
+          amount_paid?: number | null
           auto_renew?: boolean
+          billing_cycle?: string | null
           created_at?: string
           expires_at?: string | null
           id?: string
           monthly_fee_usd?: number
+          onboarded_by_admin?: string | null
+          plan_id?: string | null
           plan_type?: string
           started_at?: string
           status?: string
           updated_at?: string
           vendor_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "vendor_subscriptions_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       wards: {
         Row: {
@@ -4457,6 +4612,7 @@ export type Database = {
           remaining_attempts: number
         }[]
       }
+      cleanup_old_imports: { Args: never; Returns: undefined }
       cleanup_old_security_records: { Args: never; Returns: number }
       create_admin_user: {
         Args: { _created_by: string; _email: string; _role: string }

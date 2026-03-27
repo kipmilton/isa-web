@@ -16,7 +16,8 @@ import {
   X,
   Crown,
   Building,
-  MessageCircle
+  MessageCircle,
+  Upload
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -36,6 +37,7 @@ const VendorSidebar = ({ activeSection, onSectionChange, onLogout, userName, isM
   const menuItems = [
     { id: 'home', label: 'Home', icon: Home },
     { id: 'products', label: 'Products', icon: Package },
+    { id: 'import', label: 'Import Products', icon: Upload },
     { id: 'orders', label: 'Orders', icon: ShoppingCart },
     { id: 'store', label: 'My Store', icon: Store },
     { id: 'support', label: 'Customer Support', icon: MessageCircle },

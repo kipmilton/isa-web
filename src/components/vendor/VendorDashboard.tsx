@@ -11,7 +11,8 @@ import VendorOrders from "./sections/VendorOrders";
 import VendorReviews from "./sections/VendorReviews";
 import VendorPayments from "./sections/VendorPayments";
 import VendorWallet from "./sections/VendorWallet";
-import VendorSubscription from "./VendorSubscription";
+import VendorSubscriptionNew from "./VendorSubscriptionNew";
+import VendorProductImport from "./VendorProductImport";
 import VendorSettings from "./sections/VendorSettings";
 import VendorSupport from "./sections/VendorSupport";
 import { TurnstileComponent } from "@/components/ui/turnstile";
@@ -255,8 +256,16 @@ const VendorDashboard = ({ user, onLogout }: VendorDashboardProps) => {
         return (
           <div>
             <UpgradeButton />
-            <VendorSubscription />
+            <VendorSubscriptionNew />
           </div>
+        );
+      case "import":
+        return (
+          <VendorProductImport
+            vendorId={user.id}
+            onComplete={() => { setActiveSection('products'); fetchPlanAndProducts(); }}
+            onCancel={() => setActiveSection('products')}
+          />
         );
       case "settings-account":
         return (
