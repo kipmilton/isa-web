@@ -49,7 +49,7 @@ const ProductDetail = () => {
   const [productImages, setProductImages] = useState<ProductImage[]>([]);
   const [productAttributes, setProductAttributes] = useState<ProductAttribute[]>([]);
   const [productReviews, setProductReviews] = useState<ProductReview[]>([]);
-  const [vendorInfo, setVendorInfo] = useState<{ first_name?: string; last_name?: string; company?: string; brand_name?: string } | null>(null);
+  const [vendorInfo, setVendorInfo] = useState<{ first_name?: string; last_name?: string; company?: string; brand_name?: string; county?: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [showImageModal, setShowImageModal] = useState(false);
@@ -903,9 +903,9 @@ const ProductDetail = () => {
                    </p>
                  </div>
                  <div>
-                   <span className="text-sm font-medium text-gray-600">Location:</span>
-                   <p className="text-sm">{product.pickup_location || 'Contact vendor for pickup location'}</p>
-                 </div>
+                    <span className="text-sm font-medium text-gray-600">Location:</span>
+                    <p className="text-sm">{vendorInfo?.county || product.pickup_county || 'Contact vendor for location'}</p>
+                  </div>
                  {/* {product.pickup_phone_number && (
                    <div>
                      <span className="text-sm font-medium text-gray-600">Phone:</span>
