@@ -903,9 +903,9 @@ const ProductDetail = () => {
                    </p>
                  </div>
                  <div>
-                   <span className="text-sm font-medium text-gray-600">Location:</span>
-                   <p className="text-sm">{product.pickup_location || 'Contact vendor for pickup location'}</p>
-                 </div>
+                    <span className="text-sm font-medium text-gray-600">Location:</span>
+                    <p className="text-sm">{vendorInfo?.county || product.pickup_county || 'Contact vendor for location'}</p>
+                  </div>
                  {/* {product.pickup_phone_number && (
                    <div>
                      <span className="text-sm font-medium text-gray-600">Phone:</span>

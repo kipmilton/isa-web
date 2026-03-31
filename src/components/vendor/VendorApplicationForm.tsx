@@ -250,8 +250,12 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: VendorA
           first_name: formData.brandName.split(' ')[0] || formData.brandName,
           last_name: formData.brandName.split(' ').slice(1).join(' ') || '',
           company: formData.businessName,
+          brand_name: formData.brandName,
           business_type: formData.businessType === 'other' ? formData.otherBusinessType : formData.businessType,
           phone_number: formData.phone,
+          county: formData.location.county,
+          constituency: formData.location.constituency,
+          ward: formData.location.ward || null,
           user_type: 'vendor',
           status: 'pending',
           location: formData.location.ward 

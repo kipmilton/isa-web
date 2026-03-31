@@ -80,7 +80,7 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
         setImportedProducts(products);
       }
       setStep('preview');
-      toast({ title: "Import Successful", description: `${importedProducts.length || 'Products'} imported. Select products to add.` });
+      toast({ title: "Import Successful", description: "Products imported successfully. Select products to add." });
     } catch (error: any) {
       toast({ title: "Import Failed", description: error.message, variant: "destructive" });
     } finally {
