@@ -23,6 +23,7 @@ export class OrderService {
           user_id: userId,
           order_number: orderNumber,
           status: 'pending',
+          payment_status: 'pending',
           total_amount: orderData.total_amount || 0,
           subtotal: orderData.subtotal || 0,
           delivery_fee: orderData.delivery_fee || 0,
