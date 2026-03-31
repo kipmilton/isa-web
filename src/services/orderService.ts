@@ -23,6 +23,7 @@ export class OrderService {
           user_id: userId,
           order_number: orderNumber,
           status: 'pending',
+          payment_status: 'pending',
           total_amount: orderData.total_amount || 0,
           subtotal: orderData.subtotal || 0,
           delivery_fee: orderData.delivery_fee || 0,
@@ -145,7 +146,7 @@ export class OrderService {
   }
   static async getVendorOrders(vendorId: string): Promise<OrderWithDetails[]> {
     try {
-      // Get orders that contain products from this vendor
+      // Get orders that contain products from this vendor AND are paid
       const { data: orders, error } = await supabase
         .from('orders')
         .select(`
@@ -158,6 +159,7 @@ export class OrderService {
           )
         `)
         .eq('order_items.products.vendor_id', vendorId)
+        .eq('payment_status', 'completed')
         .order('created_at', { ascending: false });
 
       if (error) {

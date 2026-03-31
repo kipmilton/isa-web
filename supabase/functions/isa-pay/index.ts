@@ -100,7 +100,18 @@ serve(async (req: Request) => {
   if (!routed) return new Response('Not Found', { status: STATUS_CODE.NotFound });
 
   if (routed.name === 'initiate' && req.method === 'POST') return handleInitiate(req);
-  if (routed.name === 'status' && req.method === 'GET') return handleStatus(req, routed.params.transaction_id);
+  if (routed.name === 'status') {
+    // Support both GET /status/:id and POST /status with body
+    let txId = routed.params.transaction_id;
+    if (!txId && req.method === 'POST') {
+      try {
+        const body = await req.json();
+        txId = body.transaction_id;
+      } catch { /* ignore */ }
+    }
+    if (!txId) return Response.json({ error: 'Missing transaction_id' }, { status: 400 });
+    return handleStatus(req, txId);
+  }
   if (routed.name === 'webhook' && req.method === 'POST') return handleWebhook(req);
 
   return new Response('Method Not Allowed', { status: STATUS_CODE.MethodNotAllowed });

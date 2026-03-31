@@ -10,7 +10,8 @@ export function routeRequest(url: string, method: string): { name: 'initiate' | 
   const sub = parts.slice(idx + 1);
 
   if (sub.length === 1 && sub[0] === 'initiate' && method === 'POST') return { name: 'initiate', params: {} };
-  if (sub.length === 2 && sub[0] === 'status' && method === 'GET') return { name: 'status', params: { transaction_id: sub[1] } };
+  if (sub.length === 2 && sub[0] === 'status' && (method === 'GET' || method === 'POST')) return { name: 'status', params: { transaction_id: sub[1] } };
+  if (sub.length === 1 && sub[0] === 'status' && method === 'POST') return { name: 'status', params: {} };
   if (sub.length === 1 && sub[0] === 'webhook' && method === 'POST') return { name: 'webhook', params: {} };
   return null;
 }

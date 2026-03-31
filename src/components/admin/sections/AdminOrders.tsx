@@ -123,7 +123,11 @@ const AdminOrders = () => {
     }
 
     if (paymentStatusFilter !== "all") {
-      filtered = filtered.filter(order => order.payment_status === paymentStatusFilter);
+      if (paymentStatusFilter === "incomplete") {
+        filtered = filtered.filter(order => order.payment_status !== 'completed');
+      } else {
+        filtered = filtered.filter(order => order.payment_status === paymentStatusFilter);
+      }
     }
 
     setFilteredOrders(filtered);
@@ -294,8 +298,9 @@ const AdminOrders = () => {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Payments</SelectItem>
+                <SelectItem value="completed">✅ Complete (Paid)</SelectItem>
+                <SelectItem value="incomplete">⚠️ Incomplete (Unpaid)</SelectItem>
                 <SelectItem value="pending">Pending</SelectItem>
-                <SelectItem value="completed">Completed</SelectItem>
                 <SelectItem value="failed">Failed</SelectItem>
               </SelectContent>
             </Select>
@@ -391,7 +396,7 @@ const AdminOrders = () => {
                       >
                         <Download className="w-4 h-4" />
                       </Button>
-                      {order.status === 'pending' && (
+                      {order.status === 'pending' && order.payment_status === 'completed' && (
                         <Button
                           size="sm"
                           className="bg-blue-600 hover:bg-blue-700"
@@ -429,7 +434,10 @@ const AdminOrders = () => {
               {/* Status Actions */}
               <div className="flex flex-wrap gap-2 p-4 bg-muted rounded-lg">
                 <span className="font-medium mr-2">Update Status:</span>
-                {selectedOrder.status === 'pending' && (
+                {selectedOrder.payment_status !== 'completed' && (
+                  <Badge variant="destructive">Payment not completed — status updates disabled</Badge>
+                )}
+                {selectedOrder.payment_status === 'completed' && selectedOrder.status === 'pending' && (
                   <Button
                     size="sm"
                     className="bg-blue-600 hover:bg-blue-700"
@@ -438,7 +446,7 @@ const AdminOrders = () => {
                     Process Order
                   </Button>
                 )}
-                {selectedOrder.status === 'processing' && (
+                {selectedOrder.payment_status === 'completed' && selectedOrder.status === 'processing' && (
                   <Button
                     size="sm"
                     className="bg-purple-600 hover:bg-purple-700"
@@ -447,7 +455,7 @@ const AdminOrders = () => {
                     Mark Out for Delivery
                   </Button>
                 )}
-                {selectedOrder.status === 'out_for_delivery' && (
+                {selectedOrder.payment_status === 'completed' && selectedOrder.status === 'out_for_delivery' && (
                   <Button
                     size="sm"
                     className="bg-green-600 hover:bg-green-700"
