@@ -294,8 +294,9 @@ const AdminOrders = () => {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Payments</SelectItem>
+                <SelectItem value="completed">✅ Complete (Paid)</SelectItem>
+                <SelectItem value="incomplete">⚠️ Incomplete (Unpaid)</SelectItem>
                 <SelectItem value="pending">Pending</SelectItem>
-                <SelectItem value="completed">Completed</SelectItem>
                 <SelectItem value="failed">Failed</SelectItem>
               </SelectContent>
             </Select>
