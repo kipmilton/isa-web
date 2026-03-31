@@ -434,7 +434,10 @@ const AdminOrders = () => {
               {/* Status Actions */}
               <div className="flex flex-wrap gap-2 p-4 bg-muted rounded-lg">
                 <span className="font-medium mr-2">Update Status:</span>
-                {selectedOrder.status === 'pending' && (
+                {selectedOrder.payment_status !== 'completed' && (
+                  <Badge variant="destructive">Payment not completed — status updates disabled</Badge>
+                )}
+                {selectedOrder.payment_status === 'completed' && selectedOrder.status === 'pending' && (
                   <Button
                     size="sm"
                     className="bg-blue-600 hover:bg-blue-700"
@@ -443,7 +446,7 @@ const AdminOrders = () => {
                     Process Order
                   </Button>
                 )}
-                {selectedOrder.status === 'processing' && (
+                {selectedOrder.payment_status === 'completed' && selectedOrder.status === 'processing' && (
                   <Button
                     size="sm"
                     className="bg-purple-600 hover:bg-purple-700"
@@ -452,7 +455,7 @@ const AdminOrders = () => {
                     Mark Out for Delivery
                   </Button>
                 )}
-                {selectedOrder.status === 'out_for_delivery' && (
+                {selectedOrder.payment_status === 'completed' && selectedOrder.status === 'out_for_delivery' && (
                   <Button
                     size="sm"
                     className="bg-green-600 hover:bg-green-700"

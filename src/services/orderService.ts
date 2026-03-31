@@ -146,7 +146,7 @@ export class OrderService {
   }
   static async getVendorOrders(vendorId: string): Promise<OrderWithDetails[]> {
     try {
-      // Get orders that contain products from this vendor
+      // Get orders that contain products from this vendor AND are paid
       const { data: orders, error } = await supabase
         .from('orders')
         .select(`
@@ -159,6 +159,7 @@ export class OrderService {
           )
         `)
         .eq('order_items.products.vendor_id', vendorId)
+        .eq('payment_status', 'completed')
         .order('created_at', { ascending: false });
 
       if (error) {
