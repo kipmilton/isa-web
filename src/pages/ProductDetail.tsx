@@ -49,7 +49,7 @@ const ProductDetail = () => {
   const [productImages, setProductImages] = useState<ProductImage[]>([]);
   const [productAttributes, setProductAttributes] = useState<ProductAttribute[]>([]);
   const [productReviews, setProductReviews] = useState<ProductReview[]>([]);
-  const [vendorInfo, setVendorInfo] = useState<{ first_name?: string; last_name?: string; company?: string; brand_name?: string } | null>(null);
+  const [vendorInfo, setVendorInfo] = useState<{ first_name?: string; last_name?: string; company?: string; brand_name?: string; county?: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [showImageModal, setShowImageModal] = useState(false);
