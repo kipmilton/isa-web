@@ -123,7 +123,11 @@ const AdminOrders = () => {
     }
 
     if (paymentStatusFilter !== "all") {
-      filtered = filtered.filter(order => order.payment_status === paymentStatusFilter);
+      if (paymentStatusFilter === "incomplete") {
+        filtered = filtered.filter(order => order.payment_status !== 'completed');
+      } else {
+        filtered = filtered.filter(order => order.payment_status === paymentStatusFilter);
+      }
     }
 
     setFilteredOrders(filtered);
