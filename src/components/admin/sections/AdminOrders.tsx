@@ -396,7 +396,7 @@ const AdminOrders = () => {
                       >
                         <Download className="w-4 h-4" />
                       </Button>
-                      {order.status === 'pending' && (
+                      {order.status === 'pending' && order.payment_status === 'completed' && (
                         <Button
                           size="sm"
                           className="bg-blue-600 hover:bg-blue-700"
