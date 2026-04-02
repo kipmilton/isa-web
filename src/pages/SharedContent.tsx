@@ -1,5 +1,5 @@
 // @ts-nocheck
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -27,6 +27,7 @@ const SharedContentPage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [contentData, setContentData] = useState<any>(null);
   const [showAppChoice, setShowAppChoice] = useState(false);
+  const hasRedirectedProductRef = useRef(false);
 
   // Generate share metadata based on content type
   const shareMetadata = React.useMemo(() => {
@@ -56,6 +57,18 @@ const SharedContentPage = () => {
       loadSharedContent();
     }
   }, [shareCode]);
+
+  useEffect(() => {
+    if (
+      sharedContent?.content_type === 'product'
+      && sharedContent.content_id
+      && contentData
+      && !hasRedirectedProductRef.current
+    ) {
+      hasRedirectedProductRef.current = true;
+      navigate(`/product/${sharedContent.content_id}?shared=${shareCode}`, { replace: true });
+    }
+  }, [sharedContent, contentData, navigate, shareCode]);
 
   const loadSharedContent = async () => {
     if (!shareCode) return;
@@ -164,11 +177,6 @@ const SharedContentPage = () => {
   };
 
   const handleViewInApp = () => {
-    if (!user) {
-      handleSignIn();
-      return;
-    }
-
     if (!sharedContent || !contentData) return;
 
     switch (sharedContent.content_type) {
@@ -176,23 +184,30 @@ const SharedContentPage = () => {
         navigate(`/product/${sharedContent.content_id}`);
         break;
       case 'conversation':
+        if (!user) {
+          handleSignIn();
+          return;
+        }
         navigate(`/chat?conversation=${sharedContent.content_id}`);
         break;
       case 'wishlist':
+        if (!user) {
+          handleSignIn();
+          return;
+        }
         navigate('/profile?tab=wishlist');
         break;
       case 'cart':
+        if (!user) {
+          handleSignIn();
+          return;
+        }
         navigate('/shop');
         break;
     }
   };
 
   const handleViewOnWebsite = () => {
-    if (!user) {
-      handleSignIn();
-      return;
-    }
-
     handleViewInApp();
   };
 
@@ -286,7 +301,12 @@ const SharedContentPage = () => {
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {contentData.slice(0, 6).map((item: any) => (
-              <div key={item.id} className="flex gap-3 p-3 border rounded-lg">
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => item.product?.id && navigate(`/product/${item.product.id}`)}
+                className="flex w-full gap-3 p-3 border rounded-lg text-left transition-colors hover:bg-orange-50"
+              >
                 <img 
                   src={item.product?.main_image || '/placeholder.svg'} 
                   alt={item.product?.name}
@@ -298,7 +318,7 @@ const SharedContentPage = () => {
                     KES {item.product?.price?.toLocaleString()}
                   </p>
                 </div>
-              </div>
+              </button>
             ))}
           </div>
           {contentData.length > 6 && (
@@ -326,7 +346,12 @@ const SharedContentPage = () => {
         <CardContent>
           <div className="space-y-3">
             {contentData.map((item: any) => (
-              <div key={item.id} className="flex gap-3 p-3 border rounded-lg">
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => item.product?.id && navigate(`/product/${item.product.id}`)}
+                className="flex w-full gap-3 p-3 border rounded-lg text-left transition-colors hover:bg-orange-50"
+              >
                 <img 
                   src={item.product?.main_image || '/placeholder.svg'} 
                   alt={item.product?.name}
@@ -338,7 +363,7 @@ const SharedContentPage = () => {
                     KES {item.product?.price?.toLocaleString()}
                   </p>
                 </div>
-              </div>
+              </button>
             ))}
           </div>
         </CardContent>
@@ -428,8 +453,8 @@ const SharedContentPage = () => {
             Shared Content
           </h1>
           <p className="text-gray-600 max-w-2xl mx-auto">
-            Someone shared this content with you via MyPlug. 
-            {!user && ' Sign in to view the full content and interact with it.'}
+            Someone shared this content with you via MyPlug.
+            {!user && ' You can view it right away. Sign in only when you want to do something personal like saving items, opening your own cart, or continuing the chat in your account.'}
           </p>
         </div>
 
@@ -437,31 +462,22 @@ const SharedContentPage = () => {
 
         {/* Action Buttons */}
         <div className="flex flex-col sm:flex-row gap-4 justify-center mt-8">
-          {!user ? (
+          {sharedContent?.content_type !== 'product' && (
             <Button
-              onClick={handleSignIn}
+              onClick={handleViewInApp}
               className="bg-orange-500 hover:bg-orange-600 text-white px-8 py-3"
             >
-              Sign In to View Full Content
+              {user ? 'Continue in MyPlug' : 'Sign In to Continue in MyPlug'}
             </Button>
-          ) : (
-            <>
-              <Button
-                onClick={handleViewInApp}
-                className="bg-orange-500 hover:bg-orange-600 text-white px-8 py-3"
-              >
-                View in MyPlug
-              </Button>
-              <Button
-                onClick={handleViewOnWebsite}
-                variant="outline"
-                className="px-8 py-3"
-              >
-                <ExternalLink className="h-4 w-4 mr-2" />
-                Open on Website
-              </Button>
-            </>
           )}
+          <Button
+            onClick={handleViewOnWebsite}
+            variant="outline"
+            className="px-8 py-3"
+          >
+            <ExternalLink className="h-4 w-4 mr-2" />
+            {sharedContent?.content_type === 'product' ? 'Open Product Details' : 'Open Shared Page'}
+          </Button>
         </div>
       </div>
 

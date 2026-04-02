@@ -166,7 +166,7 @@ const App = () => {
                         </AuthGuard>
                       } />
                       <Route path="/product/:productId" element={
-                        <AuthGuard requireAuth={true} allowedUserTypes={['customer']}>
+                        <AuthGuard requireAuth={false}>
                           <ProductDetail />
                         </AuthGuard>
                       } />

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { supabase } from '@/integrations/supabase/client';
 import { pushNotificationService, PushNotificationData } from './pushNotificationService';
 import { EmailService } from './emailService';
@@ -305,8 +304,7 @@ export class NotificationService {
         action_type: 'points_earned',
         points: points,
         reason: reason,
-        templateName: 'points_earned',
-        points: points
+        templateName: 'points_earned'
       },
       click_action: '/wallet'
     };
