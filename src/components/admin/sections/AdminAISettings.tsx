@@ -13,6 +13,8 @@ const MODEL_OPTIONS = [
   { value: "deepseek-chat", label: "DeepSeek Chat" },
 ];
 
+const SETTING_KEYS = ["active_ai_model", "chat_model", "search_model", "summary_model"];
+
 const FEATURE_KEYS = [
   { key: "chat_model", label: "Chat Model" },
   { key: "search_model", label: "Search Model" },
@@ -20,63 +22,89 @@ const FEATURE_KEYS = [
 ];
 
 interface AISettings {
-  active_ai_model?: string;
-  chat_model?: string;
-  search_model?: string;
-  summary_model?: string;
-  last_changed_by?: string;
-  last_changed_at?: string;
-  [key: string]: any;
+  [key: string]: string;
 }
 
 interface AIStats {
-  total_requests_today?: number;
-  success_rate?: number;
-  avg_response_time_ms?: number;
-  total_tokens?: number;
-  by_model?: Record<string, { requests: number; tokens: number }>;
+  total_requests_today: number;
+  success_rate: number;
+  avg_response_time_ms: number;
+  total_tokens: number;
+  by_model: Record<string, { requests: number; tokens: number }>;
 }
 
 const AdminAISettings = () => {
   const [settings, setSettings] = useState<AISettings>({});
-  const [stats, setStats] = useState<AIStats>({});
+  const [stats, setStats] = useState<AIStats>({ total_requests_today: 0, success_rate: 0, avg_response_time_ms: 0, total_tokens: 0, by_model: {} });
   const [loading, setLoading] = useState(true);
   const [switching, setSwitching] = useState<string | null>(null);
 
-  const callEdgeFunction = useCallback(async (body: any) => {
-    const { data, error } = await supabase.functions.invoke("myplug-chat", { body });
-    if (error) throw error;
-    return data;
-  }, []);
-
   const fetchSettings = useCallback(async () => {
     try {
-      const data = await callEdgeFunction({ action: "get_ai_settings" });
-      setSettings(data?.settings || data || {});
+      const { data, error } = await supabase
+        .from("app_settings")
+        .select("key, value, updated_at, updated_by")
+        .in("key", SETTING_KEYS);
+      if (error) throw error;
+      const map: AISettings = {};
+      data?.forEach((row: any) => {
+        map[row.key] = row.value;
+        if (row.key === "active_ai_model") {
+          map._last_changed_by = row.updated_by || "";
+          map._last_changed_at = row.updated_at || "";
+        }
+      });
+      setSettings(map);
     } catch (err) {
       console.error("Failed to fetch AI settings:", err);
     }
-  }, [callEdgeFunction]);
+  }, []);
 
   const fetchStats = useCallback(async () => {
     try {
-      const data = await callEdgeFunction({ action: "get_ai_stats" });
-      setStats(data?.stats || data || {});
+      const todayStart = new Date();
+      todayStart.setHours(0, 0, 0, 0);
+
+      const { data, error } = await supabase
+        .from("ai_request_logs")
+        .select("model_used, success, response_time_ms, tokens_used")
+        .gte("created_at", todayStart.toISOString());
+
+      if (error) throw error;
+      const rows = data || [];
+      const total = rows.length;
+      const successes = rows.filter(r => r.success).length;
+      const avgMs = total > 0 ? rows.reduce((s, r) => s + (r.response_time_ms || 0), 0) / total : 0;
+      const totalTokens = rows.reduce((s, r) => s + (r.tokens_used || 0), 0);
+
+      const byModel: Record<string, { requests: number; tokens: number }> = {};
+      rows.forEach(r => {
+        const m = r.model_used || "unknown";
+        if (!byModel[m]) byModel[m] = { requests: 0, tokens: 0 };
+        byModel[m].requests++;
+        byModel[m].tokens += r.tokens_used || 0;
+      });
+
+      setStats({
+        total_requests_today: total,
+        success_rate: total > 0 ? (successes / total) * 100 : 0,
+        avg_response_time_ms: avgMs,
+        total_tokens: totalTokens,
+        by_model: byModel,
+      });
     } catch (err) {
       console.error("Failed to fetch AI stats:", err);
     }
-  }, [callEdgeFunction]);
+  }, []);
 
   const updateSetting = useCallback(async (key: string, value: string) => {
     setSwitching(key);
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      await callEdgeFunction({
-        action: "update_ai_setting",
-        key,
-        value,
-        userId: user?.id,
-      });
+      const { error } = await supabase
+        .from("app_settings")
+        .upsert({ key, value, updated_by: user?.id || null, updated_at: new Date().toISOString() }, { onConflict: "key" });
+      if (error) throw error;
       toast.success(`Model updated to ${MODEL_OPTIONS.find(m => m.value === value)?.label || value}`);
       await fetchSettings();
     } catch (err) {
@@ -85,7 +113,7 @@ const AdminAISettings = () => {
     } finally {
       setSwitching(null);
     }
-  }, [callEdgeFunction, fetchSettings]);
+  }, [fetchSettings]);
 
   useEffect(() => {
     const load = async () => {
@@ -121,11 +149,10 @@ const AdminAISettings = () => {
         </Button>
       </div>
 
-      {/* Active Model Selector */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><Brain className="w-5 h-5" /> Active Model</CardTitle>
-          <CardDescription>This model is used for all customer chats. Changes take effect immediately — no redeploy needed.</CardDescription>
+          <CardDescription>This model is used for all customer chats. Changes take effect immediately.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center gap-4">
@@ -148,19 +175,18 @@ const AdminAISettings = () => {
               {activeModel === "gpt-4o" ? "OpenAI" : "DeepSeek"}
             </Badge>
           </div>
-          {settings.last_changed_by && (
+          {settings._last_changed_at && (
             <p className="text-xs text-muted-foreground">
-              Last changed by {settings.last_changed_by}{settings.last_changed_at ? ` on ${new Date(settings.last_changed_at).toLocaleString()}` : ""}
+              Last changed {settings._last_changed_at ? `on ${new Date(settings._last_changed_at).toLocaleString()}` : ""}
             </p>
           )}
         </CardContent>
       </Card>
 
-      {/* Per-Feature Model Selection */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><Zap className="w-5 h-5" /> Per-Feature Model Selection</CardTitle>
-          <CardDescription>Override the active model for specific features. Leave on the same model to use the global setting.</CardDescription>
+          <CardDescription>Override the active model for specific features.</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -187,7 +213,6 @@ const AdminAISettings = () => {
         </CardContent>
       </Card>
 
-      {/* Usage Dashboard */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><BarChart3 className="w-5 h-5" /> Live Usage Dashboard</CardTitle>
@@ -201,7 +226,7 @@ const AdminAISettings = () => {
             <StatCard label="Total Tokens" value={(stats.total_tokens ?? 0).toLocaleString()} />
           </div>
 
-          {Object.keys(byModel).length > 0 && (
+          {Object.keys(byModel).length > 0 ? (
             <div>
               <h4 className="text-sm font-medium mb-3">Breakdown by Model</h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -216,9 +241,7 @@ const AdminAISettings = () => {
                 ))}
               </div>
             </div>
-          )}
-
-          {Object.keys(byModel).length === 0 && (
+          ) : (
             <p className="text-sm text-muted-foreground text-center py-4">No usage data available yet</p>
           )}
         </CardContent>

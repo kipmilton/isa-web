@@ -133,15 +133,18 @@ export default function AdminSounds() {
                     <span className="w-10 text-sm text-gray-600">{Math.round(row.volume * 100)}%</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <label className="inline-flex items-center gap-2 cursor-pointer">
-                      <Input type="file" accept="audio/*" className="hidden" onChange={(ev) => {
-                        const f = ev.target.files?.[0];
+                    <Button type="button" variant="outline" onClick={() => {
+                      const input = document.createElement('input');
+                      input.type = 'file';
+                      input.accept = 'audio/*';
+                      input.onchange = (ev: any) => {
+                        const f = ev.target?.files?.[0];
                         if (f) uploadFile(e.key, f);
-                      }} />
-                      <Button type="button" variant="outline">
-                        <Upload className="w-4 h-4 mr-2" /> Upload
-                      </Button>
-                    </label>
+                      };
+                      input.click();
+                    }}>
+                      <Upload className="w-4 h-4 mr-2" /> Upload
+                    </Button>
                     <Button type="button" variant="ghost" onClick={() => playPreview(row.url, row.volume)}>
                       <Play className="w-4 h-4 mr-2" /> Preview
                     </Button>
