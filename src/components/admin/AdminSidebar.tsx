@@ -28,7 +28,8 @@ import {
   FolderTree,
   CheckSquare,
   Crown,
-  BarChart3
+  BarChart3,
+  Brain
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
