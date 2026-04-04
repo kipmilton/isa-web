@@ -26,12 +26,12 @@ type SoundContextValue = {
 };
 
 const DEFAULT_SETTINGS: SoundSettings = {
-  add_to_cart: { enabled: true, url: "/sounds/click.mp3", volume: 0.6 },
-  like_toggle: { enabled: true, url: "/sounds/like.mp3", volume: 0.7 },
-  checkout_open: { enabled: true, url: "/sounds/open.mp3", volume: 0.5 },
-  checkout_success: { enabled: true, url: "/sounds/success.mp3", volume: 0.8 },
-  submit_review: { enabled: true, url: "/sounds/success.mp3", volume: 0.8 },
-  open_reviews: { enabled: true, url: "/sounds/open.mp3", volume: 0.5 },
+  add_to_cart: { enabled: true, url: "/sounds/default-notification.mp3", volume: 0.6 },
+  like_toggle: { enabled: true, url: "/sounds/default-notification.mp3", volume: 0.7 },
+  checkout_open: { enabled: true, url: "/sounds/default-notification.mp3", volume: 0.5 },
+  checkout_success: { enabled: true, url: "/sounds/default-notification.mp3", volume: 0.8 },
+  submit_review: { enabled: true, url: "/sounds/default-notification.mp3", volume: 0.8 },
+  open_reviews: { enabled: true, url: "/sounds/default-notification.mp3", volume: 0.5 },
 };
 
 const SoundContext = createContext<SoundContextValue | null>(null);

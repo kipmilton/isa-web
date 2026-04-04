@@ -130,10 +130,10 @@ const AdminCategories = () => {
             </div>
             <div>
               <Label>Parent Category (optional)</Label>
-              <Select value={formData.parent_id} onValueChange={(v) => setFormData(prev => ({ ...prev, parent_id: v }))}>
+              <Select value={formData.parent_id || 'none'} onValueChange={(v) => setFormData(prev => ({ ...prev, parent_id: v === 'none' ? '' : v }))}>
                 <SelectTrigger><SelectValue placeholder="None (Main Category)" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">None (Main Category)</SelectItem>
+                  <SelectItem value="none">None (Main Category)</SelectItem>
                   {categories.filter(c => (c.level || 1) < 3).map(c => (
                     <SelectItem key={c.id} value={c.id}>
                       {'—'.repeat((c.level || 1) - 1)} {c.name}
