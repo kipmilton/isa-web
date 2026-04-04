@@ -27,6 +27,7 @@ import AdminConversations from "./sections/AdminConversations";
 import AdminCategories from "./sections/AdminCategories";
 import AdminProductApprovals from "./sections/AdminProductApprovals";
 import AdminSubscriptionManagement from "./sections/AdminSubscriptionManagement";
+import AdminAISettings from "./sections/AdminAISettings";
 import PasswordResetDialog from "./PasswordResetDialog";
 
 interface AdminDashboardProps {
