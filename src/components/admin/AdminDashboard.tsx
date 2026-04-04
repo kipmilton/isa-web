@@ -110,6 +110,8 @@ const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminD
         return <AdminProductApprovals />;
       case "subscription_management":
         return <AdminSubscriptionManagement />;
+      case "ai_settings":
+        return <AdminAISettings />;
       case "settings":
         return (
           <div className="space-y-4">
