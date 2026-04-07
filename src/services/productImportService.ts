@@ -119,9 +119,39 @@ export class ProductImportService {
   }
 
   static async importFromAPI(vendorId: string, apiUrl: string, sessionId: string) {
-    const response = await fetch(apiUrl);
-    if (!response.ok) throw new Error(`API returned ${response.status}`);
-    const jsonData = await response.json();
+    let response: Response;
+
+    try {
+      response = await fetch(apiUrl, {
+        method: 'GET',
+        headers: {
+          Accept: 'application/json',
+        },
+      });
+    } catch (error: any) {
+      throw new Error(
+        'Could not fetch that URL from the browser. The endpoint may be blocking cross-origin requests (CORS) or may not be publicly accessible.'
+      );
+    }
+
+    if (!response.ok) {
+      throw new Error(`API returned ${response.status}`);
+    }
+
+    const contentType = response.headers.get('content-type') || '';
+    if (!contentType.toLowerCase().includes('application/json')) {
+      throw new Error(
+        'That link did not return JSON. Please use a product API endpoint that responds with application/json, not a normal website page.'
+      );
+    }
+
+    let jsonData: any;
+    try {
+      jsonData = await response.json();
+    } catch {
+      throw new Error('The API response was not valid JSON.');
+    }
+
     const items = Array.isArray(jsonData) ? jsonData : jsonData.products || jsonData.data || jsonData.items || [];
     if (!Array.isArray(items) || items.length === 0) throw new Error('No products found in API response');
     return this.importFromJSON(vendorId, items, sessionId);

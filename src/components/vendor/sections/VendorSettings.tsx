@@ -25,8 +25,10 @@ const VendorSettings = ({ vendorId, defaultTab = 'account', showUpgradeModal = f
     last_name: '',
     email: '',
     phone_number: '',
+    brand_name: '',
     company: '',
     business_type: '',
+    county: '',
     location: ''
   });
   const [payoutSettings, setPayoutSettings] = useState({
@@ -116,8 +118,10 @@ const VendorSettings = ({ vendorId, defaultTab = 'account', showUpgradeModal = f
           last_name: data.last_name || '',
           email: data.email || '',
           phone_number: data.phone_number || '',
+          brand_name: data.brand_name || '',
           company: data.company || '',
           business_type: data.business_type || '',
+          county: data.county || '',
           location: data.location || ''
         });
       }
@@ -157,8 +161,10 @@ const VendorSettings = ({ vendorId, defaultTab = 'account', showUpgradeModal = f
           first_name: profile.first_name,
           last_name: profile.last_name,
           phone_number: profile.phone_number,
+          brand_name: profile.brand_name,
           company: profile.company,
           business_type: profile.business_type,
+          county: profile.county,
           location: profile.location
         })
         .eq('id', vendorId);
@@ -551,6 +557,28 @@ const VendorSettings = ({ vendorId, defaultTab = 'account', showUpgradeModal = f
                   id="phone"
                   value={profile.phone_number}
                   onChange={(e) => setProfile(prev => ({ ...prev, phone_number: e.target.value }))}
+                  className="text-sm sm:text-base"
+                />
+              </div>
+              <div>
+                <Label htmlFor="brand_name" className="text-sm">Brand Name</Label>
+                <Input
+                  id="brand_name"
+                  value={profile.brand_name}
+                  onChange={(e) => setProfile(prev => ({ ...prev, brand_name: e.target.value }))}
+                  className="text-sm sm:text-base"
+                />
+                <p className="text-xs text-gray-500 mt-1">This will be shown to customers as the supplier name.</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="county" className="text-sm">County</Label>
+                <Input
+                  id="county"
+                  value={profile.county}
+                  onChange={(e) => setProfile(prev => ({ ...prev, county: e.target.value }))}
                   className="text-sm sm:text-base"
                 />
               </div>

@@ -24,6 +24,7 @@ export interface Product {
     vendor_serial_number?: string;
     company?: string;
     brand_name?: string;
+    county?: string;
   };
   pickup_location?: string;
   pickup_phone_number?: string;

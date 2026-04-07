@@ -28,6 +28,7 @@ interface ProductDetails extends ChatProduct {
   images?: string[];
   attributes?: Record<string, string>;
   vendor_name?: string;
+  vendor_county?: string;
   original_price?: number;
   warranty_info?: string;
 }
@@ -78,7 +79,7 @@ const ChatProductQuickView = ({ product, open, onClose }: ChatProductQuickViewPr
       // Fetch product details
       const { data: productData, error } = await supabase
         .from('products')
-        .select('*, profiles!products_vendor_id_fkey(first_name, last_name, company, brand_name)')
+        .select('*, profiles!products_vendor_id_fkey(first_name, last_name, company, brand_name, county)')
         .eq('id', productId)
         .single();
 
@@ -116,6 +117,7 @@ const ChatProductQuickView = ({ product, open, onClose }: ChatProductQuickViewPr
         images,
         attributes,
         vendor_name: vendorName,
+        vendor_county: vendor?.county || productData.pickup_county || '',
         rating: productData.rating || (3.5 + Math.random() * 1.5),
         review_count: productData.review_count || Math.floor(Math.random() * 50) + 5
       });
@@ -337,7 +339,13 @@ const ChatProductQuickView = ({ product, open, onClose }: ChatProductQuickViewPr
               {/* Vendor */}
               {details.vendor_name && (
                 <div className="text-sm text-gray-600">
-                  Sold by: <span className="font-medium">{details.vendor_name}</span>
+                  Supplier: <span className="font-medium">{details.vendor_name}</span>
+                </div>
+              )}
+
+              {details.vendor_county && (
+                <div className="text-sm text-gray-600">
+                  Location: <span className="font-medium">{details.vendor_county}</span>
                 </div>
               )}
 

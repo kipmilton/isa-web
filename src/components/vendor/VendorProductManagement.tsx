@@ -430,6 +430,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
   // Commission-related state
   const [commissionInfo, setCommissionInfo] = useState<CommissionInfo | null>(null);
   const [showCommissionInfo, setShowCommissionInfo] = useState(false);
+  const formatMoneyValue = (value?: number | null) => (typeof value === "number" ? value : 0).toFixed(2);
 
   // 3. Helper to get subcategories for a given main category
   const getSubcategories = (main: string) => {
@@ -1477,7 +1478,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                           />
                           {formData.price > 0 && commissionInfo && (
                             <div className="text-xs text-gray-600 mt-1">
-                              You will receive <span className="font-semibold">Ksh {commissionInfo.vendor_earnings.toFixed(2)}</span>, <span className="font-semibold">Ksh {commissionInfo.isa_commission.toFixed(2)}</span> goes to MyPlug commission
+                              You will receive <span className="font-semibold">Ksh {formatMoneyValue(commissionInfo.vendor_earnings)}</span>, <span className="font-semibold">Ksh {formatMoneyValue(commissionInfo.myplug_commission)}</span> goes to MyPlug commission
                             </div>
                           )}
                         </div>
@@ -1532,11 +1533,11 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                           </div>
                           <div>
                             <span className="text-gray-600">MyPlug Commission ({commissionInfo.rate}%):</span>
-                            <span className="font-semibold ml-1 text-red-600">Ksh {commissionInfo.isa_commission.toFixed(2)}</span>
+                            <span className="font-semibold ml-1 text-red-600">Ksh {formatMoneyValue(commissionInfo.myplug_commission)}</span>
                           </div>
                           <div className="col-span-2">
                             <span className="text-gray-600">Your Earnings:</span>
-                            <span className="font-semibold ml-1 text-green-600 text-lg">Ksh {commissionInfo.vendor_earnings.toFixed(2)}</span>
+                            <span className="font-semibold ml-1 text-green-600 text-lg">Ksh {formatMoneyValue(commissionInfo.vendor_earnings)}</span>
                           </div>
                         </div>
                         <div className="mt-2 text-xs text-gray-500">
@@ -2440,7 +2441,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                       />
                                              {formData.price > 0 && commissionInfo && (
                          <div className="text-xs text-gray-600 mt-1">
-                           You will receive <span className="font-semibold">Ksh {commissionInfo.vendor_earnings.toFixed(2)}</span>, <span className="font-semibold">Ksh {commissionInfo.isa_commission.toFixed(2)}</span> goes to MyPlug commission
+                           You will receive <span className="font-semibold">Ksh {formatMoneyValue(commissionInfo.vendor_earnings)}</span>, <span className="font-semibold">Ksh {formatMoneyValue(commissionInfo.myplug_commission)}</span> goes to MyPlug commission
                          </div>
                        )}
                     </div>
@@ -2496,11 +2497,11 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                        </div>
                        <div>
                          <span className="text-gray-600">MyPlug Commission ({commissionInfo.rate}%):</span>
-                         <span className="font-semibold ml-1 text-red-600">Ksh {commissionInfo.isa_commission.toFixed(2)}</span>
+                         <span className="font-semibold ml-1 text-red-600">Ksh {formatMoneyValue(commissionInfo.myplug_commission)}</span>
                        </div>
                        <div className="col-span-2">
                          <span className="text-gray-600">Your Earnings:</span>
-                         <span className="font-semibold ml-1 text-green-600 text-lg">Ksh {commissionInfo.vendor_earnings.toFixed(2)}</span>
+                         <span className="font-semibold ml-1 text-green-600 text-lg">Ksh {formatMoneyValue(commissionInfo.vendor_earnings)}</span>
                        </div>
                      </div>
                      <div className="mt-2 text-xs text-gray-500">

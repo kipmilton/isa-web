@@ -216,7 +216,9 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
           <TabsContent value="api">
             <Card>
               <CardContent className="pt-6 space-y-4">
-                <p className="text-sm text-muted-foreground">Enter a REST API endpoint that returns a JSON array of products</p>
+                <p className="text-sm text-muted-foreground">
+                  Enter a public REST API endpoint that returns product data as JSON. Regular shop pages like `/shop/` or marketplace category pages will not work here.
+                </p>
                 <div className="flex gap-2">
                   <Input
                     placeholder="https://api.example.com/products"
@@ -229,6 +231,9 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
                     Fetch
                   </Button>
                 </div>
+                <p className="text-xs text-muted-foreground">
+                  Supported response shapes: a JSON array, or an object containing `products`, `data`, or `items`.
+                </p>
               </CardContent>
             </Card>
           </TabsContent>
