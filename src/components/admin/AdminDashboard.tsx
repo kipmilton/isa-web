@@ -27,6 +27,7 @@ import AdminConversations from "./sections/AdminConversations";
 import AdminCategories from "./sections/AdminCategories";
 import AdminProductApprovals from "./sections/AdminProductApprovals";
 import AdminSubscriptionManagement from "./sections/AdminSubscriptionManagement";
+import AdminAISettings from "./sections/AdminAISettings";
 import PasswordResetDialog from "./PasswordResetDialog";
 
 interface AdminDashboardProps {
@@ -109,6 +110,8 @@ const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminD
         return <AdminProductApprovals />;
       case "subscription_management":
         return <AdminSubscriptionManagement />;
+      case "ai_settings":
+        return <AdminAISettings />;
       case "settings":
         return (
           <div className="space-y-4">

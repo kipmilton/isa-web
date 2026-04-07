@@ -28,7 +28,8 @@ import {
   FolderTree,
   CheckSquare,
   Crown,
-  BarChart3
+  BarChart3,
+  Brain
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -72,6 +73,7 @@ export function AdminSidebar({ activeSection, onSectionChange, onLogout, userNam
     { id: 'admin_management', label: 'Admin Management', icon: UserCog },
     { id: 'vendor_guidelines', label: 'Vendor Guidelines', icon: FileText },
     { id: 'moderation', label: 'Chat Moderation', icon: Shield },
+    { id: 'ai_settings', label: 'AI Settings', icon: Brain },
     { id: 'settings', label: 'Settings', icon: Settings },
   ];
 
