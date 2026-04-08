@@ -1,3 +1,4 @@
+/// <reference path="./types.d.ts" />
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
 
@@ -22,6 +23,42 @@ const CACHE_TTL_MS = 5 * 60 * 1000;
 const rateLimitMap = new Map<string, { count: number; windowStart: number }>();
 const RATE_LIMIT_MAX = 20;
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
+
+type ChatRole = 'system' | 'user' | 'assistant';
+
+interface ChatMessage {
+  role: ChatRole;
+  content: string;
+}
+
+interface OpenAIChatCompletionResponse {
+  choices?: Array<{
+    message?: {
+      content?: string | null;
+    };
+  }>;
+}
+
+interface ValidatedProductFilters {
+  main_category: string | null;
+  sub_category: string | null;
+  sub_sub_category: string | null;
+  min_price: number | null;
+  max_price: number | null;
+  brand: string | null;
+}
+
+interface ProductQueryPayload {
+  filters: ValidatedProductFilters;
+  sort_by: string;
+  limit: number;
+}
+
+function getErrorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (typeof error === 'string') return error;
+  return 'Internal server error';
+}
 
 function isRateLimited(identifier: string): boolean {
   const now = Date.now();
@@ -55,14 +92,17 @@ function containsInjection(text: string): boolean {
   return INJECTION_PATTERNS.some(p => p.test(text));
 }
 
-function sanitizeHistory(history: Array<{ role: string; content: string }>) {
+function sanitizeHistory(history: Array<{ role: string; content: string }>): ChatMessage[] {
   return history.filter(msg => {
     if (msg.role === 'user' && containsInjection(msg.content)) {
       console.warn('Filtered injection attempt:', msg.content.slice(0, 80));
       return false;
     }
     return true;
-  });
+  }).map(msg => ({
+    role: msg.role === 'user' ? 'user' : 'assistant',
+    content: msg.content,
+  }));
 }
 
 // ─────────────────────────────────────────────
@@ -77,8 +117,17 @@ const ALLOWED_MAIN_CATEGORIES = new Set([
 ]);
 const ALLOWED_SORT_VALUES = new Set(['price_asc', 'price_desc', 'newest', 'popular']);
 
-function validateFilters(filters: any): any {
-  if (!filters || typeof filters !== 'object') return {};
+function validateFilters(filters: any): ValidatedProductFilters {
+  if (!filters || typeof filters !== 'object') {
+    return {
+      main_category: null,
+      sub_category: null,
+      sub_sub_category: null,
+      min_price: null,
+      max_price: null,
+      brand: null,
+    };
+  }
   return {
     main_category: ALLOWED_MAIN_CATEGORIES.has(filters.main_category) ? filters.main_category : null,
     sub_category: typeof filters.sub_category === 'string' ? filters.sub_category.slice(0, 100) : null,
@@ -284,7 +333,7 @@ async function generateTitle(messages: Array<{ role: string; content: string }>)
         ],
       }),
     });
-    const data = await res.json();
+    const data = await res.json() as OpenAIChatCompletionResponse;
     return data.choices?.[0]?.message?.content?.trim() || 'Shopping Chat';
   } catch {
     return 'Shopping Chat';
@@ -315,7 +364,7 @@ async function generateSummary(messages: Array<{ role: string; content: string }
         ],
       }),
     });
-    const data = await res.json();
+    const data = await res.json() as OpenAIChatCompletionResponse;
     return data.choices?.[0]?.message?.content?.trim() || '';
   } catch {
     return '';
@@ -325,13 +374,18 @@ async function generateSummary(messages: Array<{ role: string; content: string }
 // ─────────────────────────────────────────────
 // MAIN HANDLER
 // ─────────────────────────────────────────────
-serve(async (req) => {
+serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const body = await req.json();
+    const body = await req.json() as {
+      action?: string;
+      userId?: string;
+      conversationId?: string;
+      message?: string;
+    };
     const action = body.action || 'chat';
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
 
@@ -457,6 +511,12 @@ serve(async (req) => {
     }
 
     // Prompt injection check on current message
+    if (!message || typeof message !== 'string') {
+      return new Response(JSON.stringify({ error: 'message required' }), {
+        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     if (containsInjection(message)) {
       return new Response(
         JSON.stringify({
@@ -549,7 +609,7 @@ serve(async (req) => {
       : '';
 
     // Build OpenAI messages — ONLY from this conversation
-    const messages: Array<{ role: string; content: string }> = [
+    const messages: ChatMessage[] = [
       {
         role: 'system',
         content: `${SYSTEM_PROMPT}\n\n${liveCatalogContext}${summaryContext}\n\nCUSTOMER CONTEXT:\n- First name: ${userContext.firstName}\n- Approximate age: ${userContext.approximateAge}\n- Gender: ${userContext.gender}\n- Cart: ${userContext.cartSummary}\n- Cart product categories: ${userContext.cartCategories} (suggest relevant accessories or complementary products)`,
@@ -587,7 +647,7 @@ serve(async (req) => {
       throw new Error(`OpenAI API error: ${openaiResponse.status}`);
     }
 
-    const openaiData = await openaiResponse.json();
+    const openaiData = await openaiResponse.json() as OpenAIChatCompletionResponse;
     const aiResponse = openaiData.choices?.[0]?.message?.content?.trim() || 'I apologize, but I encountered an error. Please try again.';
 
     // Clean response
@@ -630,11 +690,11 @@ serve(async (req) => {
     await supabase.from('conversations').update(conversationUpdates).eq('id', conversationId);
 
     // Extract and validate product query
-    let productQuery = null;
+    let productQuery: ProductQueryPayload | null = null;
     let products: any[] = [];
 
     const queryMatch = aiResponse.match(/PRODUCT_QUERY_START(\{[\s\S]*?\})PRODUCT_QUERY_END/);
-    if (queryMatch) {
+    if (queryMatch?.[1]) {
       try {
         const rawQuery = JSON.parse(queryMatch[1]);
         const validatedFilters = validateFilters(rawQuery.filters);
@@ -704,7 +764,7 @@ serve(async (req) => {
   } catch (error) {
     console.error('Error in myplug-chat function:', error);
     return new Response(
-      JSON.stringify({ error: error.message || 'Internal server error' }),
+      JSON.stringify({ error: getErrorMessage(error) }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }

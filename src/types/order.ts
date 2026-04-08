@@ -53,6 +53,7 @@ export interface CartItemWithProduct {
   product_id: string;
   quantity: number;
   added_at: string;
+  cart_name?: string | null;
   product: {
     id: string;
     name: string;

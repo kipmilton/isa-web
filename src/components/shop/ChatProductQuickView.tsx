@@ -37,9 +37,11 @@ interface ChatProductQuickViewProps {
   product: ChatProduct | null;
   open: boolean;
   onClose: () => void;
+  onAddToCart?: (product: ChatProduct) => Promise<void> | void;
+  onToggleLike?: (product: ChatProduct) => Promise<void> | void;
 }
 
-const ChatProductQuickView = ({ product, open, onClose }: ChatProductQuickViewProps) => {
+const ChatProductQuickView = ({ product, open, onClose, onAddToCart, onToggleLike }: ChatProductQuickViewProps) => {
   const { user } = useAuth();
   const playAddToCart = useUISound("add_to_cart");
   const playLike = useUISound("like_toggle");
@@ -156,6 +158,10 @@ const ChatProductQuickView = ({ product, open, onClose }: ChatProductQuickViewPr
         setIsInCart(false);
         toast.success("Removed from cart!");
         try { playAddToCart(); } catch {}
+      } else if (onAddToCart) {
+        await onAddToCart(details);
+        const refreshedCartItems = await OrderService.getCartItems(user.id);
+        setIsInCart(refreshedCartItems.some(item => item.product_id === details.id));
       } else if (existingItem) {
         await OrderService.updateCartItem(existingItem.id, existingItem.quantity + 1);
         setIsInCart(true);
@@ -189,11 +195,19 @@ const ChatProductQuickView = ({ product, open, onClose }: ChatProductQuickViewPr
     if (!details) return;
     try {
       if (isLiked) {
-        await supabase.from('wishlist_items').delete().eq('user_id', user.id).eq('product_id', details.id);
+        await OrderService.removeFromWishlist(user.id, details.id);
         setIsLiked(false);
         toast.success("Removed from wishlist");
+      } else if (onToggleLike) {
+        await onToggleLike(details);
+        const wishlistItems = await OrderService.getWishlistItems(user.id);
+        setIsLiked(wishlistItems.some(item => item.product_id === details.id));
       } else {
-        await supabase.from('wishlist_items').insert({ user_id: user.id, product_id: details.id });
+        await OrderService.addToWishlist(user.id, {
+          product_id: details.id,
+          product_name: details.name,
+          product_category: details.main_category,
+        });
         setIsLiked(true);
         toast.success("Added to wishlist ❤️");
       }

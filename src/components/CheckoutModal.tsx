@@ -486,8 +486,13 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Order Summary</h3>
                 <div className="space-y-2 bg-gray-50 dark:bg-slate-700 p-4 rounded-lg">
                   {cartItems.map(item => (
-                    <div key={item.id} className="flex justify-between">
-                      <span className="text-gray-600 dark:text-gray-300">{item.product.name} x {item.quantity}</span>
+                    <div key={item.id} className="flex justify-between gap-3">
+                      <div>
+                        <span className="text-gray-600 dark:text-gray-300">{item.product.name} x {item.quantity}</span>
+                        {item.cart_name && (
+                          <p className="text-xs text-orange-600 dark:text-orange-400">Cart: {item.cart_name}</p>
+                        )}
+                      </div>
                       <span className="font-semibold text-gray-900 dark:text-white">{formatPrice(item.product.price * item.quantity)}</span>
                     </div>
                   ))}

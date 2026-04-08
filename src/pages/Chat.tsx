@@ -6,6 +6,9 @@ import { Send, Plus, History, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 import { Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,6 +20,7 @@ import { toast } from "sonner";
 import ChatProductCard from "@/components/shop/ChatProductCard";
 import ChatProductQuickView from "@/components/shop/ChatProductQuickView";
 import CartModal from "@/components/CartModal";
+import { OrderService } from "@/services/orderService";
 import useSEO from "@/hooks/useSEO";
 import { PAGE_SEO } from "@/utils/seo/seoConfig";
 
@@ -126,6 +130,16 @@ const Chat = () => {
   const [selectedProduct, setSelectedProduct] = useState<ChatProduct | null>(null);
   const [showProductQuickView, setShowProductQuickView] = useState(false);
   const [showCart, setShowCart] = useState(false);
+  const [pendingCartProduct, setPendingCartProduct] = useState<ChatProduct | null>(null);
+  const [cartNameMode, setCartNameMode] = useState<'new' | 'existing'>('new');
+  const [selectedExistingCartName, setSelectedExistingCartName] = useState('');
+  const [newCartName, setNewCartName] = useState('');
+  const [chatCartItems, setChatCartItems] = useState<any[]>([]);
+  const [pendingWishlistProduct, setPendingWishlistProduct] = useState<ChatProduct | null>(null);
+  const [wishlistGroups, setWishlistGroups] = useState<any[]>([]);
+  const [wishlistGroupMode, setWishlistGroupMode] = useState<'new' | 'existing'>('new');
+  const [selectedExistingWishlistGroup, setSelectedExistingWishlistGroup] = useState('');
+  const [newWishlistGroupName, setNewWishlistGroupName] = useState('');
 
   // SEO for chat page
   useSEO({
@@ -140,8 +154,30 @@ const Chat = () => {
     if (user) {
       loadConversations();
       initializeChatSession();
+      loadCartItems();
+      loadWishlistGroups();
     }
   }, [user]);
+
+  const loadCartItems = async () => {
+    if (!user?.id) return;
+    try {
+      const items = await OrderService.getCartItems(user.id);
+      setChatCartItems(items);
+    } catch (error) {
+      console.error('Error loading chat cart items:', error);
+    }
+  };
+
+  const loadWishlistGroups = async () => {
+    if (!user?.id) return;
+    try {
+      const groups = await OrderService.getWishlistGroups(user.id);
+      setWishlistGroups(groups);
+    } catch (error) {
+      console.error('Error loading chat wishlist groups:', error);
+    }
+  };
 
   // Initialize or get existing chat session
   const initializeChatSession = async () => {
@@ -373,6 +409,126 @@ const Chat = () => {
     return `${Math.floor(hours / 24)}d ago`;
   };
 
+  const existingCartNames = Array.from(
+    new Set(
+      chatCartItems
+        .map((item: any) => item.cart_name)
+        .filter((name: string | undefined | null) => !!name && name.trim())
+    )
+  );
+
+  const handleRequestAddToCart = async (product: ChatProduct) => {
+    if (!user?.id) {
+      setShowAuth(true);
+      return;
+    }
+
+    const existingItems = chatCartItems.filter((item: any) => item.product_id === product.id);
+    if (existingItems.length > 0) {
+      await Promise.all(existingItems.map((item: any) => OrderService.removeFromCart(item.id)));
+      await loadCartItems();
+      toast.success("Removed from cart!");
+      return;
+    }
+
+    setPendingCartProduct(product);
+    setCartNameMode(existingCartNames.length > 0 ? 'existing' : 'new');
+    setSelectedExistingCartName(existingCartNames[0] || '');
+    setNewCartName('');
+  };
+
+  const handleConfirmAddToCart = async () => {
+    if (!user?.id || !pendingCartProduct) return;
+
+    const chosenCartName = (cartNameMode === 'existing' ? selectedExistingCartName : newCartName).trim();
+    if (!chosenCartName) {
+      toast.error("Choose an existing cart name or type a new one.");
+      return;
+    }
+
+    try {
+      await OrderService.addToCart(user.id, {
+        product_id: pendingCartProduct.id,
+        product_name: pendingCartProduct.name,
+        product_category: pendingCartProduct.main_category,
+        price: pendingCartProduct.price,
+        quantity: 1,
+        cart_name: chosenCartName,
+      });
+      await loadCartItems();
+      toast.success(`Added to "${chosenCartName}"`);
+      setPendingCartProduct(null);
+      setSelectedExistingCartName('');
+      setNewCartName('');
+    } catch (error) {
+      console.error('Error adding chat product to cart:', error);
+      toast.error("Failed to add to cart");
+    }
+  };
+
+  const handleRequestAddToWishlist = async (product: ChatProduct) => {
+    if (!user?.id) {
+      setShowAuth(true);
+      return;
+    }
+
+    const wishlistItems = await OrderService.getWishlistItems(user.id);
+    const existingItem = wishlistItems.find((item: any) => item.product_id === product.id);
+
+    if (existingItem) {
+      await OrderService.removeFromWishlist(user.id, product.id);
+      toast.success("Removed from wishlist");
+      return;
+    }
+
+    setPendingWishlistProduct(product);
+    setWishlistGroupMode(wishlistGroups.length > 0 ? 'existing' : 'new');
+    setSelectedExistingWishlistGroup(wishlistGroups[0]?.id || '');
+    setNewWishlistGroupName('');
+  };
+
+  const handleConfirmAddToWishlist = async () => {
+    if (!user?.id || !pendingWishlistProduct) return;
+
+    try {
+      let wishlistGroupId: string | null = null;
+      let groupLabel = 'Ungrouped';
+
+      if (wishlistGroupMode === 'existing') {
+        const selectedGroup = wishlistGroups.find((group) => group.id === selectedExistingWishlistGroup);
+        if (!selectedGroup) {
+          toast.error("Select an existing wishlist group first.");
+          return;
+        }
+        wishlistGroupId = selectedGroup.id;
+        groupLabel = selectedGroup.name;
+      } else {
+        if (!newWishlistGroupName.trim()) {
+          toast.error("Enter a wishlist group name first.");
+          return;
+        }
+        const createdGroup = await OrderService.createWishlistGroup(user.id, newWishlistGroupName);
+        wishlistGroupId = createdGroup.id;
+        groupLabel = createdGroup.name;
+      }
+
+      await OrderService.addToWishlist(user.id, {
+        product_id: pendingWishlistProduct.id,
+        product_name: pendingWishlistProduct.name,
+        product_category: pendingWishlistProduct.main_category,
+        wishlist_group_id: wishlistGroupId,
+      });
+      await loadWishlistGroups();
+      toast.success(`Added to "${groupLabel}"`);
+      setPendingWishlistProduct(null);
+      setSelectedExistingWishlistGroup('');
+      setNewWishlistGroupName('');
+    } catch (error) {
+      console.error('Error adding chat product to wishlist:', error);
+      toast.error("Failed to update wishlist");
+    }
+  };
+
   if (loading) {
     return <div className="min-h-screen flex items-center justify-center text-xl">Plugging...</div>;
   }
@@ -544,7 +700,7 @@ const Chat = () => {
                     Hi! I'm MyPlug 👋
                   </h2>
                   <p className="text-sm md:text-base text-muted-foreground mb-6 max-w-md">
-                  Tell me what you want - I'll ask about your budget and preferences - I'll instantly display the best products curated just for you - you can then proceed to checkout.
+                  Let’s find something you’ll love. Tell me what you’re looking for, and I’ll curate pieces that match your style, mood, and vibe.
                   </p>
                 </div>
               ) : (
@@ -596,6 +752,8 @@ const Chat = () => {
                               <ChatProductCard
                                 key={product.id}
                                 product={product}
+                                onAddToCart={handleRequestAddToCart}
+                                onToggleLike={handleRequestAddToWishlist}
                                 onViewDetails={(p) => {
                                   setSelectedProduct(p);
                                   setShowProductQuickView(true);
@@ -645,19 +803,193 @@ const Chat = () => {
       <ChatProductQuickView
         product={selectedProduct}
         open={showProductQuickView}
+        onAddToCart={handleRequestAddToCart}
+        onToggleLike={handleRequestAddToWishlist}
         onClose={() => {
           setShowProductQuickView(false);
           setSelectedProduct(null);
+          loadCartItems();
         }}
       />
       <CartModal
         isOpen={showCart}
-        onClose={() => setShowCart(false)}
+        onClose={() => {
+          setShowCart(false);
+          loadCartItems();
+        }}
         user={user}
-        cartItems={[]}
+        cartItems={chatCartItems}
         onRemoveFromCart={() => {}}
         onUpdateQuantity={() => {}}
       />
+
+      <Dialog open={!!pendingCartProduct} onOpenChange={(open) => {
+        if (!open) {
+          setPendingCartProduct(null);
+          setSelectedExistingCartName('');
+          setNewCartName('');
+        }
+      }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Name this cart</DialogTitle>
+            <DialogDescription>
+              Add this chat product to an existing named cart or create a fresh one like "For Birthday".
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            {existingCartNames.length > 0 && (
+              <div className="space-y-3">
+                <Label>Choose how to save this item</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    type="button"
+                    variant={cartNameMode === 'existing' ? 'default' : 'outline'}
+                    onClick={() => setCartNameMode('existing')}
+                  >
+                    Existing cart
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={cartNameMode === 'new' ? 'default' : 'outline'}
+                    onClick={() => setCartNameMode('new')}
+                  >
+                    New cart
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {cartNameMode === 'existing' && existingCartNames.length > 0 ? (
+              <div className="space-y-2">
+                <Label>Select cart name</Label>
+                <Select value={selectedExistingCartName} onValueChange={setSelectedExistingCartName}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select an existing cart" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {existingCartNames.map((name) => (
+                      <SelectItem key={name} value={name}>
+                        {name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <Label htmlFor="chat-new-cart-name">New cart name</Label>
+                <Input
+                  id="chat-new-cart-name"
+                  value={newCartName}
+                  onChange={(e) => setNewCartName(e.target.value)}
+                  placeholder='e.g. For Birthday'
+                />
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setPendingCartProduct(null);
+                  setSelectedExistingCartName('');
+                  setNewCartName('');
+                }}
+              >
+                Cancel
+              </Button>
+              <Button onClick={handleConfirmAddToCart}>
+                Add to Cart
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!pendingWishlistProduct} onOpenChange={(open) => {
+        if (!open) {
+          setPendingWishlistProduct(null);
+          setSelectedExistingWishlistGroup('');
+          setNewWishlistGroupName('');
+        }
+      }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Name this wishlist group</DialogTitle>
+            <DialogDescription>
+              Save this liked item to an existing wishlist group or create a fresh one like "Birthday Ideas".
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            {wishlistGroups.length > 0 && (
+              <div className="space-y-3">
+                <Label>Choose how to save this item</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    type="button"
+                    variant={wishlistGroupMode === 'existing' ? 'default' : 'outline'}
+                    onClick={() => setWishlistGroupMode('existing')}
+                  >
+                    Existing group
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={wishlistGroupMode === 'new' ? 'default' : 'outline'}
+                    onClick={() => setWishlistGroupMode('new')}
+                  >
+                    New group
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {wishlistGroupMode === 'existing' && wishlistGroups.length > 0 ? (
+              <div className="space-y-2">
+                <Label>Select wishlist group</Label>
+                <Select value={selectedExistingWishlistGroup} onValueChange={setSelectedExistingWishlistGroup}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select an existing group" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {wishlistGroups.map((group) => (
+                      <SelectItem key={group.id} value={group.id}>
+                        {group.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <Label htmlFor="chat-new-wishlist-group-name">New wishlist group name</Label>
+                <Input
+                  id="chat-new-wishlist-group-name"
+                  value={newWishlistGroupName}
+                  onChange={(e) => setNewWishlistGroupName(e.target.value)}
+                  placeholder='e.g. Birthday Ideas'
+                />
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setPendingWishlistProduct(null);
+                  setSelectedExistingWishlistGroup('');
+                  setNewWishlistGroupName('');
+                }}
+              >
+                Cancel
+              </Button>
+              <Button onClick={handleConfirmAddToWishlist}>
+                Save to Wishlist
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </SidebarProvider>
   );
 };

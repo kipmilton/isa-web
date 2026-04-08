@@ -20,7 +20,6 @@ import { supabase } from "@/integrations/supabase/client";
 import AuthDialog from "@/components/auth/AuthDialog";
 import CartModal from "@/components/CartModal";
 import AccountSetupModal from "@/components/AccountSetupModal";
-import SubscriptionManager from "@/components/subscription/SubscriptionManager";
 import NotificationBell from "@/components/ui/notification-bell";
 import { useNavigate, Link } from "react-router-dom";
 import ProductImageFallback from "@/components/ProductImageFallback";
@@ -62,10 +61,18 @@ const ShopDashboard = () => {
   const [showAccountSetup, setShowAccountSetup] = useState(false);
   const [userProfile, setUserProfile] = useState<any>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [showSubscriptionManager, setShowSubscriptionManager] = useState(false);
   const [selectedCurrency, setSelectedCurrency] = useState<string>('KES');
   const [currentSubscription, setCurrentSubscription] = useState<any>(null);
   const [showUpgradeBanner, setShowUpgradeBanner] = useState(true);
+  const [pendingCartProduct, setPendingCartProduct] = useState<any | null>(null);
+  const [cartNameMode, setCartNameMode] = useState<'new' | 'existing'>('new');
+  const [selectedExistingCartName, setSelectedExistingCartName] = useState('');
+  const [newCartName, setNewCartName] = useState('');
+  const [pendingWishlistProduct, setPendingWishlistProduct] = useState<any | null>(null);
+  const [wishlistGroups, setWishlistGroups] = useState<any[]>([]);
+  const [wishlistGroupMode, setWishlistGroupMode] = useState<'new' | 'existing'>('new');
+  const [selectedExistingWishlistGroup, setSelectedExistingWishlistGroup] = useState('');
+  const [newWishlistGroupName, setNewWishlistGroupName] = useState('');
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -283,6 +290,16 @@ const ShopDashboard = () => {
     setLikedItems(likedItemsWithProducts);
   };
 
+  const loadWishlistGroups = async () => {
+    if (!user?.id) return;
+    try {
+      const groups = await OrderService.getWishlistGroups(user.id);
+      setWishlistGroups(groups);
+    } catch (error) {
+      console.error('Error loading wishlist groups:', error);
+    }
+  };
+
   const loadProductReviews = async (productId: string) => {
     try {
       const { data, error } = await supabase
@@ -343,6 +360,7 @@ const ShopDashboard = () => {
     if (user?.id) {
       loadCart();
       loadWishlist();
+      loadWishlistGroups();
     }
   }, [user]);
 
@@ -364,16 +382,71 @@ const ShopDashboard = () => {
         toast({ title: "Removed from cart", description: "Item has been removed from your shopping cart." });
         try { playAddToCart(); } catch {}
       } else {
-        await OrderService.addToCart(user.id, {
-          product_id: product.id,
-          product_name: product.name,
-          product_category: product.category,
-          price: product.price,
-        });
-        await loadCart();
-        toast({ title: "Added to cart!", description: "Item has been added to your shopping cart." });
-        try { playAddToCart(); } catch {}
+        const existingCartNames = Array.from(
+          new Set(
+            cartItems
+              .map((item: any) => item.cart_name)
+              .filter((name: string | undefined | null) => !!name && name.trim())
+          )
+        );
+
+        setPendingCartProduct(product);
+        setCartNameMode(existingCartNames.length > 0 ? 'existing' : 'new');
+        setSelectedExistingCartName(existingCartNames[0] || '');
+        setNewCartName('');
       }
+    } catch (e: any) {
+      toast({ title: "Failed to update cart", description: e.message || "Please try again." });
+    }
+  };
+
+  const existingCartNames = Array.from(
+    new Set(
+      cartItems
+        .map((item: any) => item.cart_name)
+        .filter((name: string | undefined | null) => !!name && name.trim())
+    )
+  );
+
+  const handlePremiumComingSoon = () => {
+    setMobileMenuOpen(false);
+    toast({
+      title: "Premium Coming Soon",
+      description: "Customer premium upgrades are not available yet. This feature will launch soon."
+    });
+  };
+
+  const handleConfirmAddToCart = async () => {
+    if (!user?.id || !pendingCartProduct) return;
+
+    const chosenCartName = (cartNameMode === 'existing' ? selectedExistingCartName : newCartName).trim();
+
+    if (!chosenCartName) {
+      toast({
+        title: "Cart name required",
+        description: "Choose an existing cart name or type a new one before adding this item.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      await OrderService.addToCart(user.id, {
+        product_id: pendingCartProduct.id,
+        product_name: pendingCartProduct.name,
+        product_category: pendingCartProduct.category,
+        price: pendingCartProduct.price,
+        cart_name: chosenCartName,
+      });
+      await loadCart();
+      toast({
+        title: "Added to cart!",
+        description: `"${pendingCartProduct.name}" was added to "${chosenCartName}".`
+      });
+      try { playAddToCart(); } catch {}
+      setPendingCartProduct(null);
+      setSelectedExistingCartName('');
+      setNewCartName('');
     } catch (e: any) {
       toast({ title: "Failed to update cart", description: e.message || "Please try again." });
     }
@@ -389,14 +462,58 @@ const ShopDashboard = () => {
       if (alreadyLiked) {
         await OrderService.removeFromWishlist(user.id, product.id);
       } else {
-        await OrderService.addToWishlist(user.id, {
-          product_id: product.id,
-          product_name: product.name,
-          product_category: product.category,
-        });
+        setPendingWishlistProduct(product);
+        setWishlistGroupMode(wishlistGroups.length > 0 ? 'existing' : 'new');
+        setSelectedExistingWishlistGroup(wishlistGroups[0]?.id || '');
+        setNewWishlistGroupName('');
+        return;
       }
       await loadWishlist();
       try { playLike(); } catch {}
+    } catch (e: any) {
+      toast({ title: "Failed to update wishlist", description: e.message || "Please try again." });
+    }
+  };
+
+  const handleConfirmWishlistGroup = async () => {
+    if (!user?.id || !pendingWishlistProduct) return;
+
+    try {
+      let wishlistGroupId: string | null = null;
+      let groupLabel = 'Ungrouped';
+
+      if (wishlistGroupMode === 'existing') {
+        const selectedGroup = wishlistGroups.find((group) => group.id === selectedExistingWishlistGroup);
+        if (!selectedGroup) {
+          toast({ title: "Select a group", description: "Choose an existing wishlist group first.", variant: "destructive" });
+          return;
+        }
+        wishlistGroupId = selectedGroup.id;
+        groupLabel = selectedGroup.name;
+      } else {
+        if (!newWishlistGroupName.trim()) {
+          toast({ title: "Group name required", description: "Enter a wishlist group name before saving.", variant: "destructive" });
+          return;
+        }
+        const createdGroup = await OrderService.createWishlistGroup(user.id, newWishlistGroupName);
+        wishlistGroupId = createdGroup.id;
+        groupLabel = createdGroup.name;
+      }
+
+      await OrderService.addToWishlist(user.id, {
+        product_id: pendingWishlistProduct.id,
+        product_name: pendingWishlistProduct.name,
+        product_category: pendingWishlistProduct.category,
+        wishlist_group_id: wishlistGroupId,
+      });
+
+      await loadWishlistGroups();
+      await loadWishlist();
+      try { playLike(); } catch {}
+      toast({ title: "Added to wishlist", description: `"${pendingWishlistProduct.name}" was saved in "${groupLabel}".` });
+      setPendingWishlistProduct(null);
+      setSelectedExistingWishlistGroup('');
+      setNewWishlistGroupName('');
     } catch (e: any) {
       toast({ title: "Failed to update wishlist", description: e.message || "Please try again." });
     }
@@ -600,11 +717,11 @@ const ShopDashboard = () => {
                       My Shipping
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => navigate('/premium')}>
+                    <DropdownMenuItem onClick={handlePremiumComingSoon}>
                       <Crown className="w-4 h-4 mr-2" />
                       Premium Plans
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setShowSubscriptionManager(true)}>
+                    <DropdownMenuItem onClick={handlePremiumComingSoon}>
                       <Crown className="w-4 h-4 mr-2" />
                       Manage Subscription
                     </DropdownMenuItem>
@@ -774,7 +891,7 @@ const ShopDashboard = () => {
                     </button>
 
                     <button
-                      onClick={() => { setShowSubscriptionManager(true); setMobileMenuOpen(false); }}
+                      onClick={handlePremiumComingSoon}
                       className="flex items-center space-x-3 px-4 py-3 text-gray-700 hover:bg-gray-50 rounded-lg transition-colors w-full"
                     >
                       <div className="w-8 h-8 bg-gradient-to-r from-orange-500 to-yellow-500 rounded-lg flex items-center justify-center">
@@ -858,7 +975,7 @@ const ShopDashboard = () => {
                 </button>
 
                 <button
-                  onClick={() => { setShowSubscriptionManager(true); setMobileMenuOpen(false); }}
+                  onClick={handlePremiumComingSoon}
                   className="flex items-center space-x-3 px-4 py-3 text-gray-700 hover:bg-gray-50 rounded-lg transition-colors w-full"
                 >
                   <div className="w-8 h-8 bg-gradient-to-r from-orange-500 to-yellow-500 rounded-lg flex items-center justify-center">
@@ -935,7 +1052,7 @@ const ShopDashboard = () => {
                 </div>
               </div>
               <Button
-                onClick={() => setShowSubscriptionManager(true)}
+                onClick={handlePremiumComingSoon}
                 className="bg-purple-500 hover:bg-purple-600 text-white"
                 size="sm"
               >
@@ -966,7 +1083,7 @@ const ShopDashboard = () => {
                   variant="outline" 
                   size="sm" 
                   className="text-orange-600 border-orange-200 hover:bg-orange-50"
-                  onClick={() => setShowSubscriptionManager(true)}
+                  onClick={handlePremiumComingSoon}
                 >
                   Try Premium
                 </Button>
@@ -1277,8 +1394,176 @@ const ShopDashboard = () => {
         onAddToCart={handleAddToCart}
       />
 
+      <Dialog open={!!pendingWishlistProduct} onOpenChange={(open) => {
+        if (!open) {
+          setPendingWishlistProduct(null);
+          setSelectedExistingWishlistGroup('');
+          setNewWishlistGroupName('');
+        }
+      }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Name this wishlist group</DialogTitle>
+            <DialogDescription>
+              Save this liked item into an existing wishlist group or create a new one like "Birthday Ideas".
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            {wishlistGroups.length > 0 && (
+              <div className="space-y-3">
+                <Label>Choose how to save this item</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    type="button"
+                    variant={wishlistGroupMode === 'existing' ? 'default' : 'outline'}
+                    onClick={() => setWishlistGroupMode('existing')}
+                  >
+                    Existing group
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={wishlistGroupMode === 'new' ? 'default' : 'outline'}
+                    onClick={() => setWishlistGroupMode('new')}
+                  >
+                    New group
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {wishlistGroupMode === 'existing' && wishlistGroups.length > 0 ? (
+              <div className="space-y-2">
+                <Label>Select wishlist group</Label>
+                <Select value={selectedExistingWishlistGroup} onValueChange={setSelectedExistingWishlistGroup}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select an existing group" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {wishlistGroups.map((group) => (
+                      <SelectItem key={group.id} value={group.id}>
+                        {group.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <Label htmlFor="new-wishlist-group-name">New wishlist group name</Label>
+                <Input
+                  id="new-wishlist-group-name"
+                  value={newWishlistGroupName}
+                  onChange={(e) => setNewWishlistGroupName(e.target.value)}
+                  placeholder='e.g. Birthday Ideas'
+                />
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setPendingWishlistProduct(null);
+                  setSelectedExistingWishlistGroup('');
+                  setNewWishlistGroupName('');
+                }}
+              >
+                Cancel
+              </Button>
+              <Button onClick={handleConfirmWishlistGroup}>
+                Save to Wishlist
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {/* Auth Dialog (for prompting guests to sign in) */}
       <AuthDialog open={showAuth} onOpenChange={setShowAuth} />
+
+      <Dialog open={!!pendingCartProduct} onOpenChange={(open) => {
+        if (!open) {
+          setPendingCartProduct(null);
+          setSelectedExistingCartName('');
+          setNewCartName('');
+        }
+      }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Name this cart</DialogTitle>
+            <DialogDescription>
+              Add this item to an existing named cart or create a fresh one like "For Birthday".
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            {existingCartNames.length > 0 && (
+              <div className="space-y-3">
+                <Label>Choose how to save this item</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    type="button"
+                    variant={cartNameMode === 'existing' ? 'default' : 'outline'}
+                    onClick={() => setCartNameMode('existing')}
+                  >
+                    Existing cart
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={cartNameMode === 'new' ? 'default' : 'outline'}
+                    onClick={() => setCartNameMode('new')}
+                  >
+                    New cart
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {cartNameMode === 'existing' && existingCartNames.length > 0 ? (
+              <div className="space-y-2">
+                <Label>Select cart name</Label>
+                <Select value={selectedExistingCartName} onValueChange={setSelectedExistingCartName}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select an existing cart" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {existingCartNames.map((name) => (
+                      <SelectItem key={name} value={name}>
+                        {name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <Label htmlFor="new-cart-name">New cart name</Label>
+                <Input
+                  id="new-cart-name"
+                  value={newCartName}
+                  onChange={(e) => setNewCartName(e.target.value)}
+                  placeholder='e.g. For Birthday'
+                />
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setPendingCartProduct(null);
+                  setSelectedExistingCartName('');
+                  setNewCartName('');
+                }}
+              >
+                Cancel
+              </Button>
+              <Button onClick={handleConfirmAddToCart}>
+                Add to Cart
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Ask MyPlug Welcome Dialog */}
       <Dialog open={showAskIsaDialog} onOpenChange={setShowAskIsaDialog}>
@@ -1313,18 +1598,6 @@ const ShopDashboard = () => {
         onOpenChange={setShowAccountSetup}
         user={user}
       />
-
-      {/* Subscription Manager */}
-      {user && (
-        <SubscriptionManager
-          userId={user.id}
-          isOpen={showSubscriptionManager}
-          onClose={() => {
-            setShowSubscriptionManager(false);
-            loadSubscription(); // Reload subscription data when modal closes
-          }}
-        />
-      )}
 
       {/* Floating Action Buttons */}
       <div className="fixed bottom-6 right-6 flex flex-col gap-3 z-50">

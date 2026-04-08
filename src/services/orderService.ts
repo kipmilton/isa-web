@@ -239,12 +239,14 @@ export class OrderService {
       product_id: item.product_id,
       quantity: item.quantity,
       added_at: item.added_at,
+      cart_name: item.product_category,
       product: Array.isArray(item.products) ? item.products[0] : item.products
     }));
   }
 
-  static async addToCart(userId: string, item: { product_id: string; product_name?: string; product_category?: string; quantity?: number; price?: number; }) {
+  static async addToCart(userId: string, item: { product_id: string; product_name?: string; product_category?: string; quantity?: number; price?: number; cart_name?: string; }) {
     const quantityToAdd = item.quantity || 1;
+    const cartName = item.cart_name?.trim() || null;
 
     const { data: existingItem, error: existingError } = await supabase
       .from('user_cart_items')
@@ -265,7 +267,7 @@ export class OrderService {
           removed_at: null,
           added_at: new Date().toISOString(),
           product_name: item.product_name,
-          product_category: item.product_category,
+          product_category: cartName,
           price: item.price
         })
         .eq('id', existingItem.id);
@@ -282,7 +284,7 @@ export class OrderService {
         user_id: userId,
         product_id: item.product_id,
         product_name: item.product_name,
-        product_category: item.product_category,
+        product_category: cartName,
         quantity: quantityToAdd,
         price: item.price,
         added_at: new Date().toISOString(),
@@ -326,15 +328,67 @@ export class OrderService {
     return data || [];
   }
 
-  static async addToWishlist(userId: string, item: { product_id: string; product_name?: string; product_category?: string; }) {
+  static async getWishlistGroups(userId: string) {
+    const { data, error } = await supabase
+      .from('wishlist_groups')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return data || [];
+  }
+
+  static async createWishlistGroup(userId: string, name: string) {
+    const cleanName = name.trim();
+    if (!cleanName) {
+      throw new Error('Wishlist group name is required');
+    }
+
+    const { data: existing, error: existingError } = await supabase
+      .from('wishlist_groups')
+      .select('*')
+      .eq('user_id', userId)
+      .ilike('name', cleanName)
+      .maybeSingle();
+
+    if (existingError) {
+      throw new Error(existingError.message);
+    }
+
+    if (existing) {
+      return existing;
+    }
+
+    const { data, error } = await supabase
+      .from('wishlist_groups')
+      .insert({
+        user_id: userId,
+        name: cleanName,
+      })
+      .select()
+      .single();
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return data;
+  }
+
+  static async addToWishlist(userId: string, item: { product_id: string; product_name?: string; product_category?: string; wishlist_group_id?: string | null; custom_note?: string | null; }) {
     const { error } = await supabase
       .from('user_likes')
       .insert({
         user_id: userId,
         product_id: item.product_id,
-        // Optionally store product_name/category for quick access
-        // product_name: item.product_name,
-        // product_category: item.product_category
+        product_name: item.product_name,
+        product_category: item.product_category,
+        wishlist_group_id: item.wishlist_group_id || null,
+        custom_note: item.custom_note || null,
       });
     if (error) {
       throw new Error(error.message);

@@ -53,6 +53,7 @@ const EnhancedWishlistModal = ({ open, onOpenChange, userId, onAddToCart }: Enha
   const [newGroupName, setNewGroupName] = useState("");
   const [newGroupDescription, setNewGroupDescription] = useState("");
   const [newGroupHashtag, setNewGroupHashtag] = useState("");
+  const [groupSearch, setGroupSearch] = useState("");
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
 
@@ -203,6 +204,11 @@ const EnhancedWishlistModal = ({ open, onOpenChange, userId, onAddToCart }: Enha
     ? wishlistItems.filter(item => !item.wishlist_group_id)
     : wishlistItems.filter(item => item.wishlist_group_id === selectedGroup);
 
+  const visibleGroups = wishlistGroups.filter((group) =>
+    group.name.toLowerCase().includes(groupSearch.toLowerCase()) ||
+    (group.hashtag || '').toLowerCase().includes(groupSearch.toLowerCase())
+  );
+
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('en-KE', {
       style: 'currency',
@@ -238,8 +244,14 @@ const EnhancedWishlistModal = ({ open, onOpenChange, userId, onAddToCart }: Enha
         <div className="space-y-6">
           {/* Group Management */}
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center space-x-4">
+            <div className="flex flex-wrap items-center gap-4">
               <Label>Filter by group:</Label>
+              <Input
+                value={groupSearch}
+                onChange={(e) => setGroupSearch(e.target.value)}
+                placeholder="Search group name..."
+                className="w-48"
+              />
               <Select value={selectedGroup} onValueChange={setSelectedGroup}>
                 <SelectTrigger className="w-48">
                   <SelectValue />
@@ -247,9 +259,9 @@ const EnhancedWishlistModal = ({ open, onOpenChange, userId, onAddToCart }: Enha
                 <SelectContent>
                   <SelectItem value="all">All Items</SelectItem>
                   <SelectItem value="ungrouped">Ungrouped</SelectItem>
-                  {wishlistGroups.map((group) => (
+                  {visibleGroups.map((group) => (
                     <SelectItem key={group.id} value={group.id}>
-                      {group.hashtag ? `#${group.hashtag}` : group.name}
+                      {group.name}{group.hashtag ? ` (#${group.hashtag})` : ''}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -403,7 +415,7 @@ const EnhancedWishlistModal = ({ open, onOpenChange, userId, onAddToCart }: Enha
                             <SelectItem value="ungrouped">No Group</SelectItem>
                             {wishlistGroups.map((group) => (
                               <SelectItem key={group.id} value={group.id}>
-                                {group.hashtag ? `#${group.hashtag}` : group.name}
+                                {group.name}{group.hashtag ? ` (#${group.hashtag})` : ''}
                               </SelectItem>
                             ))}
                           </SelectContent>

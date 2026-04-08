@@ -24,10 +24,11 @@ interface ChatProduct {
 interface ChatProductCardProps {
   product: ChatProduct;
   onAddToCart?: (product: ChatProduct) => void;
+  onToggleLike?: (product: ChatProduct) => Promise<void> | void;
   onViewDetails?: (product: ChatProduct) => void;
 }
 
-const ChatProductCard = ({ product, onAddToCart, onViewDetails }: ChatProductCardProps) => {
+const ChatProductCard = ({ product, onAddToCart, onToggleLike, onViewDetails }: ChatProductCardProps) => {
   const { user } = useAuth();
   const playAddToCart = useUISound("add_to_cart");
   const playLike = useUISound("like_toggle");
@@ -64,14 +65,8 @@ const ChatProductCard = ({ product, onAddToCart, onViewDetails }: ChatProductCar
     const checkWishlist = async () => {
       if (!user) return;
       try {
-        const { data } = await supabase
-          .from('wishlist_items')
-          .select('id')
-          .eq('user_id', user.id)
-          .eq('product_id', product.id)
-          .maybeSingle();
-        
-        setIsLiked(!!data);
+        const wishlistItems = await OrderService.getWishlistItems(user.id);
+        setIsLiked(wishlistItems.some(item => item.product_id === product.id));
       } catch (error) {
         console.error('Error checking wishlist:', error);
       }
@@ -105,23 +100,20 @@ const ChatProductCard = ({ product, onAddToCart, onViewDetails }: ChatProductCar
 
     try {
       if (isLiked) {
-        // Remove from wishlist
-        await supabase
-          .from('wishlist_items')
-          .delete()
-          .eq('user_id', user.id)
-          .eq('product_id', product.id);
+        await OrderService.removeFromWishlist(user.id, product.id);
         setIsLiked(false);
         toast.success("Removed from wishlist");
         try { playLike(); } catch {}
+      } else if (onToggleLike) {
+        await onToggleLike(product);
+        const wishlistItems = await OrderService.getWishlistItems(user.id);
+        setIsLiked(wishlistItems.some(item => item.product_id === product.id));
       } else {
-        // Add to wishlist
-        await supabase
-          .from('wishlist_items')
-          .insert({
-            user_id: user.id,
-            product_id: product.id
-          });
+        await OrderService.addToWishlist(user.id, {
+          product_id: product.id,
+          product_name: product.name,
+          product_category: product.main_category,
+        });
         setIsLiked(true);
         toast.success("Added to wishlist ❤️");
         try { playLike(); } catch {}
@@ -149,6 +141,10 @@ const ChatProductCard = ({ product, onAddToCart, onViewDetails }: ChatProductCar
         setIsInCart(false);
         toast.success("Removed from cart!");
         try { playAddToCart(); } catch {}
+      } else if (onAddToCart) {
+        await onAddToCart(product);
+        const refreshedCartItems = await OrderService.getCartItems(user.id);
+        setIsInCart(refreshedCartItems.some(item => item.product_id === product.id));
       } else if (existingItem) {
         await OrderService.updateCartItem(existingItem.id, existingItem.quantity + 1);
         setIsInCart(true);
@@ -167,7 +163,6 @@ const ChatProductCard = ({ product, onAddToCart, onViewDetails }: ChatProductCar
         try { playAddToCart(); } catch {}
       }
 
-      onAddToCart?.(product);
     } catch (error) {
       console.error('Error adding to cart:', error);
       toast.error("Failed to add to cart");

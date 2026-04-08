@@ -169,6 +169,9 @@ const CartModal = ({ isOpen, onClose, user, onRemoveFromCart, onUpdateQuantity }
                         />
                         <div className="flex-1 min-w-0">
                           <h4 className="font-semibold text-gray-900 dark:text-white text-sm sm:text-base truncate">{item?.product?.name || 'Unknown Product'}</h4>
+                          {item?.cart_name && (
+                            <p className="text-xs sm:text-sm text-orange-600 dark:text-orange-400">Cart: {item.cart_name}</p>
+                          )}
                           <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300">{item?.product?.category || 'Uncategorized'}</p>
                           <p className="text-base sm:text-lg font-bold text-gray-900 dark:text-white">{formatPrice(item?.product?.price || 0)}</p>
                         </div>
