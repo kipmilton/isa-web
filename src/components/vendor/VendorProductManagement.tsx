@@ -1361,43 +1361,52 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
 
                     {/* Delivery Methods */}
                     <div className="space-y-2">
-                      <Label className="text-base font-semibold">Preferred Delivery Methods</Label>
-                      <p className="text-xs text-muted-foreground">Select all applicable delivery methods</p>
-                      <div className="space-y-3">
-                        {[
-                          { value: 'bicycle', label: 'Bicycle Delivery', desc: 'Best for: Very light packages (documents, accessories, small electronics)' },
-                          { value: 'motorcycle', label: 'Motorcycle (Boda Boda)', desc: 'Best for: Small to medium parcels, food, fashion, electronics' },
-                          { value: 'car', label: 'Private Car / Taxi', desc: 'Best for: Fragile or medium-sized items (flowers, electronics, groceries)' },
-                          { value: 'pickup', label: 'Pickup Truck', desc: 'Best for: Bulkier or heavier goods like furniture, electronics' },
-                          { value: 'truck', label: 'Light Commercial Truck', desc: 'Best for: Heavy goods — building materials, fridges, beds' },
-                          { value: 'lorry', label: 'Lorry / Trailer', desc: 'Best for: Very heavy or bulk shipments — industrial items, pallets' },
-                          { value: 'matatu', label: 'Matatu / Bus Parcel Service', desc: 'Best for: Inter-county or rural deliveries' }
-                        ].map(method => (
-                          <div key={method.value} className="flex items-start space-x-2 border rounded p-3">
-                            <input
-                              type="checkbox"
-                              id={`delivery_${method.value}`}
-                              checked={formData.delivery_methods?.includes(method.value) || false}
-                              onChange={e => {
-                                const checked = e.target.checked;
-                                setFormData(prev => ({
-                                  ...prev,
-                                  delivery_methods: checked
-                                    ? [...(prev.delivery_methods || []), method.value]
-                                    : (prev.delivery_methods || []).filter(m => m !== method.value)
-                                }));
-                              }}
-                              className="w-4 h-4 mt-1"
-                            />
-                            <div>
-                              <Label htmlFor={`delivery_${method.value}`} className="font-medium cursor-pointer">
-                                {method.label}
-                              </Label>
-                              <p className="text-xs text-muted-foreground">{method.desc}</p>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
+                      <Label className="text-base font-semibold">Preferred Delivery Method</Label>
+                      <p className="text-xs text-muted-foreground">Select your preferred delivery method</p>
+                      <Select
+                        value={formData.delivery_methods?.[0] || ''}
+                        onValueChange={value => {
+                          setFormData(prev => ({
+                            ...prev,
+                            delivery_methods: value ? [value] : []
+                          }));
+                        }}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Choose a delivery method" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {[
+                            { value: 'bicycle', label: 'Bicycle Delivery', desc: 'Best for: Very light packages (documents, accessories, small electronics)' },
+                            { value: 'motorcycle', label: 'Motorcycle (Boda Boda)', desc: 'Best for: Small to medium parcels, food, fashion, electronics' },
+                            { value: 'car', label: 'Private Car / Taxi', desc: 'Best for: Fragile or medium-sized items (flowers, electronics, groceries)' },
+                            { value: 'pickup', label: 'Pickup Truck', desc: 'Best for: Bulkier or heavier goods like furniture, electronics' },
+                            { value: 'truck', label: 'Light Commercial Truck', desc: 'Best for: Heavy goods — building materials, fridges, beds' },
+                            { value: 'lorry', label: 'Lorry / Trailer', desc: 'Best for: Very heavy or bulk shipments — industrial items, pallets' },
+                            { value: 'matatu', label: 'Matatu / Bus Parcel Service', desc: 'Best for: Inter-county or rural deliveries' }
+                          ].map(method => (
+                            <SelectItem key={method.value} value={method.value}>
+                              <div className="flex flex-col">
+                                <span className="font-medium">{method.label}</span>
+                                <span className="text-xs text-muted-foreground">{method.desc}</span>
+                              </div>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {formData.delivery_methods?.[0] && (
+                        <div className="mt-2 p-2 bg-blue-50 rounded border border-blue-200">
+                          <p className="text-sm font-medium text-blue-900">{[
+                            { value: 'bicycle', label: 'Bicycle Delivery', desc: 'Best for: Very light packages (documents, accessories, small electronics)' },
+                            { value: 'motorcycle', label: 'Motorcycle (Boda Boda)', desc: 'Best for: Small to medium parcels, food, fashion, electronics' },
+                            { value: 'car', label: 'Private Car / Taxi', desc: 'Best for: Fragile or medium-sized items (flowers, electronics, groceries)' },
+                            { value: 'pickup', label: 'Pickup Truck', desc: 'Best for: Bulkier or heavier goods like furniture, electronics' },
+                            { value: 'truck', label: 'Light Commercial Truck', desc: 'Best for: Heavy goods — building materials, fridges, beds' },
+                            { value: 'lorry', label: 'Lorry / Trailer', desc: 'Best for: Very heavy or bulk shipments — industrial items, pallets' },
+                            { value: 'matatu', label: 'Matatu / Bus Parcel Service', desc: 'Best for: Inter-county or rural deliveries' }
+                          ].find(m => m.value === formData.delivery_methods[0])?.desc}</p>
+                        </div>
+                      )}
                     </div>
 
                     {/* Materials (for Household items) */}
@@ -2324,43 +2333,52 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
 
                 {/* Delivery Methods */}
                 <div className="space-y-2">
-                  <Label className="text-base font-semibold">Preferred Delivery Methods</Label>
-                  <p className="text-xs text-muted-foreground">Select all applicable delivery methods</p>
-                  <div className="space-y-3">
-                    {[
-                      { value: 'bicycle', label: 'Bicycle Delivery', desc: 'Best for: Very light packages (documents, accessories, small electronics)' },
-                      { value: 'motorcycle', label: 'Motorcycle (Boda Boda)', desc: 'Best for: Small to medium parcels, food, fashion, electronics' },
-                      { value: 'car', label: 'Private Car / Taxi', desc: 'Best for: Fragile or medium-sized items (flowers, electronics, groceries)' },
-                      { value: 'pickup', label: 'Pickup Truck', desc: 'Best for: Bulkier or heavier goods like furniture, electronics' },
-                      { value: 'truck', label: 'Light Commercial Truck', desc: 'Best for: Heavy goods — building materials, fridges, beds' },
-                      { value: 'lorry', label: 'Lorry / Trailer', desc: 'Best for: Very heavy or bulk shipments — industrial items, pallets' },
-                      { value: 'matatu', label: 'Matatu / Bus Parcel Service', desc: 'Best for: Inter-county or rural deliveries' }
-                    ].map(method => (
-                      <div key={method.value} className="flex items-start space-x-2 border rounded p-3">
-                        <input
-                          type="checkbox"
-                          id={`delivery_${method.value}`}
-                          checked={formData.delivery_methods?.includes(method.value) || false}
-                          onChange={e => {
-                            const checked = e.target.checked;
-                            setFormData(prev => ({
-                              ...prev,
-                              delivery_methods: checked
-                                ? [...(prev.delivery_methods || []), method.value]
-                                : (prev.delivery_methods || []).filter(m => m !== method.value)
-                            }));
-                          }}
-                          className="w-4 h-4 mt-1"
-                        />
-                        <div>
-                          <Label htmlFor={`delivery_${method.value}`} className="font-medium cursor-pointer">
-                            {method.label}
-                          </Label>
-                          <p className="text-xs text-muted-foreground">{method.desc}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                  <Label className="text-base font-semibold">Preferred Delivery Method</Label>
+                  <p className="text-xs text-muted-foreground">Select your preferred delivery method</p>
+                  <Select
+                    value={formData.delivery_methods?.[0] || ''}
+                    onValueChange={value => {
+                      setFormData(prev => ({
+                        ...prev,
+                        delivery_methods: value ? [value] : []
+                      }));
+                    }}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choose a delivery method" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {[
+                        { value: 'bicycle', label: 'Bicycle Delivery', desc: 'Best for: Very light packages (documents, accessories, small electronics)' },
+                        { value: 'motorcycle', label: 'Motorcycle (Boda Boda)', desc: 'Best for: Small to medium parcels, food, fashion, electronics' },
+                        { value: 'car', label: 'Private Car / Taxi', desc: 'Best for: Fragile or medium-sized items (flowers, electronics, groceries)' },
+                        { value: 'pickup', label: 'Pickup Truck', desc: 'Best for: Bulkier or heavier goods like furniture, electronics' },
+                        { value: 'truck', label: 'Light Commercial Truck', desc: 'Best for: Heavy goods — building materials, fridges, beds' },
+                        { value: 'lorry', label: 'Lorry / Trailer', desc: 'Best for: Very heavy or bulk shipments — industrial items, pallets' },
+                        { value: 'matatu', label: 'Matatu / Bus Parcel Service', desc: 'Best for: Inter-county or rural deliveries' }
+                      ].map(method => (
+                        <SelectItem key={method.value} value={method.value}>
+                          <div className="flex flex-col">
+                            <span className="font-medium">{method.label}</span>
+                            <span className="text-xs text-muted-foreground">{method.desc}</span>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {formData.delivery_methods?.[0] && (
+                    <div className="mt-2 p-2 bg-blue-50 rounded border border-blue-200">
+                      <p className="text-sm font-medium text-blue-900">{[
+                        { value: 'bicycle', label: 'Bicycle Delivery', desc: 'Best for: Very light packages (documents, accessories, small electronics)' },
+                        { value: 'motorcycle', label: 'Motorcycle (Boda Boda)', desc: 'Best for: Small to medium parcels, food, fashion, electronics' },
+                        { value: 'car', label: 'Private Car / Taxi', desc: 'Best for: Fragile or medium-sized items (flowers, electronics, groceries)' },
+                        { value: 'pickup', label: 'Pickup Truck', desc: 'Best for: Bulkier or heavier goods like furniture, electronics' },
+                        { value: 'truck', label: 'Light Commercial Truck', desc: 'Best for: Heavy goods — building materials, fridges, beds' },
+                        { value: 'lorry', label: 'Lorry / Trailer', desc: 'Best for: Very heavy or bulk shipments — industrial items, pallets' },
+                        { value: 'matatu', label: 'Matatu / Bus Parcel Service', desc: 'Best for: Inter-county or rural deliveries' }
+                      ].find(m => m.value === formData.delivery_methods[0])?.desc}</p>
+                    </div>
+                  )}
                 </div>
 
                 {/* Materials (for Household items) */}
