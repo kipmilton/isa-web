@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
+import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { Button } from '@/components/ui/button';
@@ -37,14 +37,17 @@ import { PAGE_SEO } from '@/utils/seo/seoConfig';
 import { generateFAQSchema } from '@/utils/seo/schemaMarkup';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { useAuthModal } from '@/contexts/AuthModalContext';
 
 type SectionType = 'returns' | 'faqs' | 'contact' | 'tracking' | 'account' | 'delete-account';
 
 const HelpCenter: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeSection, setActiveSection] = useState<SectionType>('returns');
+  const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const { user } = useAuth();
+  const { openAuthModal } = useAuthModal();
   const { toast } = useToast();
 
   // Delete account state — hoisted here to comply with Rules of Hooks
@@ -657,9 +660,15 @@ const HelpCenter: React.FC = () => {
             <p className="text-sm text-gray-600 dark:text-gray-300">
               Update your name, phone number, date of birth, and profile photo from your account profile page.
             </p>
-            <Link to="/profile">
-              <Button variant="outline" className="w-full">Go to Profile</Button>
-            </Link>
+            {user ? (
+              <Link to="/profile">
+                <Button variant="outline" className="w-full">Go to Profile</Button>
+              </Link>
+            ) : (
+              <Button variant="outline" className="w-full" onClick={openAuthModal}>
+                Go to Profile
+              </Button>
+            )}
           </CardContent>
         </Card>
 
@@ -674,9 +683,15 @@ const HelpCenter: React.FC = () => {
             <p className="text-sm text-gray-600 dark:text-gray-300">
               Change your password or manage login methods. Use a strong, unique password to keep your account safe.
             </p>
-            <Link to="/profile">
-              <Button variant="outline" className="w-full">Manage Security</Button>
-            </Link>
+            {user ? (
+              <Link to="/profile">
+                <Button variant="outline" className="w-full">Manage Security</Button>
+              </Link>
+            ) : (
+              <Button variant="outline" className="w-full" onClick={openAuthModal}>
+                Manage Security
+              </Button>
+            )}
           </CardContent>
         </Card>
 
@@ -691,9 +706,15 @@ const HelpCenter: React.FC = () => {
             <p className="text-sm text-gray-600 dark:text-gray-300">
               View your wallet balance, transaction history, and use your balance at checkout for faster payments.
             </p>
-            <Link to="/wallet">
-              <Button variant="outline" className="w-full">View Wallet</Button>
-            </Link>
+            {user ? (
+              <Link to="/wallet">
+                <Button variant="outline" className="w-full">View Wallet</Button>
+              </Link>
+            ) : (
+              <Button variant="outline" className="w-full" onClick={openAuthModal}>
+                View Wallet
+              </Button>
+            )}
           </CardContent>
         </Card>
 
@@ -708,9 +729,15 @@ const HelpCenter: React.FC = () => {
             <p className="text-sm text-gray-600 dark:text-gray-300">
               View all your past and current orders, track deliveries, and initiate returns from one place.
             </p>
-            <Link to="/my-orders">
-              <Button variant="outline" className="w-full">View Orders</Button>
-            </Link>
+            {user ? (
+              <Link to="/my-orders">
+                <Button variant="outline" className="w-full">View Orders</Button>
+              </Link>
+            ) : (
+              <Button variant="outline" className="w-full" onClick={openAuthModal}>
+                View Orders
+              </Button>
+            )}
           </CardContent>
         </Card>
       </div>
@@ -738,8 +765,8 @@ const HelpCenter: React.FC = () => {
                 a: 'You can add or update delivery addresses during checkout, or visit your Profile page to manage your saved addresses.',
               },
               {
-                q: 'Why is my account suspended?',
-                a: 'Accounts may be suspended due to suspicious activity, policy violations, or unpaid disputes. Please contact support for assistance in resolving your account status.',
+                q: 'How do I request deletion of my personal data?',
+                a: 'You can request the deletion of your personal data without deleting your account. Visit our Privacy Policy page or contact our support team at support@myplug.co.ke with your request. We will process your request within 30 days. Data that may be deleted includes your profile information, order history, and saved addresses. Some data may be retained for legal compliance or as required by law. For more details, please refer to our Privacy Policy.',
               },
               {
                 q: 'How do I delete my account?',
