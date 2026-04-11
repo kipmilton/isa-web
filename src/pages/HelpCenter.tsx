@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import SupportTicketDialog from '@/components/support/SupportTicketDialog';
 import { useAuth } from '@/hooks/useAuth';
 import useSEO from '@/hooks/useSEO';
@@ -39,7 +40,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useAuthModal } from '@/contexts/AuthModalContext';
 
-type SectionType = 'returns' | 'faqs' | 'contact' | 'tracking' | 'account' | 'delete-account';
+type SectionType = 'returns' | 'faqs' | 'contact' | 'tracking' | 'account' | 'delete-account' | 'delete-my-data';
 
 const HelpCenter: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -58,6 +59,13 @@ const HelpCenter: React.FC = () => {
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteSuccess, setDeleteSuccess] = useState(false);
 
+  // Delete my data request state
+  const [deleteMyDataEmail, setDeleteMyDataEmail] = useState('');
+  const [deleteMyDataPassword, setDeleteMyDataPassword] = useState('');
+  const [deleteMyDataRequest, setDeleteMyDataRequest] = useState('');
+  const [deleteMyDataSubmitting, setDeleteMyDataSubmitting] = useState(false);
+  const [deleteMyDataSuccess, setDeleteMyDataSuccess] = useState(false);
+
   // SEO for help center
   useSEO({
     title: PAGE_SEO.helpCenter.title,
@@ -69,7 +77,7 @@ const HelpCenter: React.FC = () => {
 
   useEffect(() => {
     const section = searchParams.get('section') as SectionType;
-    if (section && ['returns', 'faqs', 'contact', 'tracking', 'account', 'delete-account'].includes(section)) {
+    if (section && ['returns', 'faqs', 'contact', 'tracking', 'account', 'delete-account', 'delete-my-data'].includes(section)) {
       setActiveSection(section);
     }
   }, [searchParams]);
@@ -81,10 +89,11 @@ const HelpCenter: React.FC = () => {
     }
   }, []);
 
-  // Sync deleteEmail with logged-in user's email
+  // Sync deleteEmail and delete-my-data email with logged-in user's email
   useEffect(() => {
     if (user?.email) {
       setDeleteEmail(user.email);
+      setDeleteMyDataEmail(user.email);
     }
   }, [user]);
 
@@ -99,6 +108,7 @@ const HelpCenter: React.FC = () => {
     { id: 'contact' as SectionType, label: 'Contact Support', icon: MessageSquare },
     { id: 'tracking' as SectionType, label: 'Order Tracking', icon: Package },
     { id: 'account' as SectionType, label: 'Account Management', icon: User },
+    { id: 'delete-my-data' as SectionType, label: 'Delete My Data', icon: ShieldCheck },
     { id: 'delete-account' as SectionType, label: 'Delete Account', icon: AlertTriangle },
   ];
 
@@ -875,6 +885,161 @@ const HelpCenter: React.FC = () => {
     }
   };
 
+  const handleDeleteMyDataRequest = async () => {
+    const email = deleteMyDataEmail.trim();
+    const password = deleteMyDataPassword;
+    const requestText = deleteMyDataRequest.trim();
+
+    if (!email || !password || !requestText) {
+      toast({
+        title: "Error",
+        description: "Please fill in your email, password, and request details.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setDeleteMyDataSubmitting(true);
+    try {
+      let userId = user?.id;
+
+      const normalizedEmail = user?.email || email;
+
+      const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
+        email: normalizedEmail,
+        password,
+      });
+
+      if (authError || !authData.user) {
+        toast({
+          title: "Authentication Failed",
+          description: "Invalid email or password. Please check your credentials.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      userId = authData.user.id;
+
+      const { error: ticketError } = await supabase
+        .from('support_tickets')
+        .insert({
+          user_id: userId,
+          title: 'Request to delete personal data',
+          description: requestText,
+          category: 'Data Privacy Complaint',
+          priority: 'high',
+        });
+
+      if (ticketError) {
+        throw ticketError;
+      }
+
+      setDeleteMyDataSuccess(true);
+      setDeleteMyDataRequest('');
+      toast({
+        title: "Request Submitted",
+        description: "Your data deletion request has been sent. We aim to resolve it within 72 hours.",
+      });
+    } catch (error) {
+      console.error('Delete my data request error:', error);
+      toast({
+        title: "Error",
+        description: "Unable to submit your request. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setDeleteMyDataSubmitting(false);
+    }
+  };
+
+  const renderDeleteMyDataSection = () => {
+    return (
+      <div className="space-y-8">
+        <div className="bg-gradient-to-r from-primary/10 to-primary/5 rounded-xl p-6 md:p-8">
+          <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2">
+            Request Data Deletion
+          </h2>
+          <p className="text-gray-600 max-w-2xl">
+            Submit a request to delete some or all of your data without deleting your account. We will process your request within 72 hours.
+          </p>
+        </div>
+
+        {deleteMyDataSuccess && (
+          <Alert className="border-green-200 bg-green-50">
+            <CheckCircle2 className="h-4 w-4 text-green-600" />
+            <AlertDescription className="text-green-800">
+              Your request has been submitted successfully. We will review it and complete deletion within 72 hours.
+            </AlertDescription>
+          </Alert>
+        )}
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Submit a Data Privacy Complaint</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="grid gap-4 md:grid-cols-2">
+              <div>
+                <Label htmlFor="deleteDataEmail">Email Address</Label>
+                <Input
+                  id="deleteDataEmail"
+                  type="email"
+                  value={deleteMyDataEmail}
+                  onChange={(e) => setDeleteMyDataEmail(e.target.value)}
+                  placeholder="Enter your account email"
+                  className="mt-1"
+                  required
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="deleteDataPassword">Password</Label>
+                <Input
+                  id="deleteDataPassword"
+                  type="password"
+                  value={deleteMyDataPassword}
+                  onChange={(e) => setDeleteMyDataPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  className="mt-1"
+                  required
+                />
+              </div>
+            </div>
+
+            <div>
+              <Label htmlFor="deleteDataRequest">What data should be deleted?</Label>
+              <Textarea
+                id="deleteDataRequest"
+                value={deleteMyDataRequest}
+                onChange={(e) => setDeleteMyDataRequest(e.target.value)}
+                placeholder="e.g. Delete my order history and saved addresses"
+                className="min-h-[140px] mt-1"
+                required
+              />
+            </div>
+
+            <div className="bg-blue-50 border border-blue-100 rounded-lg p-4">
+              <p className="font-semibold text-blue-900 mb-2">Need to delete cart or wishlist history?</p>
+              <p className="text-sm text-blue-700">
+                To clear your cart history, open your Cart page and remove all items. To clear wishlist history, go to Wishlist and remove saved items. These actions immediately remove your saved selections from the website and app.
+              </p>
+            </div>
+
+            <Button
+              type="button"
+              onClick={handleDeleteMyDataRequest}
+              disabled={deleteMyDataSubmitting || !deleteMyDataEmail || !deleteMyDataPassword || !deleteMyDataRequest.trim()}
+              className="w-full"
+            >
+              {deleteMyDataSubmitting ? 'Submitting Request...' : 'Submit Data Deletion Request'}
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  };
+
   const renderDeleteAccountSection = () => {
     if (deleteSuccess) {
       return (
@@ -1082,6 +1247,7 @@ const HelpCenter: React.FC = () => {
             {activeSection === 'contact' && renderContactSection()}
             {activeSection === 'tracking' && renderTrackingSection()}
             {activeSection === 'account' && renderAccountSection()}
+            {activeSection === 'delete-my-data' && renderDeleteMyDataSection()}
             {activeSection === 'delete-account' && renderDeleteAccountSection()}
           </div>
         </div>
