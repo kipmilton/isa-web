@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { 
   RotateCcw, 
   HelpCircle, 
@@ -22,22 +23,37 @@ import {
   Search,
   AlertTriangle,
   Phone,
-  Mail
+  Mail,
+  Eye,
+  EyeOff,
+  Loader2
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import SupportTicketDialog from '@/components/support/SupportTicketDialog';
 import { useAuth } from '@/hooks/useAuth';
 import useSEO from '@/hooks/useSEO';
 import { PAGE_SEO } from '@/utils/seo/seoConfig';
 import { generateFAQSchema } from '@/utils/seo/schemaMarkup';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
 
-type SectionType = 'returns' | 'faqs' | 'contact' | 'tracking' | 'account';
+type SectionType = 'returns' | 'faqs' | 'contact' | 'tracking' | 'account' | 'delete-account';
 
 const HelpCenter: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeSection, setActiveSection] = useState<SectionType>('returns');
   const [searchQuery, setSearchQuery] = useState('');
   const { user } = useAuth();
+  const { toast } = useToast();
+
+  // Delete account state — hoisted here to comply with Rules of Hooks
+  const [deleteEmail, setDeleteEmail] = useState('');
+  const [deletePassword, setDeletePassword] = useState('');
+  const [confirmText, setConfirmText] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteSuccess, setDeleteSuccess] = useState(false);
 
   // SEO for help center
   useSEO({
@@ -50,7 +66,7 @@ const HelpCenter: React.FC = () => {
 
   useEffect(() => {
     const section = searchParams.get('section') as SectionType;
-    if (section && ['returns', 'faqs', 'contact', 'tracking', 'account'].includes(section)) {
+    if (section && ['returns', 'faqs', 'contact', 'tracking', 'account', 'delete-account'].includes(section)) {
       setActiveSection(section);
     }
   }, [searchParams]);
@@ -61,6 +77,13 @@ const HelpCenter: React.FC = () => {
       window.scrollTo(0, 0);
     }
   }, []);
+
+  // Sync deleteEmail with logged-in user's email
+  useEffect(() => {
+    if (user?.email) {
+      setDeleteEmail(user.email);
+    }
+  }, [user]);
 
   const handleSectionChange = (section: SectionType) => {
     setActiveSection(section);
@@ -73,6 +96,7 @@ const HelpCenter: React.FC = () => {
     { id: 'contact' as SectionType, label: 'Contact Support', icon: MessageSquare },
     { id: 'tracking' as SectionType, label: 'Order Tracking', icon: Package },
     { id: 'account' as SectionType, label: 'Account Management', icon: User },
+    { id: 'delete-account' as SectionType, label: 'Delete Account', icon: AlertTriangle },
   ];
 
   // Non-returnable items
@@ -322,7 +346,7 @@ const HelpCenter: React.FC = () => {
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            {returnSteps.map((step, index) => (
+            {returnSteps.map((step) => (
               <div 
                 key={step.step}
                 className="flex gap-4 p-4 bg-gray-50 dark:bg-slate-800 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors"
@@ -617,7 +641,7 @@ const HelpCenter: React.FC = () => {
           Account Management
         </h2>
         <p className="text-gray-600 max-w-2xl">
-          Manage your MyPlug account settings and preferences.
+          Manage your MyPlug account settings, preferences, and personal information.
         </p>
       </div>
 
@@ -625,16 +649,16 @@ const HelpCenter: React.FC = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <User className="w-5 h-5" />
+              <User className="w-5 h-5 text-primary" />
               Profile Settings
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <p className="text-gray-600 mb-4">
-              Update your personal information, delivery addresses, and contact details.
+          <CardContent className="space-y-3">
+            <p className="text-sm text-gray-600 dark:text-gray-300">
+              Update your name, phone number, date of birth, and profile photo from your account profile page.
             </p>
             <Link to="/profile">
-              <Button variant="outline">Manage Profile</Button>
+              <Button variant="outline" className="w-full">Go to Profile</Button>
             </Link>
           </CardContent>
         </Card>
@@ -642,61 +666,356 @@ const HelpCenter: React.FC = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Package className="w-5 h-5" />
+              <ShieldCheck className="w-5 h-5 text-primary" />
+              Security & Password
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-gray-600 dark:text-gray-300">
+              Change your password or manage login methods. Use a strong, unique password to keep your account safe.
+            </p>
+            <Link to="/profile">
+              <Button variant="outline" className="w-full">Manage Security</Button>
+            </Link>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <CreditCard className="w-5 h-5 text-primary" />
+              MyPlug Wallet
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-gray-600 dark:text-gray-300">
+              View your wallet balance, transaction history, and use your balance at checkout for faster payments.
+            </p>
+            <Link to="/wallet">
+              <Button variant="outline" className="w-full">View Wallet</Button>
+            </Link>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Package className="w-5 h-5 text-primary" />
               Order History
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <p className="text-gray-600 mb-4">
-              View your past orders, track deliveries, and manage returns.
+          <CardContent className="space-y-3">
+            <p className="text-sm text-gray-600 dark:text-gray-300">
+              View all your past and current orders, track deliveries, and initiate returns from one place.
             </p>
             <Link to="/my-orders">
-              <Button variant="outline">View Orders</Button>
-            </Link>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <CreditCard className="w-5 h-5" />
-              Wallet & Payments
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-gray-600 mb-4">
-              Check your wallet balance and view transaction history.
-            </p>
-            <Link to="/profile">
-              <Button variant="outline">View Wallet</Button>
-            </Link>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5" />
-              Security
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-gray-600 mb-4">
-              Manage your password and security settings.
-            </p>
-            <Link to="/profile">
-              <Button variant="outline">Security Settings</Button>
+              <Button variant="outline" className="w-full">View Orders</Button>
             </Link>
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <HelpCircle className="w-5 h-5 text-primary" />
+            Common Account Questions
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Accordion type="single" collapsible className="w-full">
+            {[
+              {
+                q: 'How do I reset my password?',
+                a: 'On the sign-in page, click "Forgot Password" and enter your email address. You\'ll receive a reset link within a few minutes. Check your spam folder if you don\'t see it.',
+              },
+              {
+                q: 'Can I change my email address?',
+                a: 'Currently, email address changes require contacting our support team. Please raise a support ticket or email us at support@myplug.co.ke with your request.',
+              },
+              {
+                q: 'How do I update my delivery address?',
+                a: 'You can add or update delivery addresses during checkout, or visit your Profile page to manage your saved addresses.',
+              },
+              {
+                q: 'Why is my account suspended?',
+                a: 'Accounts may be suspended due to suspicious activity, policy violations, or unpaid disputes. Please contact support for assistance in resolving your account status.',
+              },
+              {
+                q: 'How do I delete my account?',
+                a: 'You can permanently delete your account from the "Delete Account" section in this Help Center. Note that this action is irreversible.',
+              },
+            ].map((faq, index) => (
+              <AccordionItem key={index} value={`account-${index}`}>
+                <AccordionTrigger className="text-left">{faq.q}</AccordionTrigger>
+                <AccordionContent className="text-gray-600 dark:text-gray-300">
+                  {faq.a}
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        </CardContent>
+      </Card>
+
+      <Card className="border-red-200">
+        <CardContent className="pt-6">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h4 className="font-semibold text-red-600 flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4" />
+                Delete Your Account
+              </h4>
+              <p className="text-sm text-gray-500 mt-1">
+                Permanently remove your account and personal data. This cannot be undone.
+              </p>
+            </div>
+            <Button
+              variant="destructive"
+              className="shrink-0"
+              onClick={() => handleSectionChange('delete-account')}
+            >
+              Delete Account
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
+
+  const handleDeleteAccount = async () => {
+    if (!deleteEmail || (!user && !deletePassword) || confirmText !== 'delete') {
+      toast({
+        title: "Error",
+        description: user
+          ? "Please type 'delete' to confirm"
+          : "Please fill all fields correctly and type 'delete' to confirm",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsDeleting(true);
+    try {
+      let userId = user?.id;
+
+      if (!user) {
+        const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
+          email: deleteEmail,
+          password: deletePassword,
+        });
+
+        if (authError) {
+          toast({
+            title: "Authentication Failed",
+            description: "Invalid email or password",
+            variant: "destructive",
+          });
+          return;
+        }
+        userId = authData.user.id;
+      }
+
+      const { error: deleteError } = await supabase.rpc('delete_user_account', {
+        p_user_id: userId,
+        p_reason: 'User requested deletion via help center',
+      });
+
+      if (deleteError) {
+        toast({
+          title: "Error",
+          description: "Failed to delete account. Please try again.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      await supabase.auth.signOut();
+
+      setDeleteSuccess(true);
+      toast({
+        title: "Account Deleted",
+        description: "Your account has been successfully deleted",
+      });
+    } catch (error) {
+      console.error('Delete account error:', error);
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred",
+        variant: "destructive",
+      });
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const renderDeleteAccountSection = () => {
+    if (deleteSuccess) {
+      return (
+        <div className="space-y-8">
+          <div className="bg-gradient-to-r from-green-50 to-green-100 rounded-xl p-8 text-center">
+            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <CheckCircle2 className="w-8 h-8 text-green-600" />
+            </div>
+            <h2 className="text-2xl font-bold text-green-900 mb-2">
+              Account Successfully Deleted
+            </h2>
+            <p className="text-green-700 mb-4">
+              😢 We're sad to see you go, but you're welcome back anytime!
+            </p>
+            <p className="text-sm text-green-600">
+              You can create a new account anytime using your email or a different one.
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-8">
+        <div className="bg-gradient-to-r from-red-50 to-red-100 rounded-xl p-6 md:p-8">
+          <h2 className="text-2xl md:text-3xl font-bold text-red-900 mb-2">
+            Delete Your Account
+          </h2>
+          <p className="text-red-700 max-w-2xl">
+            This action cannot be undone. Please read carefully what will happen to your account.
+          </p>
+        </div>
+
+        <Card className="border-red-200">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-red-600">
+              <AlertTriangle className="w-5 h-5" />
+              Important Information
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="grid md:grid-cols-2 gap-6">
+              <div className="bg-red-50 rounded-lg p-4">
+                <h4 className="font-semibold text-red-800 mb-3">What will be deleted:</h4>
+                <ul className="space-y-2 text-sm text-red-700">
+                  <li>• Your authentication credentials (password)</li>
+                  <li>• Your name and email address</li>
+                  <li>• Your phone number and date of birth</li>
+                  <li>• You will not be able to log in again</li>
+                </ul>
+              </div>
+
+              <div className="bg-blue-50 rounded-lg p-4">
+                <h4 className="font-semibold text-blue-800 mb-3">What will be kept:</h4>
+                <ul className="space-y-2 text-sm text-blue-700">
+                  <li>• Your order history (anonymized)</li>
+                  <li>• Gender and location data for analytics</li>
+                  <li>• Data retained for 7 years (legal requirement)</li>
+                </ul>
+              </div>
+            </div>
+
+            <Alert className="border-yellow-200 bg-yellow-50">
+              <AlertTriangle className="h-4 w-4 text-yellow-600" />
+              <AlertDescription className="text-yellow-800">
+                <strong>Warning:</strong> Once deleted, you cannot recover your account or any associated data.
+                You won't be able to log in with this email address again.
+              </AlertDescription>
+            </Alert>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Confirm Account Deletion</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {user ? (
+              <Alert className="border-blue-200 bg-blue-50">
+                <ShieldCheck className="h-4 w-4 text-blue-600" />
+                <AlertDescription className="text-blue-800">
+                  You are currently logged in as <strong>{user.email}</strong>.
+                  No additional authentication required.
+                </AlertDescription>
+              </Alert>
+            ) : (
+              <>
+                <div>
+                  <Label htmlFor="email">Email Address</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    value={deleteEmail}
+                    onChange={(e) => setDeleteEmail(e.target.value)}
+                    placeholder="Enter your email address"
+                    className="mt-1"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="password">Password</Label>
+                  <div className="relative mt-1">
+                    <Input
+                      id="password"
+                      type={showPassword ? "text" : "password"}
+                      value={deletePassword}
+                      onChange={(e) => setDeletePassword(e.target.value)}
+                      placeholder="Enter your password"
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
+                      onClick={() => setShowPassword(!showPassword)}
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </Button>
+                  </div>
+                </div>
+              </>
+            )}
+
+            <div>
+              <Label htmlFor="confirm">Type "delete" to confirm</Label>
+              <Input
+                id="confirm"
+                type="text"
+                value={confirmText}
+                onChange={(e) => setConfirmText(e.target.value.toLowerCase())}
+                placeholder='Type "delete" here'
+                className="mt-1"
+              />
+            </div>
+
+            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+              <p className="text-sm text-yellow-800">
+                <strong>For Google/Apple sign-in users:</strong> If you created your account using Google or Apple,
+                please sign in with that provider first, then go to your Profile Settings and click "Delete Account".
+                This help center deletion is for email/password accounts only.
+              </p>
+            </div>
+
+            <Button
+              onClick={handleDeleteAccount}
+              disabled={isDeleting || !deleteEmail || (!user && !deletePassword) || confirmText !== 'delete'}
+              variant="destructive"
+              className="w-full"
+            >
+              {isDeleting ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Deleting Account...
+                </>
+              ) : (
+                "Permanently Delete My Account"
+              )}
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  };
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-slate-900 flex flex-col">
       <Header />
-      
+
       <main className="flex-1 container mx-auto px-4 py-8">
         {/* Breadcrumb */}
         <div className="flex items-center gap-2 text-sm text-gray-500 mb-6">
@@ -736,6 +1055,7 @@ const HelpCenter: React.FC = () => {
             {activeSection === 'contact' && renderContactSection()}
             {activeSection === 'tracking' && renderTrackingSection()}
             {activeSection === 'account' && renderAccountSection()}
+            {activeSection === 'delete-account' && renderDeleteAccountSection()}
           </div>
         </div>
       </main>
