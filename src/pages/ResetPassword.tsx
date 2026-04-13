@@ -186,7 +186,7 @@ const ResetPassword = () => {
     setIsResending(true);
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(resendEmail, {
-        redirectTo: 'https://myplug.co.ke/auth/reset-password'
+        redirectTo: 'https://www.myplug.co.ke/auth/reset-password'
       });
 
       if (error) {

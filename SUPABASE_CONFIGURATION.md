@@ -62,7 +62,7 @@
     
     <div class="footer">
       <p>&copy; 2024 MyPlug. All rights reserved.</p>
-      <p>Have questions? <a href="https://myplug.co.ke/help-center" style="color: #f97316;">Visit our help center</a></p>
+      <p>Have questions? <a href="https://www.myplug.co.ke/help-center" style="color: #f97316;">Visit our help center</a></p>
     </div>
   </div>
 </body>
@@ -208,7 +208,7 @@
     
     <div class="footer">
       <p>&copy; 2024 MyPlug. All rights reserved.</p>
-      <p><a href="https://myplug.co.ke/help-center" style="color: #f97316;">Need help?</a></p>
+      <p><a href="https://www.myplug.co.ke/help-center" style="color: #f97316;">Need help?</a></p>
     </div>
   </div>
 </body>

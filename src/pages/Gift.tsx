@@ -60,7 +60,7 @@ const Gift = () => {
     title: PAGE_SEO.gift.title,
     description: PAGE_SEO.gift.description,
     keywords: PAGE_SEO.gift.keywords,
-    url: 'https://myplug.co.ke/gift'
+    url: 'https://www.myplug.co.ke/gift'
   });
 
   // Check for rejected vendors on page load

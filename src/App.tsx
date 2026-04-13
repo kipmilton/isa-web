@@ -87,7 +87,7 @@ const App = () => {
                             h1: 'Your Business, Fully in Control — The MyPlug Vendor Dashboard',
                             body: 'The MyPlug Vendor Dashboard is the central hub where merchants track sales in real time, manage product inventory, and communicate directly with customers — all from one place. Whether you\'re a first-time seller or scaling an established business, our tools are built to help you grow faster across Kenya. Join hundreds of active vendors already using MyPlug to run their shops smarter.',
                             ctaText: 'Sign In to Manage Your Store',
-                            canonical: 'https://myplug.co.ke/vendor'
+                            canonical: 'https://www.myplug.co.ke/vendor'
                           }}>
                           <VendorDashboard />
                         </AuthGuard>
@@ -100,7 +100,7 @@ const App = () => {
                             h1: 'Meet MyPlug — The Smarter Way to Shop Through Chat',
                             body: 'Ask MyPlug is a conversational way of shopping that lets customers describe exactly what they\'re looking for and instantly receive matched products from local vendors. Instead of browsing endless pages, simply chat your request and get curated suggestions in seconds. When you\'re ready, checkout happens seamlessly inside the same conversation — no page-jumping required.',
                             ctaText: 'Sign In to Start shopping',
-                            canonical: 'https://myplug.co.ke/chat'
+                            canonical: 'https://www.myplug.co.ke/chat'
                           }}>
                           <Chat />
                         </AuthGuard>
@@ -113,7 +113,7 @@ const App = () => {
                             h1: 'The Thoughtful Way to Gift — Personalized Suggestions for Every Loved One',
                             body: "MyPlug's gifting program takes the guesswork out of finding the perfect present by suggesting curated gifts tailored to your recipient's personality and your budget. Whether it's a birthday, anniversary, or just because — our smart recommendations pull from hundreds of local vendors so every gift feels personal. Sign in to save wishlists, track gift orders, and send directly to your loved one's door.",
                             ctaText: 'Sign In to Find the Perfect Gift',
-                            canonical: 'https://myplug.co.ke/gift'
+                            canonical: 'https://www.myplug.co.ke/gift'
                           }}>
                           <Gift />
                         </AuthGuard>
@@ -130,7 +130,7 @@ const App = () => {
                             h1: 'Your Business, Fully in Control — The MyPlug Vendor Dashboard',
                             body: 'The MyPlug Vendor Dashboard is the central hub where merchants track sales in real time, manage product inventory, and communicate directly with customers — all from one place. Whether you\'re a first-time seller or scaling an established business, our tools are built to help you grow faster across Kenya. Join hundreds of active vendors already using MyPlug to run their shops smarter.',
                             ctaText: 'Sign In to Manage Your Store',
-                            canonical: 'https://myplug.co.ke/vendor-dashboard'
+                            canonical: 'https://www.myplug.co.ke/vendor-dashboard'
                           }}>
                           <VendorDashboard />
                         </AuthGuard>

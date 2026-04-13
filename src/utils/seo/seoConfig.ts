@@ -1,12 +1,12 @@
 // MyPlug SEO Configuration
 export const SEO_CONFIG = {
   siteName: 'MyPlug',
-  siteUrl: 'https://myplug.co.ke',
+  siteUrl: 'https://www.myplug.co.ke',
   slogan: 'Do It Anyway',
   tagline: 'Shop Through Chat',
   defaultTitle: 'MyPlug - Shop Through Chat Kenya | Ask MyPlug to Buy Online',
   defaultDescription: "Kenya's first Shop Through Chat marketplace. Browse products, chat with vendors, pay securely. Fast delivery in Nairobi & nationwide. Do It Anyway! 🛍️",
-  defaultImage: 'https://myplug.co.ke/myplug-logo.png',
+  defaultImage: 'https://www.myplug.co.ke/myplug-logo.png',
   locale: 'en_KE',
   twitterHandle: '@myplug_tech',
   facebookPage: 'https://facebook.com/myplug',

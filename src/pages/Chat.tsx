@@ -146,7 +146,7 @@ const Chat = () => {
     title: PAGE_SEO.chat.title,
     description: PAGE_SEO.chat.description,
     keywords: PAGE_SEO.chat.keywords,
-    url: 'https://myplug.co.ke/chat'
+    url: 'https://www.myplug.co.ke/chat'
   });
 
   // Load conversations when user is available

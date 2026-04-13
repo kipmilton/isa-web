@@ -257,7 +257,7 @@ const Index = () => {
     title: PAGE_SEO.home.title,
     description: PAGE_SEO.home.description,
     keywords: PAGE_SEO.home.keywords,
-    url: 'https://myplug.co.ke/',
+    url: 'https://www.myplug.co.ke/',
     schema: [
       generateOrganizationSchema(),
       generateWebsiteSchema(),

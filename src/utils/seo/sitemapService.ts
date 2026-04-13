@@ -146,73 +146,73 @@ ${sitemapEntries}
     return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://myplug.co.ke/</loc>
+    <loc>https://www.myplug.co.ke/</loc>
     <lastmod>${today}</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://myplug.co.ke/shop</loc>
+    <loc>https://www.myplug.co.ke/shop</loc>
     <lastmod>${today}</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://myplug.co.ke/chat</loc>
+    <loc>https://www.myplug.co.ke/chat</loc>
     <lastmod>${today}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://myplug.co.ke/gift</loc>
+    <loc>https://www.myplug.co.ke/gift</loc>
     <lastmod>${today}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://myplug.co.ke/vendors</loc>
+    <loc>https://www.myplug.co.ke/vendors</loc>
     <lastmod>${today}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://myplug.co.ke/help-center</loc>
+    <loc>https://www.myplug.co.ke/help-center</loc>
     <lastmod>${today}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://myplug.co.ke/shop?category=electronics</loc>
+    <loc>https://www.myplug.co.ke/shop?category=electronics</loc>
     <lastmod>${today}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://myplug.co.ke/shop?category=fashion</loc>
+    <loc>https://www.myplug.co.ke/shop?category=fashion</loc>
     <lastmod>${today}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://myplug.co.ke/shop?category=home</loc>
+    <loc>https://www.myplug.co.ke/shop?category=home</loc>
     <lastmod>${today}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://myplug.co.ke/shop?category=beauty</loc>
+    <loc>https://www.myplug.co.ke/shop?category=beauty</loc>
     <lastmod>${today}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://myplug.co.ke/shop?category=sports</loc>
+    <loc>https://www.myplug.co.ke/shop?category=sports</loc>
     <lastmod>${today}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://myplug.co.ke/shop?category=books</loc>
+    <loc>https://www.myplug.co.ke/shop?category=books</loc>
     <lastmod>${today}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>

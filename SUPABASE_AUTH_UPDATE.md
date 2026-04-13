@@ -65,7 +65,7 @@ const { error } = await supabase.auth.signInWithOtp({
 ```tsx
 // Calls resetPasswordForEmail() - Sends recovery email with code & magic link
 const { error } = await supabase.auth.resetPasswordForEmail(email, {
-  redirectTo: `https://myplug.co.ke/verify-reset`
+  redirectTo: `https://www.myplug.co.ke/verify-reset`
 });
 
 // Email sent contains:

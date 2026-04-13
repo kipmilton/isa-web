@@ -7,7 +7,7 @@ export interface ShareMetadata {
 }
 
 export class SocialShareService {
-  private static readonly BASE_URL = 'https://myplug.co.ke';
+  private static readonly BASE_URL = 'https://www.myplug.co.ke';
   private static readonly DEFAULT_IMAGE = '/myplug-logo.png';
   private static readonly DEFAULT_TITLE = 'MyPlug - Shop Smarter, Buy Better';
   private static readonly DEFAULT_DESCRIPTION = 'Smart Shopping Assistant — Explore, Shop, Deliver. Enjoy a seamless online shopping experience, two clicks away.';

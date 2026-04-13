@@ -176,7 +176,7 @@ const ShopDashboard = () => {
     keywords: selectedCategory !== 'All' 
       ? PAGE_SEO.category(selectedCategory, products.length).keywords 
       : PAGE_SEO.shop.keywords,
-    url: `https://myplug.co.ke/shop${selectedCategory !== 'All' ? `?category=${selectedCategory.toLowerCase()}` : ''}`,
+    url: `https://www.myplug.co.ke/shop${selectedCategory !== 'All' ? `?category=${selectedCategory.toLowerCase()}` : ''}`,
     schema: products.length > 0 ? generateItemListSchema(products.slice(0, 10).map(p => ({
       id: p.id,
       name: p.name,

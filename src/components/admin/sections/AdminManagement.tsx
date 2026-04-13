@@ -92,7 +92,7 @@ const AdminManagement = ({ currentUserId }: { currentUserId: string }) => {
         email: newAdminEmail,
         password: defaultPassword,
         options: {
-          emailRedirectTo: "https://myplug.co.ke/auth/verify",
+          emailRedirectTo: "https://www.myplug.co.ke/auth/verify",
           data: {
             user_type: 'admin',
             role: newAdminRole

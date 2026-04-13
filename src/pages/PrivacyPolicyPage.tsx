@@ -10,7 +10,7 @@ export default function PrivacyPolicyPage() {
     title: PAGE_SEO.privacyPolicy.title,
     description: PAGE_SEO.privacyPolicy.description,
     keywords: PAGE_SEO.privacyPolicy.keywords,
-    url: "https://myplug.co.ke/privacy-policy",
+    url: "https://www.myplug.co.ke/privacy-policy",
   });
 
   return (

@@ -82,7 +82,7 @@ const ProductDetail = () => {
     description: PAGE_SEO.product(product.name, product.category || 'Product', product.price).description,
     keywords: PAGE_SEO.product(product.name, product.category || 'Product', product.price).keywords,
     image: product.main_image || undefined,
-    url: `https://myplug.co.ke/product/${product.id}`,
+    url: `https://www.myplug.co.ke/product/${product.id}`,
     type: 'product',
     schema: [
       generateProductSchema({

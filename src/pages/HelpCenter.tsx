@@ -71,7 +71,7 @@ const HelpCenter: React.FC = () => {
     title: PAGE_SEO.helpCenter.title,
     description: PAGE_SEO.helpCenter.description,
     keywords: PAGE_SEO.helpCenter.keywords,
-    url: 'https://myplug.co.ke/help-center',
+    url: 'https://www.myplug.co.ke/help-center',
     schema: generateFAQSchema()
   });
 
