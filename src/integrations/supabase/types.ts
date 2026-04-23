@@ -1929,7 +1929,7 @@ export type Database = {
       orders: {
         Row: {
           actual_delivery_date: string | null
-          billing_address: Json
+          billing_address: Json | null
           completion_code: string | null
           created_at: string | null
           currency: string | null
@@ -1946,7 +1946,7 @@ export type Database = {
           delivery_type: string | null
           discount_amount: number | null
           estimated_delivery_date: string | null
-          fulfillment_method: string
+          fulfillment_method: string | null
           id: string
           is_gift: boolean
           mpesa_transaction_id: string | null
@@ -1971,7 +1971,7 @@ export type Database = {
         }
         Insert: {
           actual_delivery_date?: string | null
-          billing_address?: Json
+          billing_address?: Json | null
           completion_code?: string | null
           created_at?: string | null
           currency?: string | null
@@ -1988,7 +1988,7 @@ export type Database = {
           delivery_type?: string | null
           discount_amount?: number | null
           estimated_delivery_date?: string | null
-          fulfillment_method: string
+          fulfillment_method?: string | null
           id?: string
           is_gift?: boolean
           mpesa_transaction_id?: string | null
@@ -2013,7 +2013,7 @@ export type Database = {
         }
         Update: {
           actual_delivery_date?: string | null
-          billing_address?: Json
+          billing_address?: Json | null
           completion_code?: string | null
           created_at?: string | null
           currency?: string | null
@@ -2030,7 +2030,7 @@ export type Database = {
           delivery_type?: string | null
           discount_amount?: number | null
           estimated_delivery_date?: string | null
-          fulfillment_method?: string
+          fulfillment_method?: string | null
           id?: string
           is_gift?: boolean
           mpesa_transaction_id?: string | null
