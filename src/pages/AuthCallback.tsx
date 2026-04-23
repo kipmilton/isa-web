@@ -139,7 +139,7 @@ const AuthCallback = () => {
               setVendorStatus('pending');
               navigate('/vendor-onboarding');
             } else {
-              navigate('/shop');
+              navigate('/chat');
             }
           } else if (profile) {
             // Existing user - redirect based on user type and status
@@ -187,8 +187,8 @@ const AuthCallback = () => {
                 navigate('/delivery-pending');
               }
             } else {
-              // Customer - redirect to shop
-              navigate('/shop');
+              // Customer - redirect to chat (default landing)
+              navigate('/chat');
             }
           }
         } else {
