@@ -1948,6 +1948,7 @@ export type Database = {
           estimated_delivery_date: string | null
           fulfillment_method: string
           id: string
+          is_gift: boolean
           mpesa_transaction_id: string | null
           notes: string | null
           order_number: string
@@ -1989,6 +1990,7 @@ export type Database = {
           estimated_delivery_date?: string | null
           fulfillment_method: string
           id?: string
+          is_gift?: boolean
           mpesa_transaction_id?: string | null
           notes?: string | null
           order_number: string
@@ -2030,6 +2032,7 @@ export type Database = {
           estimated_delivery_date?: string | null
           fulfillment_method?: string
           id?: string
+          is_gift?: boolean
           mpesa_transaction_id?: string | null
           notes?: string | null
           order_number?: string
