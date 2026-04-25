@@ -46,6 +46,8 @@ import ResetPassword from "./pages/ResetPassword";
 import VerifyEmail from "./pages/VerifyEmail";
 import VerifyReset from "./pages/VerifyReset";
 import SetNewPassword from "./pages/SetNewPassword";
+import PaymentSuccess from "./pages/PaymentSuccess";
+import PaymentFailed from "./pages/PaymentFailed";
 
 const queryClient = new QueryClient();
 
@@ -217,6 +219,9 @@ const App = () => {
                         </AuthGuard>
                       } />
                       <Route path="/shared/:shareCode" element={<SharedContentPage />} />
+                      <Route path="/payment/callback" element={<PaymentSuccess />} />
+                      <Route path="/payment/success" element={<PaymentSuccess />} />
+                      <Route path="/payment/failed" element={<PaymentFailed />} />
                       {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                       <Route path="*" element={<NotFound />} />
                     </Routes>

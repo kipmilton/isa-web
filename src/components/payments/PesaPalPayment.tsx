@@ -50,6 +50,10 @@ export default function PesaPalPayment({
       setLoading(true);
       setStatus('pending');
       
+      // Per-platform callback URL — web sends its own page so mobile app users
+      // (sharing the same backend) aren't redirected to the website.
+      const webCallbackUrl = `${window.location.origin}/payment/callback`;
+
       const { data, error } = await supabase.functions.invoke('isa-pay/initiate', {
         body: {
           user_id: userId,
@@ -63,6 +67,8 @@ export default function PesaPalPayment({
           phone_number: phoneNumber,
           first_name: firstName,
           last_name: lastName,
+          callback_url: webCallbackUrl,
+          platform: 'web'
         }
       });
 
