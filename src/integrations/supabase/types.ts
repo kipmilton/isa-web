@@ -2066,24 +2066,33 @@ export type Database = {
       payments: {
         Row: {
           amount: number | null
+          gateway_response: Json | null
           id: string
           order_id: string
           payment_method: string | null
           status: string | null
+          transaction_id: string | null
+          updated_at: string | null
         }
         Insert: {
           amount?: number | null
+          gateway_response?: Json | null
           id?: string
           order_id: string
           payment_method?: string | null
           status?: string | null
+          transaction_id?: string | null
+          updated_at?: string | null
         }
         Update: {
           amount?: number | null
+          gateway_response?: Json | null
           id?: string
           order_id?: string
           payment_method?: string | null
           status?: string | null
+          transaction_id?: string | null
+          updated_at?: string | null
         }
         Relationships: [
           {
@@ -3278,6 +3287,65 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      transactions: {
+        Row: {
+          amount: number | null
+          created_at: string
+          currency: string | null
+          external_reference: string | null
+          gateway_response: Json | null
+          id: string
+          metadata: Json | null
+          order_id: string | null
+          payment_channel: string | null
+          provider: string
+          redirect_url: string | null
+          reference_id: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          amount?: number | null
+          created_at?: string
+          currency?: string | null
+          external_reference?: string | null
+          gateway_response?: Json | null
+          id?: string
+          metadata?: Json | null
+          order_id?: string | null
+          payment_channel?: string | null
+          provider?: string
+          redirect_url?: string | null
+          reference_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number | null
+          created_at?: string
+          currency?: string | null
+          external_reference?: string | null
+          gateway_response?: Json | null
+          id?: string
+          metadata?: Json | null
+          order_id?: string | null
+          payment_channel?: string | null
+          provider?: string
+          redirect_url?: string | null
+          reference_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transactions_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       trending_posts: {
         Row: {
@@ -4755,6 +4823,20 @@ export type Database = {
       get_vendor_commission_rate: {
         Args: { category_path_param: string; vendor_id_param: string }
         Returns: number
+      }
+      handle_pesapal_webhook: {
+        Args: {
+          p_gateway_response?: Json
+          p_payment_channel?: string
+          p_reference_id?: string
+          p_status?: string
+          p_transaction_id?: string
+        }
+        Returns: {
+          order_id: string
+          transaction_id: string
+          transaction_status: string
+        }[]
       }
       has_admin_role: {
         Args: { _role?: string; _user_id: string }
