@@ -36,7 +36,7 @@ async function reconcileTransactionStatus(params: {
   if (fetchError) throw fetchError;
   if (!existingTx) throw new Error('Transaction not found');
 
-  const mergedMetadata = {
+  const mergedMetadata: Record<string, unknown> = {
     ...((existingTx.metadata as Record<string, unknown> | null) || {}),
     ...(gatewayResponse || {}),
     last_synced_at: new Date().toISOString(),
