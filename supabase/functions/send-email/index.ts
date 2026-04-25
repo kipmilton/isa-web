@@ -228,7 +228,7 @@ async function sendSmtpMail(message: { to: string; subject: string; html: string
       const tcpConn = conn as Deno.TcpConn
       await command(tcpConn, 'STARTTLS', [220])
       conn = await Deno.startTls(tcpConn, { hostname: host })
-      await command(smtpConn, `EHLO myplug.co.ke`, [250])
+      await command(conn, `EHLO myplug.co.ke`, [250])
     }
 
     await command(conn, 'AUTH LOGIN', [334])
