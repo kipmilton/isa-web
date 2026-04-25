@@ -557,16 +557,16 @@ const ShopDashboard = () => {
       {/* Header */}
       <header className="bg-white/80 backdrop-blur-md shadow-lg border-b border-orange-200 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8">
-          <div className="flex justify-between items-center h-14 sm:h-16">
+          <div className="flex items-center justify-between gap-2 h-14 sm:h-16">
             {/* Logo and Title */}
-            <Link to="/" className="flex items-center space-x-2 sm:space-x-4 hover:scale-105 transition-transform">
+            <Link to="/" className="flex min-w-0 flex-1 items-center space-x-2 sm:space-x-4 hover:scale-105 transition-transform">
               <img 
                 src="/MyPlug.png" 
                 alt="MyPlug Logo" 
                 className="w-8 h-8 sm:w-10 sm:h-10 rounded-full shadow-md"
               />
-              <div>
-                <h1 className="text-lg sm:text-xl font-bold text-orange-600">MyPlug Shop</h1>
+              <div className="min-w-0">
+                <h1 className="truncate text-base sm:text-xl font-bold text-orange-600">MyPlug <span className="hidden sm:inline">Shop</span></h1>
                 <p className="text-xs text-gray-500 hidden sm:block">Smart Shopping Assistant</p>
               </div>
             </Link>
@@ -745,10 +745,10 @@ const ShopDashboard = () => {
             </div>
 
             {/* Mobile Navigation */}
-            <div className="md:hidden flex items-center space-x-2">
+            <div className="md:hidden flex shrink-0 items-center justify-end gap-1">
               {/* Currency Selector for Mobile */}
               <Select value={selectedCurrency} onValueChange={setSelectedCurrency}>
-                <SelectTrigger className="w-16 h-9">
+                <SelectTrigger className="h-9 w-[72px] text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -764,7 +764,8 @@ const ShopDashboard = () => {
                 variant="ghost" 
                 size="icon" 
                 onClick={() => user ? setShowCart(true) : setShowAuth(true)}
-                className="text-green-600 hover:bg-green-50 hover:text-green-700 relative"
+                className="relative h-9 w-9 shrink-0 text-green-600 hover:bg-green-50 hover:text-green-700"
+                aria-label="Open cart"
               >
                 <ShoppingCart className="w-5 h-5" />
                 {cartItems.length > 0 && (
@@ -778,7 +779,8 @@ const ShopDashboard = () => {
                 variant="ghost" 
                 size="icon" 
                 onClick={() => user ? setShowLikedItems(true) : setShowAuth(true)}
-                className="text-red-500 hover:bg-red-50 hover:text-red-600 relative"
+                className="relative h-9 w-9 shrink-0 text-red-500 hover:bg-red-50 hover:text-red-600"
+                aria-label="Open wishlist"
               >
                 <Heart className="w-5 h-5" />
                 {likedItems.length > 0 && (
@@ -788,20 +790,13 @@ const ShopDashboard = () => {
                 )}
               </Button>
               
-              {/* Notification Bell for Mobile */}
-              {user && (
-                <NotificationBell 
-                  userId={user.id} 
-                  className="text-orange-600 hover:bg-orange-50 hover:text-orange-700"
-                />
-              )}
-
               {/* Mobile Menu Button */}
               <Button 
                 variant="ghost" 
                 size="icon"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="text-gray-600 hover:bg-gray-50 hover:text-gray-800"
+                className="h-9 w-9 shrink-0 text-gray-600 hover:bg-gray-50 hover:text-gray-800"
+                aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
               >
                 {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </Button>
@@ -1012,22 +1007,22 @@ const ShopDashboard = () => {
       <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-6 sm:py-8">
         {/* Account Setup Banner for Google Users */}
         {userProfile && userProfile.user_type === 'customer' && !(userProfile as any).account_setup_completed && (
-          <div className="mb-6 bg-gradient-to-r from-orange-50 to-yellow-50 border border-orange-200 rounded-lg p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-orange-100 rounded-full flex items-center justify-center">
+          <div className="mb-6 bg-gradient-to-r from-orange-50 to-yellow-50 border border-orange-200 rounded-lg p-3 sm:p-4">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
+              <div className="flex items-start gap-3 flex-1 min-w-0">
+                <div className="w-10 h-10 bg-orange-100 rounded-full flex items-center justify-center flex-shrink-0">
                   <UserCheck className="w-5 h-5 text-orange-600" />
                 </div>
-                <div>
-                  <h3 className="font-semibold text-orange-800">Complete Your Profile Setup</h3>
-                  <p className="text-sm text-orange-700">
+                <div className="min-w-0">
+                  <h3 className="font-semibold text-orange-800 text-sm sm:text-base">Complete Your Profile Setup</h3>
+                  <p className="text-xs sm:text-sm text-orange-700">
                     Help us provide more accurate and personalized product recommendations
                   </p>
                 </div>
               </div>
               <Button
                 onClick={() => setShowAccountSetup(true)}
-                className="bg-orange-500 hover:bg-orange-600 text-white"
+                className="bg-orange-500 hover:bg-orange-600 text-white flex-shrink-0 w-full sm:w-auto"
                 size="sm"
               >
                 Complete Setup
@@ -1038,22 +1033,22 @@ const ShopDashboard = () => {
 
         {/* Subscription Banner */}
         {currentSubscription && (
-          <div className="mb-6 bg-gradient-to-r from-purple-50 to-pink-50 border border-purple-200 rounded-lg p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center">
+          <div className="mb-6 bg-gradient-to-r from-purple-50 to-pink-50 border border-purple-200 rounded-lg p-3 sm:p-4">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
+              <div className="flex items-start gap-3 flex-1 min-w-0">
+                <div className="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center flex-shrink-0">
                   <Crown className="w-5 h-5 text-purple-600" />
                 </div>
-                <div>
-                  <h3 className="font-semibold text-purple-800">Premium Subscription Active</h3>
-                  <p className="text-sm text-purple-700">
+                <div className="min-w-0">
+                  <h3 className="font-semibold text-purple-800 text-sm sm:text-base">Premium Subscription Active</h3>
+                  <p className="text-xs sm:text-sm text-purple-700">
                     Enjoy unlimited AI assistance, ad-free browsing, and exclusive features
                   </p>
                 </div>
               </div>
               <Button
                 onClick={handlePremiumComingSoon}
-                className="bg-purple-500 hover:bg-purple-600 text-white"
+                className="bg-purple-500 hover:bg-purple-600 text-white flex-shrink-0 w-full sm:w-auto"
                 size="sm"
               >
                 Manage
@@ -1130,17 +1125,17 @@ const ShopDashboard = () => {
             ))}
           </div>
           
-          <div className="flex items-center gap-2 bg-white rounded-full shadow-md p-2 max-w-md">
-            <Search className="w-5 h-5 text-gray-400 ml-2" />
+          <div className="flex items-center gap-1 sm:gap-2 bg-white rounded-full shadow-md p-2 w-full sm:max-w-md">
+            <Search className="w-4 sm:w-5 h-4 sm:h-5 text-gray-400 ml-1 sm:ml-2 flex-shrink-0" />
             <Input
               type="text"
-              placeholder="Search for products, brands, categories..."
+              placeholder="Search products..."
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="border-0 bg-transparent focus:ring-0 text-sm"
+              className="border-0 bg-transparent focus:ring-0 text-xs sm:text-sm"
             />
-            <Button size="sm" className="rounded-full bg-orange-500 hover:bg-orange-600">
-              Search
+            <Button size="sm" className="rounded-full bg-orange-500 hover:bg-orange-600 flex-shrink-0 px-2 sm:px-3">
+              <Search className="w-4 h-4" />
             </Button>
           </div>
         </div>
@@ -1175,16 +1170,16 @@ const ShopDashboard = () => {
               </div>
             </div>
             
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
               {products.map(product => {
                 const liked = likedItems.some((item: any) => item.product_id === product.id);
                 const isInCart = cartItems.some((item: any) => item.product_id === product.id);
                 return (
-                  <Card key={product.id} className="group hover:shadow-xl transition-all duration-300 hover:-translate-y-1 bg-white rounded-xl overflow-hidden border-0 shadow-md">
-                    <div className="relative h-48 overflow-hidden">
+                  <Card key={product.id} className="group hover:shadow-xl transition-all duration-300 hover:-translate-y-1 bg-white rounded-lg sm:rounded-xl overflow-hidden border-0 shadow-md">
+                    <div className="relative h-80 sm:h-60 overflow-hidden bg-gray-100">
                       <ProductImageFallback
                         product={product}
-                        className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-300 cursor-pointer"
+                        className="h-full w-full object-cover object-center group-hover:scale-110 transition-transform duration-300 cursor-pointer"
                         alt={product.name}
                         onClick={() => {
                           if (!user) {
@@ -1229,11 +1224,11 @@ const ShopDashboard = () => {
                       )}
                     </div>
                     
-                    <CardContent className="p-4 space-y-3">
+                    <CardContent className="p-3 sm:p-4 space-y-2 sm:space-y-3">
                       <div className="space-y-1">
                         <div className="flex items-center justify-between">
                           <h3 
-                            className="font-semibold text-gray-900 line-clamp-2 group-hover:text-orange-600 transition-colors cursor-pointer flex-1"
+                            className="font-semibold text-sm sm:text-base text-gray-900 line-clamp-2 group-hover:text-orange-600 transition-colors cursor-pointer flex-1"
                             onClick={() => {
                               if (!user) {
                                 setShowAuth(true);
@@ -1262,11 +1257,11 @@ const ShopDashboard = () => {
                       
                       <div className="flex items-center justify-between">
                         <div className="space-y-1">
-                          <div className="text-2xl font-bold text-gray-900">
+                          <div className="text-xl sm:text-2xl font-bold text-gray-900">
                             {formatPrice(getConvertedPrice(product.price || 0), selectedCurrency)}
                           </div>
                           {product.original_price && product.original_price > product.price && (
-                            <div className="text-sm text-gray-500 line-through">
+                            <div className="text-xs sm:text-sm text-gray-500 line-through">
                               {formatPrice(getConvertedPrice(product.original_price), selectedCurrency)}
                             </div>
                           )}
@@ -1280,7 +1275,7 @@ const ShopDashboard = () => {
                       
                       <Button 
                         onClick={() => handleAddToCart(product)}
-                        className={`w-full font-medium rounded-lg transition-all duration-200 hover:shadow-md ${
+                        className={`w-full font-medium text-sm sm:text-base rounded-lg transition-all duration-200 hover:shadow-md ${
                           isInCart
                             ? 'bg-green-600 hover:bg-green-700 text-white border border-green-700'
                             : 'bg-gray-50 hover:bg-gray-100 text-gray-700 border border-gray-200'
@@ -1302,7 +1297,7 @@ const ShopDashboard = () => {
       {/* Product Reviews Modal */}
       {showProductReviews && (
         <Dialog open={!!showProductReviews} onOpenChange={() => setShowProductReviews(null)}>
-          <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogContent className="w-[95vw] max-w-2xl max-h-[85vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Product Reviews & Ratings</DialogTitle>
               <DialogDescription className="sr-only">
@@ -1401,7 +1396,7 @@ const ShopDashboard = () => {
           setNewWishlistGroupName('');
         }
       }}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="w-[95vw] max-w-md">
           <DialogHeader>
             <DialogTitle>Name this wishlist group</DialogTitle>
             <DialogDescription>
@@ -1488,7 +1483,7 @@ const ShopDashboard = () => {
           setNewCartName('');
         }
       }}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="w-[95vw] max-w-md">
           <DialogHeader>
             <DialogTitle>Name this cart</DialogTitle>
             <DialogDescription>
@@ -1567,7 +1562,7 @@ const ShopDashboard = () => {
 
       {/* Ask MyPlug Welcome Dialog */}
       <Dialog open={showAskIsaDialog} onOpenChange={setShowAskIsaDialog}>
-        <DialogContent className="max-w-md text-center">
+        <DialogContent className="w-[95vw] max-w-md text-center">
           <DialogHeader>
             <DialogTitle className="sr-only">Ask MyPlug Chatbot Introduction</DialogTitle>
             <DialogDescription className="sr-only">
@@ -1600,7 +1595,7 @@ const ShopDashboard = () => {
       />
 
       {/* Floating Action Buttons */}
-      <div className="fixed bottom-6 right-6 flex flex-col gap-3 z-50">
+      <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 flex flex-col gap-2 sm:gap-3 z-50">
         {/* Share Button - positioned above ticket button */}
         <div className="relative group">
           <ShareButton
@@ -1609,7 +1604,7 @@ const ShopDashboard = () => {
             showText={false}
             variant="ghost"
             size="lg"
-            className="w-14 h-14 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-110 bg-gradient-to-r from-blue-500 to-purple-600 text-white border-0"
+            className="w-12 h-12 sm:w-14 sm:h-14 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-110 bg-gradient-to-r from-blue-500 to-purple-600 text-white border-0"
           />
         </div>
         
@@ -1618,10 +1613,10 @@ const ShopDashboard = () => {
           <div className="relative group">
             <SupportTicketDialog userId={user.id}>
               <Button 
-                className="w-14 h-14 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-110 bg-gradient-to-r from-orange-500 to-red-600 text-white border-0"
+                className="w-12 h-12 sm:w-14 sm:h-14 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-110 bg-gradient-to-r from-orange-500 to-red-600 text-white border-0"
                 size="icon"
               >
-                <MessageSquare className="w-6 h-6" />
+                <MessageSquare className="w-5 h-5 sm:w-6 sm:h-6" />
               </Button>
             </SupportTicketDialog>
           </div>

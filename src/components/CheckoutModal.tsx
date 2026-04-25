@@ -16,13 +16,14 @@ import { CartItemWithProduct } from '@/types/order';
 import { useUISound } from '@/contexts/SoundContext';
 import { supabase } from '@/integrations/supabase/client';
 import ShoppingExperienceRating from '@/components/checkout/ShoppingExperienceRating';
+import { useNavigate } from 'react-router-dom';
 
 interface CheckoutModalProps {
   isOpen: boolean;
   onClose: () => void;
   user: any;
   cartItems: CartItemWithProduct[];
-  onOrderComplete: () => void;
+  onOrderComplete: () => Promise<void> | void;
 }
 
 const CheckoutModal: React.FC<CheckoutModalProps> = ({
@@ -48,6 +49,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const [showPesaPal, setShowPesaPal] = useState(false);
   const [notes, setNotes] = useState('');
   const [isGift, setIsGift] = useState(false);
+  const [paymentErrorMessage, setPaymentErrorMessage] = useState('');
   const [deliveryLocation, setDeliveryLocation] = useState({ county: '', constituency: '', ward: '' });
   const [deliveryCosts, setDeliveryCosts] = useState<DeliveryCostCalculation[]>([]);
   const [vendorDeliveryGroups, setVendorDeliveryGroups] = useState<Array<{
@@ -62,6 +64,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const [deliveryCostLoading, setDeliveryCostLoading] = useState(false);
   const { toast } = useToast();
   const playCheckoutSuccess = useUISound('checkout_success');
+  const navigate = useNavigate();
 
   const subtotal = cartItems.reduce((sum, item) => sum + (item.product.price * item.quantity), 0);
   const deliveryFee = totalDeliveryCost || 500;
@@ -163,6 +166,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
         toast({ title: 'Missing Information', description: 'Please enter your delivery address.', variant: 'destructive' });
         return;
       }
+      setPaymentErrorMessage('');
       setCurrentStep('pay');
     }
   };
@@ -209,12 +213,20 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
   const handlePayWithPesaPal = async () => {
     try {
-      const order = await createOrder();
-      setOrderNumber(order.order_number);
-      setOrderId(order.id);
+      setIsProcessing(true);
+      setPaymentErrorMessage('');
+
+      if (!orderId) {
+        const order = await createOrder();
+        setOrderNumber(order.order_number);
+        setOrderId(order.id);
+      }
+
       setShowPesaPal(true);
     } catch (error: any) {
       toast({ title: 'Order Failed', description: error?.message ?? 'Unable to create order', variant: 'destructive' });
+    } finally {
+      setIsProcessing(false);
     }
   };
 
@@ -223,13 +235,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
     setShowPesaPal(false);
     setShowRating(true);
     setCurrentStep('complete');
-    
-    // Mark payment as completed on the order
-    try {
-      await OrderService.updatePaymentStatus(orderId, 'completed');
-    } catch (error) {
-      console.error('Error updating payment status:', error);
-    }
+    setPaymentErrorMessage('');
 
     // Send payment success notification
     try {
@@ -238,7 +244,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
       console.error('Error sending payment notification:', error);
     }
     
-    onOrderComplete();
+    await onOrderComplete();
   };
 
   const handleRatingComplete = () => {
@@ -250,18 +256,12 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
   };
 
   const handlePaymentFailure = async () => {
-    // Mark payment as failed on the order
-    try {
-      await OrderService.updatePaymentStatus(orderId, 'failed');
-    } catch (error) {
-      console.error('Error updating payment status:', error);
-    }
-
     toast({ 
       title: 'Payment Failed', 
       description: 'Your payment was not successful. Please try again.', 
       variant: 'destructive' 
     });
+    setPaymentErrorMessage('Payment was not completed. You can review the details and try the payment again.');
     setShowPesaPal(false);
   };
 
@@ -293,6 +293,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 <div className="text-center mb-6">
                   <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Order Placed Successfully!</h3>
                   <p className="text-gray-600 dark:text-gray-300 text-sm">Order #{orderNumber}</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">Your payment has been confirmed. You can now track this order in My Orders.</p>
                 </div>
                 <ShoppingExperienceRating
                   userId={user.id}
@@ -308,13 +309,16 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 </div>
                 <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Order Confirmed!</h3>
                 <p className="text-gray-600 dark:text-gray-300 mb-4">Order #{orderNumber}</p>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">Your order will be delivered to your address.</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">Your order will be delivered to your address. You can follow the next steps from My Orders.</p>
                 <div className="space-y-2">
+                  <Button onClick={() => { onClose(); navigate('/my-orders'); }} className="w-full">
+                    View My Orders
+                  </Button>
                   <Button onClick={downloadReceipt} className="w-full" variant="outline">
                     <Download className="w-4 h-4 mr-2" />
                     Download Receipt
                   </Button>
-                  <Button onClick={onClose} className="w-full">Continue Shopping</Button>
+                  <Button onClick={onClose} className="w-full" variant="outline">Continue Shopping</Button>
                 </div>
               </div>
             )}
@@ -515,6 +519,11 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   <Label htmlFor="notes">Order Notes (Optional)</Label>
                   <Textarea id="notes" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Special instructions or notes..." className="bg-white dark:bg-slate-700 border-gray-300 dark:border-slate-600" rows={3} />
                 </div>
+                {paymentErrorMessage && (
+                  <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                    {paymentErrorMessage}
+                  </div>
+                )}
               </div>
             </>
           )}
@@ -543,8 +552,12 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
           userId={user.id}
           amount={totalAmount}
           currency={'KES'}
-          orderId={orderNumber}
+          orderId={orderId}
           description={`Order ${orderNumber}`}
+          email={contactInfo.email}
+          phoneNumber={contactInfo.phone}
+          firstName={user?.user_metadata?.first_name || user?.user_metadata?.full_name?.split(' ')?.[0] || ''}
+          lastName={user?.user_metadata?.last_name || user?.user_metadata?.full_name?.split(' ')?.slice(1).join(' ') || ''}
           onSuccess={handlePaymentSuccess}
           onFailure={handlePaymentFailure}
         />

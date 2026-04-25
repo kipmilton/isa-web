@@ -56,12 +56,12 @@ export async function initiateCardPayment(payload: InitiateRequestBody): Promise
       callback_url: payload.callback_url || PESAPAL_CALLBACK_URL,
       notification_id: PESAPAL_IPN_URL,
       billing_address: {
-        email_address: payload.user_id, // Using user_id as email placeholder
+        email_address: payload.email || '',
         phone_number: payload.phone_number || '',
         country_code: 'KE',
-        first_name: '',
+        first_name: payload.first_name || '',
         middle_name: '',
-        last_name: '',
+        last_name: payload.last_name || '',
         line_1: '',
         line_2: '',
         city: '',
@@ -117,14 +117,70 @@ export async function initiateCardPayment(payload: InitiateRequestBody): Promise
   }
 }
 
+export interface PesapalStatusResponse {
+  payment_method?: string | null;
+  amount?: number;
+  created_date?: string;
+  confirmation_code?: string | null;
+  payment_status_description?: string | null;
+  description?: string | null;
+  message?: string | null;
+  payment_account?: string | null;
+  call_back_url?: string | null;
+  status_code?: number | string | null;
+  merchant_reference?: string | null;
+  currency?: string | null;
+  payment_status_code?: string | null;
+  status?: string | number | null;
+  error?: {
+    error_type?: string | null;
+    code?: string | null;
+    message?: string | null;
+    call_back_url?: string | null;
+  } | null;
+}
+
+export async function getPesapalTransactionStatus(orderTrackingId: string): Promise<{
+  status: 'success' | 'failed' | 'pending';
+  payment_method?: string | null;
+  confirmation_code?: string | null;
+  raw: PesapalStatusResponse;
+}> {
+  const accessToken = await getPesapalAccessToken();
+  const url = `${PESAPAL_BASE_URL}/Transactions/GetTransactionStatus?orderTrackingId=${encodeURIComponent(orderTrackingId)}`;
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+      'Authorization': `Bearer ${accessToken}`,
+    },
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Pesapal status lookup failed: ${response.statusText} - ${errorText}`);
+  }
+
+  const result = await response.json() as PesapalStatusResponse;
+  const externalStatus = result.payment_status_description || result.description || String(result.status_code || '');
+
+  return {
+    status: mapExternalStatus(externalStatus),
+    payment_method: result.payment_method || null,
+    confirmation_code: result.confirmation_code || null,
+    raw: result,
+  };
+}
+
 /**
  * Verify Pesapal payment webhook/callback
  */
 export async function verifyCardPayment(_req: Request, body: any): Promise<{ status: 'success' | 'failed' | 'pending'; reference_id?: string; transaction_id?: string } | null> {
   try {
     // PesaPal webhook validation
-    const orderTrackingId = body.OrderTrackingId || body.order_tracking_id || body.OrderNotificationType;
-    const notificationType = body.OrderNotificationType || body.status || body.payment_status;
+    const orderTrackingId = body.OrderTrackingId || body.order_tracking_id || body.orderTrackingId;
+    const notificationType = body.OrderNotificationType || body.status || body.payment_status || body.payment_status_description;
 
     // Map PesaPal notification type to our status
     const status = mapExternalStatus(notificationType);
@@ -150,7 +206,15 @@ function mapExternalStatus(external: string): 'success' | 'failed' | 'pending' {
   if (e.includes('completed') || e === 'completed' || e === 'paid' || e === 'success') {
     return 'success';
   }
-  if (e.includes('failed') || e.includes('cancelled') || e === 'declined' || e === 'error' || e === 'rejected') {
+  if (
+    e.includes('failed') ||
+    e.includes('cancelled') ||
+    e.includes('invalid') ||
+    e.includes('reversed') ||
+    e === 'declined' ||
+    e === 'error' ||
+    e === 'rejected'
+  ) {
     return 'failed';
   }
   

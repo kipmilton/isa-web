@@ -10,6 +10,9 @@ export interface InitiateRequestBody {
   order_id?: string;
   description?: string;
   phone_number?: string; // for mobile money
+  email?: string;
+  first_name?: string;
+  last_name?: string;
   callback_url?: string;
 }
 

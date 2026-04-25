@@ -14,8 +14,12 @@ interface PesaPalPaymentProps {
   orderId?: string;
   subscriptionId?: string;
   description?: string;
+  email?: string;
+  phoneNumber?: string;
+  firstName?: string;
+  lastName?: string;
   onSuccess?: (tx: { transaction_id: string; provider: string }) => void;
-  onFailure?: () => void;
+  onFailure?: (tx?: { transaction_id?: string; provider: string }) => void;
 }
 
 export default function PesaPalPayment({
@@ -27,6 +31,10 @@ export default function PesaPalPayment({
   orderId,
   subscriptionId,
   description,
+  email,
+  phoneNumber,
+  firstName,
+  lastName,
   onSuccess,
   onFailure
 }: PesaPalPaymentProps) {
@@ -50,7 +58,11 @@ export default function PesaPalPayment({
           method: 'card_bank',
           order_id: orderId,
           subscription_id: subscriptionId,
-          description: description || `Payment for ${orderId ? 'order' : 'subscription'}`
+          description: description || `Payment for ${orderId ? 'order' : 'subscription'}`,
+          email,
+          phone_number: phoneNumber,
+          first_name: firstName,
+          last_name: lastName,
         }
       });
 
@@ -71,7 +83,7 @@ export default function PesaPalPayment({
         description: e?.message ?? 'Unable to initiate payment', 
         variant: 'destructive' 
       });
-      onFailure?.();
+      onFailure?.({ transaction_id: transactionId ?? undefined, provider: 'Pesapal' });
     } finally {
       setLoading(false);
     }
@@ -109,7 +121,7 @@ export default function PesaPalPayment({
             description: 'Payment was not successful', 
             variant: 'destructive' 
           });
-          onFailure?.();
+          onFailure?.({ transaction_id: txId, provider: 'Pesapal' });
         }
       } catch (err) {
         console.error('Polling error:', err);
@@ -125,7 +137,7 @@ export default function PesaPalPayment({
   };
 
   useEffect(() => {
-    if (open && !iframeUrl) {
+    if (open && !iframeUrl && status !== 'success') {
       initiatePayment();
     }
     

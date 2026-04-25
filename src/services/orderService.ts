@@ -45,6 +45,33 @@ export class OrderService {
         throw orderError;
       }
 
+      const { error: paymentError } = await supabase
+        .from('payments')
+        .insert({
+          order_id: order.id,
+          payment_method: orderData.payment_method || 'pesapal',
+          amount: orderData.total_amount || 0,
+          currency: orderData.currency || 'KES',
+          status: 'pending'
+        });
+
+      if (paymentError) {
+        console.error('Error creating payment record:', paymentError);
+        throw paymentError;
+      }
+
+      const { error: historyError } = await supabase
+        .from('order_status_history')
+        .insert({
+          order_id: order.id,
+          status: 'pending',
+          notes: 'Order created'
+        });
+
+      if (historyError) {
+        console.error('Error creating order status history:', historyError);
+      }
+
       // Create order items from cart with product details
       if (orderData.items && orderData.items.length > 0) {
         // Fetch product details for names, images, vendor IDs
@@ -118,6 +145,7 @@ export class OrderService {
         order_number: orderNumber,
         user_id: userId,
         status: 'pending',
+        payment_status: 'pending',
         ...orderData
       };
     } catch (error: any) {
@@ -311,6 +339,19 @@ export class OrderService {
       .from('user_cart_items')
       .update({ quantity })
       .eq('id', cartItemId);
+    if (error) {
+      throw new Error(error.message);
+    }
+  }
+
+  static async clearCartItems(cartItemIds: string[]) {
+    if (!cartItemIds.length) return;
+
+    const { error } = await supabase
+      .from('user_cart_items')
+      .update({ removed_at: new Date().toISOString() })
+      .in('id', cartItemIds);
+
     if (error) {
       throw new Error(error.message);
     }

@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { useState, useEffect } from "react";
+import { useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -196,11 +196,14 @@ const AdminTrendingPosts = () => {
     try {
       const fileExt = file.name.split('.').pop();
       const fileName = `${Math.random().toString(36).substring(2)}.${fileExt}`;
-      const filePath = `myplug-uploads/${fileName}`;
+      const filePath = `trending-posts/${fileName}`;
 
       const { error: uploadError } = await supabase.storage
         .from('myplug-uploads')
-        .upload(filePath, file);
+        .upload(filePath, file, {
+          contentType: file.type || undefined,
+          upsert: false
+        });
 
       if (uploadError) throw uploadError;
 
@@ -210,7 +213,7 @@ const AdminTrendingPosts = () => {
 
       setFormData(prev => ({
         ...prev,
-        image_file_path: `/${filePath}`,
+        image_file_path: filePath,
         image_url: publicUrl
       }));
 
@@ -438,12 +441,17 @@ interface PostFormProps {
 }
 
 const PostForm = ({ formData, setFormData, onImageUpload, imageUploading, onSubmit, onCancel, saving }: PostFormProps) => {
+  const fileInputId = useId();
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       onImageUpload(file);
+      e.target.value = "";
     }
   };
+
+  const previewUrl = formData.image_url || formData.image_file_path;
 
   return (
     <div className="space-y-6">
@@ -494,8 +502,8 @@ const PostForm = ({ formData, setFormData, onImageUpload, imageUploading, onSubm
         <div className="flex items-center gap-4">
           <div className="flex-1">
             <Input
-              value={formData.image_url}
-              onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
+              value={formData.image_url || formData.image_file_path || ""}
+              onChange={(e) => setFormData({ ...formData, image_url: e.target.value, image_file_path: "" })}
               placeholder="Image URL or upload file"
             />
           </div>
@@ -505,21 +513,25 @@ const PostForm = ({ formData, setFormData, onImageUpload, imageUploading, onSubm
               accept="image/*"
               onChange={handleFileChange}
               className="hidden"
-              id="image-upload"
+              id={fileInputId}
             />
-            <Label htmlFor="image-upload" className="cursor-pointer">
+            <Label htmlFor={fileInputId} className="cursor-pointer">
               <Button variant="outline" type="button" disabled={imageUploading}>
                 {imageUploading ? "Uploading..." : <Upload className="h-4 w-4" />}
               </Button>
             </Label>
           </div>
         </div>
-        {formData.image_file_path && (
+        {previewUrl && (
           <div className="mt-2">
             <img
-              src={formData.image_file_path}
+              src={previewUrl}
               alt="Preview"
               className="w-32 h-20 object-cover rounded border"
+              onError={(e) => {
+                const target = e.target as HTMLImageElement;
+                target.src = '/placeholder.svg';
+              }}
             />
           </div>
         )}

@@ -255,7 +255,7 @@ export class NotificationService {
         templateName: 'order_update',
         dedupKey: `order_${orderNumber}_status_${status}`
       },
-      click_action: '/orders'
+      click_action: '/my-orders'
     };
 
     await this.sendPushNotification(userId, notification);
@@ -273,7 +273,7 @@ export class NotificationService {
         templateName: 'payment_success',
         dedupKey: `payment_${userId}_${Date.now()}`
       },
-      click_action: '/wallet'
+      click_action: '/my-orders'
     };
 
     await this.sendPushNotification(userId, notification);

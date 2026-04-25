@@ -2,7 +2,7 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { STATUS_CODE } from "https://deno.land/std@0.224.0/http/status.ts";
 import { routeRequest } from "./utils.ts";
-import { initiateCardPayment, verifyCardPayment } from "./providers/pesapal.ts";
+import { getPesapalTransactionStatus, initiateCardPayment, verifyCardPayment } from "./providers/pesapal.ts";
 import { initiatePaypalPayment, verifyPaypalPayment } from "./providers/paypal.ts";
 import type { InitiateRequestBody, ProviderName, IsaPayResponse } from "./types.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -13,6 +13,115 @@ const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
   auth: { persistSession: false }
 });
+
+async function reconcileTransactionStatus(params: {
+  transactionId?: string | null;
+  referenceId?: string | null;
+  status: 'success' | 'failed' | 'pending';
+  paymentChannel?: string | null;
+  gatewayResponse?: Record<string, unknown> | null;
+}) {
+  const { transactionId, referenceId, status, paymentChannel, gatewayResponse } = params;
+
+  let txQuery = supabase.from('transactions').select('*');
+  if (transactionId) {
+    txQuery = txQuery.eq('id', transactionId);
+  } else if (referenceId) {
+    txQuery = txQuery.eq('reference_id', referenceId);
+  } else {
+    throw new Error('Missing transaction identifier');
+  }
+
+  const { data: existingTx, error: fetchError } = await txQuery.maybeSingle();
+  if (fetchError) throw fetchError;
+  if (!existingTx) throw new Error('Transaction not found');
+
+  const mergedMetadata = {
+    ...((existingTx.metadata as Record<string, unknown> | null) || {}),
+    ...(gatewayResponse || {}),
+    last_synced_at: new Date().toISOString(),
+  };
+
+  const { data: updatedTx, error: updateTxError } = await supabase
+    .from('transactions')
+    .update({
+      status,
+      reference_id: referenceId || existingTx.reference_id || null,
+      metadata: mergedMetadata,
+    } as any)
+    .eq('id', existingTx.id)
+    .select('*')
+    .single();
+
+  if (updateTxError) throw updateTxError;
+
+  const derivedOrderId =
+    (updatedTx as any).order_id ||
+    (existingTx as any).order_id ||
+    (mergedMetadata.order_id as string | undefined) ||
+    null;
+  const paymentStatus = status === 'success' ? 'completed' : status === 'failed' ? 'failed' : 'pending';
+  const normalizedPaymentMethod = paymentChannel || ((updatedTx as any).provider === 'Pesapal' ? 'pesapal' : (updatedTx as any).provider);
+
+  if (derivedOrderId) {
+    const { data: orderRow, error: orderFetchError } = await supabase
+      .from('orders')
+      .select('id, status, payment_status, payment_method')
+      .eq('id', derivedOrderId)
+      .maybeSingle();
+
+    if (orderFetchError) throw orderFetchError;
+
+    const nextOrderStatus = status === 'failed'
+      ? (orderRow?.status || 'pending')
+      : (orderRow?.status || 'pending');
+
+    const { error: orderUpdateError } = await supabase
+      .from('orders')
+      .update({
+        status: nextOrderStatus,
+        payment_status: paymentStatus,
+        payment_method: orderRow?.payment_method || normalizedPaymentMethod,
+      } as any)
+      .eq('id', derivedOrderId);
+
+    if (orderUpdateError) throw orderUpdateError;
+
+    const { error: paymentUpdateError } = await supabase
+      .from('payments')
+      .update({
+        status: paymentStatus,
+        payment_method: normalizedPaymentMethod,
+      } as any)
+      .eq('order_id', derivedOrderId);
+
+    if (paymentUpdateError) throw paymentUpdateError;
+
+    if (existingTx.status !== status) {
+      const note =
+        status === 'success'
+          ? 'Payment confirmed via Pesapal'
+          : status === 'failed'
+            ? 'Payment failed via Pesapal'
+            : 'Payment status check completed';
+
+      await supabase
+        .from('order_status_history')
+        .insert({
+          order_id: derivedOrderId,
+          status: nextOrderStatus,
+          notes: note,
+        } as any);
+    }
+  }
+
+  return {
+    ...updatedTx,
+    order_id: derivedOrderId,
+    payment_status: paymentStatus,
+    payment_method: normalizedPaymentMethod,
+  };
+}
 
 async function handleInitiate(req: Request): Promise<Response> {
   const payload = (await req.json()) as InitiateRequestBody;
@@ -47,7 +156,13 @@ async function handleInitiate(req: Request): Promise<Response> {
     status: result.status,
     reference_id: result.reference_id ?? null,
     redirect_url: result.redirect_url ?? null,
-    metadata: result.metadata ?? null
+    metadata: {
+      ...(result.metadata ?? {}),
+      order_id: payload.order_id ?? null,
+      email: payload.email ?? null,
+      first_name: payload.first_name ?? null,
+      last_name: payload.last_name ?? null,
+    },
   } as any);
 
   if (error) {
@@ -61,13 +176,33 @@ async function handleStatus(_req: Request, transactionId: string): Promise<Respo
   const { data, error } = await supabase.from('transactions').select('*').eq('id', transactionId).maybeSingle();
   if (error) return Response.json({ error: 'Lookup failed' }, { status: 500 });
   if (!data) return Response.json({ error: 'Not found' }, { status: 404 });
+
+  let currentData = data;
+
+  if (data.provider === 'Pesapal' && data.status === 'pending' && data.reference_id) {
+    try {
+      const remoteStatus = await getPesapalTransactionStatus(data.reference_id);
+      currentData = await reconcileTransactionStatus({
+        transactionId: data.id,
+        referenceId: data.reference_id,
+        status: remoteStatus.status,
+        paymentChannel: remoteStatus.payment_method ?? null,
+        gatewayResponse: remoteStatus.raw as Record<string, unknown>,
+      });
+    } catch (syncError) {
+      console.error('Pesapal status sync failed:', syncError);
+    }
+  }
+
   return Response.json({
-    transaction_id: data.id,
-    provider: data.provider,
-    status: data.status,
-    amount: Number(data.amount),
-    currency: data.currency,
-    redirect_url: data.redirect_url ?? undefined
+    transaction_id: currentData.id,
+    provider: currentData.provider,
+    status: currentData.status,
+    amount: Number(currentData.amount),
+    currency: currentData.currency,
+    redirect_url: currentData.redirect_url ?? undefined,
+    order_id: (currentData as any).order_id ?? (currentData.metadata as any)?.order_id ?? null,
+    payment_method: (currentData as any).payment_method ?? null,
   });
 }
 
@@ -84,15 +219,40 @@ async function handleWebhook(req: Request): Promise<Response> {
   if (!verified) return Response.json({ error: 'Invalid signature' }, { status: 401 });
 
   const txId = verified.transaction_id ?? body.transaction_id;
-  if (!txId) return Response.json({ error: 'Missing transaction id' }, { status: 400 });
+  const referenceId = verified.reference_id ?? body.order_tracking_id ?? body.reference_id ?? null;
 
-  const { error } = await supabase.from('transactions')
-    .update({ status: verified.status, reference_id: verified.reference_id ?? null })
-    .eq('id', txId);
+  if (!txId && !referenceId) {
+    return Response.json({ error: 'Missing transaction id' }, { status: 400 });
+  }
 
-  if (error) return Response.json({ error: 'Update failed' }, { status: 500 });
+  try {
+    let nextStatus = verified.status;
+    let paymentChannel = body.payment_method ?? body.payment_channel ?? body.channel ?? null;
+    let gatewayResponse: Record<string, unknown> = body ?? {};
 
-  return Response.json({ ok: true });
+    if (provider === 'Pesapal' && referenceId) {
+      const remoteStatus = await getPesapalTransactionStatus(referenceId);
+      nextStatus = remoteStatus.status;
+      paymentChannel = remoteStatus.payment_method ?? paymentChannel;
+      gatewayResponse = {
+        ...gatewayResponse,
+        ...remoteStatus.raw,
+      };
+    }
+
+    const data = await reconcileTransactionStatus({
+      transactionId: txId ?? null,
+      referenceId,
+      status: nextStatus,
+      paymentChannel,
+      gatewayResponse,
+    });
+
+    return Response.json({ ok: true, data });
+  } catch (syncError) {
+    console.error('Webhook sync failed:', syncError);
+    return Response.json({ error: 'Webhook sync failed' }, { status: 500 });
+  }
 }
 
 serve(async (req: Request) => {

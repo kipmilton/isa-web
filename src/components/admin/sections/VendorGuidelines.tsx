@@ -24,6 +24,42 @@ interface Guideline {
   created_at: string;
 }
 
+const GUIDELINE_BUCKET = 'vendor-guidelines';
+
+const isPdfFile = (selectedFile: File) => {
+  const normalizedType = selectedFile.type.toLowerCase();
+  const normalizedName = selectedFile.name.toLowerCase();
+
+  return normalizedType === 'application/pdf'
+    || normalizedType === 'application/x-pdf'
+    || normalizedName.endsWith('.pdf');
+};
+
+const getStorageObjectInfo = (fileUrl: string) => {
+  try {
+    const url = new URL(fileUrl);
+    const marker = '/storage/v1/object/public/';
+    const publicPath = url.pathname.split(marker)[1];
+
+    if (!publicPath) {
+      return null;
+    }
+
+    const [bucket, ...objectParts] = publicPath.split('/');
+    if (!bucket || objectParts.length === 0) {
+      return null;
+    }
+
+    return {
+      bucket,
+      objectPath: objectParts.join('/')
+    };
+  } catch (error) {
+    console.warn('Failed to parse storage URL:', fileUrl, error);
+    return null;
+  }
+};
+
 const VendorGuidelines = () => {
   const [guidelines, setGuidelines] = useState<Guideline[]>([]);
   const [loading, setLoading] = useState(true);
@@ -63,7 +99,7 @@ const VendorGuidelines = () => {
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
     if (selectedFile) {
-      if (selectedFile.type !== 'application/pdf') {
+      if (!isPdfFile(selectedFile)) {
         toast({
           title: "Error",
           description: "Please select a PDF file",
@@ -88,19 +124,28 @@ const VendorGuidelines = () => {
     setUploading(true);
     try {
       // Upload file to storage
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${Date.now()}.${fileExt}`;
+      const fileExt = file.name.split('.').pop()?.toLowerCase() || 'pdf';
+      const safeBaseName = file.name
+        .replace(/\.[^/.]+$/, '')
+        .replace(/[^a-zA-Z0-9-_]/g, '-')
+        .replace(/-+/g, '-')
+        .replace(/^-|-$/g, '')
+        .toLowerCase() || 'guideline';
+      const fileName = `${Date.now()}-${safeBaseName}.${fileExt}`;
       const filePath = `vendor-guidelines/${fileName}`;
 
       const { error: uploadError } = await supabase.storage
-        .from('product-images')
-        .upload(filePath, file);
+        .from(GUIDELINE_BUCKET)
+        .upload(filePath, file, {
+          contentType: 'application/pdf',
+          upsert: false
+        });
 
       if (uploadError) throw uploadError;
 
       // Get public URL
       const { data: { publicUrl } } = supabase.storage
-        .from('product-images')
+        .from(GUIDELINE_BUCKET)
         .getPublicUrl(filePath);
 
       // Get current user
@@ -179,10 +224,12 @@ const VendorGuidelines = () => {
   const handleDelete = async (id: string, fileUrl: string) => {
     try {
       // Delete file from storage
-      const filePath = fileUrl.split('/').slice(-2).join('/');
-      await supabase.storage
-        .from('product-images')
-        .remove([filePath]);
+      const storageObject = getStorageObjectInfo(fileUrl);
+      if (storageObject) {
+        await supabase.storage
+          .from(storageObject.bucket)
+          .remove([storageObject.objectPath]);
+      }
 
       // Delete record
       const { error } = await supabase

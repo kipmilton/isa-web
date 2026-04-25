@@ -89,10 +89,14 @@ const CartModal = ({ isOpen, onClose, user, onRemoveFromCart, onUpdateQuantity }
     try { playCheckoutOpen(); } catch {}
   };
 
-  const handleOrderComplete = () => {
-    setCartItems([]);
-    setShowCheckout(false);
-    onClose();
+  const handleOrderComplete = async () => {
+    try {
+      await OrderService.clearCartItems(cartItems.map(item => item.id));
+    } catch (error) {
+      console.error('Error clearing purchased cart items:', error);
+    } finally {
+      setCartItems([]);
+    }
   };
 
   const formatPrice = (price: number) => {
@@ -244,7 +248,12 @@ const CartModal = ({ isOpen, onClose, user, onRemoveFromCart, onUpdateQuantity }
       {showCheckout && (
         <CheckoutModal
           isOpen={showCheckout}
-          onClose={() => setShowCheckout(false)}
+          onClose={() => {
+            setShowCheckout(false);
+            if (cartItems.length === 0) {
+              onClose();
+            }
+          }}
           user={user}
           cartItems={cartItems}
           onOrderComplete={handleOrderComplete}
