@@ -7,12 +7,27 @@ const PESAPAL_CONSUMER_KEY = Deno.env.get('PESAPAL_CONSUMER_KEY') ?? '';
 const PESAPAL_CONSUMER_SECRET = Deno.env.get('PESAPAL_CONSUMER_SECRET') ?? '';
 const PESAPAL_CALLBACK_URL = Deno.env.get('PESAPAL_CALLBACK_URL') ?? '';
 const PESAPAL_IPN_URL = Deno.env.get('PESAPAL_IPN_URL') ?? '';
+const PESAPAL_IPN_ID = Deno.env.get('PESAPAL_IPN_ID') ?? '';
+const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
+
+let cachedIpnId = PESAPAL_IPN_ID;
+
+function getDefaultWebhookUrl(): string {
+  return PESAPAL_IPN_URL || (SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/isa-pay/webhook` : '');
+}
+
+function assertPesapalConfig() {
+  if (!PESAPAL_CONSUMER_KEY || !PESAPAL_CONSUMER_SECRET) {
+    throw new Error('PesaPal credentials are not configured');
+  }
+}
 
 /**
  * Get Pesapal access token for API authentication
  */
 async function getPesapalAccessToken(): Promise<string> {
   try {
+    assertPesapalConfig();
     const response = await fetch(`${PESAPAL_BASE_URL}/Auth/RequestToken`, {
       method: 'POST',
       headers: {
@@ -37,6 +52,38 @@ async function getPesapalAccessToken(): Promise<string> {
   }
 }
 
+async function getPesapalIpnId(accessToken: string): Promise<string> {
+  if (cachedIpnId) return cachedIpnId;
+
+  const webhookUrl = getDefaultWebhookUrl();
+  if (!webhookUrl) {
+    throw new Error('PesaPal webhook URL is not configured');
+  }
+
+  const response = await fetch(`${PESAPAL_BASE_URL}/URLSetup/RegisterIPN`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+      'Authorization': `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify({
+      url: webhookUrl,
+      ipn_notification_type: 'POST',
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`PesaPal IPN registration failed: ${response.statusText} - ${errorText}`);
+  }
+
+  const data = await response.json();
+  cachedIpnId = data.ipn_id || data.notification_id || '';
+  if (!cachedIpnId) throw new Error('PesaPal did not return an IPN ID');
+  return cachedIpnId;
+}
+
 /**
  * Initiate a card/bank payment through Pesapal
  */
@@ -46,6 +93,7 @@ export async function initiateCardPayment(payload: InitiateRequestBody): Promise
   try {
     // Get access token
     const accessToken = await getPesapalAccessToken();
+    const notificationId = await getPesapalIpnId(accessToken);
 
     // Prepare payment request
     const paymentData = {
@@ -54,7 +102,7 @@ export async function initiateCardPayment(payload: InitiateRequestBody): Promise
       amount: payload.amount,
       description: payload.description || `Payment for order ${payload.order_id || isaId}`,
       callback_url: payload.callback_url || PESAPAL_CALLBACK_URL,
-      notification_id: PESAPAL_IPN_URL,
+      notification_id: notificationId,
       billing_address: {
         email_address: payload.email || '',
         phone_number: payload.phone_number || '',
@@ -101,6 +149,7 @@ export async function initiateCardPayment(payload: InitiateRequestBody): Promise
       metadata: {
         pesapal_order_id: result.order_tracking_id || result.order_id,
         consumer_key: Boolean(PESAPAL_CONSUMER_KEY),
+        notification_id: notificationId,
       },
     };
   } catch (error) {
