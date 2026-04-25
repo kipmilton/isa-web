@@ -98,7 +98,7 @@ function isAllowedTemplate(templateName: string) {
   ].includes(templateName)
 }
 
-async function resolveRecipient(serviceClient: ReturnType<typeof createClient>, payload: SendEmailPayload, callerUserId: string) {
+async function resolveRecipient(serviceClient: any, payload: SendEmailPayload, callerUserId: string) {
   if (payload.userId) {
     const { data, error } = await serviceClient
       .from('profiles')
@@ -119,7 +119,7 @@ async function resolveRecipient(serviceClient: ReturnType<typeof createClient>, 
     .maybeSingle()
 
   if (error) throw error
-  const callerEmail = (data?.email || '').toLowerCase()
+  const callerEmail = String(data?.email || '').toLowerCase()
   const requestedEmail = payload.to.toLowerCase()
   return { email: callerEmail === requestedEmail ? payload.to : undefined }
 }
@@ -216,7 +216,7 @@ async function sendSmtpMail(message: { to: string; subject: string; html: string
   const pass = requiredEnv('ZOHO_SMTP_PASS')
   const secure = port === 465
 
-  const conn = secure
+  let conn: Deno.Conn = secure
     ? await Deno.connectTls({ hostname: host, port })
     : await Deno.connect({ hostname: host, port })
 
@@ -224,22 +224,22 @@ async function sendSmtpMail(message: { to: string; subject: string; html: string
     await expect(conn, [220])
     await command(conn, `EHLO myplug.co.ke`, [250])
 
-    let smtpConn: Deno.Conn = conn
     if (!secure) {
-      await command(conn, 'STARTTLS', [220])
-      smtpConn = await Deno.startTls(conn, { hostname: host })
+      const tcpConn = conn as Deno.TcpConn
+      await command(tcpConn, 'STARTTLS', [220])
+      conn = await Deno.startTls(tcpConn, { hostname: host })
       await command(smtpConn, `EHLO myplug.co.ke`, [250])
     }
 
-    await command(smtpConn, 'AUTH LOGIN', [334])
-    await command(smtpConn, btoa(user), [334])
-    await command(smtpConn, btoa(pass), [235])
-    await command(smtpConn, `MAIL FROM:<${message.fromEmail}>`, [250])
-    await command(smtpConn, `RCPT TO:<${message.to}>`, [250, 251])
-    await command(smtpConn, 'DATA', [354])
-    await write(smtpConn, buildMime(message))
-    await expect(smtpConn, [250])
-    await command(smtpConn, 'QUIT', [221])
+    await command(conn, 'AUTH LOGIN', [334])
+    await command(conn, btoa(user), [334])
+    await command(conn, btoa(pass), [235])
+    await command(conn, `MAIL FROM:<${message.fromEmail}>`, [250])
+    await command(conn, `RCPT TO:<${message.to}>`, [250, 251])
+    await command(conn, 'DATA', [354])
+    await write(conn, buildMime(message))
+    await expect(conn, [250])
+    await command(conn, 'QUIT', [221])
   } finally {
     try { conn.close() } catch (_) { /* noop */ }
   }
