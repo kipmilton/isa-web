@@ -16,6 +16,8 @@ export class OrderService {
         return this.createOrderFallback(userId, orderData, fallbackOrderNumber);
       }
 
+      const paymentMethod = orderData.payment_method || 'pesapal';
+
       // Create the order in the database
       const { data: order, error: orderError } = await supabase
         .from('orders')
@@ -31,7 +33,7 @@ export class OrderService {
           customer_phone: orderData.customer_phone,
           shipping_address: orderData.shipping_address,
           billing_address: orderData.billing_address,
-          payment_method: orderData.payment_method,
+          payment_method: paymentMethod,
           delivery_type: orderData.delivery_type,
           delivery_location_address: orderData.delivery_location_address,
           is_gift: orderData.is_gift || false,
@@ -49,7 +51,7 @@ export class OrderService {
         .from('payments')
         .insert({
           order_id: order.id,
-          payment_method: orderData.payment_method || 'pesapal',
+          payment_method: paymentMethod,
           amount: orderData.total_amount || 0,
           currency: orderData.currency || 'KES',
           status: 'pending'
