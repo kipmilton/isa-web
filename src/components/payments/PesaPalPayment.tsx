@@ -59,7 +59,7 @@ export default function PesaPalPayment({
           user_id: userId,
           amount,
           currency,
-          method: 'card_bank',
+          method: 'pesapal',
           order_id: orderId,
           subscription_id: subscriptionId,
           description: description || `Payment for ${orderId ? 'order' : 'subscription'}`,
@@ -106,6 +106,8 @@ export default function PesaPalPayment({
         const statusResp = await supabase.functions.invoke('isa-pay/status', {
           body: { transaction_id: txId }
         });
+
+        if (statusResp.error) throw statusResp.error;
 
         const txData = statusResp.data;
 
