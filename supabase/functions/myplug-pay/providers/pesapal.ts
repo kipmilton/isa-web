@@ -13,7 +13,7 @@ const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 let cachedIpnId = PESAPAL_IPN_ID;
 
 function getDefaultWebhookUrl(): string {
-  return PESAPAL_IPN_URL || (SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/isa-pay/webhook` : '');
+  return PESAPAL_IPN_URL || (SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/myplug-pay/webhook` : '');
 }
 
 function assertPesapalConfig() {
@@ -252,7 +252,7 @@ function mapExternalStatus(external: string): 'success' | 'failed' | 'pending' {
   const e = (external || '').toLowerCase();
   
   // Pesapal status values
-  if (e.includes('completed') || e === 'completed' || e === 'paid' || e === 'success') {
+  if (e.includes('completed') || e.includes('paid') || e === '1' || e === 'success') {
     return 'success';
   }
   if (
@@ -260,6 +260,8 @@ function mapExternalStatus(external: string): 'success' | 'failed' | 'pending' {
     e.includes('cancelled') ||
     e.includes('invalid') ||
     e.includes('reversed') ||
+    e === '2' ||
+    e === '3' ||
     e === 'declined' ||
     e === 'error' ||
     e === 'rejected'
