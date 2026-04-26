@@ -35,12 +35,19 @@ Deno.serve(async (req) => {
     const supabaseAnonKey = requiredEnv('SUPABASE_ANON_KEY')
     const supabaseServiceKey = requiredEnv('SUPABASE_SERVICE_ROLE_KEY')
 
-    const authClient = createClient(supabaseUrl, supabaseAnonKey, {
-      global: { headers: { Authorization: authHeader } },
-    })
-    const { data: userData, error: userError } = await authClient.auth.getUser()
-    if (userError || !userData.user) {
-      return json({ error: 'Authentication required' }, 401)
+    const serviceToken = authHeader.replace(/^Bearer\s+/i, '')
+    const isServiceCaller = serviceToken === supabaseServiceKey
+    let callerUserId = payload.userId || ''
+
+    if (!isServiceCaller) {
+      const authClient = createClient(supabaseUrl, supabaseAnonKey, {
+        global: { headers: { Authorization: authHeader } },
+      })
+      const { data: userData, error: userError } = await authClient.auth.getUser()
+      if (userError || !userData.user) {
+        return json({ error: 'Authentication required' }, 401)
+      }
+      callerUserId = userData.user.id
     }
 
     const templateName = String(payload.templateName || 'generic_notification')
@@ -49,7 +56,7 @@ Deno.serve(async (req) => {
     }
 
     const serviceClient = createClient(supabaseUrl, supabaseServiceKey)
-    const recipient = await resolveRecipient(serviceClient, payload, userData.user.id)
+    const recipient = await resolveRecipient(serviceClient, payload, callerUserId)
     if (!recipient.email) {
       return json({ error: 'Recipient email not found' }, 400)
     }
