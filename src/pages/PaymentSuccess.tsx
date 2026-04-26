@@ -33,7 +33,7 @@ export default function PaymentSuccess() {
       try {
         // Poll up to ~30s for webhook to land
         for (let i = 0; i < 10; i++) {
-          const { data, error } = await supabase.functions.invoke("isa-pay/status", {
+          const { data, error } = await supabase.functions.invoke("myplug-pay/status", {
             body: { transaction_id: merchantRef },
           });
           if (error) throw error;
