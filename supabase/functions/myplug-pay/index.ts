@@ -71,6 +71,8 @@ async function reconcileTransactionStatus(params: {
     .update({
       status,
       reference_id: referenceId || existingTx.reference_id || null,
+      payment_channel: paymentChannel || (existingTx as any).payment_channel || null,
+      gateway_response: gatewayResponse || (existingTx as any).gateway_response || null,
       metadata: mergedMetadata,
     } as any)
     .eq('id', existingTx.id)
@@ -85,7 +87,7 @@ async function reconcileTransactionStatus(params: {
     (mergedMetadata.order_id as string | undefined) ||
     null;
   const paymentStatus = status === 'success' ? 'completed' : status === 'failed' ? 'failed' : 'pending';
-  const normalizedPaymentMethod = paymentChannel || ((updatedTx as any).provider === 'Pesapal' ? 'pesapal' : (updatedTx as any).provider);
+  const normalizedPaymentMethod = (updatedTx as any).provider === 'Pesapal' ? 'pesapal' : String((updatedTx as any).provider || '').toLowerCase();
 
   if (derivedOrderId) {
     const { data: orderRow, error: orderFetchError } = await supabase
