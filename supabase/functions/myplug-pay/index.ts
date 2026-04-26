@@ -22,6 +22,17 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+function normalizePaymentChannel(channel?: string | null): string | null {
+  const value = String(channel || '').trim().toLowerCase();
+  if (!value) return null;
+  if (value.includes('mpesa') || value.includes('m-pesa')) return 'M-Pesa';
+  if (value.includes('airtel')) return 'Airtel Money';
+  if (value.includes('bank')) return 'Bank';
+  if (value.includes('paypal')) return 'PayPal';
+  if (value.includes('card') || value.includes('visa') || value.includes('mastercard') || value.includes('credit') || value.includes('debit')) return 'Card';
+  return null;
+}
+
 // Helper function to add CORS headers to responses
 function corsResponse(body: any, options: ResponseInit = {}): Response {
   return new Response(body, {
@@ -71,7 +82,7 @@ async function reconcileTransactionStatus(params: {
     .update({
       status,
       reference_id: referenceId || existingTx.reference_id || null,
-      payment_channel: paymentChannel || (existingTx as any).payment_channel || null,
+      payment_channel: normalizePaymentChannel(paymentChannel) || (existingTx as any).payment_channel || null,
       gateway_response: gatewayResponse || (existingTx as any).gateway_response || null,
       metadata: mergedMetadata,
     } as any)
