@@ -236,13 +236,6 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
     setShowRating(true);
     setCurrentStep('complete');
     setPaymentErrorMessage('');
-
-    // Send payment success notification
-    try {
-      await NotificationService.notifyPaymentSuccess(user.id, totalAmount, tx.provider);
-    } catch (error) {
-      console.error('Error sending payment notification:', error);
-    }
     
     await onOrderComplete();
   };

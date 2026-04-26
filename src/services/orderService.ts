@@ -115,32 +115,7 @@ export class OrderService {
         console.error('Error sending customer notification:', notificationError);
       }
 
-      // Send vendor notifications (use already-fetched product data)
-      try {
-        const { data: orderItemsWithVendor } = await supabase
-          .from('order_items')
-          .select('vendor_id, total_price')
-          .eq('order_id', order.id);
-
-        if (orderItemsWithVendor && orderItemsWithVendor.length > 0) {
-          const vendorTotals = new Map<string, number>();
-          orderItemsWithVendor.forEach((item: any) => {
-            if (item.vendor_id) {
-              vendorTotals.set(item.vendor_id, (vendorTotals.get(item.vendor_id) || 0) + (item.total_price || 0));
-            }
-          });
-
-          for (const [vendorId, vendorTotal] of vendorTotals) {
-            try {
-              await NotificationService.notifyVendorNewOrder(vendorId, orderNumber, vendorTotal);
-            } catch (vendorNotificationError) {
-              console.error(`Error sending vendor notification for ${vendorId}:`, vendorNotificationError);
-            }
-          }
-        }
-      } catch (vendorError) {
-        console.error('Error sending vendor notifications:', vendorError);
-      }
+      // Vendor new-order emails are sent only after PesaPal confirms payment.
 
       return {
         id: order.id,

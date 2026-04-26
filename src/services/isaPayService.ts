@@ -34,11 +34,11 @@ async function getAuthHeader(): Promise<HeadersInit> {
   return headers;
 }
 
-export type IsaPayMethod = 'card_bank' | 'mpesa' | 'airtel' | 'paypal';
+export type IsaPayMethod = 'pesapal' | 'card_bank' | 'mpesa' | 'airtel' | 'paypal';
 
 export async function initiateIsaPayment(params: { user_id: string; amount: number; currency: string; method: IsaPayMethod; phone_number?: string; order_id?: string; description?: string; }): Promise<any> {
   const headers = await getAuthHeader();
-  const res = await fetch(`${supabaseUrl}/functions/v1/isa-pay/initiate`, {
+  const res = await fetch(`${supabaseUrl}/functions/v1/myplug-pay/initiate`, {
     method: 'POST',
     headers,
     body: JSON.stringify(params)
@@ -49,7 +49,7 @@ export async function initiateIsaPayment(params: { user_id: string; amount: numb
 
 export async function getIsaPaymentStatus(transactionId: string): Promise<any> {
   const headers = await getAuthHeader();
-  const res = await fetch(`${supabaseUrl}/functions/v1/isa-pay/status/${transactionId}`, { headers });
+  const res = await fetch(`${supabaseUrl}/functions/v1/myplug-pay/status/${transactionId}`, { headers });
   if (!res.ok) throw new Error(`MyPlug Pay status failed: ${res.status}`);
   return res.json();
 }

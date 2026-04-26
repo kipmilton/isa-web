@@ -71,6 +71,8 @@ async function reconcileTransactionStatus(params: {
     .update({
       status,
       reference_id: referenceId || existingTx.reference_id || null,
+      payment_channel: paymentChannel || (existingTx as any).payment_channel || null,
+      gateway_response: gatewayResponse || (existingTx as any).gateway_response || null,
       metadata: mergedMetadata,
     } as any)
     .eq('id', existingTx.id)
@@ -85,12 +87,12 @@ async function reconcileTransactionStatus(params: {
     (mergedMetadata.order_id as string | undefined) ||
     null;
   const paymentStatus = status === 'success' ? 'completed' : status === 'failed' ? 'failed' : 'pending';
-  const normalizedPaymentMethod = paymentChannel || ((updatedTx as any).provider === 'Pesapal' ? 'pesapal' : (updatedTx as any).provider);
+  const normalizedPaymentMethod = (updatedTx as any).provider === 'Pesapal' ? 'pesapal' : String((updatedTx as any).provider || '').toLowerCase();
 
   if (derivedOrderId) {
     const { data: orderRow, error: orderFetchError } = await supabase
       .from('orders')
-      .select('id, status, payment_status, payment_method')
+      .select('id, user_id, order_number, status, payment_status, payment_method, total_amount')
       .eq('id', derivedOrderId)
       .maybeSingle();
 
@@ -116,6 +118,7 @@ async function reconcileTransactionStatus(params: {
       .update({
         status: paymentStatus,
         payment_method: normalizedPaymentMethod,
+        transaction_id: existingTx.id,
       } as any)
       .eq('order_id', derivedOrderId);
 
@@ -136,6 +139,16 @@ async function reconcileTransactionStatus(params: {
           status: nextOrderStatus,
           notes: note,
         } as any);
+
+      if (status === 'success' && orderRow?.user_id && orderRow?.order_number) {
+        await sendOrderPaymentNotifications({
+          orderId: derivedOrderId,
+          userId: orderRow.user_id,
+          orderNumber: orderRow.order_number,
+          amount: Number(orderRow.total_amount || updatedTx.amount || 0),
+          provider: 'PesaPal',
+        });
+      }
     }
   }
 
@@ -145,6 +158,65 @@ async function reconcileTransactionStatus(params: {
     payment_status: paymentStatus,
     payment_method: normalizedPaymentMethod,
   };
+}
+
+async function sendOrderPaymentNotifications(params: {
+  orderId: string;
+  userId: string;
+  orderNumber: string;
+  amount: number;
+  provider: string;
+}) {
+  try {
+    await supabase.functions.invoke('send-email', {
+      body: {
+        userId: params.userId,
+        subject: 'Payment successful',
+        templateName: 'payment_success',
+        dedupKey: `payment_success_${params.orderId}`,
+        variables: {
+          amount: params.amount,
+          method: params.provider,
+          order_number: params.orderNumber,
+          click_action: '/my-orders',
+        },
+      },
+    });
+  } catch (error) {
+    console.error('Customer payment email failed:', error);
+  }
+
+  try {
+    const { data: items, error } = await supabase
+      .from('order_items')
+      .select('vendor_id, total_price')
+      .eq('order_id', params.orderId);
+    if (error) throw error;
+
+    const vendorTotals = new Map<string, number>();
+    for (const item of items || []) {
+      const vendorId = (item as any).vendor_id;
+      if (vendorId) vendorTotals.set(vendorId, (vendorTotals.get(vendorId) || 0) + Number((item as any).total_price || 0));
+    }
+
+    for (const [vendorId, total] of vendorTotals) {
+      await supabase.functions.invoke('send-email', {
+        body: {
+          userId: vendorId,
+          subject: `New paid order #${params.orderNumber}`,
+          templateName: 'vendor_new_order',
+          dedupKey: `vendor_paid_order_${params.orderId}_${vendorId}`,
+          variables: {
+            order_number: params.orderNumber,
+            total,
+            click_action: '/vendor-dashboard?section=orders',
+          },
+        },
+      });
+    }
+  } catch (error) {
+    console.error('Vendor paid order email failed:', error);
+  }
 }
 
 async function handleInitiate(req: Request): Promise<Response> {

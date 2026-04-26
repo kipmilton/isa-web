@@ -54,12 +54,12 @@ export default function PesaPalPayment({
       // (sharing the same backend) aren't redirected to the website.
       const webCallbackUrl = `${window.location.origin}/payment/callback`;
 
-      const { data, error } = await supabase.functions.invoke('isa-pay/initiate', {
+      const { data, error } = await supabase.functions.invoke('myplug-pay/initiate', {
         body: {
           user_id: userId,
           amount,
           currency,
-          method: 'card_bank',
+          method: 'pesapal',
           order_id: orderId,
           subscription_id: subscriptionId,
           description: description || `Payment for ${orderId ? 'order' : 'subscription'}`,
@@ -103,9 +103,11 @@ export default function PesaPalPayment({
     pollRef.current = window.setInterval(async () => {
       try {
         // Poll using Supabase client method
-        const statusResp = await supabase.functions.invoke('isa-pay/status', {
+        const statusResp = await supabase.functions.invoke('myplug-pay/status', {
           body: { transaction_id: txId }
         });
+
+        if (statusResp.error) throw statusResp.error;
 
         const txData = statusResp.data;
 

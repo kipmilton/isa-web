@@ -1,6 +1,6 @@
 export type ProviderName = 'Pesapal' | 'M-Pesa' | 'Airtel' | 'PayPal';
 
-export type InitiateMethod = 'card_bank' | 'mpesa' | 'airtel' | 'paypal';
+export type InitiateMethod = 'pesapal' | 'card_bank' | 'mpesa' | 'airtel' | 'paypal';
 
 export interface InitiateRequestBody {
   user_id: string;

@@ -4,9 +4,10 @@ import { v4 } from "https://deno.land/std@0.224.0/uuid/mod.ts";
 export function routeRequest(url: string, method: string): { name: 'initiate' | 'status' | 'webhook'; params: any } | null {
   const u = new URL(url);
   const pathname = u.pathname.replace(/\/+/g, '/');
-  // Expected base: /functions/v1/isa-pay
+  // Expected base: /functions/v1/myplug-pay. Keep isa-pay for older app/mobile builds.
   const parts = pathname.split('/').filter(Boolean);
-  const idx = parts.findIndex(p => p === 'isa-pay');
+  const idx = parts.findIndex(p => p === 'myplug-pay' || p === 'isa-pay');
+  if (idx < 0) return null;
   const sub = parts.slice(idx + 1);
 
   if (sub.length === 1 && sub[0] === 'initiate' && method === 'POST') return { name: 'initiate', params: {} };
