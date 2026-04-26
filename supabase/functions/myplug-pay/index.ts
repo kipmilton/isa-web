@@ -22,6 +22,17 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+function normalizePaymentChannel(channel?: string | null): string | null {
+  const value = String(channel || '').trim().toLowerCase();
+  if (!value) return null;
+  if (value.includes('mpesa') || value.includes('m-pesa')) return 'M-Pesa';
+  if (value.includes('airtel')) return 'Airtel Money';
+  if (value.includes('bank')) return 'Bank';
+  if (value.includes('paypal')) return 'PayPal';
+  if (value.includes('card') || value.includes('visa') || value.includes('mastercard') || value.includes('credit') || value.includes('debit')) return 'Card';
+  return null;
+}
+
 // Helper function to add CORS headers to responses
 function corsResponse(body: any, options: ResponseInit = {}): Response {
   return new Response(body, {
@@ -71,7 +82,7 @@ async function reconcileTransactionStatus(params: {
     .update({
       status,
       reference_id: referenceId || existingTx.reference_id || null,
-      payment_channel: paymentChannel || (existingTx as any).payment_channel || null,
+      payment_channel: normalizePaymentChannel(paymentChannel) || (existingTx as any).payment_channel || null,
       gateway_response: gatewayResponse || (existingTx as any).gateway_response || null,
       metadata: mergedMetadata,
     } as any)
@@ -220,52 +231,65 @@ async function sendOrderPaymentNotifications(params: {
 }
 
 async function handleInitiate(req: Request): Promise<Response> {
-  const payload = (await req.json()) as InitiateRequestBody;
+  try {
+    const payload = (await req.json()) as InitiateRequestBody;
 
-  // rate-limit by IP
-  const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
-  const rl = rateLimit(ip, 30, 60_000);
-  if (!rl.allowed) return new Response('Too Many Requests', { status: 429, headers: { 'Retry-After': String(Math.ceil((rl as any).retryAfter / 1000)) } });
+    // rate-limit by IP
+    const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+    const rl = rateLimit(ip, 30, 60_000);
+    if (!rl.allowed) return corsResponse(JSON.stringify({ error: 'Too Many Requests' }), { status: 429, headers: { 'Retry-After': String(Math.ceil((rl as any).retryAfter / 1000)) } });
 
-  // basic validation
-  if (!payload || !payload.user_id || !payload.amount || !payload.currency || !payload.method) {
-    return corsResponse(JSON.stringify({ error: "Invalid request" }), { status: 400 });
-  }
+    // basic validation
+    if (!payload || !payload.user_id || !payload.amount || !payload.currency || !payload.method) {
+      return corsResponse(JSON.stringify({ error: "Invalid request" }), { status: 400 });
+    }
 
-  // All payments now go through PesaPal or PayPal
-  const provider: ProviderName = payload.method === 'paypal' ? 'PayPal' : 'Pesapal';
+    // All payments now go through PesaPal or PayPal
+    const provider: ProviderName = payload.method === 'paypal' ? 'PayPal' : 'Pesapal';
 
-  let result: IsaPayResponse;
-  if (provider === 'PayPal') {
-    result = await initiatePaypalPayment(payload);
-  } else {
-    result = await initiateCardPayment(payload);
-  }
+    let result: IsaPayResponse;
+    if (provider === 'PayPal') {
+      result = await initiatePaypalPayment(payload);
+    } else {
+      result = await initiateCardPayment(payload);
+    }
 
-  // store transaction
-  const { error } = await supabase.from('transactions').insert({
-    id: result.transaction_id,
-    user_id: payload.user_id,
-    amount: payload.amount,
-    currency: payload.currency,
-    provider: result.provider,
-    status: result.status,
-    reference_id: result.reference_id ?? null,
-    redirect_url: result.redirect_url ?? null,
-    metadata: {
-      ...(result.metadata ?? {}),
+    if (result.status === 'failed' || !result.redirect_url) {
+      console.error('Payment provider initiation failed:', result.metadata || result);
+      return corsResponse(JSON.stringify({ error: 'Unable to open PesaPal payment gateway. Please try again.' }), { status: 502 });
+    }
+
+    // store transaction using the actual database schema
+    const { error } = await supabase.from('transactions').insert({
+      id: result.transaction_id,
       order_id: payload.order_id ?? null,
-      email: payload.email ?? null,
-      first_name: payload.first_name ?? null,
-      last_name: payload.last_name ?? null,
-    },
-  } as any);
+      amount: payload.amount,
+      currency: payload.currency,
+      provider: result.provider,
+      status: result.status,
+      reference_id: result.reference_id ?? null,
+      redirect_url: result.redirect_url ?? null,
+      metadata: {
+        ...(result.metadata ?? {}),
+        user_id: payload.user_id,
+        order_id: payload.order_id ?? null,
+        email: payload.email ?? null,
+        first_name: payload.first_name ?? null,
+        last_name: payload.last_name ?? null,
+      },
+    } as any);
 
-  if (error) {
-    return corsResponse(JSON.stringify({ error: 'Failed to record transaction' }), { status: 500 });
+    if (error) {
+      console.error('Failed to record transaction:', error);
+      return corsResponse(JSON.stringify({ error: 'Failed to record transaction' }), { status: 500 });
+    }
+
+    return corsResponse(JSON.stringify(result));
+  } catch (error) {
+    console.error('Payment initiation failed:', error);
+    const message = error instanceof Error ? error.message : 'Unable to initiate payment';
+    return corsResponse(JSON.stringify({ error: message }), { status: 500 });
   }
-
-  return corsResponse(JSON.stringify(result));
 }
 
 async function handleStatus(_req: Request, transactionId: string): Promise<Response> {

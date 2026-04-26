@@ -1,7 +1,6 @@
 // @ts-nocheck
 import { supabase } from "@/integrations/supabase/client";
 import { OrderWithDetails } from "@/types/order";
-import { NotificationService } from "./notificationService";
 
 export class OrderService {
   static async createOrder(userId: string, orderData: any) {
@@ -108,14 +107,7 @@ export class OrderService {
         }
       }
 
-      // Send customer notification
-      try {
-        await NotificationService.notifyOrderUpdate(userId, orderNumber, 'created');
-      } catch (notificationError) {
-        console.error('Error sending customer notification:', notificationError);
-      }
-
-      // Vendor new-order emails are sent only after PesaPal confirms payment.
+      // Payment/customer/vendor notifications are sent only after PesaPal confirms payment.
 
       return {
         id: order.id,
@@ -135,13 +127,6 @@ export class OrderService {
     // Fallback if database order creation fails
     console.warn('Using fallback order creation');
     
-    try {
-      // Send customer notification anyway
-      await NotificationService.notifyOrderUpdate(userId, orderNumber, 'created');
-    } catch (e) {
-      console.error('Error sending fallback notification:', e);
-    }
-
     return {
       id: `order_${Date.now()}`,
       order_number: orderNumber,

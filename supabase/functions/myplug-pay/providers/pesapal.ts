@@ -213,9 +213,15 @@ export async function getPesapalTransactionStatus(orderTrackingId: string): Prom
 
   const result = await response.json() as PesapalStatusResponse;
   const externalStatus = result.payment_status_description || result.description || String(result.status_code || '');
+  const errorCode = String(result.error?.code || '').toLowerCase();
+  const errorMessage = String(result.error?.message || result.message || '').toLowerCase();
+
+  const status = errorCode === 'payment_details_not_found' || errorMessage.includes('pending payment')
+    ? 'pending'
+    : mapExternalStatus(externalStatus);
 
   return {
-    status: mapExternalStatus(externalStatus),
+    status,
     payment_method: result.payment_method || null,
     confirmation_code: result.confirmation_code || null,
     raw: result,
