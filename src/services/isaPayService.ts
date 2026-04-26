@@ -34,7 +34,7 @@ async function getAuthHeader(): Promise<HeadersInit> {
   return headers;
 }
 
-export type IsaPayMethod = 'card_bank' | 'mpesa' | 'airtel' | 'paypal';
+export type IsaPayMethod = 'pesapal' | 'card_bank' | 'mpesa' | 'airtel' | 'paypal';
 
 export async function initiateIsaPayment(params: { user_id: string; amount: number; currency: string; method: IsaPayMethod; phone_number?: string; order_id?: string; description?: string; }): Promise<any> {
   const headers = await getAuthHeader();
