@@ -70,6 +70,9 @@ backend = "postgres"
 [functions.isa-pay]
 verify_jwt = false
 
+[functions.myplug-pay]
+verify_jwt = false
+
 [functions.chat]
 verify_jwt = false
 
