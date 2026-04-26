@@ -2,6 +2,8 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.8'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Credentials': 'true',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
@@ -104,10 +106,11 @@ async function resolveRecipient(serviceClient: any, payload: SendEmailPayload, c
       .from('profiles')
       .select('email')
       .eq('id', payload.userId)
-      .maybeSingle()
+      .limit(1)
 
     if (error) throw error
-    return { email: data?.email as string | undefined }
+    const profile = Array.isArray(data) ? data[0] : data
+    return { email: profile?.email as string | undefined }
   }
 
   if (!payload.to) return { email: undefined }

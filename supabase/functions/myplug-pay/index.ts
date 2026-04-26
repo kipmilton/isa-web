@@ -14,6 +14,30 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
   auth: { persistSession: false }
 });
 
+// CORS headers for cross-origin requests
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Credentials': 'true',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+// Helper function to add CORS headers to responses
+function corsResponse(body: any, options: ResponseInit = {}): Response {
+  return new Response(body, {
+    ...options,
+    headers: {
+      ...corsHeaders,
+      ...options.headers,
+    },
+  });
+}
+
+// Handle preflight OPTIONS requests
+function handleOptions(): Response {
+  return corsResponse(null, { status: 200 });
+}
+
 async function reconcileTransactionStatus(params: {
   transactionId?: string | null;
   referenceId?: string | null;
@@ -133,7 +157,7 @@ async function handleInitiate(req: Request): Promise<Response> {
 
   // basic validation
   if (!payload || !payload.user_id || !payload.amount || !payload.currency || !payload.method) {
-    return Response.json({ error: "Invalid request" }, { status: 400 });
+    return corsResponse(JSON.stringify({ error: "Invalid request" }), { status: 400 });
   }
 
   // All payments now go through PesaPal or PayPal
@@ -166,16 +190,16 @@ async function handleInitiate(req: Request): Promise<Response> {
   } as any);
 
   if (error) {
-    return Response.json({ error: 'Failed to record transaction' }, { status: 500 });
+    return corsResponse(JSON.stringify({ error: 'Failed to record transaction' }), { status: 500 });
   }
 
-  return Response.json(result);
+  return corsResponse(JSON.stringify(result));
 }
 
 async function handleStatus(_req: Request, transactionId: string): Promise<Response> {
   const { data, error } = await supabase.from('transactions').select('*').eq('id', transactionId).maybeSingle();
-  if (error) return Response.json({ error: 'Lookup failed' }, { status: 500 });
-  if (!data) return Response.json({ error: 'Not found' }, { status: 404 });
+  if (error) return corsResponse(JSON.stringify({ error: 'Lookup failed' }), { status: 500 });
+  if (!data) return corsResponse(JSON.stringify({ error: 'Not found' }), { status: 404 });
 
   let currentData = data;
 
@@ -194,7 +218,7 @@ async function handleStatus(_req: Request, transactionId: string): Promise<Respo
     }
   }
 
-  return Response.json({
+  return corsResponse(JSON.stringify({
     transaction_id: currentData.id,
     provider: currentData.provider,
     status: currentData.status,
@@ -203,7 +227,7 @@ async function handleStatus(_req: Request, transactionId: string): Promise<Respo
     redirect_url: currentData.redirect_url ?? undefined,
     order_id: (currentData as any).order_id ?? (currentData.metadata as any)?.order_id ?? null,
     payment_method: (currentData as any).payment_method ?? null,
-  });
+  }));
 }
 
 async function handleWebhook(req: Request): Promise<Response> {
@@ -216,13 +240,13 @@ async function handleWebhook(req: Request): Promise<Response> {
   if (provider === 'PayPal') verified = await verifyPaypalPayment(req, body);
   else verified = await verifyCardPayment(req, body);
 
-  if (!verified) return Response.json({ error: 'Invalid signature' }, { status: 401 });
+  if (!verified) return corsResponse(JSON.stringify({ error: 'Invalid signature' }), { status: 401 });
 
   const txId = verified.transaction_id ?? body.transaction_id;
   const referenceId = verified.reference_id ?? body.order_tracking_id ?? body.reference_id ?? null;
 
   if (!txId && !referenceId) {
-    return Response.json({ error: 'Missing transaction id' }, { status: 400 });
+    return corsResponse(JSON.stringify({ error: 'Missing transaction id' }), { status: 400 });
   }
 
   try {
@@ -248,16 +272,21 @@ async function handleWebhook(req: Request): Promise<Response> {
       gatewayResponse,
     });
 
-    return Response.json({ ok: true, data });
+    return corsResponse(JSON.stringify({ ok: true, data }));
   } catch (syncError) {
     console.error('Webhook sync failed:', syncError);
-    return Response.json({ error: 'Webhook sync failed' }, { status: 500 });
+    return corsResponse(JSON.stringify({ error: 'Webhook sync failed' }), { status: 500 });
   }
 }
 
 serve(async (req: Request) => {
+  // Handle CORS preflight requests
+  if (req.method === 'OPTIONS') {
+    return handleOptions();
+  }
+
   const routed = routeRequest(req.url, req.method);
-  if (!routed) return new Response('Not Found', { status: STATUS_CODE.NotFound });
+  if (!routed) return corsResponse(JSON.stringify({ error: 'Not Found' }), { status: STATUS_CODE.NotFound });
 
   if (routed.name === 'initiate' && req.method === 'POST') return handleInitiate(req);
   if (routed.name === 'status') {
@@ -269,10 +298,10 @@ serve(async (req: Request) => {
         txId = body.transaction_id;
       } catch { /* ignore */ }
     }
-    if (!txId) return Response.json({ error: 'Missing transaction_id' }, { status: 400 });
+    if (!txId) return corsResponse(JSON.stringify({ error: 'Missing transaction_id' }), { status: 400 });
     return handleStatus(req, txId);
   }
   if (routed.name === 'webhook' && req.method === 'POST') return handleWebhook(req);
 
-  return new Response('Method Not Allowed', { status: STATUS_CODE.MethodNotAllowed });
+  return corsResponse(JSON.stringify({ error: 'Method Not Allowed' }), { status: STATUS_CODE.MethodNotAllowed });
 });

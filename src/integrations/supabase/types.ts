@@ -2066,6 +2066,7 @@ export type Database = {
       payments: {
         Row: {
           amount: number | null
+          currency: string | null
           gateway_response: Json | null
           id: string
           order_id: string
@@ -2076,6 +2077,7 @@ export type Database = {
         }
         Insert: {
           amount?: number | null
+          currency?: string | null
           gateway_response?: Json | null
           id?: string
           order_id: string
@@ -2086,6 +2088,7 @@ export type Database = {
         }
         Update: {
           amount?: number | null
+          currency?: string | null
           gateway_response?: Json | null
           id?: string
           order_id?: string

@@ -47,12 +47,27 @@ export class EmailService {
         .from('profiles')
         .select('email')
         .eq('id', userId)
-        .limit(1)
-        .single();
+        .limit(1);
 
-      if (error || !data?.email) {
-        throw error || new Error('email not found for user ' + userId);
+      if (error) {
+        console.error('Error fetching user profile:', error);
+        throw error;
       }
+
+      const profile = Array.isArray(data) ? data[0] : data;
+      if (!profile?.email) {
+        console.warn('No email found for user:', userId);
+        throw new Error('email not found for user ' + userId);
+      }
+
+      return await this.sendEmail({
+        to: profile.email,
+        subject,
+        templateName,
+        variables,
+        userId,
+        dedupKey
+      });
 
       return await this.sendEmail({
         to: data.email,
