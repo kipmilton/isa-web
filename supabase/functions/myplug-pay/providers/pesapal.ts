@@ -24,6 +24,7 @@ function buildPesapalFailure(isaId: string, payload: InitiateRequestBody, rawErr
   const code = String(rawError?.error?.code || rawError?.code || '').toLowerCase();
   const message = rawError?.error?.message || rawError?.message || 'PesaPal could not start this payment';
   const isAmountLimit = code === 'amount_exceeds_default_limit' || String(message).toLowerCase().includes('amount exceeds limit');
+  const isMissingUrl = code === 'missing_payment_url' || String(message).toLowerCase().includes('payment url');
 
   return {
     transaction_id: isaId,
@@ -37,6 +38,8 @@ function buildPesapalFailure(isaId: string, payload: InitiateRequestBody, rawErr
       http_status: httpStatus ?? rawError?.status ?? null,
       user_message: isAmountLimit
         ? 'This order amount is above the current PesaPal account transaction limit. Please contact MyPlug support or split the order into smaller payments.'
+        : isMissingUrl
+          ? 'PesaPal accepted the request but did not return a checkout link. Please confirm the merchant callback/IPN setup in PesaPal, then try again.'
         : 'PesaPal could not start this payment. Please try again or contact support if it continues.',
       raw_error: rawError,
     },
@@ -169,10 +172,11 @@ export async function initiateCardPayment(payload: InitiateRequestBody): Promise
       return buildPesapalFailure(isaId, payload, result, response.status);
     }
 
-    const redirectUrl = result.redirect_url || result.payment_url || '';
+    const redirectUrl = result.redirect_url || result.payment_url || result.redirect_url_web || result.url || '';
 
     if (!redirectUrl) {
-      return buildPesapalFailure(isaId, payload, { message: 'PesaPal did not return a payment URL', response: result }, response.status);
+      console.error('Pesapal SubmitOrderRequest missing redirect URL:', JSON.stringify(result));
+      return buildPesapalFailure(isaId, payload, { code: 'missing_payment_url', message: 'PesaPal did not return a payment URL', response: result }, response.status);
     }
 
     return {
