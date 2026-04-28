@@ -248,13 +248,14 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
     setShowRating(false);
   };
 
-  const handlePaymentFailure = async () => {
+  const handlePaymentFailure = async (tx?: { transaction_id?: string; provider: string; error?: string }) => {
+    const message = tx?.error || 'Your payment was not successful. Please try again.';
     toast({ 
       title: 'Payment Failed', 
-      description: 'Your payment was not successful. Please try again.', 
+      description: message,
       variant: 'destructive' 
     });
-    setPaymentErrorMessage('Payment was not completed. You can review the details and try the payment again.');
+    setPaymentErrorMessage(message);
     setShowPesaPal(false);
   };
 
