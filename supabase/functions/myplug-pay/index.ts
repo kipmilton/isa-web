@@ -44,6 +44,11 @@ function corsResponse(body: any, options: ResponseInit = {}): Response {
   });
 }
 
+function getProviderFailureMessage(result: IsaPayResponse): string {
+  const metadata = (result.metadata || {}) as Record<string, any>;
+  return metadata.user_message || metadata.error || 'Unable to open PesaPal payment gateway. Please try again.';
+}
+
 // Handle preflight OPTIONS requests
 function handleOptions(): Response {
   return corsResponse(null, { status: 200 });
@@ -256,7 +261,10 @@ async function handleInitiate(req: Request): Promise<Response> {
 
     if (result.status === 'failed' || !result.redirect_url) {
       console.error('Payment provider initiation failed:', result.metadata || result);
-      return corsResponse(JSON.stringify({ error: 'Unable to open PesaPal payment gateway. Please try again.' }), { status: 502 });
+      return corsResponse(JSON.stringify({
+        error: getProviderFailureMessage(result),
+        code: (result.metadata as any)?.error_code || 'payment_provider_failed',
+      }), { status: 400 });
     }
 
     // store transaction using the actual database schema
