@@ -509,7 +509,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
           email: normalizedSignUpEmail,
           password: signUpData.password,
           options: {
-            emailRedirectTo: `${window.location.origin}/auth/callback`,
+            emailRedirectTo: `${window.location.origin}/auth/callback?next=/chat`,
             data: {
               user_type: userType,
               signup_data: JSON.stringify({
