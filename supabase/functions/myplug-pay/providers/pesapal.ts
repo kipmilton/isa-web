@@ -94,6 +94,26 @@ async function getPesapalIpnId(accessToken: string): Promise<string> {
     throw new Error('PesaPal webhook URL is not configured');
   }
 
+  const registeredResponse = await fetch(`${PESAPAL_BASE_URL}/URLSetup/GetIpnList`, {
+    method: 'GET',
+    headers: {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+      'Authorization': `Bearer ${accessToken}`,
+    },
+  });
+
+  if (registeredResponse.ok) {
+    const registeredIpns = await registeredResponse.json();
+    const existingIpn = (Array.isArray(registeredIpns) ? registeredIpns : [])
+      .find((item: any) => String(item.url || '').trim() === webhookUrl);
+    const existingIpnId = existingIpn?.ipn_id || existingIpn?.notification_id;
+    if (existingIpnId) {
+      cachedIpnId = existingIpnId;
+      return cachedIpnId;
+    }
+  }
+
   const response = await fetch(`${PESAPAL_BASE_URL}/URLSetup/RegisterIPN`, {
     method: 'POST',
     headers: {
