@@ -1042,7 +1042,7 @@ const ShopDashboard = () => {
                 <div className="min-w-0">
                   <h3 className="font-semibold text-purple-800 text-sm sm:text-base">Premium Subscription Active</h3>
                   <p className="text-xs sm:text-sm text-purple-700">
-                    Enjoy unlimited AI assistance, ad-free browsing, and exclusive features
+                    Enjoy unlimited AskMyPlug assistance, ad-free browsing, and exclusive features
                   </p>
                 </div>
               </div>
