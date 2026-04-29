@@ -81,8 +81,8 @@ export const PAGE_SEO = {
   },
   appSupport: {
     title: 'App Support | MyPlug - Account Help & Customer Service',
-    description: 'Get support for the MyPlug app, including account help, password reset guidance, and customer service contact information.',
-    keywords: 'MyPlug app support, customer service, password reset, account help, MyPlug support'
+    description: 'Official MyPlug app support for account access, orders, payments, refunds, privacy, account deletion, and customer service contact information.',
+    keywords: 'MyPlug app support, customer service, password reset, account deletion, privacy support, order help, MyPlug support'
   },
   privacyPolicy: {
     title: 'Privacy Policy | MyPlug Kenya',

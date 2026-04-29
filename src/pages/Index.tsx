@@ -22,6 +22,8 @@ import UserReviews from "@/components/homepage/UserReviews";
 import safeSessionStorage from "@/lib/safeSessionStorage";
 import safeStorage from "@/lib/safeStorage";
 
+const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.myplugshopke.app";
+
 const Index = () => {
   const { user, loading } = useAuth();
   const [showAuth, setShowAuth] = useState(false);
@@ -425,10 +427,12 @@ const Index = () => {
               <Apple className="h-6 w-6 mr-2" />
               Download on the App Store
             </Button>
-            <Button variant="outline" className="bg-white text-orange-600 hover:bg-gray-50 border-0 hover-scale flex items-center">
-              <Play className="h-6 w-6 mr-2" />
-              Get it on Google Play Store
-            </Button>
+            <a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer">
+              <Button variant="outline" className="bg-white text-orange-600 hover:bg-gray-50 border-0 hover-scale flex items-center">
+                <Play className="h-6 w-6 mr-2" />
+                Get it on Google Play Store
+              </Button>
+            </a>
           </div>
         </div>
       </section>
