@@ -55,6 +55,15 @@ function getProviderFailureStatus(result: IsaPayResponse): number {
   return 502;
 }
 
+const NIL_UUID = '00000000-0000-0000-0000-000000000000';
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function normalizeOrderId(orderId?: string | null): string | null {
+  const value = String(orderId || '').trim();
+  if (!value || value === NIL_UUID || !UUID_RE.test(value)) return null;
+  return value;
+}
+
 // Handle preflight OPTIONS requests
 function handleOptions(): Response {
   return corsResponse(null, { status: 200 });
@@ -255,6 +264,11 @@ async function handleInitiate(req: Request): Promise<Response> {
       return corsResponse(JSON.stringify({ error: "Invalid request" }), { status: 400 });
     }
 
+    const safeOrderId = normalizeOrderId(payload.order_id);
+    if (payload.order_id && !safeOrderId) {
+      console.warn('Ignoring invalid payment order_id:', payload.order_id);
+    }
+
     // All payments now go through PesaPal or PayPal
     const provider: ProviderName = payload.method === 'paypal' ? 'PayPal' : 'Pesapal';
 
@@ -276,7 +290,7 @@ async function handleInitiate(req: Request): Promise<Response> {
     // store transaction using the actual database schema
     const { error } = await supabase.from('transactions').insert({
       id: result.transaction_id,
-      order_id: payload.order_id || null,
+      order_id: safeOrderId,
       amount: payload.amount,
       currency: payload.currency,
       provider: result.provider,
@@ -286,7 +300,8 @@ async function handleInitiate(req: Request): Promise<Response> {
       metadata: {
         ...(result.metadata ?? {}),
         user_id: payload.user_id,
-        order_id: payload.order_id || null,
+        order_id: safeOrderId,
+        requested_order_id: payload.order_id || null,
         email: payload.email ?? null,
         first_name: payload.first_name ?? null,
         last_name: payload.last_name ?? null,
