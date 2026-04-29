@@ -7,12 +7,11 @@ export class OrderService {
     try {
       // Generate order number using the same pattern as app
       const { data: orderNumber, error: orderNumberError } = await supabase.rpc('generate_order_number');
+      const generatedOrderNumber = orderNumberError ? `OR${Date.now()}` : orderNumber;
       
       if (orderNumberError) {
         console.error('Error generating order number:', orderNumberError);
-        // Fallback to timestamp-based order number
-        const fallbackOrderNumber = `OR${Date.now()}`;
-        return this.createOrderFallback(userId, orderData, fallbackOrderNumber);
+        console.warn('Using timestamp-based order number fallback');
       }
 
       const paymentMethod = orderData.payment_method || 'pesapal';
@@ -22,7 +21,7 @@ export class OrderService {
         .from('orders')
         .insert({
           user_id: userId,
-          order_number: orderNumber,
+          order_number: generatedOrderNumber,
           status: 'pending',
           payment_status: 'pending',
           total_amount: orderData.total_amount || 0,
@@ -111,7 +110,7 @@ export class OrderService {
 
       return {
         id: order.id,
-        order_number: orderNumber,
+        order_number: generatedOrderNumber,
         user_id: userId,
         status: 'pending',
         payment_status: 'pending',
