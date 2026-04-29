@@ -11,7 +11,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
-import { Heart, ShoppingCart, Search, LogOut, Star, MessageCircle, User, Gift, Filter, TrendingUp, Plus, Minus, Eye, UserCheck, Menu, X, Truck, Settings, Wallet, CreditCard, Crown, Globe, MessageSquare, Package } from "lucide-react";
+import { Heart, ShoppingCart, Search, LogOut, Star, MessageCircle, User, Gift, Filter, TrendingUp, Plus, Minus, Eye, UserCheck, Menu, X, Truck, Settings, Wallet, CreditCard, Crown, Globe, MessageSquare, Package, Play } from "lucide-react";
 import { ProductService } from "@/services/productService";
 import { OrderService } from "@/services/orderService";
 import { SubscriptionService } from "@/services/subscriptionService";
@@ -33,6 +33,7 @@ import { generateItemListSchema } from "@/utils/seo/schemaMarkup";
 import safeStorage from "@/lib/safeStorage";
 
 const categories = ["All", "Electronics", "Fashion", "Home", "Beauty", "Sports", "Books"];
+const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.myplugshopke.app";
 
 const ShopDashboard = () => {
   const playAddToCart = useUISound("add_to_cart");
@@ -707,6 +708,10 @@ const ShopDashboard = () => {
                     <DropdownMenuItem onClick={() => navigate('/my-orders')}>
                       <Package className="w-4 h-4 mr-2" />
                       My Orders
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => window.open(PLAY_STORE_URL, '_blank', 'noopener,noreferrer')}>
+                      <Play className="w-4 h-4 mr-2" />
+                      Get Android App
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => navigate('/profile?tab=quiz')}>
                       <Star className="w-4 h-4 mr-2" />
