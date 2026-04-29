@@ -48,7 +48,7 @@ export default function AppSupportPage() {
                       href="mailto:myplugafrica@gmail.com"
                       className="inline-flex w-full justify-center rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 sm:w-auto"
                     >
-                      Email Support
+                      myplugafrica@gmail.com
                     </a>
                     <a
                       href="tel:+254702784039"
