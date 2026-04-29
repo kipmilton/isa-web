@@ -14,6 +14,8 @@ const AuthCallback = () => {
   useEffect(() => {
     const handleAuthCallback = async () => {
       try {
+        const requestedNext = searchParams.get('next');
+        const customerLanding = requestedNext?.startsWith('/') ? requestedNext : '/chat';
         // Check for OAuth callback token in URL
         const token_hash = searchParams.get('token_hash');
         const type = searchParams.get('type');
@@ -139,7 +141,7 @@ const AuthCallback = () => {
               setVendorStatus('pending');
               navigate('/vendor-onboarding');
             } else {
-              navigate('/chat');
+              navigate(customerLanding);
             }
           } else if (profile) {
             // Existing user - redirect based on user type and status
@@ -188,7 +190,7 @@ const AuthCallback = () => {
               }
             } else {
               // Customer - redirect to chat (default landing)
-              navigate('/chat');
+              navigate(customerLanding);
             }
           }
         } else {

@@ -12,6 +12,40 @@ const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 
 let cachedIpnId = PESAPAL_IPN_ID;
 
+function parsePesapalErrorBody(raw: string): any {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return { message: raw };
+  }
+}
+
+function buildPesapalFailure(isaId: string, payload: InitiateRequestBody, rawError: any, httpStatus?: number): IsaPayResponse {
+  const code = String(rawError?.error?.code || rawError?.code || '').toLowerCase();
+  const message = rawError?.error?.message || rawError?.message || 'PesaPal could not start this payment';
+  const isAmountLimit = code === 'amount_exceeds_default_limit' || String(message).toLowerCase().includes('amount exceeds limit');
+  const isMissingUrl = code === 'missing_payment_url' || String(message).toLowerCase().includes('payment url');
+
+  return {
+    transaction_id: isaId,
+    provider: 'Pesapal',
+    status: 'failed',
+    amount: payload.amount,
+    currency: payload.currency,
+    metadata: {
+      error: message,
+      error_code: code || 'pesapal_initiation_failed',
+      http_status: httpStatus ?? rawError?.status ?? null,
+      user_message: isAmountLimit
+        ? 'This order amount is above the current PesaPal account transaction limit. Please contact MyPlug support or split the order into smaller payments.'
+        : isMissingUrl
+          ? 'PesaPal accepted the request but did not return a checkout link. Please confirm the merchant callback/IPN setup in PesaPal, then try again.'
+        : 'PesaPal could not start this payment. Please try again or contact support if it continues.',
+      raw_error: rawError,
+    },
+  };
+}
+
 function getDefaultWebhookUrl(): string {
   return PESAPAL_IPN_URL || (SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/myplug-pay/webhook` : '');
 }
@@ -130,18 +164,15 @@ export async function initiateCardPayment(payload: InitiateRequestBody): Promise
       body: JSON.stringify(paymentData),
     });
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`Pesapal payment initiation failed: ${response.statusText} - ${errorText}`);
+    const responseText = await response.text();
+    const result = parsePesapalErrorBody(responseText);
+
+    if (!response.ok || result?.error || String(result?.status || '').startsWith('5')) {
+      console.error('Pesapal SubmitOrderRequest response:', JSON.stringify(result));
+      return buildPesapalFailure(isaId, payload, result, response.status);
     }
 
     const result = await response.json();
-    console.log('Pesapal SubmitOrderRequest response:', JSON.stringify(result));
-    
-    if (result.error) {
-      throw new Error(`Pesapal API Error: ${result.error.message || JSON.stringify(result.error)}`);
-    }
-
     const redirectUrl = result.redirect_url || result.payment_url || '';
 
     return {

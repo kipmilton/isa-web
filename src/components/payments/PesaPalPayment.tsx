@@ -5,6 +5,14 @@ import { Button } from "../ui/button";
 import { useToast } from "../ui/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 
+const getPaymentErrorMessage = (error: any) => {
+  const context = error?.context;
+  if (context && typeof context.json === 'function') {
+    return context.json().catch(() => null).then((body: any) => body?.error || error?.message || 'Unable to initiate payment');
+  }
+  return Promise.resolve(error?.message || 'Unable to initiate payment');
+};
+
 interface PesaPalPaymentProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -83,13 +91,14 @@ export default function PesaPalPayment({
       }
     } catch (e: any) {
       console.error('Payment initiation error:', e);
+      const message = await getPaymentErrorMessage(e);
       setStatus('failed');
       toast({ 
         title: 'Payment Failed', 
-        description: e?.message ?? 'Unable to initiate payment', 
+        description: message,
         variant: 'destructive' 
       });
-      onFailure?.({ transaction_id: transactionId ?? undefined, provider: 'Pesapal' });
+      onFailure?.({ transaction_id: transactionId ?? undefined, provider: 'Pesapal', error: message } as any);
     } finally {
       setLoading(false);
     }
