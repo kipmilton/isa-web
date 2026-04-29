@@ -79,6 +79,11 @@ export const PAGE_SEO = {
     description: 'Get help with your MyPlug orders, payments, and account. FAQs, contact support, returns policy. We\'re here to help you shop smarter.',
     keywords: 'MyPlug help, customer support Kenya, shopping help, order support, returns policy'
   },
+  appSupport: {
+    title: 'App Support | MyPlug - Account Help & Customer Service',
+    description: 'Get support for the MyPlug app, including account help, password reset guidance, and customer service contact information.',
+    keywords: 'MyPlug app support, customer service, password reset, account help, MyPlug support'
+  },
   privacyPolicy: {
     title: 'Privacy Policy | MyPlug Kenya',
     description: 'Read the MyPlug Privacy Policy for details on data collection, processing, retention, account deletion, and your privacy rights.',

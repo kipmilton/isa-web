@@ -41,6 +41,7 @@ import VendorOrderDetailPage from "./pages/VendorOrderDetail";
 import SharedContentPage from "./pages/SharedContent";
 import HelpCenter from "./pages/HelpCenter";
 import PrivacyPolicyPage from "./pages/PrivacyPolicyPage";
+import AppSupportPage from "./pages/AppSupportPage";
 import EmailVerification from "./pages/EmailVerification";
 import ResetPassword from "./pages/ResetPassword";
 import VerifyEmail from "./pages/VerifyEmail";
@@ -122,6 +123,7 @@ const App = () => {
                       } />
                       <Route path="/help-center" element={<HelpCenter />} />
                       <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+                      <Route path="/app-support" element={<AppSupportPage />} />
                     <Route path="/admin" element={<Admin />} />
                     <Route path="/earth/*" element={<Earth />} />
                       <Route path="/vendor-dashboard" element={

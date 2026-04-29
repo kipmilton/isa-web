@@ -65,6 +65,11 @@ const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
+                <Link to="/app-support" className="text-gray-400 hover:text-white transition-colors">
+                  App Support
+                </Link>
+              </li>
+              <li>
                 <Link to="/help-center?section=returns" className="text-gray-400 hover:text-white transition-colors">
                   Returns & Refunds
                 </Link>
@@ -92,7 +97,7 @@ const Footer: React.FC = () => {
               </li>
               <li className="flex items-center gap-2 text-gray-400">
                 <Phone className="w-4 h-4" />
-                <span>+254 700 000 000</span>
+                <span>+254 702 784 039</span>
               </li>
               <li className="flex items-center gap-2 text-gray-400">
                 <MapPin className="w-4 h-4" />
