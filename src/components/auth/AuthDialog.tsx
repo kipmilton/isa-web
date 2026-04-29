@@ -446,7 +446,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
         } else {
           toast.success("Signed in successfully!");
           onOpenChange(false);
-          navigate('/shop');
+          navigate('/chat');
         }
       }
     } catch (error) {

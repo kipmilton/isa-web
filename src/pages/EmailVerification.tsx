@@ -58,7 +58,7 @@ const EmailVerification = () => {
   }, [searchParams]);
 
   const handleContinueToWebsite = () => {
-    navigate('/shop');
+    navigate('/chat');
   };
 
   return (

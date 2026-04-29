@@ -262,7 +262,7 @@ async function handleInitiate(req: Request): Promise<Response> {
     // store transaction using the actual database schema
     const { error } = await supabase.from('transactions').insert({
       id: result.transaction_id,
-      order_id: payload.order_id ?? null,
+      order_id: payload.order_id || null,
       amount: payload.amount,
       currency: payload.currency,
       provider: result.provider,
@@ -272,7 +272,7 @@ async function handleInitiate(req: Request): Promise<Response> {
       metadata: {
         ...(result.metadata ?? {}),
         user_id: payload.user_id,
-        order_id: payload.order_id ?? null,
+        order_id: payload.order_id || null,
         email: payload.email ?? null,
         first_name: payload.first_name ?? null,
         last_name: payload.last_name ?? null,

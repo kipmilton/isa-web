@@ -136,6 +136,12 @@ export async function initiateCardPayment(payload: InitiateRequestBody): Promise
     }
 
     const result = await response.json();
+    console.log('Pesapal SubmitOrderRequest response:', JSON.stringify(result));
+    
+    if (result.error) {
+      throw new Error(`Pesapal API Error: ${result.error.message || JSON.stringify(result.error)}`);
+    }
+
     const redirectUrl = result.redirect_url || result.payment_url || '';
 
     return {
