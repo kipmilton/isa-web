@@ -172,8 +172,22 @@ export async function initiateCardPayment(payload: InitiateRequestBody): Promise
       return buildPesapalFailure(isaId, payload, result, response.status);
     }
 
-    const result = await response.json();
-    const redirectUrl = result.redirect_url || result.payment_url || '';
+    const redirectUrl =
+      result.redirect_url ||
+      result.payment_url ||
+      result.redirect_url_web ||
+      result.url ||
+      result.redirectUrl ||
+      '';
+
+    if (!redirectUrl) {
+      console.error('Pesapal SubmitOrderRequest missing redirect URL:', JSON.stringify(result));
+      return buildPesapalFailure(isaId, payload, {
+        code: 'missing_payment_url',
+        message: 'PesaPal did not return a payment URL',
+        response: result,
+      }, response.status);
+    }
 
     return {
       transaction_id: isaId,
