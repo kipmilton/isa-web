@@ -17,6 +17,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import PrivacyPolicy from "./PrivacyPolicy";
 import { loginRateLimiter } from "@/lib/rateLimiter";
 import { PasswordStrengthChecklist } from "./PasswordStrengthChecklist";
+import { clearPreviousLocation } from "@/lib/navigationHistory";
 
 interface AuthDialogProps {
   open: boolean;
@@ -446,6 +447,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
         } else {
           toast.success("Signed in successfully!");
           onOpenChange(false);
+          clearPreviousLocation();
           navigate('/chat');
         }
       }
@@ -594,6 +596,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
           else if (deliveryProfile?.status === 'rejected') navigate('/delivery-rejection');
           else navigate('/delivery-pending');
         } else {
+          clearPreviousLocation();
           navigate('/chat');
         }
       }

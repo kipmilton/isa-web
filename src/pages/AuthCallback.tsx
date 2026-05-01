@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useVendor } from '@/contexts/VendorContext';
 import { toast } from 'sonner';
+import { clearPreviousLocation } from '@/lib/navigationHistory';
 
 const AuthCallback = () => {
   const [loading, setLoading] = useState(true);
@@ -14,8 +15,7 @@ const AuthCallback = () => {
   useEffect(() => {
     const handleAuthCallback = async () => {
       try {
-        const requestedNext = searchParams.get('next');
-        const customerLanding = requestedNext?.startsWith('/') ? requestedNext : '/chat';
+        const customerLanding = '/chat';
         // Check for OAuth callback token in URL
         const token_hash = searchParams.get('token_hash');
         const type = searchParams.get('type');
@@ -141,6 +141,7 @@ const AuthCallback = () => {
               setVendorStatus('pending');
               navigate('/vendor-onboarding');
             } else {
+              clearPreviousLocation();
               navigate(customerLanding);
             }
           } else if (profile) {
@@ -190,6 +191,7 @@ const AuthCallback = () => {
               }
             } else {
               // Customer - redirect to chat (default landing)
+              clearPreviousLocation();
               navigate(customerLanding);
             }
           }

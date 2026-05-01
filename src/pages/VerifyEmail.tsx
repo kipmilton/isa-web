@@ -152,7 +152,7 @@ const VerifyEmail = () => {
           if (userType === 'vendor') {
             navigate('/vendor-onboarding');
           } else {
-            navigate('/dashboard');
+            navigate('/chat');
           }
         }, 2000);
       } catch (parseError) {
@@ -160,7 +160,7 @@ const VerifyEmail = () => {
         if (userType === 'vendor') {
           navigate('/vendor-onboarding');
         } else {
-          navigate('/dashboard');
+          navigate('/chat');
         }
       }
     } catch (err) {

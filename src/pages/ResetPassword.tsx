@@ -204,7 +204,7 @@ const ResetPassword = () => {
   };
 
   const handleContinueToWebsite = () => {
-    navigate('/shop');
+    navigate('/chat');
   };
 
   const handleSignIn = () => {
