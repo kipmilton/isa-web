@@ -371,24 +371,14 @@ async function buildLiveCatalogContext(supabase: any): Promise<string> {
 // ─────────────────────────────────────────────
 async function generateTitle(messages: Array<{ role: string; content: string }>): Promise<string> {
   try {
-    const res = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${OPENAI_API_KEY}` },
-      body: JSON.stringify({
-        model: 'gpt-4o-mini',
-        max_tokens: 20,
-        temperature: 0.5,
-        messages: [
-          {
-            role: 'system',
-            content: 'Generate a short 3-6 word title (no quotes, no punctuation) summarizing what the user is shopping for. Examples: Gaming Laptops Under 15k, Best Budget Smartphones, Bluetooth Speaker Comparison',
-          },
-          {
-            role: 'user',
-            content: messages.filter(m => m.role === 'user').map(m => m.content).join('\n'),
-          },
-        ],
-      }),
+    const provider = await getAIProvider('summary_model');
+    const res = await callAI(provider, {
+      max_tokens: 20,
+      temperature: 0.5,
+      messages: [
+        { role: 'system', content: 'Generate a short 3-6 word title (no quotes, no punctuation) summarizing what the user is shopping for. Examples: Gaming Laptops Under 15k, Best Budget Smartphones, Bluetooth Speaker Comparison' },
+        { role: 'user', content: messages.filter(m => m.role === 'user').map(m => m.content).join('\n') },
+      ],
     });
     const data = await res.json() as OpenAIChatCompletionResponse;
     return data.choices?.[0]?.message?.content?.trim() || 'Shopping Chat';
@@ -402,24 +392,14 @@ async function generateTitle(messages: Array<{ role: string; content: string }>)
 // ─────────────────────────────────────────────
 async function generateSummary(messages: Array<{ role: string; content: string }>): Promise<string> {
   try {
-    const res = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${OPENAI_API_KEY}` },
-      body: JSON.stringify({
-        model: 'gpt-4o-mini',
-        max_tokens: 150,
-        temperature: 0.3,
-        messages: [
-          {
-            role: 'system',
-            content: 'Summarize this shopping conversation in 3-5 sentences. Focus on: what the customer was looking for, preferences or budget mentioned, and what products were shown or discussed.',
-          },
-          {
-            role: 'user',
-            content: messages.map(m => `${m.role}: ${m.content}`).join('\n'),
-          },
-        ],
-      }),
+    const provider = await getAIProvider('summary_model');
+    const res = await callAI(provider, {
+      max_tokens: 150,
+      temperature: 0.3,
+      messages: [
+        { role: 'system', content: 'Summarize this shopping conversation in 3-5 sentences. Focus on: what the customer was looking for, preferences or budget mentioned, and what products were shown or discussed.' },
+        { role: 'user', content: messages.map(m => `${m.role}: ${m.content}`).join('\n') },
+      ],
     });
     const data = await res.json() as OpenAIChatCompletionResponse;
     return data.choices?.[0]?.message?.content?.trim() || '';
@@ -585,7 +565,7 @@ serve(async (req: Request) => {
       );
     }
 
-    if (!OPENAI_API_KEY) throw new Error('MyPlug API key not configured');
+    // Provider key check happens inside callAI()
 
     // Verify conversation belongs to this user
     const { data: convRow, error: convError } = await supabase
@@ -685,16 +665,14 @@ serve(async (req: Request) => {
       content: message,
     });
 
-    // Call OpenAI
-    const openaiResponse = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${OPENAI_API_KEY}` },
-      body: JSON.stringify({ model: 'gpt-4o-mini', messages, max_tokens: 800, temperature: 0.7 }),
-    });
+    // Call active AI provider (admin-configured)
+    const chatProvider = await getAIProvider('chat_model');
+    console.log(`[chat] using provider=${chatProvider.providerName} model=${chatProvider.model}`);
+    const openaiResponse = await callAI(chatProvider, { messages, max_tokens: 800, temperature: 0.7 });
 
     if (!openaiResponse.ok) {
       const errorText = await openaiResponse.text();
-      console.error('OpenAI error:', openaiResponse.status, errorText);
+      console.error(`AI provider error (${chatProvider.providerName}):`, openaiResponse.status, errorText);
       if (openaiResponse.status === 429) {
         return new Response(
           JSON.stringify({ error: 'MyPlug service is temporarily busy. Please try again in a moment.' }),
