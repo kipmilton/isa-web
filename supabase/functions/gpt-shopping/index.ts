@@ -353,13 +353,7 @@ serve(async (req) => {
       );
     }
 
-    if (!OPENAI_API_KEY) {
-      console.error('OPENAI_API_KEY not configured');
-      return new Response(
-        JSON.stringify({ success: false, error: 'OpenAI API key not configured' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
+    // Provider key check happens inside callAI()
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
@@ -392,102 +386,51 @@ serve(async (req) => {
       ? buildGiftSystemPrompt(giftContext, language, categoryCatalog, featureContext)
       : buildShoppingSystemPrompt(displayName, language, categoryCatalog, featureContext);
 
-    // Prepare messages for OpenAI
+    // Prepare messages for AI
     const messages = [
       { role: 'system', content: systemPrompt },
       ...(conversationHistory || []).slice(-10), // Last 10 messages for context
       { role: 'user', content: message }
     ];
 
-    console.log('Calling OpenAI API with language:', language);
-    const openaiResponse = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${OPENAI_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'gpt-3.5-turbo',
-        messages,
-        temperature: 0.7,
-        max_tokens: 500,
-        functions: [
-          {
-            name: 'search_products',
-            description: 'Search for products in the database based on category, attributes, price range, and keywords.',
-            parameters: {
-              type: 'object',
-              properties: {
-                main_category: {
-                  type: 'string',
-                  description: 'Main category EXACTLY from catalog (e.g., Fashion, Electronics, Swimwear)'
-                },
-                subcategory: {
-                  type: 'string',
-                  description: 'Subcategory EXACTLY from catalog (e.g., Men\'s Clothing, Mobile Phones & Tablets)'
-                },
-                sub_subcategory: {
-                  type: 'string',
-                  description: 'Sub-subcategory EXACTLY from catalog (e.g., T-Shirts, Bikinis, Smartphones)'
-                },
-                min_price: {
-                  type: 'number',
-                  description: 'Minimum price in KES'
-                },
-                max_price: {
-                  type: 'number',
-                  description: 'Maximum price in KES'
-                },
-                search_terms: {
-                  type: 'string',
-                  description: 'Keywords to search in product names and descriptions'
-                },
-                brand: {
-                  type: 'string',
-                  description: 'Specific brand name if mentioned'
-                },
-                gender: {
-                  type: 'string',
-                  description: 'Recipient gender intent: male, female, unisex, kids, baby'
-                },
-                attributes: {
-                  type: 'object',
-                  description: 'Fashion attributes when relevant (size, color, material, style, gender, age_group, shoe_size, clothing_type)'
-                },
-                has_warranty: {
-                  type: 'boolean',
-                  description: 'Whether a warranty is required'
-                },
-                warranty_period: {
-                  type: 'number',
-                  description: 'Warranty duration number'
-                },
-                warranty_unit: {
-                  type: 'string',
-                  description: 'Warranty unit (months or years)'
-                },
-                materials: {
-                  type: 'array',
-                  items: { type: 'string' },
-                  description: 'Materials required'
-                },
-                tags: {
-                  type: 'array',
-                  items: { type: 'string' },
-                  description: 'Tags required'
-                }
-              }
+    const aiProvider = await getAIProvider(supabase, mode === 'gift' ? 'search_model' : 'chat_model');
+    console.log(`Calling AI provider=${aiProvider.providerName} model=${aiProvider.model} language=${language}`);
+    const openaiResponse = await callAI(aiProvider, {
+      messages,
+      temperature: 0.7,
+      max_tokens: 500,
+      functions: [
+        {
+          name: 'search_products',
+          description: 'Search for products in the database based on category, attributes, price range, and keywords.',
+          parameters: {
+            type: 'object',
+            properties: {
+              main_category: { type: 'string', description: 'Main category EXACTLY from catalog (e.g., Fashion, Electronics, Swimwear)' },
+              subcategory: { type: 'string', description: 'Subcategory EXACTLY from catalog (e.g., Men\'s Clothing, Mobile Phones & Tablets)' },
+              sub_subcategory: { type: 'string', description: 'Sub-subcategory EXACTLY from catalog (e.g., T-Shirts, Bikinis, Smartphones)' },
+              min_price: { type: 'number', description: 'Minimum price in KES' },
+              max_price: { type: 'number', description: 'Maximum price in KES' },
+              search_terms: { type: 'string', description: 'Keywords to search in product names and descriptions' },
+              brand: { type: 'string', description: 'Specific brand name if mentioned' },
+              gender: { type: 'string', description: 'Recipient gender intent: male, female, unisex, kids, baby' },
+              attributes: { type: 'object', description: 'Fashion attributes when relevant (size, color, material, style, gender, age_group, shoe_size, clothing_type)' },
+              has_warranty: { type: 'boolean', description: 'Whether a warranty is required' },
+              warranty_period: { type: 'number', description: 'Warranty duration number' },
+              warranty_unit: { type: 'string', description: 'Warranty unit (months or years)' },
+              materials: { type: 'array', items: { type: 'string' }, description: 'Materials required' },
+              tags: { type: 'array', items: { type: 'string' }, description: 'Tags required' }
             }
           }
-        ],
-        function_call: 'auto'
-      }),
+        }
+      ],
+      function_call: 'auto'
     });
 
     if (!openaiResponse.ok) {
       const errorText = await openaiResponse.text();
-      console.error('OpenAI API error:', openaiResponse.status, errorText);
-      throw new Error(`OpenAI API error: ${openaiResponse.status}`);
+      console.error(`AI provider error (${aiProvider.providerName}):`, openaiResponse.status, errorText);
+      throw new Error(`AI provider error: ${openaiResponse.status}`);
     }
 
     const openaiData = await openaiResponse.json();
