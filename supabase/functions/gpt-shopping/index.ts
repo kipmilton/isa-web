@@ -8,8 +8,87 @@ const corsHeaders = {
 };
 
 const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY');
+const DEEPSEEK_API_KEY = Deno.env.get('DEEPSEEK_API_KEY');
+const MOONSHOT_API_KEY = Deno.env.get('MOONSHOT_API_KEY');
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+
+// ─────────────────────────────────────────────
+// AI PROVIDER ROUTER (admin-controlled via app_settings)
+// ─────────────────────────────────────────────
+type AIProvider = {
+  baseUrl: string;
+  apiKey: string | undefined;
+  model: string;
+  providerName: 'openai' | 'deepseek' | 'moonshot';
+  activeKey: string;
+};
+
+let aiProviderCache: { value: AIProvider; expiresAt: number } | null = null;
+const AI_PROVIDER_TTL_MS = 30 * 1000;
+
+async function getAIProvider(supabase: any, featureKey: 'chat_model' | 'search_model' | 'summary_model' = 'chat_model'): Promise<AIProvider> {
+  const now = Date.now();
+  if (aiProviderCache && aiProviderCache.expiresAt > now) return aiProviderCache.value;
+  let activeKey = 'gpt-4o';
+  try {
+    const { data } = await supabase
+      .from('app_settings')
+      .select('key, value')
+      .in('key', ['active_ai_model', featureKey]);
+    const map: Record<string, string> = {};
+    (data || []).forEach((r: any) => { map[r.key] = r.value; });
+    activeKey = map[featureKey] || map.active_ai_model || 'gpt-4o';
+  } catch (e) {
+    console.error('Failed to read active AI model setting, defaulting to gpt-4o:', e);
+  }
+
+  let provider: AIProvider;
+  if (activeKey === 'deepseek-chat') {
+    provider = {
+      baseUrl: 'https://api.deepseek.com/v1/chat/completions',
+      apiKey: DEEPSEEK_API_KEY,
+      model: 'deepseek-chat',
+      providerName: 'deepseek',
+      activeKey,
+    };
+  } else if (activeKey === 'kimi-k2') {
+    provider = {
+      baseUrl: 'https://api.moonshot.ai/v1/chat/completions',
+      apiKey: MOONSHOT_API_KEY,
+      model: 'kimi-k2-0711-preview',
+      providerName: 'moonshot',
+      activeKey,
+    };
+  } else {
+    // OpenAI default. Preserve specific OpenAI model name if it looks like one.
+    const openaiModel = activeKey.startsWith('gpt-') ? activeKey : 'gpt-4o';
+    provider = {
+      baseUrl: 'https://api.openai.com/v1/chat/completions',
+      apiKey: OPENAI_API_KEY,
+      model: openaiModel,
+      providerName: 'openai',
+      activeKey,
+    };
+  }
+  aiProviderCache = { value: provider, expiresAt: now + AI_PROVIDER_TTL_MS };
+  return provider;
+}
+
+async function callAI(provider: AIProvider, body: Record<string, any>): Promise<Response> {
+  if (!provider.apiKey) {
+    throw new Error(`${provider.providerName.toUpperCase()}_API_KEY not configured for active model ${provider.activeKey}`);
+  }
+  const payload = { ...body, model: provider.model };
+  return fetch(provider.baseUrl, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${provider.apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  });
+}
 
 // Common greetings in various languages for language detection
 const LANGUAGE_GREETINGS: Record<string, string[]> = {
