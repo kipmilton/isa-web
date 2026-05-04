@@ -8,8 +8,87 @@ const corsHeaders = {
 };
 
 const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY');
+const DEEPSEEK_API_KEY = Deno.env.get('DEEPSEEK_API_KEY');
+const MOONSHOT_API_KEY = Deno.env.get('MOONSHOT_API_KEY');
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+
+// ─────────────────────────────────────────────
+// AI PROVIDER ROUTER (admin-controlled via app_settings)
+// ─────────────────────────────────────────────
+type AIProvider = {
+  baseUrl: string;
+  apiKey: string | undefined;
+  model: string;
+  providerName: 'openai' | 'deepseek' | 'moonshot';
+  activeKey: string;
+};
+
+let aiProviderCache: { value: AIProvider; expiresAt: number } | null = null;
+const AI_PROVIDER_TTL_MS = 30 * 1000;
+
+async function getAIProvider(supabase: any, featureKey: 'chat_model' | 'search_model' | 'summary_model' = 'chat_model'): Promise<AIProvider> {
+  const now = Date.now();
+  if (aiProviderCache && aiProviderCache.expiresAt > now) return aiProviderCache.value;
+  let activeKey = 'gpt-4o';
+  try {
+    const { data } = await supabase
+      .from('app_settings')
+      .select('key, value')
+      .in('key', ['active_ai_model', featureKey]);
+    const map: Record<string, string> = {};
+    (data || []).forEach((r: any) => { map[r.key] = r.value; });
+    activeKey = map[featureKey] || map.active_ai_model || 'gpt-4o';
+  } catch (e) {
+    console.error('Failed to read active AI model setting, defaulting to gpt-4o:', e);
+  }
+
+  let provider: AIProvider;
+  if (activeKey === 'deepseek-chat') {
+    provider = {
+      baseUrl: 'https://api.deepseek.com/v1/chat/completions',
+      apiKey: DEEPSEEK_API_KEY,
+      model: 'deepseek-chat',
+      providerName: 'deepseek',
+      activeKey,
+    };
+  } else if (activeKey === 'kimi-k2') {
+    provider = {
+      baseUrl: 'https://api.moonshot.ai/v1/chat/completions',
+      apiKey: MOONSHOT_API_KEY,
+      model: 'kimi-k2-0711-preview',
+      providerName: 'moonshot',
+      activeKey,
+    };
+  } else {
+    // OpenAI default. Preserve specific OpenAI model name if it looks like one.
+    const openaiModel = activeKey.startsWith('gpt-') ? activeKey : 'gpt-4o';
+    provider = {
+      baseUrl: 'https://api.openai.com/v1/chat/completions',
+      apiKey: OPENAI_API_KEY,
+      model: openaiModel,
+      providerName: 'openai',
+      activeKey,
+    };
+  }
+  aiProviderCache = { value: provider, expiresAt: now + AI_PROVIDER_TTL_MS };
+  return provider;
+}
+
+async function callAI(provider: AIProvider, body: Record<string, any>): Promise<Response> {
+  if (!provider.apiKey) {
+    throw new Error(`${provider.providerName.toUpperCase()}_API_KEY not configured for active model ${provider.activeKey}`);
+  }
+  const payload = { ...body, model: provider.model };
+  return fetch(provider.baseUrl, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${provider.apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  });
+}
 
 // Common greetings in various languages for language detection
 const LANGUAGE_GREETINGS: Record<string, string[]> = {
@@ -274,13 +353,7 @@ serve(async (req) => {
       );
     }
 
-    if (!OPENAI_API_KEY) {
-      console.error('OPENAI_API_KEY not configured');
-      return new Response(
-        JSON.stringify({ success: false, error: 'OpenAI API key not configured' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
+    // Provider key check happens inside callAI()
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
@@ -313,102 +386,51 @@ serve(async (req) => {
       ? buildGiftSystemPrompt(giftContext, language, categoryCatalog, featureContext)
       : buildShoppingSystemPrompt(displayName, language, categoryCatalog, featureContext);
 
-    // Prepare messages for OpenAI
+    // Prepare messages for AI
     const messages = [
       { role: 'system', content: systemPrompt },
       ...(conversationHistory || []).slice(-10), // Last 10 messages for context
       { role: 'user', content: message }
     ];
 
-    console.log('Calling OpenAI API with language:', language);
-    const openaiResponse = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${OPENAI_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'gpt-3.5-turbo',
-        messages,
-        temperature: 0.7,
-        max_tokens: 500,
-        functions: [
-          {
-            name: 'search_products',
-            description: 'Search for products in the database based on category, attributes, price range, and keywords.',
-            parameters: {
-              type: 'object',
-              properties: {
-                main_category: {
-                  type: 'string',
-                  description: 'Main category EXACTLY from catalog (e.g., Fashion, Electronics, Swimwear)'
-                },
-                subcategory: {
-                  type: 'string',
-                  description: 'Subcategory EXACTLY from catalog (e.g., Men\'s Clothing, Mobile Phones & Tablets)'
-                },
-                sub_subcategory: {
-                  type: 'string',
-                  description: 'Sub-subcategory EXACTLY from catalog (e.g., T-Shirts, Bikinis, Smartphones)'
-                },
-                min_price: {
-                  type: 'number',
-                  description: 'Minimum price in KES'
-                },
-                max_price: {
-                  type: 'number',
-                  description: 'Maximum price in KES'
-                },
-                search_terms: {
-                  type: 'string',
-                  description: 'Keywords to search in product names and descriptions'
-                },
-                brand: {
-                  type: 'string',
-                  description: 'Specific brand name if mentioned'
-                },
-                gender: {
-                  type: 'string',
-                  description: 'Recipient gender intent: male, female, unisex, kids, baby'
-                },
-                attributes: {
-                  type: 'object',
-                  description: 'Fashion attributes when relevant (size, color, material, style, gender, age_group, shoe_size, clothing_type)'
-                },
-                has_warranty: {
-                  type: 'boolean',
-                  description: 'Whether a warranty is required'
-                },
-                warranty_period: {
-                  type: 'number',
-                  description: 'Warranty duration number'
-                },
-                warranty_unit: {
-                  type: 'string',
-                  description: 'Warranty unit (months or years)'
-                },
-                materials: {
-                  type: 'array',
-                  items: { type: 'string' },
-                  description: 'Materials required'
-                },
-                tags: {
-                  type: 'array',
-                  items: { type: 'string' },
-                  description: 'Tags required'
-                }
-              }
+    const aiProvider = await getAIProvider(supabase, mode === 'gift' ? 'search_model' : 'chat_model');
+    console.log(`Calling AI provider=${aiProvider.providerName} model=${aiProvider.model} language=${language}`);
+    const openaiResponse = await callAI(aiProvider, {
+      messages,
+      temperature: 0.7,
+      max_tokens: 500,
+      functions: [
+        {
+          name: 'search_products',
+          description: 'Search for products in the database based on category, attributes, price range, and keywords.',
+          parameters: {
+            type: 'object',
+            properties: {
+              main_category: { type: 'string', description: 'Main category EXACTLY from catalog (e.g., Fashion, Electronics, Swimwear)' },
+              subcategory: { type: 'string', description: 'Subcategory EXACTLY from catalog (e.g., Men\'s Clothing, Mobile Phones & Tablets)' },
+              sub_subcategory: { type: 'string', description: 'Sub-subcategory EXACTLY from catalog (e.g., T-Shirts, Bikinis, Smartphones)' },
+              min_price: { type: 'number', description: 'Minimum price in KES' },
+              max_price: { type: 'number', description: 'Maximum price in KES' },
+              search_terms: { type: 'string', description: 'Keywords to search in product names and descriptions' },
+              brand: { type: 'string', description: 'Specific brand name if mentioned' },
+              gender: { type: 'string', description: 'Recipient gender intent: male, female, unisex, kids, baby' },
+              attributes: { type: 'object', description: 'Fashion attributes when relevant (size, color, material, style, gender, age_group, shoe_size, clothing_type)' },
+              has_warranty: { type: 'boolean', description: 'Whether a warranty is required' },
+              warranty_period: { type: 'number', description: 'Warranty duration number' },
+              warranty_unit: { type: 'string', description: 'Warranty unit (months or years)' },
+              materials: { type: 'array', items: { type: 'string' }, description: 'Materials required' },
+              tags: { type: 'array', items: { type: 'string' }, description: 'Tags required' }
             }
           }
-        ],
-        function_call: 'auto'
-      }),
+        }
+      ],
+      function_call: 'auto'
     });
 
     if (!openaiResponse.ok) {
       const errorText = await openaiResponse.text();
-      console.error('OpenAI API error:', openaiResponse.status, errorText);
-      throw new Error(`OpenAI API error: ${openaiResponse.status}`);
+      console.error(`AI provider error (${aiProvider.providerName}):`, openaiResponse.status, errorText);
+      throw new Error(`AI provider error: ${openaiResponse.status}`);
     }
 
     const openaiData = await openaiResponse.json();
@@ -542,18 +564,10 @@ serve(async (req) => {
         }
       ];
 
-      const followUpResponse = await fetch('https://api.openai.com/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${OPENAI_API_KEY}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          model: 'gpt-3.5-turbo',
-          messages: followUpMessages,
-          temperature: 0.7,
-          max_tokens: 200,
-        }),
+      const followUpResponse = await callAI(aiProvider, {
+        messages: followUpMessages,
+        temperature: 0.7,
+        max_tokens: 200,
       });
 
       if (followUpResponse.ok) {
