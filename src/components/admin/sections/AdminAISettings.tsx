@@ -9,8 +9,9 @@ import { Loader2, Brain, Zap, Clock, BarChart3, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const MODEL_OPTIONS = [
-  { value: "gpt-4o", label: "GPT-4o (OpenAI)" },
-  { value: "deepseek-chat", label: "DeepSeek Chat" },
+  { value: "gpt-4o", label: "GPT-4o (OpenAI)", provider: "OpenAI" },
+  { value: "deepseek-chat", label: "DeepSeek Chat", provider: "DeepSeek" },
+  { value: "kimi-k2", label: "Kimi K2 (Moonshot AI)", provider: "Moonshot" },
 ];
 
 const SETTING_KEYS = ["active_ai_model", "chat_model", "search_model", "summary_model"];
@@ -172,7 +173,7 @@ const AdminAISettings = () => {
             </Select>
             {switching === "active_ai_model" && <Loader2 className="w-4 h-4 animate-spin" />}
             <Badge variant={activeModel === "gpt-4o" ? "default" : "secondary"}>
-              {activeModel === "gpt-4o" ? "OpenAI" : "DeepSeek"}
+              {MODEL_OPTIONS.find(m => m.value === activeModel)?.provider || "Unknown"}
             </Badge>
           </div>
           {settings._last_changed_at && (
