@@ -27,6 +27,11 @@ type AIProvider = {
 let aiProviderCache: { value: AIProvider; expiresAt: number } | null = null;
 const AI_PROVIDER_TTL_MS = 30 * 1000;
 const supabaseRouterClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+const MOONSHOT_MODELS: Record<string, string> = {
+  'kimi-k2': 'kimi-k2',
+  'kimi-k2.5': 'kimi-k2.5',
+  'kimi-k2-thinking': 'kimi-k2-thinking',
+};
 
 async function getAIProvider(featureKey: 'chat_model' | 'search_model' | 'summary_model' = 'chat_model'): Promise<AIProvider> {
   const now = Date.now();
@@ -47,8 +52,8 @@ async function getAIProvider(featureKey: 'chat_model' | 'search_model' | 'summar
   let provider: AIProvider;
   if (activeKey === 'deepseek-chat') {
     provider = { baseUrl: 'https://api.deepseek.com/v1/chat/completions', apiKey: DEEPSEEK_API_KEY, model: 'deepseek-chat', providerName: 'deepseek', activeKey };
-  } else if (activeKey === 'kimi-k2') {
-    provider = { baseUrl: 'https://api.moonshot.ai/v1/chat/completions', apiKey: MOONSHOT_API_KEY, model: 'kimi-k2-0711-preview', providerName: 'moonshot', activeKey };
+  } else if (MOONSHOT_MODELS[activeKey]) {
+    provider = { baseUrl: 'https://api.moonshot.ai/v1/chat/completions', apiKey: MOONSHOT_API_KEY, model: MOONSHOT_MODELS[activeKey], providerName: 'moonshot', activeKey };
   } else {
     const openaiModel = activeKey.startsWith('gpt-') ? activeKey : 'gpt-4o';
     provider = { baseUrl: 'https://api.openai.com/v1/chat/completions', apiKey: OPENAI_API_KEY, model: openaiModel, providerName: 'openai', activeKey };

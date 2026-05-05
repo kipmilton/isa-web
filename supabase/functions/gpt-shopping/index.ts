@@ -26,6 +26,11 @@ type AIProvider = {
 
 let aiProviderCache: { value: AIProvider; expiresAt: number } | null = null;
 const AI_PROVIDER_TTL_MS = 30 * 1000;
+const MOONSHOT_MODELS: Record<string, string> = {
+  'kimi-k2': 'kimi-k2',
+  'kimi-k2.5': 'kimi-k2.5',
+  'kimi-k2-thinking': 'kimi-k2-thinking',
+};
 
 async function getAIProvider(supabase: any, featureKey: 'chat_model' | 'search_model' | 'summary_model' = 'chat_model'): Promise<AIProvider> {
   const now = Date.now();
@@ -52,11 +57,11 @@ async function getAIProvider(supabase: any, featureKey: 'chat_model' | 'search_m
       providerName: 'deepseek',
       activeKey,
     };
-  } else if (activeKey === 'kimi-k2') {
+  } else if (MOONSHOT_MODELS[activeKey]) {
     provider = {
       baseUrl: 'https://api.moonshot.ai/v1/chat/completions',
       apiKey: MOONSHOT_API_KEY,
-      model: 'kimi-k2-0711-preview',
+      model: MOONSHOT_MODELS[activeKey],
       providerName: 'moonshot',
       activeKey,
     };
