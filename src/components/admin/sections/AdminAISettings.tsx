@@ -11,8 +11,9 @@ import { Button } from "@/components/ui/button";
 const MODEL_OPTIONS = [
   { value: "gpt-4o", label: "GPT-4o (OpenAI)", provider: "OpenAI" },
   { value: "deepseek-chat", label: "DeepSeek Chat", provider: "DeepSeek" },
-  { value: "kimi-k2", label: "Kimi K2 (Moonshot AI)", provider: "Moonshot" },
+  { value: "kimi-k2", label: "Kimi K2.5 (Moonshot AI)", provider: "Moonshot" },
   { value: "kimi-k2.5", label: "Kimi K2.5 (Moonshot AI)", provider: "Moonshot" },
+  { value: "kimi-k2.6", label: "Kimi K2.6 (Moonshot AI)", provider: "Moonshot" },
   { value: "kimi-k2-thinking", label: "Kimi K2 Thinking (Moonshot AI)", provider: "Moonshot" },
 ];
 
