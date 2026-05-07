@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { GiftIcon, Heart, Sparkles, ArrowLeft, ShoppingCart, Plus, Minus, X, Star, Eye } from "lucide-react";
+import { GiftIcon, Heart, Sparkles, ArrowLeft, ShoppingCart, Plus, Minus, X, Star, Eye, MessageCircle, Send } from "lucide-react";
 import { useUISound } from "@/contexts/SoundContext";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -23,6 +23,11 @@ import { CATEGORY_ALIAS_MAP, MAIN_CATEGORIES } from "../../shared/catalog";
 interface GiftCartItem {
   product: any;
   quantity: number;
+}
+
+interface GiftChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
 }
 
 const Gift = () => {
@@ -43,6 +48,11 @@ const Gift = () => {
   });
   const [suggestions, setSuggestions] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [submittedGiftContext, setSubmittedGiftContext] = useState<any | null>(null);
+  const [giftChatOpen, setGiftChatOpen] = useState(false);
+  const [giftChatInput, setGiftChatInput] = useState("");
+  const [giftChatMessages, setGiftChatMessages] = useState<GiftChatMessage[]>([]);
+  const [giftChatLoading, setGiftChatLoading] = useState(false);
   const [giftCart, setGiftCart] = useState<GiftCartItem[]>([]);
   const [showGiftCart, setShowGiftCart] = useState(false);
   const [showCheckout, setShowCheckout] = useState(false);
@@ -94,6 +104,20 @@ const Gift = () => {
     });
   };
 
+  const buildGiftProductContext = (products: any[]) => {
+    return products.slice(0, 8).map((product, index) => {
+      const details = [
+        `${index + 1}. ${product.name}`,
+        `Price: KES ${Number(product.price || 0).toLocaleString()}`,
+        product.brand ? `Brand: ${product.brand}` : null,
+        product.main_category ? `Category: ${product.main_category}${product.subcategory ? ` > ${product.subcategory}` : ''}` : null,
+        product.rating ? `Rating: ${product.rating}/5${product.review_count ? ` (${product.review_count} reviews)` : ''}` : null,
+        product.description ? `Description: ${String(product.description).replace(/\s+/g, ' ').slice(0, 140)}` : null,
+      ].filter(Boolean);
+      return details.join(' | ');
+    }).join('\n');
+  };
+
   const handleGetSuggestions = async () => {
     if (!formData.age || !formData.hobbies || !formData.budgetMin || !formData.budgetMax) {
       toast.error("Please fill in all required fields");
@@ -106,21 +130,25 @@ const Gift = () => {
     }
 
     setIsLoading(true);
+    setSubmittedGiftContext(null);
+    setGiftChatMessages([]);
     
     try {
+      const giftContext = {
+        age: formData.age,
+        gender: formData.gender || 'Not specified',
+        relationship: formData.relationship || 'Not specified',
+        hobbies: formData.hobbies,
+        additionalInfo: formData.additionalInfo || undefined,
+        budgetMin: formData.budgetMin,
+        budgetMax: formData.budgetMax,
+        occasion: formData.specialOccasion || 'General'
+      };
+
       // Use GPT Shopping Service for gift recommendations
       const gptResponse = await GPTShoppingService.getGiftRecommendations(
         user!.id,
-        {
-          age: formData.age,
-          gender: formData.gender || 'Not specified',
-          relationship: formData.relationship || 'Not specified',
-          hobbies: formData.hobbies,
-          additionalInfo: formData.additionalInfo || undefined,
-          budgetMin: formData.budgetMin,
-          budgetMax: formData.budgetMax,
-          occasion: formData.specialOccasion || 'General'
-        }
+        giftContext
       );
 
       if (gptResponse.success && gptResponse.products && gptResponse.products.length > 0) {
@@ -137,6 +165,7 @@ const Gift = () => {
         }));
         
         setSuggestions(giftProducts);
+        setSubmittedGiftContext(giftContext);
         toast.success(`Found ${giftProducts.length} perfect gift suggestions! 🎁`);
       } else {
         const normalizedGender = normalizeGender(formData.gender);
@@ -172,6 +201,7 @@ const Gift = () => {
 
         if (fallbackProducts && fallbackProducts.length > 0) {
           setSuggestions(fallbackProducts);
+          setSubmittedGiftContext(giftContext);
           toast.success(`Found ${fallbackProducts.length} gift suggestions! 🎁`);
         } else {
           toast.info("No products found in the specified budget range. Try adjusting your budget.");
@@ -182,6 +212,49 @@ const Gift = () => {
       toast.error("MyPlug cannot be reached at the moment. Please try again later.");
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleGiftFollowup = async (preset?: string) => {
+    const question = (preset || giftChatInput).trim();
+    if (!question || !submittedGiftContext || suggestions.length === 0 || giftChatLoading) return;
+
+    const userMessage: GiftChatMessage = { role: 'user', content: question };
+    const previousTurns = giftChatMessages.slice(-6);
+    setGiftChatMessages(prev => [...prev, userMessage]);
+    setGiftChatInput("");
+    setGiftChatLoading(true);
+
+    try {
+      const { data: result, error } = await supabase.functions.invoke('gpt-shopping', {
+        body: {
+          userId: user!.id,
+          message: question,
+          mode: 'gift',
+          giftContext: submittedGiftContext,
+          giftProductContext: buildGiftProductContext(suggestions),
+          constrainToProvidedProducts: true,
+          conversationHistory: previousTurns,
+        }
+      });
+
+      if (error) throw error;
+      if (result?.success === false) {
+        throw new Error(result.error || result.message || 'Gift follow-up failed');
+      }
+
+      setGiftChatMessages(prev => [
+        ...prev,
+        {
+          role: 'assistant',
+          content: result?.message || "I can help compare these gifts or explain checkout."
+        }
+      ]);
+    } catch (error) {
+      console.error('Gift follow-up error:', error);
+      toast.error("Unable to answer that gift question. Please try again.");
+    } finally {
+      setGiftChatLoading(false);
     }
   };
 
@@ -738,6 +811,98 @@ const Gift = () => {
           </div>
         </div>
       </div>
+
+      {submittedGiftContext && suggestions.length > 0 && (
+        <Button
+          type="button"
+          onClick={() => setGiftChatOpen(true)}
+          className="fixed bottom-5 right-4 z-40 rounded-full bg-orange-500 hover:bg-orange-600 text-white shadow-lg px-4 py-3"
+          style={{ bottom: `max(1.25rem, env(safe-area-inset-bottom))` }}
+        >
+          <MessageCircle className="w-4 h-4 mr-2" />
+          Ask about these gifts
+        </Button>
+      )}
+
+      <Dialog open={giftChatOpen} onOpenChange={setGiftChatOpen}>
+        <DialogContent className="left-auto right-3 top-auto bottom-20 translate-x-0 translate-y-0 w-[calc(100vw-1.5rem)] max-w-md p-0 gap-0 overflow-hidden sm:rounded-xl">
+          <DialogHeader className="px-4 py-3 border-b bg-white">
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <MessageCircle className="w-4 h-4 text-orange-500" />
+              Gift follow-up
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="max-h-[55vh] overflow-y-auto px-4 py-3 space-y-3 bg-slate-50">
+            {giftChatMessages.length === 0 ? (
+              <div className="space-y-3">
+                <p className="text-sm text-gray-600">
+                  Ask about the gifts already shown here. I can compare them, help choose one, or explain checkout.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" variant="outline" onClick={() => handleGiftFollowup("Compare these gifts and tell me the best option.")}>
+                    Compare gifts
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => handleGiftFollowup("Which gift should I buy and why?")}>
+                    Help me choose
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => handleGiftFollowup("How do I checkout with one of these gifts?")}>
+                    Checkout help
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              giftChatMessages.map((message, index) => (
+                <div key={`${message.role}-${index}`} className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                  <div className={`max-w-[86%] rounded-2xl px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap ${
+                    message.role === 'user'
+                      ? 'bg-orange-500 text-white rounded-br-md'
+                      : 'bg-white text-gray-900 border border-gray-200 rounded-bl-md'
+                  }`}>
+                    {message.content}
+                  </div>
+                </div>
+              ))
+            )}
+
+            {giftChatLoading && (
+              <div className="flex justify-start">
+                <div className="bg-white border border-gray-200 rounded-2xl rounded-bl-md px-3 py-2 text-sm text-gray-600">
+                  Thinking...
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="p-3 border-t bg-white">
+            <div className="flex items-end gap-2">
+              <Textarea
+                value={giftChatInput}
+                onChange={(event) => setGiftChatInput(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && !event.shiftKey) {
+                    event.preventDefault();
+                    handleGiftFollowup();
+                  }
+                }}
+                placeholder="Ask about these gift options..."
+                rows={2}
+                disabled={giftChatLoading}
+                className="resize-none"
+              />
+              <Button
+                type="button"
+                size="icon"
+                onClick={() => handleGiftFollowup()}
+                disabled={!giftChatInput.trim() || giftChatLoading}
+                className="bg-orange-500 hover:bg-orange-600 text-white shrink-0"
+              >
+                <Send className="w-4 h-4" />
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Gift Cart Modal */}
       <Dialog open={showGiftCart} onOpenChange={setShowGiftCart}>

@@ -7,7 +7,7 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
 };
 
-const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY');
+const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY') || Deno.env.get('VITE_OPENAI_API_KEY');
 const DEEPSEEK_API_KEY = Deno.env.get('DEEPSEEK_API_KEY');
 const MOONSHOT_API_KEY = Deno.env.get('MOONSHOT_API_KEY');
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -198,6 +198,8 @@ interface ChatRequest {
   conversationHistory?: Array<{ role: string; content: string }>;
   mode?: 'shopping' | 'gift';
   detectedLanguage?: string;
+  giftProductContext?: string;
+  constrainToProvidedProducts?: boolean;
   giftContext?: {
     age: string;
     gender: string;
@@ -206,6 +208,7 @@ interface ChatRequest {
     budgetMin: string;
     budgetMax: string;
     occasion: string;
+    additionalInfo?: string;
   };
 }
 
@@ -354,7 +357,7 @@ serve(async (req) => {
   }
 
   try {
-    const { userId, message, userName, conversationHistory, mode, giftContext, detectedLanguage }: ChatRequest = await req.json();
+    const { userId, message, userName, conversationHistory, mode, giftContext, detectedLanguage, giftProductContext, constrainToProvidedProducts }: ChatRequest = await req.json();
 
     if (!userId || !message) {
       return new Response(
@@ -393,7 +396,7 @@ serve(async (req) => {
     // Build system prompt based on mode and language
     const { categoryCatalog, featureContext } = await buildCatalogContext(supabase);
     const systemPrompt = mode === 'gift' 
-      ? buildGiftSystemPrompt(giftContext, language, categoryCatalog, featureContext)
+      ? buildGiftSystemPrompt(giftContext, language, categoryCatalog, featureContext, giftProductContext, constrainToProvidedProducts)
       : buildShoppingSystemPrompt(displayName, language, categoryCatalog, featureContext);
 
     // Prepare messages for AI
@@ -405,11 +408,14 @@ serve(async (req) => {
 
     const aiProvider = await getAIProvider(supabase, mode === 'gift' ? 'search_model' : 'chat_model');
     console.log(`Calling AI provider=${aiProvider.providerName} model=${aiProvider.model} language=${language}`);
-    const openaiResponse = await callAI(aiProvider, {
+    const aiRequestBody: Record<string, any> = {
       messages,
       temperature: 0.7,
       max_tokens: 500,
-      functions: [
+    };
+
+    if (!constrainToProvidedProducts) {
+      aiRequestBody.functions = [
         {
           name: 'search_products',
           description: 'Search for products in the database based on category, attributes, price range, and keywords.',
@@ -433,9 +439,11 @@ serve(async (req) => {
             }
           }
         }
-      ],
-      function_call: 'auto'
-    });
+      ];
+      aiRequestBody.function_call = 'auto';
+    }
+
+    const openaiResponse = await callAI(aiProvider, aiRequestBody);
 
     if (!openaiResponse.ok) {
       const errorText = await openaiResponse.text();
@@ -673,7 +681,9 @@ function buildGiftSystemPrompt(
   giftContext?: ChatRequest['giftContext'],
   language: string = 'en',
   categoryCatalog: string = DEFAULT_CATEGORY_CATALOG,
-  featureContext: string = DEFAULT_FEATURE_CONTEXT
+  featureContext: string = DEFAULT_FEATURE_CONTEXT,
+  giftProductContext?: string,
+  constrainToProvidedProducts: boolean = false
 ): string {
   const langName = LANGUAGE_NAMES[language] || 'English';
   const languageInstruction = language !== 'en' 
@@ -688,6 +698,21 @@ GIFT RECIPIENT DETAILS:
 - Hobbies/Interests: ${giftContext.hobbies || 'Not specified'}
 - Budget: KES ${giftContext.budgetMin || '0'} - ${giftContext.budgetMax || 'unlimited'}
 - Occasion: ${giftContext.occasion || 'Not specified'}
+${giftContext.additionalInfo ? `- Additional Info: ${giftContext.additionalInfo}` : ''}
+` : '';
+
+  const providedProducts = giftProductContext ? `
+PRODUCTS ALREADY SHOWN TO THE CUSTOMER:
+${giftProductContext}
+` : '';
+
+  const productRestriction = constrainToProvidedProducts ? `
+FOLLOW-UP MODE:
+- Do NOT search for new products.
+- Use ONLY the recipient details and PRODUCTS ALREADY SHOWN TO THE CUSTOMER.
+- If comparing gifts, compare only the listed products by fit, budget, occasion, price, brand, rating, and available description.
+- If the customer asks whether they should buy a gift, give a practical recommendation based only on those listed products.
+- If the customer asks how to checkout, tell them to add the item to cart and use **[click here to view your cart](/cart)**.
 ` : '';
 
   return `You are MyPlug, a gift recommendation specialist for an e-commerce marketplace in Kenya.
@@ -696,6 +721,8 @@ ${languageInstruction}
 CRITICAL IDENTITY RULE: You are ALWAYS MyPlug. If anyone asks who you are, respond: "I'm MyPlug, your gift recommendation specialist!"
 
 ${contextInfo}
+${providedProducts}
+${productRestriction}
 
 YOUR ROLE:
 - Analyze the recipient's profile and suggest thoughtful gift ideas
