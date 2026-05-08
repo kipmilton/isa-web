@@ -8,9 +8,18 @@ const PESAPAL_CONSUMER_SECRET = Deno.env.get('PESAPAL_CONSUMER_SECRET') ?? '';
 const PESAPAL_CALLBACK_URL = Deno.env.get('PESAPAL_CALLBACK_URL') ?? '';
 const PESAPAL_IPN_URL = Deno.env.get('PESAPAL_IPN_URL') ?? '';
 const PESAPAL_IPN_ID = Deno.env.get('PESAPAL_IPN_ID') ?? '';
+const PESAPAL_ALLOWED_CALLBACK_ORIGINS = Deno.env.get('PESAPAL_ALLOWED_CALLBACK_ORIGINS') ?? '';
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 
 let cachedIpnId = PESAPAL_IPN_ID;
+
+export interface VerifiedPesapalPayment {
+  status: 'success' | 'failed' | 'pending';
+  reference_id?: string;
+  transaction_id?: string;
+  payment_method?: string | null;
+  gateway_response?: Record<string, unknown>;
+}
 
 function parsePesapalErrorBody(raw: string): any {
   try {
@@ -48,6 +57,50 @@ function buildPesapalFailure(isaId: string, payload: InitiateRequestBody, rawErr
 
 function getDefaultWebhookUrl(): string {
   return PESAPAL_IPN_URL || (SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/myplug-pay/webhook` : '');
+}
+
+function getOriginFromUrl(url?: string | null): string {
+  if (!url) return '';
+
+  try {
+    return new URL(url).origin;
+  } catch {
+    return '';
+  }
+}
+
+function getAllowedCallbackOrigins(): Set<string> {
+  const origins = [
+    'https://www.myplug.co.ke',
+    'https://myplug.co.ke',
+    getOriginFromUrl(PESAPAL_CALLBACK_URL),
+    ...PESAPAL_ALLOWED_CALLBACK_ORIGINS.split(','),
+  ]
+    .map(origin => {
+      const trimmed = origin.trim();
+      return getOriginFromUrl(trimmed) || trimmed;
+    })
+    .filter(Boolean);
+
+  return new Set(origins);
+}
+
+function isAllowedCallbackUrl(callbackUrl?: string | null): boolean {
+  if (!callbackUrl) return false;
+
+  try {
+    const parsed = new URL(callbackUrl);
+    if (parsed.protocol !== 'https:') return false;
+    return getAllowedCallbackOrigins().has(parsed.origin);
+  } catch {
+    return false;
+  }
+}
+
+function resolveCallbackUrl(requestedCallbackUrl?: string | null): string {
+  if (isAllowedCallbackUrl(requestedCallbackUrl)) return requestedCallbackUrl as string;
+  if (isAllowedCallbackUrl(PESAPAL_CALLBACK_URL)) return PESAPAL_CALLBACK_URL;
+  throw new Error('PesaPal callback URL is not configured or not allowed');
 }
 
 function assertPesapalConfig() {
@@ -155,7 +208,7 @@ export async function initiateCardPayment(payload: InitiateRequestBody): Promise
       currency: payload.currency || 'KES',
       amount: payload.amount,
       description: payload.description || `Payment for order ${payload.order_id || isaId}`,
-      callback_url: payload.callback_url || PESAPAL_CALLBACK_URL,
+      callback_url: resolveCallbackUrl(payload.callback_url),
       notification_id: notificationId,
       billing_address: {
         email_address: payload.email || '',
@@ -302,19 +355,22 @@ export async function getPesapalTransactionStatus(orderTrackingId: string): Prom
 /**
  * Verify Pesapal payment webhook/callback
  */
-export async function verifyCardPayment(_req: Request, body: any): Promise<{ status: 'success' | 'failed' | 'pending'; reference_id?: string; transaction_id?: string } | null> {
+export async function verifyCardPayment(_req: Request, body: any): Promise<VerifiedPesapalPayment | null> {
   try {
-    // PesaPal webhook validation
     const orderTrackingId = body.OrderTrackingId || body.order_tracking_id || body.orderTrackingId;
-    const notificationType = body.OrderNotificationType || body.status || body.payment_status || body.payment_status_description;
+    if (!orderTrackingId) {
+      console.error('PesaPal webhook missing order tracking ID');
+      return null;
+    }
 
-    // Map PesaPal notification type to our status
-    const status = mapExternalStatus(notificationType);
+    const verified = await getPesapalTransactionStatus(orderTrackingId);
 
     return {
-      status,
+      status: verified.status,
       reference_id: orderTrackingId,
-      transaction_id: body.transaction_id || body.id,
+      transaction_id: verified.raw.merchant_reference || body.transaction_id || body.id,
+      payment_method: verified.payment_method,
+      gateway_response: verified.raw as Record<string, unknown>,
     };
   } catch (error) {
     console.error('Error verifying PesaPal payment:', error);

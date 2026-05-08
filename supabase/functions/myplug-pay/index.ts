@@ -33,6 +33,29 @@ function normalizePaymentChannel(channel?: string | null): string | null {
   return null;
 }
 
+function isPesapalProvider(provider?: string | null): boolean {
+  return String(provider || '').toLowerCase() === 'pesapal';
+}
+
+function isPaidPaymentStatus(status?: string | null): boolean {
+  const value = String(status || '').trim().toLowerCase();
+  return value === 'completed' || value === 'paid' || value === 'success' || value === 'succeeded';
+}
+
+function amountsMatch(actual?: number | string | null, expected?: number | string | null): boolean {
+  const actualNumber = Number(actual);
+  const expectedNumber = Number(expected);
+  if (!Number.isFinite(actualNumber) || !Number.isFinite(expectedNumber)) return false;
+  return Math.abs(actualNumber - expectedNumber) < 0.01;
+}
+
+function currenciesMatch(actual?: string | null, expected?: string | null): boolean {
+  const actualValue = String(actual || '').trim().toUpperCase();
+  const expectedValue = String(expected || '').trim().toUpperCase();
+  if (!actualValue || !expectedValue) return false;
+  return actualValue === expectedValue;
+}
+
 // Helper function to add CORS headers to responses
 function corsResponse(body: any, options: ResponseInit = {}): Response {
   return new Response(body, {
@@ -91,6 +114,61 @@ async function reconcileTransactionStatus(params: {
   if (fetchError) throw fetchError;
   if (!existingTx) throw new Error('Transaction not found');
 
+  const derivedOrderId =
+    (existingTx as any).order_id ||
+    ((existingTx.metadata as Record<string, unknown> | null)?.order_id as string | undefined) ||
+    null;
+  const normalizedPaymentMethod = isPesapalProvider((existingTx as any).provider)
+    ? 'pesapal'
+    : String((existingTx as any).provider || '').toLowerCase();
+  const paymentStatus = status === 'success' ? 'completed' : status === 'failed' ? 'failed' : 'pending';
+
+  let orderRow: {
+    id: string;
+    user_id: string | null;
+    order_number: string | null;
+    status: string | null;
+    payment_status: string | null;
+    payment_method: string | null;
+    total_amount: number | null;
+    currency: string | null;
+  } | null = null;
+
+  if (derivedOrderId) {
+    const { data, error: orderFetchError } = await supabase
+      .from('orders')
+      .select('id, user_id, order_number, status, payment_status, payment_method, total_amount, currency')
+      .eq('id', derivedOrderId)
+      .maybeSingle();
+
+    if (orderFetchError) throw orderFetchError;
+    orderRow = data;
+  }
+
+  if (status === 'success' && isPesapalProvider((existingTx as any).provider)) {
+    const remoteAmount = (gatewayResponse as any)?.amount;
+    const expectedAmount = orderRow?.total_amount ?? (existingTx as any).amount;
+    if (!amountsMatch(remoteAmount, expectedAmount)) {
+      throw new Error(`Payment amount mismatch: expected ${expectedAmount}, got ${remoteAmount ?? 'missing'}`);
+    }
+
+    const remoteCurrency = (gatewayResponse as any)?.currency;
+    const expectedCurrency = orderRow?.currency ?? (existingTx as any).currency;
+    if (!currenciesMatch(remoteCurrency, expectedCurrency)) {
+      throw new Error(`Payment currency mismatch: expected ${expectedCurrency || 'missing'}, got ${remoteCurrency || 'missing'}`);
+    }
+  }
+
+  if (status === 'success' && existingTx.status === 'success' && isPaidPaymentStatus(orderRow?.payment_status)) {
+    return {
+      ...existingTx,
+      order_id: derivedOrderId,
+      payment_status: orderRow?.payment_status || paymentStatus,
+      payment_method: orderRow?.payment_method || normalizedPaymentMethod,
+      already_processed: true,
+    };
+  }
+
   const mergedMetadata: Record<string, unknown> = {
     ...((existingTx.metadata as Record<string, unknown> | null) || {}),
     ...(gatewayResponse || {}),
@@ -102,6 +180,7 @@ async function reconcileTransactionStatus(params: {
     .update({
       status,
       reference_id: referenceId || existingTx.reference_id || null,
+      external_reference: referenceId || (existingTx as any).external_reference || null,
       payment_channel: normalizePaymentChannel(paymentChannel) || (existingTx as any).payment_channel || null,
       gateway_response: gatewayResponse || (existingTx as any).gateway_response || null,
       metadata: mergedMetadata,
@@ -112,23 +191,7 @@ async function reconcileTransactionStatus(params: {
 
   if (updateTxError) throw updateTxError;
 
-  const derivedOrderId =
-    (updatedTx as any).order_id ||
-    (existingTx as any).order_id ||
-    (mergedMetadata.order_id as string | undefined) ||
-    null;
-  const paymentStatus = status === 'success' ? 'completed' : status === 'failed' ? 'failed' : 'pending';
-  const normalizedPaymentMethod = (updatedTx as any).provider === 'Pesapal' ? 'pesapal' : String((updatedTx as any).provider || '').toLowerCase();
-
-  if (derivedOrderId) {
-    const { data: orderRow, error: orderFetchError } = await supabase
-      .from('orders')
-      .select('id, user_id, order_number, status, payment_status, payment_method, total_amount')
-      .eq('id', derivedOrderId)
-      .maybeSingle();
-
-    if (orderFetchError) throw orderFetchError;
-
+  if (derivedOrderId && orderRow) {
     const nextOrderStatus = status === 'failed'
       ? (orderRow?.status || 'pending')
       : (orderRow?.status || 'pending');
@@ -361,7 +424,13 @@ async function handleWebhook(req: Request): Promise<Response> {
 
   const body = await req.json();
 
-  let verified: { status: 'success' | 'failed' | 'pending'; reference_id?: string; transaction_id?: string } | null = null;
+  let verified: {
+    status: 'success' | 'failed' | 'pending';
+    reference_id?: string;
+    transaction_id?: string;
+    payment_method?: string | null;
+    gateway_response?: Record<string, unknown>;
+  } | null = null;
   if (provider === 'PayPal') verified = await verifyPaypalPayment(req, body);
   else verified = await verifyCardPayment(req, body);
 
@@ -376,10 +445,13 @@ async function handleWebhook(req: Request): Promise<Response> {
 
   try {
     let nextStatus = verified.status;
-    let paymentChannel = body.payment_method ?? body.payment_channel ?? body.channel ?? null;
-    let gatewayResponse: Record<string, unknown> = body ?? {};
+    let paymentChannel = verified.payment_method ?? body.payment_method ?? body.payment_channel ?? body.channel ?? null;
+    let gatewayResponse: Record<string, unknown> = {
+      ...(body ?? {}),
+      ...(verified.gateway_response ?? {}),
+    };
 
-    if (provider === 'Pesapal' && referenceId) {
+    if (provider === 'Pesapal' && referenceId && !verified.gateway_response) {
       const remoteStatus = await getPesapalTransactionStatus(referenceId);
       nextStatus = remoteStatus.status;
       paymentChannel = remoteStatus.payment_method ?? paymentChannel;
@@ -400,6 +472,10 @@ async function handleWebhook(req: Request): Promise<Response> {
     return corsResponse(JSON.stringify({ ok: true, data }));
   } catch (syncError) {
     console.error('Webhook sync failed:', syncError);
+    const message = syncError instanceof Error ? syncError.message : '';
+    if (message.includes('Payment amount mismatch') || message.includes('Payment currency mismatch')) {
+      return corsResponse(JSON.stringify({ error: message }), { status: 409 });
+    }
     return corsResponse(JSON.stringify({ error: 'Webhook sync failed' }), { status: 500 });
   }
 }
