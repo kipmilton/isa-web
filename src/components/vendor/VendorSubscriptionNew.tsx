@@ -9,7 +9,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Check, Crown, Zap, Star, Rocket, Building, AlertTriangle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
@@ -24,8 +23,6 @@ const VendorSubscriptionNew = () => {
   const [showPaymentDialog, setShowPaymentDialog] = useState(false);
   const [showContactDialog, setShowContactDialog] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<Plan | null>(null);
-  const [paymentMethod, setPaymentMethod] = useState<'mpesa' | 'card'>('mpesa');
-  const [phoneNumber, setPhoneNumber] = useState('');
   const [contactMessage, setContactMessage] = useState('');
   const [processing, setProcessing] = useState(false);
   const [expiryDate, setExpiryDate] = useState<string | null>(null);
@@ -61,10 +58,6 @@ const VendorSubscriptionNew = () => {
 
   const handlePayment = async () => {
     if (!selectedPlan || !user?.id) return;
-    if (paymentMethod === 'mpesa' && !phoneNumber) {
-      toast({ title: "Error", description: "Please enter your phone number", variant: "destructive" });
-      return;
-    }
     setProcessing(true);
     try {
       const price = billingToggle === 'monthly' ? selectedPlan.price_monthly : selectedPlan.price_annually;
@@ -235,22 +228,9 @@ const VendorSubscriptionNew = () => {
               <p className="font-medium">{selectedPlan?.name} - {billingToggle === 'monthly' ? 'Monthly' : 'Annual'}</p>
               <p className="text-2xl font-bold">KES {(billingToggle === 'monthly' ? selectedPlan?.price_monthly : selectedPlan?.price_annually)?.toLocaleString()}</p>
             </div>
-            <div>
-              <Label>Payment Method</Label>
-              <Select value={paymentMethod} onValueChange={(v: any) => setPaymentMethod(v)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="mpesa">M-Pesa</SelectItem>
-                  <SelectItem value="card">Card</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            {paymentMethod === 'mpesa' && (
-              <div>
-                <Label>Phone Number</Label>
-                <Input type="tel" placeholder="+254700000000" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} />
-              </div>
-            )}
+            <p className="text-sm text-muted-foreground">
+              Payments are handled through Pesapal checkout, where available payment options are shown securely.
+            </p>
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => setShowPaymentDialog(false)} className="flex-1">Cancel</Button>
               <Button onClick={handlePayment} disabled={processing} className="flex-1">

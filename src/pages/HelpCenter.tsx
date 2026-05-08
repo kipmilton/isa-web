@@ -259,7 +259,7 @@ const HelpCenter: React.FC = () => {
         },
         {
           q: 'What payment methods do you accept?',
-          a: 'We accept M-Pesa, Airtel Money, credit/debit cards through PesaPal, and MyPlug Wallet balance.',
+          a: 'We accept payments through PesaPal, which may offer mobile money, bank, and card options during checkout, plus MyPlug Wallet balance where available.',
         },
         {
           q: 'How does delivery work?',

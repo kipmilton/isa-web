@@ -1,12 +1,12 @@
-export type ProviderName = 'Pesapal' | 'M-Pesa' | 'Airtel' | 'PayPal';
+export type ProviderName = 'Pesapal';
 
-export type InitiateMethod = 'pesapal' | 'card_bank' | 'mpesa' | 'airtel' | 'paypal';
+export type InitiateMethod = 'pesapal';
 
 export interface InitiateRequestBody {
   user_id: string;
   amount: number;
   currency: string;
-  method: InitiateMethod;
+  method?: InitiateMethod;
   order_id?: string;
   description?: string;
   phone_number?: string; // for mobile money

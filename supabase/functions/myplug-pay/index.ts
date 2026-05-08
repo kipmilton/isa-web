@@ -3,8 +3,7 @@ import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { STATUS_CODE } from "https://deno.land/std@0.224.0/http/status.ts";
 import { routeRequest } from "./utils.ts";
 import { getPesapalTransactionStatus, initiateCardPayment, verifyCardPayment } from "./providers/pesapal.ts";
-import { initiatePaypalPayment, verifyPaypalPayment } from "./providers/paypal.ts";
-import type { InitiateRequestBody, ProviderName, IsaPayResponse } from "./types.ts";
+import type { InitiateRequestBody, IsaPayResponse } from "./types.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { rateLimit } from "./middleware.ts";
 
@@ -28,7 +27,6 @@ function normalizePaymentChannel(channel?: string | null): string | null {
   if (value.includes('mpesa') || value.includes('m-pesa')) return 'M-Pesa';
   if (value.includes('airtel')) return 'Airtel Money';
   if (value.includes('bank')) return 'Bank';
-  if (value.includes('paypal')) return 'PayPal';
   if (value.includes('card') || value.includes('visa') || value.includes('mastercard') || value.includes('credit') || value.includes('debit')) return 'Card';
   return null;
 }
@@ -323,7 +321,7 @@ async function handleInitiate(req: Request): Promise<Response> {
     if (!rl.allowed) return corsResponse(JSON.stringify({ error: 'Too Many Requests' }), { status: 429, headers: { 'Retry-After': String(Math.ceil((rl as any).retryAfter / 1000)) } });
 
     // basic validation
-    if (!payload || !payload.user_id || !payload.amount || !payload.currency || !payload.method) {
+    if (!payload || !payload.user_id || !payload.amount || !payload.currency) {
       return corsResponse(JSON.stringify({ error: "Invalid request" }), { status: 400 });
     }
 
@@ -332,15 +330,10 @@ async function handleInitiate(req: Request): Promise<Response> {
       console.warn('Ignoring invalid payment order_id:', payload.order_id);
     }
 
-    // All payments now go through PesaPal or PayPal
-    const provider: ProviderName = payload.method === 'paypal' ? 'PayPal' : 'Pesapal';
-
-    let result: IsaPayResponse;
-    if (provider === 'PayPal') {
-      result = await initiatePaypalPayment(payload);
-    } else {
-      result = await initiateCardPayment(payload);
-    }
+    const result: IsaPayResponse = await initiateCardPayment({
+      ...payload,
+      method: 'pesapal',
+    });
 
     if (result.status === 'failed' || !result.redirect_url) {
       console.error('Payment provider initiation failed:', result.metadata || result);
@@ -419,9 +412,6 @@ async function handleStatus(_req: Request, transactionId: string): Promise<Respo
 }
 
 async function handleWebhook(req: Request): Promise<Response> {
-  const providerHeader = req.headers.get('x-isa-provider');
-  const provider = (providerHeader as ProviderName) || 'Pesapal';
-
   const body = await req.json();
 
   let verified: {
@@ -431,8 +421,7 @@ async function handleWebhook(req: Request): Promise<Response> {
     payment_method?: string | null;
     gateway_response?: Record<string, unknown>;
   } | null = null;
-  if (provider === 'PayPal') verified = await verifyPaypalPayment(req, body);
-  else verified = await verifyCardPayment(req, body);
+  verified = await verifyCardPayment(req, body);
 
   if (!verified) return corsResponse(JSON.stringify({ error: 'Invalid signature' }), { status: 401 });
 
@@ -451,7 +440,7 @@ async function handleWebhook(req: Request): Promise<Response> {
       ...(verified.gateway_response ?? {}),
     };
 
-    if (provider === 'Pesapal' && referenceId && !verified.gateway_response) {
+    if (referenceId && !verified.gateway_response) {
       const remoteStatus = await getPesapalTransactionStatus(referenceId);
       nextStatus = remoteStatus.status;
       paymentChannel = remoteStatus.payment_method ?? paymentChannel;

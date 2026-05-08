@@ -84,8 +84,7 @@ export default function PrivacyPolicyPage() {
               <section>
                 <h2 className="font-semibold text-base mb-2">3. Payments and Financial Data</h2>
                 <p>
-                  MyPlug supports online payments through third-party providers, including M-Pesa,
-                  Stripe, and PayPal (as available by region and integration status). Payments are
+                  MyPlug supports online payments through PesaPal. Payments are
                   processed securely by these payment partners.
                 </p>
                 <p className="mt-2">
@@ -99,7 +98,7 @@ export default function PrivacyPolicyPage() {
                 <ul className="list-disc list-inside space-y-1">
                   <li>Supabase for authentication and database infrastructure</li>
                   <li>Google and Apple for social sign-in authentication flows</li>
-                  <li>Payment providers (for example M-Pesa, Stripe, and PayPal) to process payments</li>
+                  <li>Payment providers, including PesaPal, to process payments</li>
                   <li>Delivery and logistics partners for order fulfillment</li>
                   <li>Analytics, security, and infrastructure providers acting on our behalf</li>
                   <li>Regulators, courts, or law enforcement when required by law</li>

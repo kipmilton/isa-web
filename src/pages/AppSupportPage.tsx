@@ -86,7 +86,7 @@ export default function AppSupportPage() {
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-700 dark:bg-slate-900">
                   <h3 className="font-semibold">Payments & refunds</h3>
                   <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
-                    MyPlug supports secure checkout through PesaPal and PayPal. Refund and return requests are reviewed according to our return policy and order status.
+                    MyPlug supports secure checkout through PesaPal. Refund and return requests are reviewed according to our return policy and order status.
                   </p>
                 </div>
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-700 dark:bg-slate-900">

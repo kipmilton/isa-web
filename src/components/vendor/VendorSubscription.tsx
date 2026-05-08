@@ -4,9 +4,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Check, Crown, Zap, Star } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -27,14 +24,6 @@ const VendorSubscription = () => {
   const [currentSubscription, setCurrentSubscription] = useState<any>(null);
   const [showUpgradeDialog, setShowUpgradeDialog] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<string>('');
-  const [paymentMethod, setPaymentMethod] = useState<'mpesa' | 'airtel' | 'card'>('mpesa');
-  const [paymentDetails, setPaymentDetails] = useState({
-    phoneNumber: '',
-    cardNumber: '',
-    expiryDate: '',
-    cvv: '',
-    cardholderName: ''
-  });
   const [isProcessing, setIsProcessing] = useState(false);
   const { toast } = useToast();
   const { user: authUser } = useAuth();
@@ -172,19 +161,6 @@ const VendorSubscription = () => {
 
     const plan = subscriptionPlans.find(p => p.id === selectedPlan);
     if (!plan) return;
-
-    // Validate payment details
-    if (paymentMethod === 'mpesa' || paymentMethod === 'airtel') {
-      if (!paymentDetails.phoneNumber) {
-        toast({ title: 'Missing Information', description: 'Please enter your phone number', variant: 'destructive' });
-        return;
-      }
-    } else if (paymentMethod === 'card') {
-      if (!paymentDetails.cardNumber || !paymentDetails.expiryDate || !paymentDetails.cvv || !paymentDetails.cardholderName) {
-        toast({ title: 'Missing Information', description: 'Please fill in all card details', variant: 'destructive' });
-        return;
-      }
-    }
 
     setIsProcessing(true);
 
@@ -368,72 +344,9 @@ const VendorSubscription = () => {
               <DialogTitle>Complete Your Upgrade</DialogTitle>
             </DialogHeader>
             <div className="space-y-4">
-              <div>
-                <Label>Payment Method</Label>
-                <Select value={paymentMethod} onValueChange={(value: any) => setPaymentMethod(value)}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="mpesa">M-Pesa</SelectItem>
-                    <SelectItem value="airtel">Airtel Money</SelectItem>
-                    <SelectItem value="card">Credit/Debit Card</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {paymentMethod === 'mpesa' || paymentMethod === 'airtel' ? (
-                <div>
-                  <Label>Phone Number</Label>
-                  <Input
-                    type="tel"
-                    placeholder="e.g., +254700000000"
-                    value={paymentDetails.phoneNumber}
-                    onChange={(e) => setPaymentDetails(prev => ({ ...prev, phoneNumber: e.target.value }))}
-                  />
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  <div>
-                    <Label>Card Number</Label>
-                    <Input
-                      type="text"
-                      placeholder="1234 5678 9012 3456"
-                      value={paymentDetails.cardNumber}
-                      onChange={(e) => setPaymentDetails(prev => ({ ...prev, cardNumber: e.target.value }))}
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <Label>Expiry Date</Label>
-                      <Input
-                        type="text"
-                        placeholder="MM/YY"
-                        value={paymentDetails.expiryDate}
-                        onChange={(e) => setPaymentDetails(prev => ({ ...prev, expiryDate: e.target.value }))}
-                      />
-                    </div>
-                    <div>
-                      <Label>CVV</Label>
-                      <Input
-                        type="text"
-                        placeholder="123"
-                        value={paymentDetails.cvv}
-                        onChange={(e) => setPaymentDetails(prev => ({ ...prev, cvv: e.target.value }))}
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <Label>Cardholder Name</Label>
-                    <Input
-                      type="text"
-                      placeholder="John Doe"
-                      value={paymentDetails.cardholderName}
-                      onChange={(e) => setPaymentDetails(prev => ({ ...prev, cardholderName: e.target.value }))}
-                    />
-                  </div>
-                </div>
-              )}
+              <p className="text-sm text-gray-600">
+                Payments are handled through Pesapal checkout, where available payment options are shown securely.
+              </p>
 
               <div className="flex gap-2 pt-4">
                 <Button
