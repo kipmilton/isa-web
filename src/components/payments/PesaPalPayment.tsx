@@ -87,7 +87,7 @@ export default function PesaPalPayment({
         setIframeUrl(data.redirect_url);
         startPolling(data.transaction_id);
       } else {
-        throw new Error('No payment URL received from PesaPal');
+        throw new Error('We could not open the secure payment page. Please try again.');
       }
     } catch (e: any) {
       console.error('Payment initiation error:', e);
@@ -218,7 +218,7 @@ export default function PesaPalPayment({
         </div>
 
         <div className="text-xs text-muted-foreground text-center">
-          Secured by PesaPal™ | MyPlug Technologies Limited
+          Secured by MyPlug Technologies Limited
         </div>
       </DialogContent>
     </Dialog>
