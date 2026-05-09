@@ -168,10 +168,10 @@ export default function PesaPalPayment({
       <DialogContent className="max-w-4xl h-[80vh]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <img src="/myplug-icon.png" alt="MyPlug Pay" className="h-6" />
+            <img src="/myplug-icon.png" alt="MyPlug" className="h-6" />
             <span>Secure Payment</span>
           </DialogTitle>
-          <DialogDescription>Complete your payment securely with PesaPal</DialogDescription>
+          <DialogDescription>Pay securely with M-Pesa, card, or bank — choose your preferred method on the next screen.</DialogDescription>
         </DialogHeader>
 
         <div className="flex-1 relative">
