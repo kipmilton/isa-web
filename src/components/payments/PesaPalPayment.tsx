@@ -188,7 +188,7 @@ export default function PesaPalPayment({
             <iframe
               src={iframeUrl}
               className="w-full h-full border-0 rounded-lg"
-              title="PesaPal Payment"
+              title="Secure Payment"
               sandbox="allow-forms allow-scripts allow-same-origin allow-top-navigation"
             />
           )}
