@@ -53,7 +53,7 @@ function parsePesapalErrorBody(raw: string): any {
 
 function buildPesapalFailure(isaId: string, payload: InitiateRequestBody, rawError: any, httpStatus?: number): IsaPayResponse {
   const code = String(rawError?.error?.code || rawError?.code || '').toLowerCase();
-  const message = rawError?.error?.message || rawError?.message || 'PesaPal could not start this payment';
+  const message = rawError?.error?.message || rawError?.message || 'We could not start this payment';
   const isAmountLimit = code === 'amount_exceeds_default_limit' || String(message).toLowerCase().includes('amount exceeds limit');
   const isMissingUrl = code === 'missing_payment_url' || String(message).toLowerCase().includes('payment url');
 
@@ -65,13 +65,13 @@ function buildPesapalFailure(isaId: string, payload: InitiateRequestBody, rawErr
     currency: payload.currency,
     metadata: {
       error: message,
-      error_code: code || 'pesapal_initiation_failed',
+      error_code: code || 'payment_initiation_failed',
       http_status: httpStatus ?? rawError?.status ?? null,
       user_message: isAmountLimit
-        ? 'This order amount is above the current PesaPal account transaction limit. Please contact MyPlug support or split the order into smaller payments.'
+        ? 'This order amount is above the current transaction limit. Please contact MyPlug support or split the order into smaller payments.'
         : isMissingUrl
-          ? 'PesaPal accepted the request but did not return a checkout link. Please confirm the merchant callback/IPN setup in PesaPal, then try again.'
-        : 'PesaPal could not start this payment. Please try again or contact support if it continues.',
+          ? 'We could not open the secure payment page. Please try again in a moment, or contact support if the issue continues.'
+          : 'We could not start this payment. Please try again or contact support if it continues.',
       raw_error: rawError,
     },
   };
