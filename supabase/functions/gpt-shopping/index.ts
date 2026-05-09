@@ -591,6 +591,9 @@ serve(async (req) => {
       responseText = assistantMessage.content || "How can I help you find what you're looking for?";
     }
 
+    // Fire-and-forget facecard update
+    updateFacecard(supabase, userId, message).catch(() => {});
+
     return new Response(
       JSON.stringify({
         success: true,
