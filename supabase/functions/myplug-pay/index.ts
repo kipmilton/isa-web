@@ -343,6 +343,9 @@ async function handleInitiate(req: Request): Promise<Response> {
       }), { status: getProviderFailureStatus(result) });
     }
 
+    // Capture the customer's frontend return URL so /callback can redirect them back
+    const customerReturnUrl = String(payload.callback_url || '').trim() || null;
+
     // store transaction using the actual database schema
     const { error } = await supabase.from('transactions').insert({
       id: result.transaction_id,
@@ -358,6 +361,7 @@ async function handleInitiate(req: Request): Promise<Response> {
         user_id: payload.user_id,
         order_id: safeOrderId,
         requested_order_id: payload.order_id || null,
+        customer_return_url: customerReturnUrl,
         email: payload.email ?? null,
         first_name: payload.first_name ?? null,
         last_name: payload.last_name ?? null,
