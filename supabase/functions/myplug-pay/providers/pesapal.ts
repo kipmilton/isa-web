@@ -135,6 +135,10 @@ function resolveCallbackUrl(_requestedCallbackUrl?: string | null): string {
   throw new Error('Server callback URL is not configured');
 }
 
+function getDefaultWebhookUrl(): string {
+  return PESAPAL_IPN_URL || (SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/myplug-pay/webhook` : '');
+}
+
 function assertPesapalConfig() {
   if (!PESAPAL_CONSUMER_KEY || !PESAPAL_CONSUMER_SECRET) {
     throw new Error('PesaPal credentials are not configured');
