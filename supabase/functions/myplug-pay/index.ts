@@ -473,6 +473,50 @@ async function handleWebhook(req: Request): Promise<Response> {
   }
 }
 
+const DEFAULT_CUSTOMER_RETURN_URL = 'https://www.myplug.co.ke/payment/callback';
+
+/**
+ * Customer-facing redirect endpoint. PesaPal returns the user here after
+ * checkout (lives on the supabase domain so it doesn't depend on whichever
+ * frontend origin opened the gateway). We look up the originating
+ * transaction by merchant reference and 302-redirect the customer to the
+ * frontend return URL they provided when initiating.
+ */
+async function handleCallback(req: Request): Promise<Response> {
+  const u = new URL(req.url);
+  const merchantRef = u.searchParams.get('OrderMerchantReference') || u.searchParams.get('merchant_reference') || '';
+  const trackingId = u.searchParams.get('OrderTrackingId') || u.searchParams.get('order_tracking_id') || '';
+
+  // Best-effort early reconciliation so the user lands on a confirmed status
+  if (trackingId) {
+    try {
+      const remoteStatus = await getPesapalTransactionStatus(trackingId);
+      await reconcileTransactionStatus({
+        transactionId: merchantRef || null,
+        referenceId: trackingId,
+        status: remoteStatus.status,
+        paymentChannel: remoteStatus.payment_method ?? null,
+        gatewayResponse: remoteStatus.raw as Record<string, unknown>,
+      });
+    } catch (e) {
+      console.warn('Callback eager reconcile failed:', e);
+    }
+  }
+
+  let returnUrl = DEFAULT_CUSTOMER_RETURN_URL;
+  if (merchantRef) {
+    const { data } = await supabase.from('transactions').select('metadata').eq('id', merchantRef).maybeSingle();
+    const stored = (data?.metadata as any)?.customer_return_url;
+    if (stored && typeof stored === 'string') returnUrl = stored;
+  }
+
+  const target = new URL(returnUrl);
+  if (merchantRef) target.searchParams.set('OrderMerchantReference', merchantRef);
+  if (trackingId) target.searchParams.set('OrderTrackingId', trackingId);
+
+  return new Response(null, { status: 302, headers: { ...corsHeaders, Location: target.toString() } });
+}
+
 serve(async (req: Request) => {
   // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
@@ -495,7 +539,8 @@ serve(async (req: Request) => {
     if (!txId) return corsResponse(JSON.stringify({ error: 'Missing transaction_id' }), { status: 400 });
     return handleStatus(req, txId);
   }
-  if (routed.name === 'webhook' && req.method === 'POST') return handleWebhook(req);
+  if (routed.name === 'webhook') return handleWebhook(req);
+  if (routed.name === 'callback') return handleCallback(req);
 
   return corsResponse(JSON.stringify({ error: 'Method Not Allowed' }), { status: STATUS_CODE.MethodNotAllowed });
 });
