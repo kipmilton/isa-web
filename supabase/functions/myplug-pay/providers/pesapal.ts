@@ -1,6 +1,7 @@
 // deno-lint-ignore-file no-explicit-any
 import type { InitiateRequestBody, IsaPayResponse } from "../types.ts";
 import { generateIsaTransactionId } from "../utils.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const PESAPAL_BASE_URL = Deno.env.get('PESAPAL_BASE_URL') ?? 'https://pay.pesapal.com/v3/api';
 const PESAPAL_CONSUMER_KEY = Deno.env.get('PESAPAL_CONSUMER_KEY') ?? '';
@@ -10,8 +11,29 @@ const PESAPAL_IPN_URL = Deno.env.get('PESAPAL_IPN_URL') ?? '';
 const PESAPAL_IPN_ID = Deno.env.get('PESAPAL_IPN_ID') ?? '';
 const PESAPAL_ALLOWED_CALLBACK_ORIGINS = Deno.env.get('PESAPAL_ALLOWED_CALLBACK_ORIGINS') ?? '';
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
+const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 
+// In-memory cache; persisted to app_settings.pesapal_ipn_id for warm restarts.
 let cachedIpnId = PESAPAL_IPN_ID;
+
+const adminClient = SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY
+  ? createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } })
+  : null;
+
+async function loadCachedIpnFromDb(): Promise<string> {
+  if (!adminClient) return '';
+  try {
+    const { data } = await adminClient.from('app_settings').select('value').eq('key', 'pesapal_ipn_id').maybeSingle();
+    return (data?.value as string) || '';
+  } catch (_) { return ''; }
+}
+
+async function persistIpnToDb(ipnId: string): Promise<void> {
+  if (!adminClient || !ipnId) return;
+  try {
+    await adminClient.from('app_settings').upsert({ key: 'pesapal_ipn_id', value: ipnId }, { onConflict: 'key' });
+  } catch (e) { console.warn('Failed to persist IPN id:', e); }
+}
 
 export interface VerifiedPesapalPayment {
   status: 'success' | 'failed' | 'pending';
@@ -31,7 +53,7 @@ function parsePesapalErrorBody(raw: string): any {
 
 function buildPesapalFailure(isaId: string, payload: InitiateRequestBody, rawError: any, httpStatus?: number): IsaPayResponse {
   const code = String(rawError?.error?.code || rawError?.code || '').toLowerCase();
-  const message = rawError?.error?.message || rawError?.message || 'PesaPal could not start this payment';
+  const message = rawError?.error?.message || rawError?.message || 'We could not start this payment';
   const isAmountLimit = code === 'amount_exceeds_default_limit' || String(message).toLowerCase().includes('amount exceeds limit');
   const isMissingUrl = code === 'missing_payment_url' || String(message).toLowerCase().includes('payment url');
 
@@ -43,20 +65,20 @@ function buildPesapalFailure(isaId: string, payload: InitiateRequestBody, rawErr
     currency: payload.currency,
     metadata: {
       error: message,
-      error_code: code || 'pesapal_initiation_failed',
+      error_code: code || 'payment_initiation_failed',
       http_status: httpStatus ?? rawError?.status ?? null,
       user_message: isAmountLimit
-        ? 'This order amount is above the current PesaPal account transaction limit. Please contact MyPlug support or split the order into smaller payments.'
+        ? 'This order amount is above the current transaction limit. Please contact MyPlug support or split the order into smaller payments.'
         : isMissingUrl
-          ? 'PesaPal accepted the request but did not return a checkout link. Please confirm the merchant callback/IPN setup in PesaPal, then try again.'
-        : 'PesaPal could not start this payment. Please try again or contact support if it continues.',
+          ? 'We could not open the secure payment page. Please try again in a moment, or contact support if the issue continues.'
+          : 'We could not start this payment. Please try again or contact support if it continues.',
       raw_error: rawError,
     },
   };
 }
 
-function getDefaultWebhookUrl(): string {
-  return PESAPAL_IPN_URL || (SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/myplug-pay/webhook` : '');
+function getDefaultCallbackUrl(): string {
+  return SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/myplug-pay/callback` : '';
 }
 
 function getOriginFromUrl(url?: string | null): string {
@@ -74,6 +96,7 @@ function getAllowedCallbackOrigins(): Set<string> {
     'https://www.myplug.co.ke',
     'https://myplug.co.ke',
     getOriginFromUrl(PESAPAL_CALLBACK_URL),
+    getOriginFromUrl(getDefaultCallbackUrl()),
     ...PESAPAL_ALLOWED_CALLBACK_ORIGINS.split(','),
   ]
     .map(origin => {
@@ -97,10 +120,23 @@ function isAllowedCallbackUrl(callbackUrl?: string | null): boolean {
   }
 }
 
-function resolveCallbackUrl(requestedCallbackUrl?: string | null): string {
-  if (isAllowedCallbackUrl(requestedCallbackUrl)) return requestedCallbackUrl as string;
+/**
+ * Resolve the URL we tell PesaPal to redirect to after checkout.
+ * We prefer our own edge `/callback` endpoint (always publicly reachable
+ * and PesaPal-whitelisted because it lives on the supabase domain). It
+ * then 302-redirects the customer to the original frontend return URL
+ * stored on the transaction. This avoids origin-whitelisting issues for
+ * preview / staging / mobile builds.
+ */
+function resolveCallbackUrl(_requestedCallbackUrl?: string | null): string {
+  const fallback = getDefaultCallbackUrl();
+  if (fallback) return fallback;
   if (isAllowedCallbackUrl(PESAPAL_CALLBACK_URL)) return PESAPAL_CALLBACK_URL;
-  throw new Error('PesaPal callback URL is not configured or not allowed');
+  throw new Error('Server callback URL is not configured');
+}
+
+function getDefaultWebhookUrl(): string {
+  return PESAPAL_IPN_URL || (SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/myplug-pay/webhook` : '');
 }
 
 function assertPesapalConfig() {
@@ -142,6 +178,13 @@ async function getPesapalAccessToken(): Promise<string> {
 async function getPesapalIpnId(accessToken: string): Promise<string> {
   if (cachedIpnId) return cachedIpnId;
 
+  // Try DB cache first (survives cold starts)
+  const dbIpn = await loadCachedIpnFromDb();
+  if (dbIpn) {
+    cachedIpnId = dbIpn;
+    return cachedIpnId;
+  }
+
   const webhookUrl = getDefaultWebhookUrl();
   if (!webhookUrl) {
     throw new Error('PesaPal webhook URL is not configured');
@@ -163,6 +206,7 @@ async function getPesapalIpnId(accessToken: string): Promise<string> {
     const existingIpnId = existingIpn?.ipn_id || existingIpn?.notification_id;
     if (existingIpnId) {
       cachedIpnId = existingIpnId;
+      await persistIpnToDb(cachedIpnId);
       return cachedIpnId;
     }
   }
@@ -188,6 +232,7 @@ async function getPesapalIpnId(accessToken: string): Promise<string> {
   const data = await response.json();
   cachedIpnId = data.ipn_id || data.notification_id || '';
   if (!cachedIpnId) throw new Error('PesaPal did not return an IPN ID');
+  await persistIpnToDb(cachedIpnId);
   return cachedIpnId;
 }
 

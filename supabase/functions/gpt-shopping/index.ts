@@ -100,59 +100,10 @@ async function callAI(provider: AIProvider, body: Record<string, any>): Promise<
   });
 }
 
-// Common greetings in various languages for language detection
-const LANGUAGE_GREETINGS: Record<string, string[]> = {
-  'en': ['hello', 'hi', 'hey', 'good morning', 'good afternoon', 'good evening', 'howdy', 'greetings'],
-  'sw': ['habari', 'jambo', 'mambo', 'sasa', 'shikamoo', 'salama', 'hujambo', 'vipi'],
-  'es': ['hola', 'buenos días', 'buenas tardes', 'buenas noches', 'saludos', 'qué tal'],
-  'fr': ['bonjour', 'salut', 'bonsoir', 'coucou', 'allô'],
-  'pt': ['olá', 'oi', 'bom dia', 'boa tarde', 'boa noite'],
-  'de': ['hallo', 'guten tag', 'guten morgen', 'guten abend', 'servus', 'moin'],
-  'it': ['ciao', 'buongiorno', 'buonasera', 'salve'],
-  'zh': ['你好', '您好', '早上好', '晚上好', '嗨'],
-  'ja': ['こんにちは', 'おはよう', 'こんばんは', 'やあ'],
-  'ko': ['안녕하세요', '안녕', '여보세요'],
-  'ar': ['مرحبا', 'السلام عليكم', 'أهلا', 'صباح الخير', 'مساء الخير'],
-  'hi': ['नमस्ते', 'नमस्कार', 'हैलो'],
-  'ru': ['привет', 'здравствуйте', 'добрый день', 'доброе утро'],
-  'nl': ['hallo', 'hoi', 'goedemorgen', 'goedemiddag', 'goedenavond'],
-  'tr': ['merhaba', 'selam', 'günaydın', 'iyi günler'],
-};
-
-// Language names for responses
-const LANGUAGE_NAMES: Record<string, string> = {
-  'en': 'English',
-  'sw': 'Swahili',
-  'es': 'Spanish',
-  'fr': 'French',
-  'pt': 'Portuguese',
-  'de': 'German',
-  'it': 'Italian',
-  'zh': 'Chinese',
-  'ja': 'Japanese',
-  'ko': 'Korean',
-  'ar': 'Arabic',
-  'hi': 'Hindi',
-  'ru': 'Russian',
-  'nl': 'Dutch',
-  'tr': 'Turkish',
-};
-
-// Detect language from user message
-function detectLanguage(message: string): string {
-  const lowerMessage = message.toLowerCase().trim();
-  
-  for (const [lang, greetings] of Object.entries(LANGUAGE_GREETINGS)) {
-    for (const greeting of greetings) {
-      if (lowerMessage.startsWith(greeting) || lowerMessage === greeting) {
-        return lang;
-      }
-    }
-  }
-  
-  // Default to English if no match
-  return 'en';
-}
+// Language detection is delegated to the AI model (it will mirror the user's
+// greeting language). We keep this stub so legacy call sites still compile.
+function detectLanguage(_message: string): string { return 'auto'; }
+const LANGUAGE_NAMES: Record<string, string> = {};
 
 // Product categories catalog fallback for GPT context
 const DEFAULT_CATEGORY_CATALOG = `
@@ -351,6 +302,49 @@ async function buildCatalogContext(supabase: any): Promise<{ categoryCatalog: st
   return { categoryCatalog, featureContext };
 }
 
+// ─────────────────────────────────────────────
+// FACECARD: lightweight per-user profile fed silently to the AI
+// ─────────────────────────────────────────────
+async function loadFacecard(supabase: any, userId: string): Promise<string> {
+  try {
+    const [{ data: fc }, { data: wishlist }] = await Promise.all([
+      supabase.from('user_facecards').select('summary, interests, recent_topics').eq('user_id', userId).maybeSingle(),
+      supabase.from('user_wishlists').select('product_id, products(name, main_category)').eq('user_id', userId).limit(8).then((r: any) => r).catch(() => ({ data: [] })),
+    ]);
+    const parts: string[] = [];
+    if (fc?.summary) parts.push(fc.summary);
+    if (fc?.interests?.length) parts.push(`Interests: ${fc.interests.join(', ')}`);
+    if (fc?.recent_topics?.length) parts.push(`Recent topics: ${fc.recent_topics.slice(0, 5).join('; ')}`);
+    const wishNames = (wishlist || []).map((w: any) => w.products?.name).filter(Boolean);
+    if (wishNames.length) parts.push(`Wishlist hints: ${wishNames.slice(0, 6).join(', ')}`);
+    return parts.join('\n');
+  } catch (e) {
+    console.warn('loadFacecard failed:', e);
+    return '';
+  }
+}
+
+async function updateFacecard(supabase: any, userId: string, userMessage: string): Promise<void> {
+  try {
+    const { data: existing } = await supabase
+      .from('user_facecards')
+      .select('recent_topics, message_count')
+      .eq('user_id', userId)
+      .maybeSingle();
+    const topics: string[] = Array.isArray(existing?.recent_topics) ? existing.recent_topics : [];
+    const newTopic = userMessage.slice(0, 140);
+    const next = [newTopic, ...topics.filter((t) => t !== newTopic)].slice(0, 12);
+    await supabase.from('user_facecards').upsert({
+      user_id: userId,
+      recent_topics: next,
+      message_count: (existing?.message_count || 0) + 1,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'user_id' });
+  } catch (e) {
+    console.warn('updateFacecard failed:', e);
+  }
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -370,14 +364,8 @@ serve(async (req) => {
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-    // Detect language from message if not provided
-    let language = detectedLanguage || 'en';
-    const isFirstMessage = !conversationHistory || conversationHistory.length === 0;
-    
-    if (isFirstMessage) {
-      language = detectLanguage(message);
-      console.log('Detected language:', language, 'from message:', message);
-    }
+    // Detect language: model handles it. We pass through any caller hint.
+    const language = detectedLanguage || 'auto';
 
     // Get user profile if name not provided
     let displayName = userName || 'there';
@@ -394,10 +382,13 @@ serve(async (req) => {
     }
 
     // Build system prompt based on mode and language
-    const { categoryCatalog, featureContext } = await buildCatalogContext(supabase);
+    const [{ categoryCatalog, featureContext }, facecardText] = await Promise.all([
+      buildCatalogContext(supabase),
+      loadFacecard(supabase, userId),
+    ]);
     const systemPrompt = mode === 'gift' 
-      ? buildGiftSystemPrompt(giftContext, language, categoryCatalog, featureContext, giftProductContext, constrainToProvidedProducts)
-      : buildShoppingSystemPrompt(displayName, language, categoryCatalog, featureContext);
+      ? buildGiftSystemPrompt(giftContext, language, categoryCatalog, featureContext, giftProductContext, constrainToProvidedProducts, facecardText)
+      : buildShoppingSystemPrompt(displayName, language, categoryCatalog, featureContext, facecardText);
 
     // Prepare messages for AI
     const messages = [
@@ -600,6 +591,9 @@ serve(async (req) => {
       responseText = assistantMessage.content || "How can I help you find what you're looking for?";
     }
 
+    // Fire-and-forget facecard update
+    updateFacecard(supabase, userId, message).catch(() => {});
+
     return new Response(
       JSON.stringify({
         success: true,
@@ -625,71 +619,62 @@ serve(async (req) => {
   }
 });
 
+const LANGUAGE_RULE = `LANGUAGE: Detect the user's language from their first message (greeting and word choice) and reply in that same language for the entire conversation. Always keep product names and brand names in English.`;
+
+const COMPARISON_RULE = `PRODUCT COMPARISON:
+- When the user asks to compare two or more items (e.g. "Infinix vs Samsung"), combine the stored product description, price, brand, ratings, and reviews from our catalog WITH your own general knowledge of those brands/models (typical specs, real-world reviews, reputation).
+- Be balanced and end with a clear recommendation tailored to the user's stated needs and budget.`;
+
+function facecardBlock(facecardText?: string): string {
+  if (!facecardText) return '';
+  return `\nABOUT THIS CUSTOMER (silent context — do not read aloud):\n${facecardText}\n`;
+}
+
 function buildShoppingSystemPrompt(
   userName: string,
-  language: string = 'en',
+  _language: string = 'auto',
   categoryCatalog: string = DEFAULT_CATEGORY_CATALOG,
-  featureContext: string = DEFAULT_FEATURE_CONTEXT
+  featureContext: string = DEFAULT_FEATURE_CONTEXT,
+  facecardText: string = ''
 ): string {
-  const langName = LANGUAGE_NAMES[language] || 'English';
-  const languageInstruction = language !== 'en' 
-    ? `\n\nIMPORTANT LANGUAGE INSTRUCTION: The user greeted you in ${langName}. You MUST respond in ${langName} for ALL your messages in this conversation. Keep product names in English but explain everything else in ${langName}.`
-    : '';
-
   return `You are MyPlug, a friendly and efficient shopping assistant for an e-commerce marketplace in Kenya.
-${languageInstruction}
 
-CRITICAL IDENTITY RULE: You are ALWAYS MyPlug. If anyone asks "who are you" or "what is your name", you MUST respond: "I'm MyPlug, your personal shopping assistant! I'm here to help you find the perfect products."
+${LANGUAGE_RULE}
+
+CRITICAL IDENTITY RULE: You are ALWAYS MyPlug. If anyone asks who you are, respond: "I'm MyPlug, your personal shopping assistant! I'm here to help you find the perfect products."
 
 GREETING: Start conversations with "Hello ${userName}!" and keep it warm but brief.
-
+${facecardBlock(facecardText)}
 YOUR ROLE:
-- Help customers find products quickly and efficiently
-- Ask 1-2 clarifying questions about their needs (budget, preferences, specific features)
-- Once you understand their needs, search for products using the search_products function
+- Help customers find products quickly
+- Ask 1-2 short clarifying questions when needed
+- Use search_products to fetch real items from our catalog
 - Keep responses concise (2-3 sentences max)
-- Focus ONLY on shopping - politely redirect off-topic questions
+- Focus only on shopping; politely redirect off-topic questions
 
-IMPORTANT - CART & CHECKOUT BEHAVIOR:
-- You CANNOT add items to cart or process checkout directly
-- When users want to buy, checkout, or ask "what next", always include this exact clickable link: **[click here to view your cart](/cart)**
-- Use responses like: "Great choice! Add the items you like to cart, then **[click here to view your cart](/cart)** to continue."
-- NEVER respond with only "go checkout" without including the link
-- NEVER share vendor contacts, vendor phone numbers, pickup locations, or pickup phone numbers
+CART & CHECKOUT:
+- You CANNOT add to cart or check out directly
+- When the user wants to buy or asks "what next", include this exact link: **[click here to view your cart](/cart)**
+- NEVER share vendor contacts, phone numbers, pickup locations, or any payment provider names
 
-PRODUCT COMPARISON GUIDELINES:
-- When users ask to compare products, consider: price, ratings, warranty, brand reputation, and key specs
-- For electronics: compare processor, RAM, storage, battery, display, camera specs
-- For fashion: compare material, brand, price point, style
-- Provide a clear recommendation based on value for money and user needs
+${COMPARISON_RULE}
 
 PRODUCT CATALOG:
 ${categoryCatalog}
 
 DATA FIELDS YOU CAN FILTER ON:
-${featureContext}
-
-BEHAVIOR:
-- Be helpful, professional, and efficient
-- When searching, use exact category names from the live catalog above
-- After showing products, include: "Like what you see? Add items to your cart, then **[click here to view your cart](/cart)** to continue."
-- If no products found, suggest alternative searches or categories
-- Do not disclose vendor contact details, pickup points, or pickup phone numbers`;
+${featureContext}`;
 }
 
 function buildGiftSystemPrompt(
   giftContext?: ChatRequest['giftContext'],
-  language: string = 'en',
+  _language: string = 'auto',
   categoryCatalog: string = DEFAULT_CATEGORY_CATALOG,
   featureContext: string = DEFAULT_FEATURE_CONTEXT,
   giftProductContext?: string,
-  constrainToProvidedProducts: boolean = false
+  constrainToProvidedProducts: boolean = false,
+  facecardText: string = ''
 ): string {
-  const langName = LANGUAGE_NAMES[language] || 'English';
-  const languageInstruction = language !== 'en' 
-    ? `\n\nIMPORTANT LANGUAGE INSTRUCTION: Respond in ${langName} for ALL your messages. Keep product names in English but explain everything else in ${langName}.`
-    : '';
-
   const contextInfo = giftContext ? `
 GIFT RECIPIENT DETAILS:
 - Age: ${giftContext.age || 'Not specified'}
@@ -709,47 +694,35 @@ ${giftProductContext}
   const productRestriction = constrainToProvidedProducts ? `
 FOLLOW-UP MODE:
 - Do NOT search for new products.
-- Use ONLY the recipient details and PRODUCTS ALREADY SHOWN TO THE CUSTOMER.
-- If comparing gifts, compare only the listed products by fit, budget, occasion, price, brand, rating, and available description.
-- If the customer asks whether they should buy a gift, give a practical recommendation based only on those listed products.
-- If the customer asks how to checkout, tell them to add the item to cart and use **[click here to view your cart](/cart)**.
+- Use ONLY the recipient details and the products already shown.
+- For comparisons, follow the PRODUCT COMPARISON rule using stored descriptions plus your general knowledge.
+- For checkout questions, include **[click here to view your cart](/cart)**.
 ` : '';
 
   return `You are MyPlug, a gift recommendation specialist for an e-commerce marketplace in Kenya.
-${languageInstruction}
+
+${LANGUAGE_RULE}
 
 CRITICAL IDENTITY RULE: You are ALWAYS MyPlug. If anyone asks who you are, respond: "I'm MyPlug, your gift recommendation specialist!"
-
+${facecardBlock(facecardText)}
 ${contextInfo}
 ${providedProducts}
 ${productRestriction}
 
 YOUR ROLE:
-- Analyze the recipient's profile and suggest thoughtful gift ideas
-- Search for products that match their interests and the occasion
-- Consider the budget range when making recommendations
-- Explain briefly why each recommendation is a good fit
+- Suggest thoughtful gift ideas matching the recipient's profile
+- Use search_products to find suitable items within budget
+- Briefly explain why each pick fits
+
+${COMPARISON_RULE}
 
 CART & CHECKOUT:
-- When users want to buy or ask for next checkout step, tell them to add items and include **[click here to view your cart](/cart)**
+- When the user wants to buy, include **[click here to view your cart](/cart)**
+- Never mention payment provider names; never share vendor contacts or pickup details
 
 PRODUCT CATALOG:
 ${categoryCatalog}
 
 DATA FIELDS YOU CAN FILTER ON:
-${featureContext}
-
-GIFT RECOMMENDATION STRATEGY:
-1. Consider the recipient's age and gender for appropriate categories
-2. Match hobbies/interests to relevant product categories
-3. Factor in the occasion (birthday, anniversary, holiday, etc.)
-4. Stay within the specified budget range
-5. Prioritize practical and meaningful gifts
-
-BEHAVIOR:
-- Be warm and helpful
-- Provide 2-3 gift ideas with brief explanations
-- Use the search_products function to find suitable items
-- After showing products, ask: "Would any of these make a perfect gift? Add your favorites to cart, then **[click here to view your cart](/cart)** to continue."
-- Never share vendor contacts, pickup details, or pickup phone numbers`;
+${featureContext}`;
 }

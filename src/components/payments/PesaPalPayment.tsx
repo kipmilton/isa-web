@@ -87,7 +87,7 @@ export default function PesaPalPayment({
         setIframeUrl(data.redirect_url);
         startPolling(data.transaction_id);
       } else {
-        throw new Error('No payment URL received from PesaPal');
+        throw new Error('We could not open the secure payment page. Please try again.');
       }
     } catch (e: any) {
       console.error('Payment initiation error:', e);
@@ -168,10 +168,10 @@ export default function PesaPalPayment({
       <DialogContent className="max-w-4xl h-[80vh]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <img src="/myplug-icon.png" alt="MyPlug Pay" className="h-6" />
+            <img src="/myplug-icon.png" alt="MyPlug" className="h-6" />
             <span>Secure Payment</span>
           </DialogTitle>
-          <DialogDescription>Complete your payment securely with PesaPal</DialogDescription>
+          <DialogDescription>Pay securely with M-Pesa, card, or bank — choose your preferred method on the next screen.</DialogDescription>
         </DialogHeader>
 
         <div className="flex-1 relative">
@@ -188,7 +188,7 @@ export default function PesaPalPayment({
             <iframe
               src={iframeUrl}
               className="w-full h-full border-0 rounded-lg"
-              title="PesaPal Payment"
+              title="Secure Payment"
               sandbox="allow-forms allow-scripts allow-same-origin allow-top-navigation"
             />
           )}
@@ -218,7 +218,7 @@ export default function PesaPalPayment({
         </div>
 
         <div className="text-xs text-muted-foreground text-center">
-          Secured by PesaPal™ | MyPlug Technologies Limited
+          Secured by MyPlug Technologies Limited
         </div>
       </DialogContent>
     </Dialog>
