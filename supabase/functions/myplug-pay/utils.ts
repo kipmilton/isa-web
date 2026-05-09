@@ -1,7 +1,9 @@
 // deno-lint-ignore-file no-explicit-any
 import { v4 } from "https://deno.land/std@0.224.0/uuid/mod.ts";
 
-export function routeRequest(url: string, method: string): { name: 'initiate' | 'status' | 'webhook'; params: any } | null {
+export type RouteName = 'initiate' | 'status' | 'webhook' | 'callback';
+
+export function routeRequest(url: string, method: string): { name: RouteName; params: any } | null {
   const u = new URL(url);
   const pathname = u.pathname.replace(/\/+/g, '/');
   // Expected base: /functions/v1/myplug-pay. Keep isa-pay for older app/mobile builds.
@@ -13,7 +15,8 @@ export function routeRequest(url: string, method: string): { name: 'initiate' | 
   if (sub.length === 1 && sub[0] === 'initiate' && method === 'POST') return { name: 'initiate', params: {} };
   if (sub.length === 2 && sub[0] === 'status' && (method === 'GET' || method === 'POST')) return { name: 'status', params: { transaction_id: sub[1] } };
   if (sub.length === 1 && sub[0] === 'status' && method === 'POST') return { name: 'status', params: {} };
-  if (sub.length === 1 && sub[0] === 'webhook' && method === 'POST') return { name: 'webhook', params: {} };
+  if (sub.length === 1 && sub[0] === 'webhook' && (method === 'POST' || method === 'GET')) return { name: 'webhook', params: {} };
+  if (sub.length === 1 && sub[0] === 'callback' && (method === 'GET' || method === 'POST')) return { name: 'callback', params: {} };
   return null;
 }
 
