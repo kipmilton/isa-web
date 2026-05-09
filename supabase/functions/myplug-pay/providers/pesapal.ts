@@ -232,6 +232,7 @@ async function getPesapalIpnId(accessToken: string): Promise<string> {
   const data = await response.json();
   cachedIpnId = data.ipn_id || data.notification_id || '';
   if (!cachedIpnId) throw new Error('PesaPal did not return an IPN ID');
+  await persistIpnToDb(cachedIpnId);
   return cachedIpnId;
 }
 
