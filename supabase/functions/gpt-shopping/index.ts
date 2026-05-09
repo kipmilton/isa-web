@@ -364,14 +364,8 @@ serve(async (req) => {
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-    // Detect language from message if not provided
-    let language = detectedLanguage || 'en';
-    const isFirstMessage = !conversationHistory || conversationHistory.length === 0;
-    
-    if (isFirstMessage) {
-      language = detectLanguage(message);
-      console.log('Detected language:', language, 'from message:', message);
-    }
+    // Detect language: model handles it. We pass through any caller hint.
+    const language = detectedLanguage || 'auto';
 
     // Get user profile if name not provided
     let displayName = userName || 'there';
@@ -388,10 +382,13 @@ serve(async (req) => {
     }
 
     // Build system prompt based on mode and language
-    const { categoryCatalog, featureContext } = await buildCatalogContext(supabase);
+    const [{ categoryCatalog, featureContext }, facecardText] = await Promise.all([
+      buildCatalogContext(supabase),
+      loadFacecard(supabase, userId),
+    ]);
     const systemPrompt = mode === 'gift' 
-      ? buildGiftSystemPrompt(giftContext, language, categoryCatalog, featureContext, giftProductContext, constrainToProvidedProducts)
-      : buildShoppingSystemPrompt(displayName, language, categoryCatalog, featureContext);
+      ? buildGiftSystemPrompt(giftContext, language, categoryCatalog, featureContext, giftProductContext, constrainToProvidedProducts, facecardText)
+      : buildShoppingSystemPrompt(displayName, language, categoryCatalog, featureContext, facecardText);
 
     // Prepare messages for AI
     const messages = [
