@@ -1,6 +1,7 @@
 // deno-lint-ignore-file no-explicit-any
 import type { InitiateRequestBody, IsaPayResponse } from "../types.ts";
 import { generateIsaTransactionId } from "../utils.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const PESAPAL_BASE_URL = Deno.env.get('PESAPAL_BASE_URL') ?? 'https://pay.pesapal.com/v3/api';
 const PESAPAL_CONSUMER_KEY = Deno.env.get('PESAPAL_CONSUMER_KEY') ?? '';
@@ -10,8 +11,29 @@ const PESAPAL_IPN_URL = Deno.env.get('PESAPAL_IPN_URL') ?? '';
 const PESAPAL_IPN_ID = Deno.env.get('PESAPAL_IPN_ID') ?? '';
 const PESAPAL_ALLOWED_CALLBACK_ORIGINS = Deno.env.get('PESAPAL_ALLOWED_CALLBACK_ORIGINS') ?? '';
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
+const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 
+// In-memory cache; persisted to app_settings.pesapal_ipn_id for warm restarts.
 let cachedIpnId = PESAPAL_IPN_ID;
+
+const adminClient = SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY
+  ? createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } })
+  : null;
+
+async function loadCachedIpnFromDb(): Promise<string> {
+  if (!adminClient) return '';
+  try {
+    const { data } = await adminClient.from('app_settings').select('value').eq('key', 'pesapal_ipn_id').maybeSingle();
+    return (data?.value as string) || '';
+  } catch (_) { return ''; }
+}
+
+async function persistIpnToDb(ipnId: string): Promise<void> {
+  if (!adminClient || !ipnId) return;
+  try {
+    await adminClient.from('app_settings').upsert({ key: 'pesapal_ipn_id', value: ipnId }, { onConflict: 'key' });
+  } catch (e) { console.warn('Failed to persist IPN id:', e); }
+}
 
 export interface VerifiedPesapalPayment {
   status: 'success' | 'failed' | 'pending';
