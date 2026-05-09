@@ -67,7 +67,7 @@ function corsResponse(body: any, options: ResponseInit = {}): Response {
 
 function getProviderFailureMessage(result: IsaPayResponse): string {
   const metadata = (result.metadata || {}) as Record<string, any>;
-  return metadata.user_message || metadata.error || 'Unable to open PesaPal payment gateway. Please try again.';
+  return metadata.user_message || metadata.error || 'Unable to open the secure payment page. Please try again.';
 }
 
 function getProviderFailureStatus(result: IsaPayResponse): number {
