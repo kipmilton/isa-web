@@ -77,8 +77,8 @@ function buildPesapalFailure(isaId: string, payload: InitiateRequestBody, rawErr
   };
 }
 
-function getDefaultWebhookUrl(): string {
-  return PESAPAL_IPN_URL || (SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/myplug-pay/webhook` : '');
+function getDefaultCallbackUrl(): string {
+  return SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/myplug-pay/callback` : '';
 }
 
 function getOriginFromUrl(url?: string | null): string {
@@ -96,6 +96,7 @@ function getAllowedCallbackOrigins(): Set<string> {
     'https://www.myplug.co.ke',
     'https://myplug.co.ke',
     getOriginFromUrl(PESAPAL_CALLBACK_URL),
+    getOriginFromUrl(getDefaultCallbackUrl()),
     ...PESAPAL_ALLOWED_CALLBACK_ORIGINS.split(','),
   ]
     .map(origin => {
@@ -119,10 +120,19 @@ function isAllowedCallbackUrl(callbackUrl?: string | null): boolean {
   }
 }
 
-function resolveCallbackUrl(requestedCallbackUrl?: string | null): string {
-  if (isAllowedCallbackUrl(requestedCallbackUrl)) return requestedCallbackUrl as string;
+/**
+ * Resolve the URL we tell PesaPal to redirect to after checkout.
+ * We prefer our own edge `/callback` endpoint (always publicly reachable
+ * and PesaPal-whitelisted because it lives on the supabase domain). It
+ * then 302-redirects the customer to the original frontend return URL
+ * stored on the transaction. This avoids origin-whitelisting issues for
+ * preview / staging / mobile builds.
+ */
+function resolveCallbackUrl(_requestedCallbackUrl?: string | null): string {
+  const fallback = getDefaultCallbackUrl();
+  if (fallback) return fallback;
   if (isAllowedCallbackUrl(PESAPAL_CALLBACK_URL)) return PESAPAL_CALLBACK_URL;
-  throw new Error('PesaPal callback URL is not configured or not allowed');
+  throw new Error('Server callback URL is not configured');
 }
 
 function assertPesapalConfig() {
