@@ -302,6 +302,49 @@ async function buildCatalogContext(supabase: any): Promise<{ categoryCatalog: st
   return { categoryCatalog, featureContext };
 }
 
+// ─────────────────────────────────────────────
+// FACECARD: lightweight per-user profile fed silently to the AI
+// ─────────────────────────────────────────────
+async function loadFacecard(supabase: any, userId: string): Promise<string> {
+  try {
+    const [{ data: fc }, { data: wishlist }] = await Promise.all([
+      supabase.from('user_facecards').select('summary, interests, recent_topics').eq('user_id', userId).maybeSingle(),
+      supabase.from('user_wishlists').select('product_id, products(name, main_category)').eq('user_id', userId).limit(8).then((r: any) => r).catch(() => ({ data: [] })),
+    ]);
+    const parts: string[] = [];
+    if (fc?.summary) parts.push(fc.summary);
+    if (fc?.interests?.length) parts.push(`Interests: ${fc.interests.join(', ')}`);
+    if (fc?.recent_topics?.length) parts.push(`Recent topics: ${fc.recent_topics.slice(0, 5).join('; ')}`);
+    const wishNames = (wishlist || []).map((w: any) => w.products?.name).filter(Boolean);
+    if (wishNames.length) parts.push(`Wishlist hints: ${wishNames.slice(0, 6).join(', ')}`);
+    return parts.join('\n');
+  } catch (e) {
+    console.warn('loadFacecard failed:', e);
+    return '';
+  }
+}
+
+async function updateFacecard(supabase: any, userId: string, userMessage: string): Promise<void> {
+  try {
+    const { data: existing } = await supabase
+      .from('user_facecards')
+      .select('recent_topics, message_count')
+      .eq('user_id', userId)
+      .maybeSingle();
+    const topics: string[] = Array.isArray(existing?.recent_topics) ? existing.recent_topics : [];
+    const newTopic = userMessage.slice(0, 140);
+    const next = [newTopic, ...topics.filter((t) => t !== newTopic)].slice(0, 12);
+    await supabase.from('user_facecards').upsert({
+      user_id: userId,
+      recent_topics: next,
+      message_count: (existing?.message_count || 0) + 1,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'user_id' });
+  } catch (e) {
+    console.warn('updateFacecard failed:', e);
+  }
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
