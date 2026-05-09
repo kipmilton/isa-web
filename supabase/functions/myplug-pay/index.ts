@@ -416,8 +416,25 @@ async function handleStatus(_req: Request, transactionId: string): Promise<Respo
 }
 
 async function handleWebhook(req: Request): Promise<Response> {
-  const body = await req.json();
-
+  // PesaPal IPN can arrive as GET (querystring) or POST (json or form)
+  let body: Record<string, any> = {};
+  if (req.method === 'GET') {
+    const u = new URL(req.url);
+    u.searchParams.forEach((v, k) => { body[k] = v; });
+  } else {
+    const contentType = req.headers.get('content-type') || '';
+    try {
+      if (contentType.includes('application/json')) {
+        body = await req.json();
+      } else {
+        const text = await req.text();
+        try { body = JSON.parse(text); } catch {
+          const params = new URLSearchParams(text);
+          params.forEach((v, k) => { body[k] = v; });
+        }
+      }
+    } catch (_) { body = {}; }
+  }
   let verified: {
     status: 'success' | 'failed' | 'pending';
     reference_id?: string;
