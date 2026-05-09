@@ -178,6 +178,13 @@ async function getPesapalAccessToken(): Promise<string> {
 async function getPesapalIpnId(accessToken: string): Promise<string> {
   if (cachedIpnId) return cachedIpnId;
 
+  // Try DB cache first (survives cold starts)
+  const dbIpn = await loadCachedIpnFromDb();
+  if (dbIpn) {
+    cachedIpnId = dbIpn;
+    return cachedIpnId;
+  }
+
   const webhookUrl = getDefaultWebhookUrl();
   if (!webhookUrl) {
     throw new Error('PesaPal webhook URL is not configured');
@@ -199,6 +206,7 @@ async function getPesapalIpnId(accessToken: string): Promise<string> {
     const existingIpnId = existingIpn?.ipn_id || existingIpn?.notification_id;
     if (existingIpnId) {
       cachedIpnId = existingIpnId;
+      await persistIpnToDb(cachedIpnId);
       return cachedIpnId;
     }
   }
