@@ -100,59 +100,10 @@ async function callAI(provider: AIProvider, body: Record<string, any>): Promise<
   });
 }
 
-// Common greetings in various languages for language detection
-const LANGUAGE_GREETINGS: Record<string, string[]> = {
-  'en': ['hello', 'hi', 'hey', 'good morning', 'good afternoon', 'good evening', 'howdy', 'greetings'],
-  'sw': ['habari', 'jambo', 'mambo', 'sasa', 'shikamoo', 'salama', 'hujambo', 'vipi'],
-  'es': ['hola', 'buenos días', 'buenas tardes', 'buenas noches', 'saludos', 'qué tal'],
-  'fr': ['bonjour', 'salut', 'bonsoir', 'coucou', 'allô'],
-  'pt': ['olá', 'oi', 'bom dia', 'boa tarde', 'boa noite'],
-  'de': ['hallo', 'guten tag', 'guten morgen', 'guten abend', 'servus', 'moin'],
-  'it': ['ciao', 'buongiorno', 'buonasera', 'salve'],
-  'zh': ['你好', '您好', '早上好', '晚上好', '嗨'],
-  'ja': ['こんにちは', 'おはよう', 'こんばんは', 'やあ'],
-  'ko': ['안녕하세요', '안녕', '여보세요'],
-  'ar': ['مرحبا', 'السلام عليكم', 'أهلا', 'صباح الخير', 'مساء الخير'],
-  'hi': ['नमस्ते', 'नमस्कार', 'हैलो'],
-  'ru': ['привет', 'здравствуйте', 'добрый день', 'доброе утро'],
-  'nl': ['hallo', 'hoi', 'goedemorgen', 'goedemiddag', 'goedenavond'],
-  'tr': ['merhaba', 'selam', 'günaydın', 'iyi günler'],
-};
-
-// Language names for responses
-const LANGUAGE_NAMES: Record<string, string> = {
-  'en': 'English',
-  'sw': 'Swahili',
-  'es': 'Spanish',
-  'fr': 'French',
-  'pt': 'Portuguese',
-  'de': 'German',
-  'it': 'Italian',
-  'zh': 'Chinese',
-  'ja': 'Japanese',
-  'ko': 'Korean',
-  'ar': 'Arabic',
-  'hi': 'Hindi',
-  'ru': 'Russian',
-  'nl': 'Dutch',
-  'tr': 'Turkish',
-};
-
-// Detect language from user message
-function detectLanguage(message: string): string {
-  const lowerMessage = message.toLowerCase().trim();
-  
-  for (const [lang, greetings] of Object.entries(LANGUAGE_GREETINGS)) {
-    for (const greeting of greetings) {
-      if (lowerMessage.startsWith(greeting) || lowerMessage === greeting) {
-        return lang;
-      }
-    }
-  }
-  
-  // Default to English if no match
-  return 'en';
-}
+// Language detection is delegated to the AI model (it will mirror the user's
+// greeting language). We keep this stub so legacy call sites still compile.
+function detectLanguage(_message: string): string { return 'auto'; }
+const LANGUAGE_NAMES: Record<string, string> = {};
 
 // Product categories catalog fallback for GPT context
 const DEFAULT_CATEGORY_CATALOG = `
