@@ -3307,6 +3307,7 @@ export type Database = {
           reference_id: string | null
           status: string
           updated_at: string
+          user_id: string | null
         }
         Insert: {
           amount?: number | null
@@ -3323,6 +3324,7 @@ export type Database = {
           reference_id?: string | null
           status?: string
           updated_at?: string
+          user_id?: string | null
         }
         Update: {
           amount?: number | null
@@ -3339,6 +3341,7 @@ export type Database = {
           reference_id?: string | null
           status?: string
           updated_at?: string
+          user_id?: string | null
         }
         Relationships: [
           {

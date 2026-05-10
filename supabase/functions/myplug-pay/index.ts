@@ -350,6 +350,7 @@ async function handleInitiate(req: Request): Promise<Response> {
     const { error } = await supabase.from('transactions').insert({
       id: result.transaction_id,
       order_id: safeOrderId,
+      user_id: payload.user_id,
       amount: payload.amount,
       currency: payload.currency,
       provider: result.provider,

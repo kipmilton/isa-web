@@ -431,7 +431,11 @@ serve(async (req) => {
           }
         }
       ];
-      aiRequestBody.function_call = 'auto';
+      // For gift mode we already have rich recipient context, so force the
+      // model to actually search the catalog instead of replying with text.
+      aiRequestBody.function_call = mode === 'gift'
+        ? { name: 'search_products' }
+        : 'auto';
     }
 
     const openaiResponse = await callAI(aiProvider, aiRequestBody);
@@ -587,6 +591,30 @@ serve(async (req) => {
           ? `Below are products we found for you:`
           : `I couldn't find products matching your criteria. Would you like to try a different search?`;
       }
+    } else if (mode === 'gift' && giftContext && !constrainToProvidedProducts) {
+      // Fallback: model didn't call search_products. Run a direct broad search
+      // using the gift recipient's budget + gender so we still return options.
+      console.log('Gift fallback: direct catalog search');
+      let q = supabase
+        .from('products')
+        .select('id, name, price, main_image, main_category, subcategory, sub_subcategory, brand, description')
+        .eq('status', 'approved').eq('is_active', true).eq('banned', false);
+      const minP = Number(giftContext.budgetMin); if (!Number.isNaN(minP) && minP > 0) q = q.gte('price', minP);
+      const maxP = Number(giftContext.budgetMax); if (!Number.isNaN(maxP) && maxP > 0) q = q.lte('price', maxP);
+      const ng = normalizeGender(giftContext.gender);
+      if (ng === 'male') q = q.not('subcategory', 'ilike', '%Women%').not('sub_subcategory', 'ilike', '%Women%');
+      else if (ng === 'female') q = q.not('subcategory', 'ilike', '%Men%').not('sub_subcategory', 'ilike', '%Men%');
+      const { data: pd } = await q.limit(12);
+      if (pd && pd.length) {
+        products = pd.map((p: any) => ({
+          id: p.id, name: p.name, price: p.price, main_image: p.main_image,
+          main_category: p.main_category, subcategory: p.subcategory || '',
+          sub_subcategory: p.sub_subcategory || '', brand: p.brand, description: p.description,
+        }));
+      }
+      responseText = assistantMessage.content || (products.length
+        ? "Here are some gift ideas that match your budget:"
+        : "I couldn't find products in that budget. Try widening the price range.");
     } else {
       responseText = assistantMessage.content || "How can I help you find what you're looking for?";
     }
