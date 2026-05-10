@@ -431,7 +431,11 @@ serve(async (req) => {
           }
         }
       ];
-      aiRequestBody.function_call = 'auto';
+      // For gift mode we already have rich recipient context, so force the
+      // model to actually search the catalog instead of replying with text.
+      aiRequestBody.function_call = mode === 'gift'
+        ? { name: 'search_products' }
+        : 'auto';
     }
 
     const openaiResponse = await callAI(aiProvider, aiRequestBody);
