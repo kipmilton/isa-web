@@ -8,6 +8,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/pesapal-webhook",
+      "destination": "https://cwaeldxeuqxzcohnflun.supabase.co/functions/v1/myplug-pay/webhook"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
