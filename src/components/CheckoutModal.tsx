@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -39,6 +39,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const [orderId, setOrderId] = useState('');
   const [currentStep, setCurrentStep] = useState<'delivery' | 'pay' | 'complete' | 'rating'>('delivery');
   const [showRating, setShowRating] = useState(false);
+  const isInitiatingPayment = useRef(false);
 
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [contactInfo, setContactInfo] = useState({
@@ -175,7 +176,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
     if (currentStep === 'pay') setCurrentStep('delivery');
   };
 
-  const createOrder = async () => {
+  const createOrder = async (transactionId?: string) => {
     return OrderService.createOrder(user.id, {
         items: cartItems.map(item => ({ 
           product_id: item.product_id, 
@@ -207,7 +208,9 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
         delivery_location_lng: null,
         delivery_location_address: deliveryAddress,
         delivery_fee: deliveryFee,
-        is_gift: isGift
+        is_gift: isGift,
+        transaction_id: transactionId,
+        payment_status: transactionId ? 'completed' : 'pending'
       });
   };
 
@@ -216,28 +219,45 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
       setIsProcessing(true);
       setPaymentErrorMessage('');
 
-      if (!orderId) {
-        const order = await createOrder();
-        setOrderNumber(order.order_number);
-        setOrderId(order.id);
-      }
-
       setShowPesaPal(true);
     } catch (error: any) {
-      toast({ title: 'Order Failed', description: error?.message ?? 'Unable to create order', variant: 'destructive' });
+      toast({ title: 'Payment Initiation Failed', description: error?.message ?? 'Unable to start payment', variant: 'destructive' });
     } finally {
       setIsProcessing(false);
     }
   };
 
   const handlePaymentSuccess = async (tx: { transaction_id: string; provider: string }) => {
-    playCheckoutSuccess();
-    setShowPesaPal(false);
-    setShowRating(true);
-    setCurrentStep('complete');
-    setPaymentErrorMessage('');
-    
-    await onOrderComplete();
+    if (!tx.transaction_id || tx.transaction_id.trim() === '') {
+      toast({ 
+        title: 'Payment Error', 
+        description: 'Payment completed but transaction reference is missing. Please contact support.', 
+        variant: 'destructive' 
+      });
+      setShowPesaPal(false);
+      return;
+    }
+
+    try {
+      const order = await createOrder(tx.transaction_id);
+      setOrderNumber(order.order_number);
+      setOrderId(order.id);
+
+      playCheckoutSuccess();
+      setShowPesaPal(false);
+      setShowRating(true);
+      setCurrentStep('complete');
+      setPaymentErrorMessage('');
+      
+      await onOrderComplete();
+    } catch (error: any) {
+      toast({ 
+        title: 'Order Confirmation Failed', 
+        description: error?.message ?? 'Your payment was successful but order creation failed. Please contact support with your payment reference.', 
+        variant: 'destructive' 
+      });
+      setShowPesaPal(false);
+    }
   };
 
   const handleRatingComplete = () => {
@@ -546,8 +566,8 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
           userId={user.id}
           amount={totalAmount}
           currency={'KES'}
-          orderId={orderId}
-          description={`Order ${orderNumber}`}
+          orderId={orderId ? orderId : undefined}
+          description={`Order ${orderNumber ? orderNumber : 'Payment'}`}
           email={contactInfo.email}
           phoneNumber={contactInfo.phone}
           firstName={user?.user_metadata?.first_name || user?.user_metadata?.full_name?.split(' ')?.[0] || ''}

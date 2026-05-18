@@ -68,7 +68,9 @@ export default function PesaPalPayment({
           amount,
           currency,
           method: 'pesapal',
-          order_id: orderId,
+          order_id: (orderId && orderId.trim() !== '' && orderId !== '00000000-0000-0000-0000-000000000000') 
+            ? orderId 
+            : undefined,
           subscription_id: subscriptionId,
           description: description || `Payment for ${orderId ? 'order' : 'subscription'}`,
           email,

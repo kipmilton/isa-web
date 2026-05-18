@@ -15,6 +15,7 @@ export class OrderService {
       }
 
       const paymentMethod = orderData.payment_method || 'pesapal';
+      const paymentStatus = orderData.payment_status || 'pending';
 
       // Create the order in the database
       const { data: order, error: orderError } = await supabase
@@ -23,7 +24,7 @@ export class OrderService {
           user_id: userId,
           order_number: generatedOrderNumber,
           status: 'pending',
-          payment_status: 'pending',
+          payment_status: paymentStatus,
           total_amount: orderData.total_amount || 0,
           subtotal: orderData.subtotal || 0,
           delivery_fee: orderData.delivery_fee || 0,
@@ -52,12 +53,28 @@ export class OrderService {
           payment_method: paymentMethod,
           amount: orderData.total_amount || 0,
           currency: orderData.currency || 'KES',
-          status: 'pending'
+          status: paymentStatus,
+          transaction_id: orderData.transaction_id || null
         });
 
       if (paymentError) {
         console.error('Error creating payment record:', paymentError);
         throw paymentError;
+      }
+
+      // Link the transaction to the newly created order
+      if (orderData.transaction_id && orderData.transaction_id.trim() !== '') {
+        const { error: txLinkError } = await supabase
+          .from('transactions')
+          .update({ order_id: order.id })
+          .eq('id', orderData.transaction_id);
+        
+        if (txLinkError) {
+          console.error('Error linking transaction to order:', txLinkError);
+          // Don't throw — order was created successfully, this is non-fatal
+        }
+      } else {
+        console.warn('createOrder called without a valid transaction_id — skipping transaction link');
       }
 
       const { error: historyError } = await supabase
@@ -73,6 +90,7 @@ export class OrderService {
       }
 
       // Create order items from cart with product details
+      let orderItems: any[] = [];
       if (orderData.items && orderData.items.length > 0) {
         // Fetch product details for names, images, vendor IDs
         const { data: products } = await supabase
@@ -82,7 +100,7 @@ export class OrderService {
 
         const productMap = new Map((products || []).map((p: any) => [p.id, p]));
 
-        const orderItems = orderData.items.map((item: any) => {
+        orderItems = orderData.items.map((item: any) => {
           const product = productMap.get(item.product_id);
           return {
             order_id: order.id,
@@ -106,14 +124,57 @@ export class OrderService {
         }
       }
 
-      // Payment/customer/vendor notifications are sent only after PesaPal confirms payment.
+      // If the order is created after successful payment, trigger notifications
+      if (paymentStatus === 'completed' && orderData.transaction_id) {
+        try {
+          await supabase.functions.invoke('send-email', {
+            body: {
+              userId: userId,
+              subject: 'Payment successful',
+              templateName: 'payment_success',
+              dedupKey: `payment_success_${order.id}`,
+              variables: {
+                amount: orderData.total_amount || 0,
+                method: 'PesaPal',
+                order_number: generatedOrderNumber,
+                click_action: '/my-orders',
+              },
+            },
+          });
+
+          const vendorTotals = new Map<string, number>();
+          for (const item of orderItems) {
+            if (item.vendor_id) {
+              vendorTotals.set(item.vendor_id, (vendorTotals.get(item.vendor_id) || 0) + item.total_price);
+            }
+          }
+
+          for (const [vendorId, total] of vendorTotals) {
+            await supabase.functions.invoke('send-email', {
+              body: {
+                userId: vendorId,
+                subject: `New paid order #${generatedOrderNumber}`,
+                templateName: 'vendor_new_order',
+                dedupKey: `vendor_paid_order_${order.id}_${vendorId}`,
+                variables: {
+                  order_number: generatedOrderNumber,
+                  total,
+                  click_action: '/vendor-dashboard?section=orders',
+                },
+              },
+            });
+          }
+        } catch (emailError) {
+          console.error('Failed to send payment confirmation emails:', emailError);
+        }
+      }
 
       return {
         id: order.id,
         order_number: generatedOrderNumber,
         user_id: userId,
         status: 'pending',
-        payment_status: 'pending',
+        payment_status: paymentStatus,
         ...orderData
       };
     } catch (error: any) {

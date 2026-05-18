@@ -346,8 +346,7 @@ async function handleInitiate(req: Request): Promise<Response> {
     // Capture the customer's frontend return URL so /callback can redirect them back
     const customerReturnUrl = String(payload.callback_url || '').trim() || null;
 
-    // store transaction using the actual database schema
-    const { error } = await supabase.from('transactions').insert({
+    const insertPayload = {
       id: result.transaction_id,
       order_id: safeOrderId,
       user_id: payload.user_id,
@@ -367,7 +366,11 @@ async function handleInitiate(req: Request): Promise<Response> {
         first_name: payload.first_name ?? null,
         last_name: payload.last_name ?? null,
       },
-    } as any);
+    };
+    console.log('Inserting transaction payload:', JSON.stringify(insertPayload));
+
+    // store transaction using the actual database schema
+    const { error } = await supabase.from('transactions').insert(insertPayload as any);
 
     if (error) {
       console.error('Failed to record transaction:', error);
@@ -562,3 +565,4 @@ serve(async (req: Request) => {
 
   return corsResponse(JSON.stringify({ error: 'Method Not Allowed' }), { status: STATUS_CODE.MethodNotAllowed });
 });
+
