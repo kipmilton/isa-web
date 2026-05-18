@@ -1,7 +1,6 @@
 // @ts-nocheck
 import { useEffect, useRef, useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
-import { Button } from "../ui/button";
+import { Dialog, DialogContent } from "../ui/dialog";
 import { useToast } from "../ui/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -11,6 +10,16 @@ const getPaymentErrorMessage = (error: any) => {
     return context.json().catch(() => null).then((body: any) => body?.error || error?.message || 'Unable to initiate payment');
   }
   return Promise.resolve(error?.message || 'Unable to initiate payment');
+};
+
+const normalizeFunctionData = (data: any) => {
+  if (typeof data !== 'string') return data;
+
+  try {
+    return JSON.parse(data);
+  } catch {
+    return data;
+  }
 };
 
 interface PesaPalPaymentProps {
@@ -84,10 +93,13 @@ export default function PesaPalPayment({
 
       if (error) throw error;
 
-      setTransactionId(data.transaction_id);
-      if (data.redirect_url) {
-        setIframeUrl(data.redirect_url);
-        startPolling(data.transaction_id);
+      const paymentData = normalizeFunctionData(data);
+      console.debug('PesaPal initiate response:', paymentData);
+
+      setTransactionId(paymentData?.transaction_id);
+      if (paymentData?.redirect_url) {
+        setIframeUrl(paymentData.redirect_url);
+        startPolling(paymentData.transaction_id);
       } else {
         throw new Error('We could not open the secure payment page. Please try again.');
       }
@@ -167,16 +179,8 @@ export default function PesaPalPayment({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl h-[80vh]">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <img src="/myplug-icon.png" alt="MyPlug" className="h-6" />
-            <span>Secure Payment</span>
-          </DialogTitle>
-          <DialogDescription>Pay securely with M-Pesa, card, or bank — choose your preferred method on the next screen.</DialogDescription>
-        </DialogHeader>
-
-        <div className="flex-1 relative">
+      <DialogContent className="h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-5xl overflow-hidden p-0 sm:h-[92dvh] [&>button]:z-20 [&>button]:rounded-full [&>button]:bg-white/90 [&>button]:shadow-sm">
+        <div className="relative h-full min-h-0 bg-white dark:bg-slate-950">
           {loading && !iframeUrl && (
             <div className="flex items-center justify-center h-full">
               <div className="text-center">
@@ -189,38 +193,12 @@ export default function PesaPalPayment({
           {iframeUrl && (
             <iframe
               src={iframeUrl}
-              className="w-full h-full border-0 rounded-lg"
+              className="h-full w-full border-0"
               title="Secure Payment"
               sandbox="allow-forms allow-scripts allow-same-origin allow-top-navigation"
             />
           )}
 
-          {status !== 'idle' && (
-            <div className="absolute bottom-4 left-4 right-4 bg-white dark:bg-slate-800 rounded-lg border p-3 shadow-lg">
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="font-medium">Payment Status</div>
-                  <div className="text-sm text-muted-foreground">
-                    {status === 'pending' && 'Waiting for payment confirmation...'}
-                    {status === 'success' && 'Payment confirmed successfully!'}
-                    {status === 'failed' && 'Payment failed. Please try again.'}
-                  </div>
-                  {transactionId && (
-                    <div className="text-xs mt-1 text-muted-foreground">Ref: {transactionId}</div>
-                  )}
-                </div>
-                <div className="ml-4">
-                  {status === 'pending' && <span className="animate-pulse inline-block h-3 w-3 rounded-full bg-amber-500" />}
-                  {status === 'success' && <span className="inline-block h-3 w-3 rounded-full bg-green-600" />}
-                  {status === 'failed' && <span className="inline-block h-3 w-3 rounded-full bg-red-600" />}
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="text-xs text-muted-foreground text-center">
-          Secured by MyPlug Technologies Limited
         </div>
       </DialogContent>
     </Dialog>

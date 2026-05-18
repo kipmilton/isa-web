@@ -56,10 +56,14 @@ function currenciesMatch(actual?: string | null, expected?: string | null): bool
 
 // Helper function to add CORS headers to responses
 function corsResponse(body: any, options: ResponseInit = {}): Response {
+  const hasContentType = Object.keys(options.headers || {})
+    .some((key) => key.toLowerCase() === 'content-type');
+
   return new Response(body, {
     ...options,
     headers: {
       ...corsHeaders,
+      ...(body !== null && body !== undefined && !hasContentType ? { 'Content-Type': 'application/json' } : {}),
       ...options.headers,
     },
   });
