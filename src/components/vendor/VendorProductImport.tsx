@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,13 +10,14 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Upload, FileSpreadsheet, Globe, Check, X, AlertCircle, ArrowLeft, ArrowRight, ImageIcon, Loader2 } from "lucide-react";
+import {
+  Upload, FileSpreadsheet, Globe, Check, X, AlertCircle, ArrowLeft, ArrowRight,
+  ImageIcon, Loader2, Trash2, Plus, Wand2,
+} from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ProductImportService, ImportedProduct } from "@/services/productImportService";
 import { VendorPlanService } from "@/services/vendorPlanService";
 import { CategoryService, Category } from "@/services/categoryService";
-import { useAuth } from "@/hooks/useAuth";
-import { useEffect } from "react";
 import * as XLSX from "xlsx";
 
 interface VendorProductImportProps {
@@ -24,6 +25,8 @@ interface VendorProductImportProps {
   onComplete: () => void;
   onCancel: () => void;
 }
+
+const PAGE_SIZE = 24;
 
 const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductImportProps) => {
   const [step, setStep] = useState<'import' | 'preview' | 'edit'>('import');
@@ -37,136 +40,221 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
   const [planName, setPlanName] = useState('Freemium');
   const [categories, setCategories] = useState<Category[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const [page, setPage] = useState(1);
+  const [bulkOpen, setBulkOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
   useEffect(() => {
-    loadPlanInfo();
-    loadCategories();
-  }, []);
-
-  const loadPlanInfo = async () => {
-    const info = await VendorPlanService.getVendorPlanLimit(vendorId);
-    setPlanLimit(info.limit);
-    setCurrentCount(info.currentCount);
-    setPlanName(info.plan?.name || 'Freemium');
-  };
-
-  const loadCategories = async () => {
-    const cats = await CategoryService.getCategories();
-    setCategories(cats);
-  };
+    (async () => {
+      const info = await VendorPlanService.getVendorPlanLimit(vendorId);
+      setPlanLimit(info.limit);
+      setCurrentCount(info.currentCount);
+      setPlanName(info.plan?.name || 'Freemium');
+    })();
+    CategoryService.getCategories().then(setCategories);
+  }, [vendorId]);
 
   const selectedCount = importedProducts.filter(p => p.selected).length;
   const remainingSlots = planLimit === Infinity ? Infinity : planLimit - currentCount;
   const canSelectMore = planLimit === Infinity || selectedCount < remainingSlots;
 
+  const mainCategories = useMemo(() => CategoryService.getMainCategories(categories), [categories]);
+  const subcategoriesOf = useCallback((parentName: string) => {
+    const parent = categories.find(c => !c.parent_id && c.name === parentName);
+    if (!parent) return [];
+    return categories.filter(c => c.parent_id === parent.id);
+  }, [categories]);
+  const subSubsOf = useCallback((parentName: string, subName: string) => {
+    const parent = categories.find(c => !c.parent_id && c.name === parentName);
+    if (!parent) return [];
+    const sub = categories.find(c => c.parent_id === parent.id && c.name === subName);
+    if (!sub) return [];
+    return categories.filter(c => c.parent_id === sub.id);
+  }, [categories]);
+
+  // ---------- Import (Step 1) ----------
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setLoading(true);
     try {
+      let products: any[] = [];
       if (importMethod === 'csv') {
         const text = await file.text();
-        const products = await ProductImportService.importFromCSV(vendorId, text, sessionId);
-        setImportedProducts(products);
+        products = await ProductImportService.importFromCSV(vendorId, text, sessionId);
       } else {
-        // Excel
         const buffer = await file.arrayBuffer();
         const workbook = XLSX.read(buffer, { type: 'array' });
         const sheet = workbook.Sheets[workbook.SheetNames[0]];
         const jsonData = XLSX.utils.sheet_to_json(sheet);
-        const products = await ProductImportService.importFromJSON(vendorId, jsonData, sessionId);
-        setImportedProducts(products);
+        products = await ProductImportService.importFromJSON(vendorId, jsonData, sessionId);
       }
+      setImportedProducts(products);
       setStep('preview');
-      toast({ title: "Import Successful", description: "Products imported successfully. Select products to add." });
+      toast({ title: "Imported", description: `${products.length} products loaded. Select and refine them.` });
     } catch (error: any) {
-      toast({ title: "Import Failed", description: error.message, variant: "destructive" });
+      toast({ title: "Import failed", description: error.message, variant: "destructive" });
     } finally {
       setLoading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
   const handleApiImport = async () => {
-    if (!apiUrl.trim()) { toast({ title: "Error", description: "Please enter an API URL", variant: "destructive" }); return; }
+    if (!apiUrl.trim()) {
+      toast({ title: "Error", description: "Please enter an API URL", variant: "destructive" });
+      return;
+    }
     setLoading(true);
     try {
       const products = await ProductImportService.importFromAPI(vendorId, apiUrl, sessionId);
       setImportedProducts(products);
       setStep('preview');
-      toast({ title: "Import Successful", description: `${products.length} products imported from API.` });
+      toast({ title: "Imported", description: `${products.length} products from API.` });
     } catch (error: any) {
-      toast({ title: "Import Failed", description: error.message, variant: "destructive" });
+      toast({ title: "Import failed", description: error.message, variant: "destructive" });
     } finally {
       setLoading(false);
     }
   };
 
+  // ---------- Selection / Updates ----------
   const toggleProduct = async (id: string, currentSelected: boolean) => {
     if (!currentSelected && !canSelectMore) {
-      toast({ title: "Limit Reached", description: "You've reached your product limit. Upgrade your plan to add more.", variant: "destructive" });
+      toast({ title: "Limit reached", description: "Upgrade your plan to add more.", variant: "destructive" });
       return;
     }
     await ProductImportService.toggleSelection(id, !currentSelected);
     setImportedProducts(prev => prev.map(p => p.id === id ? { ...p, selected: !p.selected } : p));
   };
 
-  const selectAll = () => {
-    const maxToSelect = planLimit === Infinity ? importedProducts.length : Math.min(importedProducts.length, remainingSlots);
-    const updated = importedProducts.map((p, i) => ({ ...p, selected: i < maxToSelect }));
-    setImportedProducts(updated);
-    updated.forEach(p => ProductImportService.toggleSelection(p.id, p.selected));
+  const selectAllVisible = async (visibleIds: string[]) => {
+    const remaining = planLimit === Infinity ? Infinity : remainingSlots;
+    const currentlySelected = importedProducts.filter(p => p.selected).map(p => p.id);
+    const want = new Set(currentlySelected);
+    for (const id of visibleIds) {
+      if (remaining === Infinity || want.size < remaining) want.add(id);
+    }
+    const ids = Array.from(want);
+    await ProductImportService.bulkUpdate(ids, { selected: true } as any);
+    setImportedProducts(prev => prev.map(p => ({ ...p, selected: want.has(p.id) })));
   };
 
-  const deselectAll = () => {
+  const deselectAll = async () => {
+    const ids = importedProducts.map(p => p.id);
+    await ProductImportService.bulkUpdate(ids, { selected: false } as any);
     setImportedProducts(prev => prev.map(p => ({ ...p, selected: false })));
-    importedProducts.forEach(p => ProductImportService.toggleSelection(p.id, false));
   };
 
-  const updateProduct = (id: string, field: string, value: any) => {
-    setImportedProducts(prev => prev.map(p => p.id === id ? { ...p, [field]: value } : p));
+  const updateProduct = (id: string, patch: Partial<ImportedProduct>) => {
+    setImportedProducts(prev => prev.map(p => p.id === id ? { ...p, ...patch } : p));
   };
 
-  const isProductComplete = (p: ImportedProduct) => {
-    return p.name && p.price > 0 && p.stock > 0 && p.category && p.description;
+  const persistProduct = async (id: string, patch: Partial<ImportedProduct>) => {
+    await ProductImportService.updateImportedProduct(id, patch);
   };
 
+  const removeProduct = async (id: string) => {
+    await ProductImportService.deleteRow(id);
+    setImportedProducts(prev => prev.filter(p => p.id !== id));
+  };
+
+  // ---------- Bulk edit ----------
+  const [bulkPatch, setBulkPatch] = useState<any>({
+    category: '', brand: '', condition: '', warranty_period: '', warranty_unit: 'months',
+    price_multiplier: '', stock: '',
+  });
+
+  const applyBulkEdit = async () => {
+    const selected = importedProducts.filter(p => p.selected);
+    if (selected.length === 0) {
+      toast({ title: "No products selected", variant: "destructive" });
+      return;
+    }
+    const patch: any = {};
+    if (bulkPatch.category) patch.category = bulkPatch.category;
+    if (bulkPatch.brand) patch.brand = bulkPatch.brand;
+    if (bulkPatch.condition) patch.condition = bulkPatch.condition;
+    if (bulkPatch.warranty_period !== '') {
+      patch.warranty_period = parseInt(bulkPatch.warranty_period) || 0;
+      patch.warranty_unit = bulkPatch.warranty_unit || 'months';
+    }
+    if (bulkPatch.stock !== '') patch.stock = parseInt(bulkPatch.stock) || 0;
+
+    const ids = selected.map(p => p.id);
+    if (Object.keys(patch).length) await ProductImportService.bulkUpdate(ids, patch);
+
+    let updated = importedProducts.map(p => p.selected ? { ...p, ...patch } : p);
+    // multiplier needs per-row computation
+    if (bulkPatch.price_multiplier !== '') {
+      const mult = parseFloat(bulkPatch.price_multiplier);
+      if (Number.isFinite(mult) && mult > 0) {
+        const rowPatches = selected.map(p => ({ id: p.id, price: Math.round((p.price || 0) * mult) }));
+        await Promise.all(rowPatches.map(rp => ProductImportService.updateImportedProduct(rp.id, { price: rp.price })));
+        updated = updated.map(p => {
+          const rp = rowPatches.find(r => r.id === p.id);
+          return rp ? { ...p, price: rp.price } : p;
+        });
+      }
+    }
+    setImportedProducts(updated);
+    toast({ title: "Bulk update applied", description: `${selected.length} products updated.` });
+    setBulkOpen(false);
+  };
+
+  // ---------- Submit ----------
   const handleSubmit = async () => {
     const selected = importedProducts.filter(p => p.selected);
-    const incomplete = selected.filter(p => !isProductComplete(p));
-    if (incomplete.length > 0) {
-      toast({ title: "Incomplete Products", description: `${incomplete.length} products have missing required fields. Please complete them.`, variant: "destructive" });
+    // local validation first
+    const invalid = selected
+      .map(p => ({ p, errors: ProductImportService.validate(p) }))
+      .filter(x => x.errors.length > 0);
+    if (invalid.length > 0) {
+      // mark errors on rows
+      setImportedProducts(prev => prev.map(p => {
+        const found = invalid.find(i => i.p.id === p.id);
+        return found ? { ...p, validation_errors: found.errors } : p;
+      }));
+      toast({
+        title: `${invalid.length} product(s) need fixes`,
+        description: `${invalid[0].p.name}: ${invalid[0].errors[0]}`,
+        variant: "destructive",
+      });
       return;
     }
 
     setSubmitting(true);
     try {
-      // Update all selected products in DB first
-      for (const p of selected) {
-        await ProductImportService.updateImportedProduct(p.id, {
-          name: p.name,
-          description: p.description,
-          price: p.price,
-          stock: p.stock,
-          category: p.category,
-          subcategory: p.subcategory,
-          sub_subcategory: p.sub_subcategory,
-        });
+      // persist any pending edits in chunks
+      const CHUNK = 50;
+      for (let i = 0; i < selected.length; i += CHUNK) {
+        const batch = selected.slice(i, i + CHUNK);
+        await Promise.all(batch.map(p => ProductImportService.updateImportedProduct(p.id, {
+          name: p.name, description: p.description, price: p.price,
+          discount_price: p.discount_price ?? null, currency: p.currency || 'KES',
+          sku: p.sku || null, brand: p.brand || null, condition: p.condition || 'new',
+          stock: p.stock, category: p.category, subcategory: p.subcategory,
+          sub_subcategory: p.sub_subcategory, main_image: p.main_image || p.image_url,
+          images: p.images || [], tags: p.tags || [], features: p.features || [],
+          specifications: p.specifications || {}, attributes: p.attributes || {},
+          weight_kg: p.weight_kg ?? null, length_cm: p.length_cm ?? null,
+          width_cm: p.width_cm ?? null, height_cm: p.height_cm ?? null,
+          warranty_period: p.warranty_period ?? null, warranty_unit: p.warranty_unit || null,
+          barcode: p.barcode || null,
+        })));
       }
       await ProductImportService.submitSelectedProducts(vendorId, sessionId);
-      toast({ title: "Products Submitted", description: `${selected.length} products submitted for approval.` });
+      toast({ title: "Submitted", description: `${selected.length} products submitted for approval.` });
       onComplete();
     } catch (error: any) {
-      toast({ title: "Submission Failed", description: error.message, variant: "destructive" });
+      toast({ title: "Submission failed", description: error.message, variant: "destructive" });
     } finally {
       setSubmitting(false);
     }
   };
 
-  const mainCategories = CategoryService.getMainCategories(categories);
-
-  // STEP 1: Import
+  // ---------- Render: Step 1 Import ----------
   if (step === 'import') {
     return (
       <div className="space-y-6">
@@ -177,22 +265,19 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
 
         <Tabs value={importMethod} onValueChange={(v: any) => setImportMethod(v)}>
           <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="csv"><Upload className="w-4 h-4 mr-2" /> CSV File</TabsTrigger>
-            <TabsTrigger value="excel"><FileSpreadsheet className="w-4 h-4 mr-2" /> Excel File</TabsTrigger>
-            <TabsTrigger value="api"><Globe className="w-4 h-4 mr-2" /> API Link</TabsTrigger>
+            <TabsTrigger value="csv"><Upload className="w-4 h-4 mr-2" /> CSV</TabsTrigger>
+            <TabsTrigger value="excel"><FileSpreadsheet className="w-4 h-4 mr-2" /> Excel</TabsTrigger>
+            <TabsTrigger value="api"><Globe className="w-4 h-4 mr-2" /> API</TabsTrigger>
           </TabsList>
 
           <TabsContent value="csv">
             <Card>
               <CardContent className="pt-6 space-y-4">
-                <p className="text-sm text-muted-foreground">Upload a CSV file with columns: name, price, stock, category, description, image_url</p>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".csv"
-                  onChange={handleFileUpload}
-                  className="block w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:bg-primary file:text-primary-foreground hover:file:bg-primary/90"
-                />
+                <p className="text-sm text-muted-foreground">
+                  Supported columns: <code>name, description, price, discount_price, currency, sku, stock, brand, condition, warranty_period, warranty_unit, weight, length, width, height, category, subcategory, sub_subcategory, main_image, images, tags, features, specifications, attributes, barcode</code>. Unknown columns are kept as raw data.
+                </p>
+                <input ref={fileInputRef} type="file" accept=".csv" onChange={handleFileUpload}
+                  className="block w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:bg-primary file:text-primary-foreground hover:file:bg-primary/90" />
                 {loading && <div className="flex items-center gap-2 text-muted-foreground"><Loader2 className="w-4 h-4 animate-spin" /> Processing...</div>}
               </CardContent>
             </Card>
@@ -201,13 +286,9 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
           <TabsContent value="excel">
             <Card>
               <CardContent className="pt-6 space-y-4">
-                <p className="text-sm text-muted-foreground">Upload an Excel (.xlsx) file with product data</p>
-                <input
-                  type="file"
-                  accept=".xlsx,.xls"
-                  onChange={handleFileUpload}
-                  className="block w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:bg-primary file:text-primary-foreground hover:file:bg-primary/90"
-                />
+                <p className="text-sm text-muted-foreground">Upload an Excel (.xlsx) file with the same columns as CSV.</p>
+                <input type="file" accept=".xlsx,.xls" onChange={handleFileUpload}
+                  className="block w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:bg-primary file:text-primary-foreground hover:file:bg-primary/90" />
                 {loading && <div className="flex items-center gap-2 text-muted-foreground"><Loader2 className="w-4 h-4 animate-spin" /> Processing...</div>}
               </CardContent>
             </Card>
@@ -217,190 +298,538 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
             <Card>
               <CardContent className="pt-6 space-y-4">
                 <p className="text-sm text-muted-foreground">
-                  Enter a public REST API endpoint that returns product data as JSON. Regular shop pages like `/shop/` or marketplace category pages will not work here.
+                  Public REST endpoint returning JSON. Array, or object with <code>products</code>/<code>data</code>/<code>items</code>.
                 </p>
                 <div className="flex gap-2">
-                  <Input
-                    placeholder="https://api.example.com/products"
-                    value={apiUrl}
-                    onChange={(e) => setApiUrl(e.target.value)}
-                    className="flex-1"
-                  />
+                  <Input placeholder="https://api.example.com/products" value={apiUrl}
+                    onChange={(e) => setApiUrl(e.target.value)} className="flex-1" />
                   <Button onClick={handleApiImport} disabled={loading}>
                     {loading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Globe className="w-4 h-4 mr-2" />}
                     Fetch
                   </Button>
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  Supported response shapes: a JSON array, or an object containing `products`, `data`, or `items`.
-                </p>
               </CardContent>
             </Card>
           </TabsContent>
         </Tabs>
 
         <Card className="border-dashed">
-          <CardContent className="pt-6">
-            <div className="text-center text-sm text-muted-foreground space-y-2">
-              <p className="font-medium">Current Plan: <span className="text-primary">{planName}</span></p>
-              <p>Products Used: {currentCount} / {planLimit === Infinity ? '∞' : planLimit}</p>
-              <p>Available Slots: {remainingSlots === Infinity ? 'Unlimited' : remainingSlots}</p>
-            </div>
+          <CardContent className="pt-6 text-center text-sm text-muted-foreground space-y-1">
+            <p className="font-medium">Plan: <span className="text-primary">{planName}</span></p>
+            <p>{currentCount} / {planLimit === Infinity ? '∞' : planLimit} products used · {remainingSlots === Infinity ? 'Unlimited' : remainingSlots} slots available</p>
           </CardContent>
         </Card>
       </div>
     );
   }
 
-  // STEP 2: Preview & Select
+  // ---------- Render: Step 2 Preview & Select ----------
   if (step === 'preview') {
+    const total = importedProducts.length;
+    const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    const start = (page - 1) * PAGE_SIZE;
+    const visible = importedProducts.slice(start, start + PAGE_SIZE);
+    const visibleIds = visible.map(p => p.id);
+
     return (
       <div className="space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-3">
-            <Button variant="outline" size="sm" onClick={() => setStep('import')}><ArrowLeft className="w-4 h-4 mr-1" /> Back</Button>
+            <Button variant="outline" size="sm" onClick={() => setStep('import')}>
+              <ArrowLeft className="w-4 h-4 mr-1" /> Back
+            </Button>
             <h2 className="text-xl font-bold text-foreground">Select Products</h2>
           </div>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={selectAll}>Select All</Button>
-            <Button variant="outline" size="sm" onClick={deselectAll}>Deselect All</Button>
+          <div className="flex items-center gap-2 flex-wrap">
+            <Button variant="outline" size="sm" onClick={() => selectAllVisible(visibleIds)}>Select page</Button>
+            <Button variant="outline" size="sm" onClick={() => selectAllVisible(importedProducts.map(p => p.id))}>Select all</Button>
+            <Button variant="outline" size="sm" onClick={deselectAll}>Deselect all</Button>
+            <Button variant={bulkOpen ? "default" : "secondary"} size="sm" onClick={() => setBulkOpen(o => !o)} disabled={selectedCount === 0}>
+              <Wand2 className="w-4 h-4 mr-1" /> Bulk edit ({selectedCount})
+            </Button>
           </div>
         </div>
 
-        {/* Selection Counter */}
         <Card className={`${selectedCount >= remainingSlots && planLimit !== Infinity ? 'border-destructive' : 'border-primary'}`}>
           <CardContent className="py-3">
-            <div className="flex items-center justify-between">
-              <span className="font-semibold">
-                Selected: {selectedCount} / {planLimit === Infinity ? '∞' : remainingSlots} products
+            <div className="flex items-center justify-between gap-3">
+              <span className="font-semibold text-sm">
+                Selected: {selectedCount} / {planLimit === Infinity ? '∞' : remainingSlots}
               </span>
-              <Progress value={planLimit === Infinity ? 0 : (selectedCount / remainingSlots) * 100} className="w-40" />
+              <Progress value={planLimit === Infinity ? 0 : (selectedCount / Math.max(1, remainingSlots)) * 100} className="w-40" />
             </div>
             {!canSelectMore && planLimit !== Infinity && (
               <p className="text-destructive text-sm mt-1 flex items-center gap-1">
-                <AlertCircle className="w-4 h-4" /> You've reached your product limit. Upgrade your plan to add more.
+                <AlertCircle className="w-4 h-4" /> Plan limit reached.
               </p>
             )}
           </CardContent>
         </Card>
 
-        {/* Product Grid */}
+        {bulkOpen && (
+          <Card className="border-primary/40">
+            <CardHeader className="pb-2"><CardTitle className="text-sm">Bulk update {selectedCount} selected</CardTitle></CardHeader>
+            <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div>
+                <Label>Category</Label>
+                <Select value={bulkPatch.category} onValueChange={v => setBulkPatch({ ...bulkPatch, category: v })}>
+                  <SelectTrigger><SelectValue placeholder="No change" /></SelectTrigger>
+                  <SelectContent>
+                    {mainCategories.map(c => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Brand</Label>
+                <Input value={bulkPatch.brand} onChange={e => setBulkPatch({ ...bulkPatch, brand: e.target.value })} placeholder="e.g. Samsung" />
+              </div>
+              <div>
+                <Label>Condition</Label>
+                <Select value={bulkPatch.condition} onValueChange={v => setBulkPatch({ ...bulkPatch, condition: v })}>
+                  <SelectTrigger><SelectValue placeholder="No change" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="new">New</SelectItem>
+                    <SelectItem value="refurbished">Refurbished</SelectItem>
+                    <SelectItem value="used">Used</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Stock</Label>
+                <Input type="number" value={bulkPatch.stock} onChange={e => setBulkPatch({ ...bulkPatch, stock: e.target.value })} placeholder="No change" />
+              </div>
+              <div>
+                <Label>Warranty period</Label>
+                <Input type="number" value={bulkPatch.warranty_period} onChange={e => setBulkPatch({ ...bulkPatch, warranty_period: e.target.value })} placeholder="No change" />
+              </div>
+              <div>
+                <Label>Warranty unit</Label>
+                <Select value={bulkPatch.warranty_unit} onValueChange={v => setBulkPatch({ ...bulkPatch, warranty_unit: v })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="days">Days</SelectItem>
+                    <SelectItem value="months">Months</SelectItem>
+                    <SelectItem value="years">Years</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Price multiplier (e.g. 1.2 = +20%)</Label>
+                <Input type="number" step="0.01" value={bulkPatch.price_multiplier} onChange={e => setBulkPatch({ ...bulkPatch, price_multiplier: e.target.value })} placeholder="No change" />
+              </div>
+              <div className="flex items-end">
+                <Button onClick={applyBulkEdit} className="w-full">Apply to {selectedCount}</Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-          {importedProducts.map(product => (
-            <Card key={product.id} className={`cursor-pointer transition-all ${product.selected ? 'ring-2 ring-primary bg-primary/5' : 'hover:shadow-md'}`}
-              onClick={() => toggleProduct(product.id, product.selected)}>
-              <CardContent className="p-4">
-                <div className="flex items-start gap-3">
-                  <Checkbox checked={product.selected} className="mt-1" />
-                  <div className="flex-1 min-w-0">
-                    {product.image_url ? (
-                      <img src={product.image_url} alt={product.name} className="w-full h-24 object-cover rounded mb-2" />
-                    ) : (
-                      <div className="w-full h-24 bg-muted rounded flex items-center justify-center mb-2">
-                        <ImageIcon className="w-8 h-8 text-muted-foreground" />
+          {visible.map(product => {
+            const errors = ProductImportService.validate(product);
+            const incomplete = errors.length > 0;
+            return (
+              <Card key={product.id}
+                className={`cursor-pointer transition-all ${product.selected ? 'ring-2 ring-primary bg-primary/5' : 'hover:shadow-md'} ${incomplete && product.selected ? 'border-destructive' : ''}`}
+                onClick={() => toggleProduct(product.id, product.selected)}>
+                <CardContent className="p-4">
+                  <div className="flex items-start gap-3">
+                    <Checkbox checked={product.selected} className="mt-1" onCheckedChange={() => toggleProduct(product.id, product.selected)} onClick={e => e.stopPropagation()} />
+                    <div className="flex-1 min-w-0">
+                      {(product.main_image || product.image_url) ? (
+                        <img src={product.main_image || product.image_url} alt={product.name}
+                          className="w-full h-24 object-cover rounded mb-2" />
+                      ) : (
+                        <div className="w-full h-24 bg-muted rounded flex items-center justify-center mb-2">
+                          <ImageIcon className="w-8 h-8 text-muted-foreground" />
+                        </div>
+                      )}
+                      <h3 className="font-medium text-sm truncate">{product.name}</h3>
+                      <p className="text-sm text-muted-foreground">KES {Number(product.price || 0).toLocaleString()}</p>
+                      <div className="flex flex-wrap gap-1 mt-1">
+                        {product.category && <Badge variant="outline" className="text-xs">{product.category}</Badge>}
+                        {product.brand && <Badge variant="secondary" className="text-xs">{product.brand}</Badge>}
+                        {incomplete && product.selected && (
+                          <Badge variant="destructive" className="text-xs">{errors.length} issue{errors.length > 1 ? 's' : ''}</Badge>
+                        )}
                       </div>
-                    )}
-                    <h3 className="font-medium text-sm truncate">{product.name}</h3>
-                    <p className="text-sm text-muted-foreground">KES {product.price?.toLocaleString()}</p>
-                    {product.category && <Badge variant="outline" className="mt-1 text-xs">{product.category}</Badge>}
+                    </div>
+                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); removeProduct(product.id); }}>
+                      <Trash2 className="w-4 h-4 text-destructive" />
+                    </Button>
                   </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
+
+        {pages > 1 && (
+          <div className="flex justify-center items-center gap-2 pt-2">
+            <Button variant="outline" size="sm" disabled={page === 1} onClick={() => setPage(p => p - 1)}>Prev</Button>
+            <span className="text-sm text-muted-foreground">Page {page} / {pages} · {total} items</span>
+            <Button variant="outline" size="sm" disabled={page === pages} onClick={() => setPage(p => p + 1)}>Next</Button>
+          </div>
+        )}
 
         <div className="flex justify-end gap-2 pt-4">
           <Button variant="outline" onClick={() => { ProductImportService.deleteSession(vendorId, sessionId); onCancel(); }}>
-            Discard All
+            Discard all
           </Button>
           <Button onClick={() => setStep('edit')} disabled={selectedCount === 0}>
-            Continue with {selectedCount} Products <ArrowRight className="w-4 h-4 ml-1" />
+            Refine {selectedCount} <ArrowRight className="w-4 h-4 ml-1" />
           </Button>
         </div>
       </div>
     );
   }
 
-  // STEP 3: Edit
+  // ---------- Render: Step 3 Edit ----------
   const selectedProducts = importedProducts.filter(p => p.selected);
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Button variant="outline" size="sm" onClick={() => setStep('preview')}><ArrowLeft className="w-4 h-4 mr-1" /> Back</Button>
-          <h2 className="text-xl font-bold text-foreground">Edit Products ({selectedProducts.length})</h2>
+          <Button variant="outline" size="sm" onClick={() => setStep('preview')}>
+            <ArrowLeft className="w-4 h-4 mr-1" /> Back
+          </Button>
+          <h2 className="text-xl font-bold text-foreground">Refine Products ({selectedProducts.length})</h2>
         </div>
       </div>
 
       <div className="space-y-4">
-        {selectedProducts.map(product => {
-          const complete = isProductComplete(product);
-          return (
-            <Card key={product.id} className={`${complete ? 'border-green-300' : 'border-destructive'}`}>
-              <CardHeader className="pb-2">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-base">{product.name}</CardTitle>
-                  <Badge variant={complete ? "default" : "destructive"}>
-                    {complete ? <><Check className="w-3 h-3 mr-1" /> Complete</> : <><AlertCircle className="w-3 h-3 mr-1" /> Incomplete</>}
-                  </Badge>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <Label>Name *</Label>
-                    <Input value={product.name} onChange={(e) => updateProduct(product.id, 'name', e.target.value)} />
-                  </div>
-                  <div>
-                    <Label>Price (KES) *</Label>
-                    <Input type="number" value={product.price} onChange={(e) => updateProduct(product.id, 'price', parseFloat(e.target.value) || 0)} />
-                  </div>
-                  <div>
-                    <Label>Stock *</Label>
-                    <Input type="number" value={product.stock} onChange={(e) => updateProduct(product.id, 'stock', parseInt(e.target.value) || 0)} />
-                  </div>
-                  <div>
-                    <Label>Category *</Label>
-                    <Select value={product.category || ''} onValueChange={(v) => updateProduct(product.id, 'category', v)}>
-                      <SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger>
-                      <SelectContent>
-                        {mainCategories.map(c => (
-                          <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-                <div>
-                  <Label>Description *</Label>
-                  <Textarea
-                    value={product.description || ''}
-                    onChange={(e) => updateProduct(product.id, 'description', e.target.value)}
-                    placeholder="Enter product description..."
-                    rows={2}
-                  />
-                </div>
-                {product.image_url && (
-                  <div>
-                    <Label>Image Preview</Label>
-                    <img src={product.image_url} alt={product.name} className="w-20 h-20 object-cover rounded border" />
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          );
-        })}
+        {selectedProducts.map(product => (
+          <EditProductCard
+            key={product.id}
+            product={product}
+            mainCategories={mainCategories}
+            subcategoriesOf={subcategoriesOf}
+            subSubsOf={subSubsOf}
+            onChange={(patch) => updateProduct(product.id, patch)}
+            onPersist={(patch) => persistProduct(product.id, patch)}
+            onRemove={() => removeProduct(product.id)}
+          />
+        ))}
       </div>
 
       <div className="flex justify-end gap-2 pt-4 sticky bottom-0 bg-background py-4 border-t">
-        <Button variant="outline" onClick={() => setStep('preview')}>Back to Selection</Button>
+        <Button variant="outline" onClick={() => setStep('preview')}>Back to selection</Button>
         <Button onClick={handleSubmit} disabled={submitting}>
-          {submitting ? <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Submitting...</> : <>Submit {selectedProducts.length} Products for Approval</>}
+          {submitting
+            ? <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Submitting...</>
+            : <>Submit {selectedProducts.length} for approval</>}
         </Button>
       </div>
     </div>
   );
 };
+
+// ---------- Edit Card ----------
+interface EditProductCardProps {
+  product: ImportedProduct;
+  mainCategories: Category[];
+  subcategoriesOf: (parent: string) => Category[];
+  subSubsOf: (parent: string, sub: string) => Category[];
+  onChange: (patch: Partial<ImportedProduct>) => void;
+  onPersist: (patch: Partial<ImportedProduct>) => void;
+  onRemove: () => void;
+}
+
+const EditProductCard = ({
+  product, mainCategories, subcategoriesOf, subSubsOf, onChange, onPersist, onRemove,
+}: EditProductCardProps) => {
+  const { toast } = useToast();
+  const [uploadingMain, setUploadingMain] = useState(false);
+  const [uploadingGallery, setUploadingGallery] = useState(false);
+  const [newGalleryUrl, setNewGalleryUrl] = useState('');
+  const [tagsInput, setTagsInput] = useState((product.tags || []).join(', '));
+  const [featuresInput, setFeaturesInput] = useState((product.features || []).join(', '));
+
+  const errors = ProductImportService.validate(product);
+  const complete = errors.length === 0;
+
+  const patch = (p: Partial<ImportedProduct>) => { onChange(p); };
+  const blur = (p: Partial<ImportedProduct>) => { onPersist(p); };
+
+  const uploadMain = async (file: File) => {
+    const v = ImageUploadValidate(file);
+    if (!v.ok) return toast({ title: "Invalid image", description: v.error, variant: "destructive" });
+    setUploadingMain(true);
+    try {
+      const url = await ProductImportService.uploadImage(file);
+      onChange({ main_image: url, image_url: url });
+      onPersist({ main_image: url, image_url: url });
+    } catch (e: any) {
+      toast({ title: "Upload failed", description: e.message, variant: "destructive" });
+    } finally { setUploadingMain(false); }
+  };
+
+  const uploadGallery = async (files: FileList) => {
+    setUploadingGallery(true);
+    try {
+      const urls: string[] = [];
+      for (const f of Array.from(files)) {
+        const v = ImageUploadValidate(f);
+        if (!v.ok) { toast({ title: "Skipped", description: v.error, variant: "destructive" }); continue; }
+        urls.push(await ProductImportService.uploadImage(f));
+      }
+      const next = [...(product.images || []), ...urls];
+      onChange({ images: next });
+      onPersist({ images: next });
+    } catch (e: any) {
+      toast({ title: "Upload failed", description: e.message, variant: "destructive" });
+    } finally { setUploadingGallery(false); }
+  };
+
+  const addGalleryUrl = () => {
+    const url = newGalleryUrl.trim();
+    if (!url) return;
+    const next = [...(product.images || []), url];
+    onChange({ images: next });
+    onPersist({ images: next });
+    setNewGalleryUrl('');
+  };
+
+  const removeGalleryAt = (idx: number) => {
+    const next = (product.images || []).filter((_, i) => i !== idx);
+    onChange({ images: next });
+    onPersist({ images: next });
+  };
+
+  const subs = subcategoriesOf(product.category || '');
+  const subSubs = subSubsOf(product.category || '', product.subcategory || '');
+
+  return (
+    <Card className={complete ? 'border-green-300' : 'border-destructive'}>
+      <CardHeader className="pb-2">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <CardTitle className="text-base truncate">{product.name || 'Unnamed'}</CardTitle>
+          <div className="flex items-center gap-2">
+            <Badge variant={complete ? "default" : "destructive"}>
+              {complete ? <><Check className="w-3 h-3 mr-1" /> Ready</> : <><AlertCircle className="w-3 h-3 mr-1" /> {errors.length} issue{errors.length > 1 ? 's' : ''}</>}
+            </Badge>
+            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onRemove}>
+              <Trash2 className="w-4 h-4 text-destructive" />
+            </Button>
+          </div>
+        </div>
+        {!complete && (
+          <ul className="text-xs text-destructive list-disc ml-5 mt-1">
+            {errors.map((e, i) => <li key={i}>{e}</li>)}
+          </ul>
+        )}
+      </CardHeader>
+
+      <CardContent className="space-y-4">
+        {/* Core */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="sm:col-span-2">
+            <Label>Name *</Label>
+            <Input value={product.name || ''} onChange={(e) => patch({ name: e.target.value })} onBlur={(e) => blur({ name: e.target.value })} />
+          </div>
+          <div className="sm:col-span-2">
+            <Label>Description *</Label>
+            <Textarea rows={3} value={product.description || ''}
+              onChange={(e) => patch({ description: e.target.value })}
+              onBlur={(e) => blur({ description: e.target.value })} />
+          </div>
+          <div>
+            <Label>Price (KES) *</Label>
+            <Input type="number" value={product.price || ''} onChange={(e) => patch({ price: parseFloat(e.target.value) || 0 })} onBlur={(e) => blur({ price: parseFloat(e.target.value) || 0 })} />
+          </div>
+          <div>
+            <Label>Discount price</Label>
+            <Input type="number" value={product.discount_price ?? ''} onChange={(e) => patch({ discount_price: e.target.value ? parseFloat(e.target.value) : null })} onBlur={(e) => blur({ discount_price: e.target.value ? parseFloat(e.target.value) : null })} />
+          </div>
+          <div>
+            <Label>Stock *</Label>
+            <Input type="number" value={product.stock ?? 0} onChange={(e) => patch({ stock: parseInt(e.target.value) || 0 })} onBlur={(e) => blur({ stock: parseInt(e.target.value) || 0 })} />
+          </div>
+          <div>
+            <Label>SKU</Label>
+            <Input value={product.sku || ''} onChange={(e) => patch({ sku: e.target.value })} onBlur={(e) => blur({ sku: e.target.value })} />
+          </div>
+          <div>
+            <Label>Brand</Label>
+            <Input value={product.brand || ''} onChange={(e) => patch({ brand: e.target.value })} onBlur={(e) => blur({ brand: e.target.value })} />
+          </div>
+          <div>
+            <Label>Condition</Label>
+            <Select value={product.condition || 'new'} onValueChange={v => { patch({ condition: v }); blur({ condition: v }); }}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="new">New</SelectItem>
+                <SelectItem value="refurbished">Refurbished</SelectItem>
+                <SelectItem value="used">Used</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        {/* Categories */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <Label>Main category *</Label>
+            <Select value={product.category || ''} onValueChange={v => { patch({ category: v, subcategory: '', sub_subcategory: '' }); blur({ category: v, subcategory: '', sub_subcategory: '' }); }}>
+              <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+              <SelectContent>
+                {mainCategories.map(c => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label>Subcategory</Label>
+            <Select value={product.subcategory || ''} onValueChange={v => { patch({ subcategory: v, sub_subcategory: '' }); blur({ subcategory: v, sub_subcategory: '' }); }} disabled={!subs.length}>
+              <SelectTrigger><SelectValue placeholder={subs.length ? "Select" : "—"} /></SelectTrigger>
+              <SelectContent>
+                {subs.map(c => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label>Sub-subcategory</Label>
+            <Select value={product.sub_subcategory || ''} onValueChange={v => { patch({ sub_subcategory: v }); blur({ sub_subcategory: v }); }} disabled={!subSubs.length}>
+              <SelectTrigger><SelectValue placeholder={subSubs.length ? "Select" : "—"} /></SelectTrigger>
+              <SelectContent>
+                {subSubs.map(c => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        {/* Images */}
+        <div className="space-y-3">
+          <Label>Main image *</Label>
+          <div className="flex items-start gap-3 flex-wrap">
+            {(product.main_image || product.image_url) ? (
+              <img src={product.main_image || product.image_url} alt="" className="w-24 h-24 object-cover rounded border" />
+            ) : (
+              <div className="w-24 h-24 bg-muted rounded flex items-center justify-center"><ImageIcon className="w-8 h-8 text-muted-foreground" /></div>
+            )}
+            <div className="flex flex-col gap-2 flex-1 min-w-[200px]">
+              <Input placeholder="Image URL" value={product.main_image || product.image_url || ''}
+                onChange={e => patch({ main_image: e.target.value, image_url: e.target.value })}
+                onBlur={e => blur({ main_image: e.target.value, image_url: e.target.value })} />
+              <label className="text-xs">
+                <input type="file" accept="image/*" className="hidden"
+                  onChange={(e) => e.target.files?.[0] && uploadMain(e.target.files[0])} />
+                <Button variant="outline" size="sm" type="button" disabled={uploadingMain} asChild>
+                  <span className="cursor-pointer">{uploadingMain ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4 mr-1" />} Upload</span>
+                </Button>
+              </label>
+            </div>
+          </div>
+
+          <Label>Gallery images</Label>
+          <div
+            className="border-2 border-dashed rounded p-3 space-y-3"
+            onDragOver={e => { e.preventDefault(); }}
+            onDrop={e => { e.preventDefault(); if (e.dataTransfer.files?.length) uploadGallery(e.dataTransfer.files); }}
+          >
+            <div className="flex flex-wrap gap-2">
+              {(product.images || []).map((url, i) => (
+                <div key={i} className="relative">
+                  <img src={url} alt="" className="w-16 h-16 object-cover rounded border" />
+                  <button type="button" onClick={() => removeGalleryAt(i)}
+                    className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground rounded-full w-5 h-5 flex items-center justify-center text-xs">×</button>
+                </div>
+              ))}
+              {(!product.images || product.images.length === 0) && (
+                <span className="text-xs text-muted-foreground">Drop images here or add via URL/upload</span>
+              )}
+            </div>
+            <div className="flex gap-2 flex-wrap">
+              <Input placeholder="https://..." value={newGalleryUrl} onChange={e => setNewGalleryUrl(e.target.value)} className="flex-1 min-w-[200px]" />
+              <Button type="button" variant="outline" size="sm" onClick={addGalleryUrl}><Plus className="w-4 h-4 mr-1" /> Add URL</Button>
+              <label>
+                <input type="file" accept="image/*" multiple className="hidden"
+                  onChange={(e) => e.target.files?.length && uploadGallery(e.target.files)} />
+                <Button variant="outline" size="sm" type="button" disabled={uploadingGallery} asChild>
+                  <span className="cursor-pointer">{uploadingGallery ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4 mr-1" />} Upload</span>
+                </Button>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        {/* Shipping */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div><Label>Weight (kg)</Label>
+            <Input type="number" step="0.01" value={product.weight_kg ?? ''} onChange={e => patch({ weight_kg: e.target.value ? parseFloat(e.target.value) : null })} onBlur={e => blur({ weight_kg: e.target.value ? parseFloat(e.target.value) : null })} /></div>
+          <div><Label>Length (cm)</Label>
+            <Input type="number" step="0.1" value={product.length_cm ?? ''} onChange={e => patch({ length_cm: e.target.value ? parseFloat(e.target.value) : null })} onBlur={e => blur({ length_cm: e.target.value ? parseFloat(e.target.value) : null })} /></div>
+          <div><Label>Width (cm)</Label>
+            <Input type="number" step="0.1" value={product.width_cm ?? ''} onChange={e => patch({ width_cm: e.target.value ? parseFloat(e.target.value) : null })} onBlur={e => blur({ width_cm: e.target.value ? parseFloat(e.target.value) : null })} /></div>
+          <div><Label>Height (cm)</Label>
+            <Input type="number" step="0.1" value={product.height_cm ?? ''} onChange={e => patch({ height_cm: e.target.value ? parseFloat(e.target.value) : null })} onBlur={e => blur({ height_cm: e.target.value ? parseFloat(e.target.value) : null })} /></div>
+        </div>
+
+        {/* Warranty + barcode */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div><Label>Warranty period</Label>
+            <Input type="number" value={product.warranty_period ?? ''} onChange={e => patch({ warranty_period: e.target.value ? parseInt(e.target.value) : null })} onBlur={e => blur({ warranty_period: e.target.value ? parseInt(e.target.value) : null })} /></div>
+          <div><Label>Warranty unit</Label>
+            <Select value={product.warranty_unit || 'months'} onValueChange={v => { patch({ warranty_unit: v }); blur({ warranty_unit: v }); }}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="days">Days</SelectItem>
+                <SelectItem value="months">Months</SelectItem>
+                <SelectItem value="years">Years</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div><Label>Barcode</Label>
+            <Input value={product.barcode || ''} onChange={e => patch({ barcode: e.target.value })} onBlur={e => blur({ barcode: e.target.value })} /></div>
+        </div>
+
+        {/* Tags / features */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <Label>Tags (comma separated)</Label>
+            <Input value={tagsInput} onChange={e => setTagsInput(e.target.value)}
+              onBlur={() => {
+                const tags = tagsInput.split(',').map(s => s.trim()).filter(Boolean);
+                patch({ tags }); blur({ tags });
+              }} />
+          </div>
+          <div>
+            <Label>Features (comma separated)</Label>
+            <Input value={featuresInput} onChange={e => setFeaturesInput(e.target.value)}
+              onBlur={() => {
+                const features = featuresInput.split(',').map(s => s.trim()).filter(Boolean);
+                patch({ features }); blur({ features });
+              }} />
+          </div>
+        </div>
+
+        {/* Attributes (color/size/material/RAM/storage) */}
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          {['color', 'size', 'material', 'ram', 'storage'].map(k => (
+            <div key={k}>
+              <Label className="capitalize">{k}</Label>
+              <Input value={(product.attributes as any)?.[k] || ''}
+                onChange={e => {
+                  const next = { ...(product.attributes || {}), [k]: e.target.value };
+                  patch({ attributes: next });
+                }}
+                onBlur={e => {
+                  const next = { ...(product.attributes || {}), [k]: e.target.value };
+                  blur({ attributes: next });
+                }} />
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
+// Light validator wrapper to avoid importing the full service shape inline
+function ImageUploadValidate(file: File): { ok: boolean; error?: string } {
+  const allowed = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+  if (file.size > 10 * 1024 * 1024) return { ok: false, error: `File too large (${(file.size / 1024 / 1024).toFixed(1)}MB). Max 10MB.` };
+  if (!allowed.includes(file.type)) return { ok: false, error: `Unsupported type ${file.type}` };
+  return { ok: true };
+}
 
 export default VendorProductImport;
