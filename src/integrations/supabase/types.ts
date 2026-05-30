@@ -1364,58 +1364,112 @@ export type Database = {
       }
       imported_products: {
         Row: {
+          attributes: Json | null
+          barcode: string | null
+          brand: string | null
           category: string | null
+          condition: string | null
           created_at: string
+          currency: string | null
           description: string | null
+          discount_price: number | null
+          features: string[] | null
+          height_cm: number | null
           id: string
           image_url: string | null
           images: Json | null
+          length_cm: number | null
+          main_image: string | null
           name: string
           price: number | null
           raw_data: Json | null
           selected: boolean | null
           session_id: string
+          sku: string | null
           source: string | null
+          specifications: Json | null
           stock: number | null
           sub_subcategory: string | null
           subcategory: string | null
+          tags: string[] | null
+          validation_errors: Json | null
           vendor_id: string
+          warranty_period: number | null
+          warranty_unit: string | null
+          weight_kg: number | null
+          width_cm: number | null
         }
         Insert: {
+          attributes?: Json | null
+          barcode?: string | null
+          brand?: string | null
           category?: string | null
+          condition?: string | null
           created_at?: string
+          currency?: string | null
           description?: string | null
+          discount_price?: number | null
+          features?: string[] | null
+          height_cm?: number | null
           id?: string
           image_url?: string | null
           images?: Json | null
+          length_cm?: number | null
+          main_image?: string | null
           name: string
           price?: number | null
           raw_data?: Json | null
           selected?: boolean | null
           session_id: string
+          sku?: string | null
           source?: string | null
+          specifications?: Json | null
           stock?: number | null
           sub_subcategory?: string | null
           subcategory?: string | null
+          tags?: string[] | null
+          validation_errors?: Json | null
           vendor_id: string
+          warranty_period?: number | null
+          warranty_unit?: string | null
+          weight_kg?: number | null
+          width_cm?: number | null
         }
         Update: {
+          attributes?: Json | null
+          barcode?: string | null
+          brand?: string | null
           category?: string | null
+          condition?: string | null
           created_at?: string
+          currency?: string | null
           description?: string | null
+          discount_price?: number | null
+          features?: string[] | null
+          height_cm?: number | null
           id?: string
           image_url?: string | null
           images?: Json | null
+          length_cm?: number | null
+          main_image?: string | null
           name?: string
           price?: number | null
           raw_data?: Json | null
           selected?: boolean | null
           session_id?: string
+          sku?: string | null
           source?: string | null
+          specifications?: Json | null
           stock?: number | null
           sub_subcategory?: string | null
           subcategory?: string | null
+          tags?: string[] | null
+          validation_errors?: Json | null
           vendor_id?: string
+          warranty_period?: number | null
+          warranty_unit?: string | null
+          weight_kg?: number | null
+          width_cm?: number | null
         }
         Relationships: []
       }
