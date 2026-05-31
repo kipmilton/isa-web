@@ -814,51 +814,6 @@ export type Database = {
           },
         ]
       }
-      delivery_costs_config: {
-        Row: {
-          base_cost: number
-          constituency_cost: number
-          county_cost: number
-          created_at: string | null
-          fast_delivery_counties: string[] | null
-          fast_delivery_hours: number | null
-          id: string
-          is_active: boolean | null
-          standard_delivery_hours: number | null
-          updated_at: string | null
-          ward_applicable_counties: string[] | null
-          ward_cost: number
-        }
-        Insert: {
-          base_cost?: number
-          constituency_cost?: number
-          county_cost?: number
-          created_at?: string | null
-          fast_delivery_counties?: string[] | null
-          fast_delivery_hours?: number | null
-          id?: string
-          is_active?: boolean | null
-          standard_delivery_hours?: number | null
-          updated_at?: string | null
-          ward_applicable_counties?: string[] | null
-          ward_cost?: number
-        }
-        Update: {
-          base_cost?: number
-          constituency_cost?: number
-          county_cost?: number
-          created_at?: string | null
-          fast_delivery_counties?: string[] | null
-          fast_delivery_hours?: number | null
-          id?: string
-          is_active?: boolean | null
-          standard_delivery_hours?: number | null
-          updated_at?: string | null
-          ward_applicable_counties?: string[] | null
-          ward_cost?: number
-        }
-        Relationships: []
-      }
       delivery_county_costs: {
         Row: {
           cost: number
@@ -4401,6 +4356,63 @@ export type Database = {
           status?: string
           updated_at?: string
           vendor_id?: string
+        }
+        Relationships: []
+      }
+      vendor_pickup_locations: {
+        Row: {
+          address: string
+          constituency: string | null
+          contact_name: string | null
+          contact_phone: string | null
+          county: string | null
+          created_at: string
+          id: string
+          is_active: boolean
+          is_primary: boolean
+          label: string
+          latitude: number | null
+          longitude: number | null
+          notes: string | null
+          updated_at: string
+          vendor_id: string
+          ward: string | null
+        }
+        Insert: {
+          address: string
+          constituency?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          county?: string | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          is_primary?: boolean
+          label?: string
+          latitude?: number | null
+          longitude?: number | null
+          notes?: string | null
+          updated_at?: string
+          vendor_id: string
+          ward?: string | null
+        }
+        Update: {
+          address?: string
+          constituency?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          county?: string | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          is_primary?: boolean
+          label?: string
+          latitude?: number | null
+          longitude?: number | null
+          notes?: string | null
+          updated_at?: string
+          vendor_id?: string
+          ward?: string | null
         }
         Relationships: []
       }
