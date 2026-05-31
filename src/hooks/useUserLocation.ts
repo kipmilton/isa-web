@@ -75,16 +75,17 @@ export function useUserLocation() {
       // 2. Fall back to profile.
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
-        const { data: profile } = await supabase
+        const { data: profile } = await (supabase as any)
           .from("profiles")
           .select("county,constituency,ward")
           .eq("id", user.id)
           .maybeSingle();
-        if (profile?.county) {
+        const p = profile as { county?: string; constituency?: string; ward?: string } | null;
+        if (p?.county) {
           const next: UserLocation = {
-            county: profile.county,
-            constituency: profile.constituency || undefined,
-            ward: profile.ward || undefined,
+            county: p.county,
+            constituency: p.constituency || undefined,
+            ward: p.ward || undefined,
             source: "profile",
           };
           persist(next);
