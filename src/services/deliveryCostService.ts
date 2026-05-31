@@ -64,35 +64,29 @@ export class DeliveryCostService {
       return this.configCache;
     }
 
+    // New model: a single flat fee comes from the `delivery-quote` edge function
+    // (DELIVERY_FLAT_FEE_KSH env var). The legacy county/constituency/ward
+    // tiers are zeroed out so existing call sites keep working unchanged.
     try {
-      const { data, error } = await supabase
-        .from('delivery_costs_config')
-        .select('*')
-        .eq('is_active', true)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (error || !data) {
-        console.warn('Failed to fetch delivery config, using defaults:', error);
-        return DEFAULT_CONFIG;
-      }
-
+      const { getDeliveryProvider } = await import("@/services/delivery/providers");
+      const quote = await getDeliveryProvider().quote({
+        pickup: {},
+        dropoff: {},
+      });
       this.configCache = {
-        base_cost: Number(data.base_cost) || DEFAULT_CONFIG.base_cost,
-        county_cost: Number(data.county_cost) || DEFAULT_CONFIG.county_cost,
-        constituency_cost: Number(data.constituency_cost) || DEFAULT_CONFIG.constituency_cost,
-        ward_cost: Number(data.ward_cost) || DEFAULT_CONFIG.ward_cost,
-        ward_applicable_counties: data.ward_applicable_counties || DEFAULT_CONFIG.ward_applicable_counties,
-        fast_delivery_counties: data.fast_delivery_counties || DEFAULT_CONFIG.fast_delivery_counties,
-        fast_delivery_hours: data.fast_delivery_hours || DEFAULT_CONFIG.fast_delivery_hours,
-        standard_delivery_hours: data.standard_delivery_hours || DEFAULT_CONFIG.standard_delivery_hours
+        base_cost: quote.fee,
+        county_cost: 0,
+        constituency_cost: 0,
+        ward_cost: 0,
+        ward_applicable_counties: DEFAULT_CONFIG.ward_applicable_counties,
+        fast_delivery_counties: DEFAULT_CONFIG.fast_delivery_counties,
+        fast_delivery_hours: Math.max(1, Math.round(quote.etaMinutes / 60)),
+        standard_delivery_hours: Math.max(1, Math.round(quote.etaMinutes / 60)),
       };
       this.configCacheTime = Date.now();
-
       return this.configCache;
     } catch (error) {
-      console.error('Error fetching delivery config:', error);
+      console.error("Error loading delivery quote, using defaults:", error);
       return DEFAULT_CONFIG;
     }
   }
