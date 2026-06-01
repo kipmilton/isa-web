@@ -2720,6 +2720,7 @@ export type Database = {
           is_anonymized: boolean | null
           last_name: string | null
           location: string | null
+          logo_url: string | null
           marketing_notifications: boolean | null
           phone_number: string | null
           plan: string | null
@@ -2768,6 +2769,7 @@ export type Database = {
           is_anonymized?: boolean | null
           last_name?: string | null
           location?: string | null
+          logo_url?: string | null
           marketing_notifications?: boolean | null
           phone_number?: string | null
           plan?: string | null
@@ -2816,6 +2818,7 @@ export type Database = {
           is_anonymized?: boolean | null
           last_name?: string | null
           location?: string | null
+          logo_url?: string | null
           marketing_notifications?: boolean | null
           phone_number?: string | null
           plan?: string | null
