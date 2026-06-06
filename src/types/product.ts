@@ -24,6 +24,7 @@ export interface Product {
     vendor_serial_number?: string;
     company?: string;
     brand_name?: string;
+    logo_url?: string;
     county?: string;
   };
   pickup_location?: string;
@@ -105,9 +106,11 @@ export interface ProductImage {
 export interface ProductReview {
   id: string;
   product_id: string;
-  user_id: string;
+  customer_id: string;
+  user_id?: string;
   rating: number;
   comment?: string;
+  review_text?: string;
   title?: string;
   is_verified_purchase?: boolean;
   created_at?: string;

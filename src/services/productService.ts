@@ -3,6 +3,25 @@ import { supabase } from "@/integrations/supabase/client";
 import { Product, ProductAttribute, ProductImage, ProductReview } from "@/types/product";
 
 export class ProductService {
+  private static vendorSelect(includeLogo = true) {
+    return `
+        *,
+        vendor:profiles!products_vendor_id_fkey(
+          first_name,
+          last_name,
+          company,
+          brand_name,
+          ${includeLogo ? 'logo_url,' : ''}
+          county
+        )
+      `;
+  }
+
+  private static isMissingLogoColumnError(error: any) {
+    const message = `${error?.message || ''} ${error?.details || ''} ${error?.hint || ''}`;
+    return error?.code === '42703' || message.includes('logo_url');
+  }
+
   static async getProductsByVendor(vendorId: string) {
     return await supabase
       .from('products')
@@ -60,14 +79,21 @@ export class ProductService {
   }
 
   static async getProduct(id: string) {
-    return await supabase
+    let result = await supabase
       .from('products')
-      .select(`
-        *,
-        vendor:profiles!products_vendor_id_fkey(first_name, last_name, company, brand_name, county)
-      `)
+      .select(this.vendorSelect(true))
       .eq('id', id)
       .single();
+
+    if (result.error && this.isMissingLogoColumnError(result.error)) {
+      result = await supabase
+        .from('products')
+        .select(this.vendorSelect(false))
+        .eq('id', id)
+        .single();
+    }
+
+    return result;
   }
 
   static async getProductsFiltered(category?: string, search?: string) {
@@ -172,7 +198,8 @@ export class ProductService {
       .from('product_reviews')
       .select(`
         *,
-        user:profiles!product_reviews_user_id_fkey(first_name, last_name, email)
+        comment:review_text,
+        user:profiles!product_reviews_customer_id_fkey(first_name, last_name, email)
       `)
       .eq('product_id', productId)
       .order('created_at', { ascending: false });
@@ -185,16 +212,27 @@ export class ProductService {
   }
 
   static async createProductReview(review: Omit<ProductReview, 'id' | 'created_at' | 'updated_at'>) {
+    const payload = {
+      product_id: review.product_id,
+      customer_id: review.customer_id || review.user_id,
+      rating: review.rating,
+      review_text: review.comment,
+    };
+
     return await supabase
       .from('product_reviews')
-      .insert([review])
+      .insert([payload])
       .select();
   }
 
   static async updateProductReview(id: string, updates: Partial<ProductReview>) {
+    const payload: Record<string, any> = {};
+    if (typeof updates.rating !== 'undefined') payload.rating = updates.rating;
+    if (typeof updates.comment !== 'undefined') payload.review_text = updates.comment;
+
     return await supabase
       .from('product_reviews')
-      .update(updates)
+      .update(payload)
       .eq('id', id)
       .select();
   }
@@ -204,15 +242,15 @@ export class ProductService {
       .from('product_reviews')
       .delete()
       .eq('id', id)
-      .eq('user_id', userId);
+      .eq('customer_id', userId);
   }
 
   static async getUserReview(productId: string, userId: string) {
     const { data, error } = await supabase
       .from('product_reviews')
-      .select('*')
+      .select('*, comment:review_text')
       .eq('product_id', productId)
-      .eq('user_id', userId)
+      .eq('customer_id', userId)
       .single();
     
     if (error && error.code !== 'PGRST116') { // PGRST116 is "not found"

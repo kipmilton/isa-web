@@ -165,7 +165,7 @@ const AdminAISettings = () => {
               onValueChange={(v) => updateSetting("active_ai_model", v)}
               disabled={switching === "active_ai_model"}
             >
-              <SelectTrigger className="w-[260px]">
+              <SelectTrigger className="w-full sm:w-[260px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

@@ -42,6 +42,7 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: VendorA
     otherHeardAboutUs: '',
     businessName: '',
     brandName: '',
+    logo: null as File | null,
     email: '',
     phone: '',
     businessType: '',
@@ -126,6 +127,24 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: VendorA
     updateProgress();
   };
 
+  const handleLogoUpload = async (file: File | null) => {
+    if (!file) {
+      setFormData(prev => ({ ...prev, logo: null }));
+      return;
+    }
+
+    try {
+      const compressed = await imageCompression(file, {
+        maxSizeMB: 0.5,
+        maxWidthOrHeight: 800,
+        useWebWorker: true,
+      });
+      setFormData(prev => ({ ...prev, logo: compressed }));
+    } catch {
+      setFormData(prev => ({ ...prev, logo: file }));
+    }
+  };
+
   const updateProgress = () => {
     let completedFields = 0;
     let totalFields = 0;
@@ -201,6 +220,26 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: VendorA
     }
   };
 
+  const uploadVendorLogo = async (file: File) => {
+    const fileExt = file.name.split('.').pop();
+    const filePath = `vendor-logos/${userId}/logo-${Date.now()}.${fileExt}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from('product-images')
+      .upload(filePath, file, {
+        cacheControl: '31536000',
+        upsert: true
+      });
+
+    if (uploadError) throw uploadError;
+
+    const { data } = supabase.storage
+      .from('product-images')
+      .getPublicUrl(filePath);
+
+    return data.publicUrl;
+  };
+
   const handleSubmit = async () => {
     setLoading(true);
     try {
@@ -215,6 +254,16 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: VendorA
       // Upload documents (optional - continue even if uploads fail)
       const documentUrls: Record<string, string> = {};
       let uploadWarnings: string[] = [];
+      let logoUrl: string | null = null;
+
+      if (formData.logo) {
+        try {
+          logoUrl = await uploadVendorLogo(formData.logo);
+        } catch (error) {
+          console.error('Failed to upload vendor logo:', error);
+          uploadWarnings.push('Logo upload failed');
+        }
+      }
       
       if (formData.documents.idCard) {
         try {
@@ -251,6 +300,7 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: VendorA
           last_name: formData.brandName.split(' ').slice(1).join(' ') || '',
           company: formData.businessName,
           brand_name: formData.brandName,
+          logo_url: logoUrl,
           business_type: formData.businessType === 'other' ? formData.otherBusinessType : formData.businessType,
           phone_number: formData.phone,
           county: formData.location.county,
@@ -277,6 +327,8 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: VendorA
           step_name: 'application_form',
           step_data: {
             ...formData,
+            logo: undefined,
+            logoUrl,
             captcha_token: captchaToken || null,
             documents: {
               ...documentUrls,
@@ -485,6 +537,45 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: VendorA
                   placeholder="Enter your brand name"
                   className="mt-2 h-12 text-base"
                 />
+              </div>
+
+              <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
+                <div className="mb-3 flex items-start justify-between gap-3">
+                  <div>
+                    <Label htmlFor="vendorLogo" className="text-base font-semibold text-gray-900">Brand Logo</Label>
+                    <p className="mt-1 text-sm text-gray-500">Optional. Buyers will see this beside your supplier name.</p>
+                  </div>
+                  {formData.logo && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setFormData(prev => ({ ...prev, logo: null }))}
+                    >
+                      Skip for now
+                    </Button>
+                  )}
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-white">
+                    {formData.logo ? (
+                      <img
+                        src={URL.createObjectURL(formData.logo)}
+                        alt="Brand logo preview"
+                        className="h-full w-full object-contain p-1"
+                      />
+                    ) : (
+                      <Upload className="h-5 w-5 text-gray-400" />
+                    )}
+                  </div>
+                  <Input
+                    id="vendorLogo"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={(e) => handleLogoUpload(e.target.files?.[0] || null)}
+                    className="bg-white"
+                  />
+                </div>
               </div>
             </div>
           </div>

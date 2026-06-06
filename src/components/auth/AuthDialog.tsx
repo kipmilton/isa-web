@@ -610,7 +610,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl p-0 max-h-[90vh]">
+      <DialogContent className="w-[min(95vw,1120px)] max-w-[1120px] p-0 max-h-[90vh]">
         <DialogHeader className="sr-only">
           <DialogTitle>
             {isSignUp ? 'New User Signup' : 'Current User Login'}
@@ -623,9 +623,9 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
           </DialogDescription>
         </DialogHeader>
         <ScrollArea className="max-h-[85vh]">
-          <div className="flex min-h-[600px]">
+          <div className="flex flex-col md:flex-row min-h-[min(60vh,600px)]">
           {/* Left Side - Form */}
-          <div className="flex-1 p-8">
+          <div className="flex-1 p-6 sm:p-8">
             <div className="max-w-md mx-auto">
               <h2 className="text-2xl font-bold text-gray-900 mb-2">
                 {isSignUp ? 'New User Signup' : 'Current User Login'}

@@ -29,7 +29,8 @@ import {
   CheckSquare,
   Crown,
   BarChart3,
-  Brain
+  Brain,
+  Clock
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -74,6 +75,7 @@ export function AdminSidebar({ activeSection, onSectionChange, onLogout, userNam
     { id: 'vendor_guidelines', label: 'Vendor Guidelines', icon: FileText },
     { id: 'moderation', label: 'Chat Moderation', icon: Shield },
     { id: 'ai_settings', label: 'AI Settings', icon: Brain },
+    { id: 'waitlist', label: 'Waitlist', icon: Clock },
     { id: 'settings', label: 'Settings', icon: Settings },
   ];
 

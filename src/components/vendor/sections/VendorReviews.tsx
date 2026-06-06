@@ -46,13 +46,14 @@ const VendorReviews = ({ vendorId }: VendorReviewsProps) => {
         .from('product_reviews')
         .select(`
           *,
+          comment:review_text,
           products!inner (
             id,
             name,
             main_image,
             vendor_id
           ),
-          profiles (
+          profiles!product_reviews_customer_id_fkey (
             first_name,
             last_name
           )

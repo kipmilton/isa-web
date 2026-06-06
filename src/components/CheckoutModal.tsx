@@ -5,7 +5,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { X, Check, Download, Truck } from 'lucide-react';
+import { X, Check, Truck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { OrderService } from '@/services/orderService';
 import { NotificationService } from '@/services/notificationService';
@@ -17,6 +17,8 @@ import { useUISound } from '@/contexts/SoundContext';
 import { supabase } from '@/integrations/supabase/client';
 import ShoppingExperienceRating from '@/components/checkout/ShoppingExperienceRating';
 import { useNavigate } from 'react-router-dom';
+
+const TEST_DELIVERY_FEE_KES = 1;
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -68,7 +70,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const navigate = useNavigate();
 
   const subtotal = cartItems.reduce((sum, item) => sum + (item.product.price * item.quantity), 0);
-  const deliveryFee = totalDeliveryCost || 500;
+  const deliveryFee = TEST_DELIVERY_FEE_KES;
   const totalAmount = subtotal + deliveryFee;
 
   const formatPrice = (price: number) => {
@@ -279,18 +281,19 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
     setShowPesaPal(false);
   };
 
-  const downloadReceipt = () => {
-    const receiptContent = `Order Receipt\nOrder #: ${orderNumber}\nDate: ${new Date().toLocaleDateString()}\nCustomer: ${contactInfo.email}\nPhone: ${contactInfo.phone}\nWhatsApp: ${contactInfo.whatsapp}\n\nItems:\n${cartItems.map(item => `${item.product.name} x${item.quantity} - ${formatPrice(item.product.price * item.quantity)}`).join('\n')}\n\nSubtotal: ${formatPrice(subtotal)}\nDelivery Fee: ${formatPrice(deliveryFee)}\nTotal: ${formatPrice(totalAmount)}\n\nDelivery Address: ${deliveryAddress}\nDelivery Method: MyPlug Delivery\nPayment Method: PesaPal\n    `;
-    const blob = new Blob([receiptContent], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `order-${orderNumber}.txt`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  };
+  const renderSuccessActions = () => (
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <Button onClick={onClose} variant="outline" className="w-full">
+        Close
+      </Button>
+      <Button onClick={() => { onClose(); navigate('/my-orders'); }} className="w-full">
+        View Orders
+      </Button>
+      <Button onClick={() => { onClose(); navigate('/shipping'); }} variant="outline" className="w-full">
+        Track Shipping
+      </Button>
+    </div>
+  );
 
   if (!isOpen) return null;
 
@@ -315,6 +318,9 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   onComplete={handleRatingComplete}
                   onSkip={handleSkipRating}
                 />
+                <div className="mt-6">
+                  {renderSuccessActions()}
+                </div>
               </>
             ) : (
               <div className="text-center">
@@ -324,16 +330,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Order Confirmed!</h3>
                 <p className="text-gray-600 dark:text-gray-300 mb-4">Order #{orderNumber}</p>
                 <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">Your order will be delivered to your address. You can follow the next steps from My Orders.</p>
-                <div className="space-y-2">
-                  <Button onClick={() => { onClose(); navigate('/my-orders'); }} className="w-full">
-                    View My Orders
-                  </Button>
-                  <Button onClick={downloadReceipt} className="w-full" variant="outline">
-                    <Download className="w-4 h-4 mr-2" />
-                    Download Receipt
-                  </Button>
-                  <Button onClick={onClose} className="w-full" variant="outline">Continue Shopping</Button>
-                </div>
+                {renderSuccessActions()}
               </div>
             )}
           </CardContent>
@@ -446,29 +443,15 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     <div className="text-center py-4">
                       <p className="text-sm text-muted-foreground">Calculating delivery costs...</p>
                     </div>
-                  ) : vendorDeliveryGroups.length > 0 ? (
-                    <div className="space-y-3">
-                      {vendorDeliveryGroups.map((group, groupIndex) => (
-                        <div key={groupIndex} className="flex justify-between items-center py-2 border-b border-muted last:border-0">
-                          <div>
-                            <p className="font-medium text-foreground text-sm">{group.vendorName}</p>
-                            <p className="text-xs text-muted-foreground">
-                              {group.products.length} item{group.products.length > 1 ? 's' : ''}
-                            </p>
-                          </div>
-                          <span className="font-bold text-primary">
-                            KSh {group.deliveryCost.totalCost.toLocaleString()}
-                          </span>
-                        </div>
-                      ))}
-                      
-                      {/* Total */}
-                      <div className="flex justify-between items-center pt-3 border-t border-primary/20">
-                        <span className="font-semibold text-foreground">Total Delivery:</span>
-                        <span className="font-bold text-primary text-lg">
-                          KSh {totalDeliveryCost.toLocaleString()}
-                        </span>
+                  ) : deliveryLocation.county ? (
+                    <div className="flex justify-between items-center gap-4">
+                      <div>
+                        <p className="font-medium text-foreground text-sm">Temporary payment test fee</p>
+                        <p className="text-xs text-muted-foreground">Normal delivery rates are bypassed for checkout testing.</p>
                       </div>
+                      <span className="font-bold text-primary text-lg">
+                        KSh {deliveryFee.toLocaleString()}
+                      </span>
                     </div>
                   ) : (
                     <div className="text-sm text-muted-foreground text-center py-3">
@@ -521,7 +504,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-600 dark:text-gray-300">Delivery Fee:</span>
-                    <span className="text-gray-900 dark:text-white">{formatPrice(deliveryFee)}</span>
+                    <span className="text-gray-900 dark:text-white">{formatPrice(deliveryFee)} <span className="text-xs text-muted-foreground">(test)</span></span>
                   </div>
                   <Separator />
                   <div className="flex justify-between text-lg font-bold">

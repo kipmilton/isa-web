@@ -40,9 +40,8 @@ export default function PaymentSuccess() {
 
           if (data?.status === "success") {
             setStatus("success");
-            setMessage("Payment confirmed! Redirecting to your orders...");
+            setMessage("Payment confirmed. Your order is ready to view.");
             toast({ title: "Payment successful", description: "Thanks — your order is confirmed." });
-            setTimeout(() => navigate("/my-orders", { replace: true }), 2500);
             return;
           }
           if (data?.status === "failed") {
@@ -86,8 +85,15 @@ export default function PaymentSuccess() {
           {merchantRef && (
             <p className="text-xs text-muted-foreground">Reference: {merchantRef}</p>
           )}
+          {status === "success" && (
+            <div className="grid grid-cols-1 gap-2 pt-2 sm:grid-cols-3">
+              <Button variant="outline" onClick={() => navigate("/shop")}>Close</Button>
+              <Button onClick={() => navigate("/my-orders")}>View Orders</Button>
+              <Button variant="outline" onClick={() => navigate("/shipping")}>Track Shipping</Button>
+            </div>
+          )}
           {status !== "checking" && status !== "success" && (
-            <div className="flex gap-2 justify-center pt-2">
+            <div className="grid grid-cols-1 gap-2 pt-2 sm:grid-cols-2">
               <Button variant="outline" onClick={() => navigate("/my-orders")}>My Orders</Button>
               <Button onClick={() => navigate("/shop")}>Continue Shopping</Button>
             </div>

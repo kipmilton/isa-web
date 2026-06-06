@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Heart, ShoppingCart, Star, ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -28,6 +29,7 @@ interface ProductDetails extends ChatProduct {
   images?: string[];
   attributes?: Record<string, string>;
   vendor_name?: string;
+  vendor_logo_url?: string;
   vendor_county?: string;
   original_price?: number;
   warranty_info?: string;
@@ -79,11 +81,19 @@ const ChatProductQuickView = ({ product, open, onClose, onAddToCart, onToggleLik
     setLoading(true);
     try {
       // Fetch product details
-      const { data: productData, error } = await supabase
+      let { data: productData, error } = await supabase
         .from('products')
-        .select('*, profiles!products_vendor_id_fkey(first_name, last_name, company, brand_name, county)')
+        .select('*, profiles!products_vendor_id_fkey(first_name, last_name, company, brand_name, logo_url, county)')
         .eq('id', productId)
         .single();
+
+      if (error && `${error.message || ''} ${error.details || ''} ${error.hint || ''}`.includes('logo_url')) {
+        ({ data: productData, error } = await supabase
+          .from('products')
+          .select('*, profiles!products_vendor_id_fkey(first_name, last_name, company, brand_name, county)')
+          .eq('id', productId)
+          .single());
+      }
 
       if (error) throw error;
 
@@ -119,6 +129,7 @@ const ChatProductQuickView = ({ product, open, onClose, onAddToCart, onToggleLik
         images,
         attributes,
         vendor_name: vendorName,
+        vendor_logo_url: vendor?.logo_url || '',
         vendor_county: vendor?.county || productData.pickup_county || '',
         rating: productData.rating || (3.5 + Math.random() * 1.5),
         review_count: productData.review_count || Math.floor(Math.random() * 50) + 5
@@ -352,8 +363,21 @@ const ChatProductQuickView = ({ product, open, onClose, onAddToCart, onToggleLik
 
               {/* Vendor */}
               {details.vendor_name && (
-                <div className="text-sm text-gray-600">
-                  Supplier: <span className="font-medium">{details.vendor_name}</span>
+                <div className="flex items-center gap-3 rounded-lg border bg-gray-50 p-3">
+                  <Avatar className="h-10 w-10 rounded-lg border bg-white">
+                    <AvatarImage
+                      src={details.vendor_logo_url || undefined}
+                      alt={`${details.vendor_name} logo`}
+                      className="object-contain p-1"
+                    />
+                    <AvatarFallback className="rounded-lg text-xs font-semibold">
+                      {details.vendor_name.slice(0, 2).toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0">
+                    <span className="text-xs font-medium uppercase tracking-wide text-gray-500">Supplier</span>
+                    <p className="truncate text-sm font-semibold text-gray-900">{details.vendor_name}</p>
+                  </div>
                 </div>
               )}
 

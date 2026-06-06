@@ -58,8 +58,8 @@ const VendorSidebar = ({ activeSection, onSectionChange, onLogout, userName, isM
 
   return (
     <div className={cn(
-      "h-screen bg-white border-r border-gray-200 flex flex-col transition-all duration-300",
-      isMobile ? "w-64" : isCollapsed ? "w-16" : "w-64"
+      "h-screen max-h-screen overflow-y-auto bg-white border-r border-gray-200 flex flex-col transition-all duration-300",
+      isMobile ? "w-full sm:w-64" : isCollapsed ? "w-16" : "w-64"
     )}>
       {/* Header */}
       <div className="p-4 border-b border-gray-200">

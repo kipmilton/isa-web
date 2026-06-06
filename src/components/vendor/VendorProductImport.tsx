@@ -706,7 +706,7 @@ const EditProductCard = ({
             ) : (
               <div className="w-24 h-24 bg-muted rounded flex items-center justify-center"><ImageIcon className="w-8 h-8 text-muted-foreground" /></div>
             )}
-            <div className="flex flex-col gap-2 flex-1 min-w-[200px]">
+            <div className="flex flex-col gap-2 flex-1 min-w-0">
               <Input placeholder="Image URL" value={product.main_image || product.image_url || ''}
                 onChange={e => patch({ main_image: e.target.value, image_url: e.target.value })}
                 onBlur={e => blur({ main_image: e.target.value, image_url: e.target.value })} />
@@ -739,7 +739,7 @@ const EditProductCard = ({
               )}
             </div>
             <div className="flex gap-2 flex-wrap">
-              <Input placeholder="https://..." value={newGalleryUrl} onChange={e => setNewGalleryUrl(e.target.value)} className="flex-1 min-w-[200px]" />
+              <Input placeholder="https://..." value={newGalleryUrl} onChange={e => setNewGalleryUrl(e.target.value)} className="flex-1 min-w-0" />
               <Button type="button" variant="outline" size="sm" onClick={addGalleryUrl}><Plus className="w-4 h-4 mr-1" /> Add URL</Button>
               <label>
                 <input type="file" accept="image/*" multiple className="hidden"

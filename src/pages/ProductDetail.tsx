@@ -49,7 +49,7 @@ const ProductDetail = () => {
   const [productImages, setProductImages] = useState<ProductImage[]>([]);
   const [productAttributes, setProductAttributes] = useState<ProductAttribute[]>([]);
   const [productReviews, setProductReviews] = useState<ProductReview[]>([]);
-  const [vendorInfo, setVendorInfo] = useState<{ first_name?: string; last_name?: string; company?: string; brand_name?: string; county?: string } | null>(null);
+  const [vendorInfo, setVendorInfo] = useState<{ first_name?: string; last_name?: string; company?: string; brand_name?: string; logo_url?: string; county?: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [showImageModal, setShowImageModal] = useState(false);
@@ -241,9 +241,12 @@ const ProductDetail = () => {
     try {
       const productResult = await ProductService.getProduct(productId!);
       if (productResult.error) throw new Error("Product not found");
-      setProduct(productResult.data as Product);
+            setProduct(productResult.data as Product);
 
-             const imagesResult = await ProductService.getProductImages(productId!);
+            // Debug: log product fetch result to help diagnose missing vendor info
+            try { console.debug('ProductService.getProduct result:', productResult.data); } catch (e) {}
+
+            const imagesResult = await ProductService.getProductImages(productId!);
        setProductImages(imagesResult as unknown as ProductImage[]);
 
        const attributesResult = await ProductService.getProductAttributes(productId!);
@@ -255,7 +258,21 @@ const ProductDetail = () => {
        // Get vendor information from the product data
        if (productResult.data.vendor) {
          setVendorInfo(productResult.data.vendor);
+        try { console.debug('Vendor info set from product relation:', productResult.data.vendor); } catch (e) {}
+       } else if (productResult.data.vendor_id) {
+         const { data: vendorProfile, error: vendorError } = await supabase
+           .from('profiles')
+           .select('first_name, last_name, company, brand_name, logo_url, county')
+           .eq('id', productResult.data.vendor_id)
+           .single();
+
+         if (vendorProfile && !vendorError) {
+           setVendorInfo(vendorProfile as any);
+          try { console.debug('Vendor info fetched from profiles fallback:', vendorProfile); } catch (e) {}
+         }
        }
+      // If vendor still not set, log that for debugging
+      try { if (!productResult.data.vendor && !productResult.data.vendor_id) console.warn('No vendor relation found on product', productResult.data.id); } catch (e) {}
 
       if (imagesResult.length === 0 && productResult.data.main_image) {
         setProductImages([{
@@ -481,7 +498,7 @@ const ProductDetail = () => {
       } else {
         await ProductService.createProductReview({
           product_id: product.id,
-          user_id: user.id,
+          customer_id: user.id,
           rating: reviewRating,
           comment: reviewText
         });
@@ -888,19 +905,31 @@ const ProductDetail = () => {
                <CardHeader>
                  <CardTitle className="text-lg">Supplier Information</CardTitle>
                </CardHeader>
-               <CardContent className="space-y-2">
-                 <div>
-                   <span className="text-sm font-medium text-gray-600">Supplier:</span>
-                   <p className="text-sm">
-                     {vendorInfo?.brand_name 
-                       ? vendorInfo.brand_name
-                       : vendorInfo?.company 
-                         ? vendorInfo.company
-                         : vendorInfo 
-                           ? `${vendorInfo.first_name || ''} ${vendorInfo.last_name || ''}`.trim() || 'Unknown Supplier'
-                           : 'Unknown Supplier'
-                     }
-                   </p>
+               <CardContent className="space-y-3">
+                 <div className="flex items-center gap-3 rounded-lg border bg-gray-50 p-3">
+                   <Avatar className="h-11 w-11 rounded-lg border bg-white">
+                     <AvatarImage
+                       src={vendorInfo?.logo_url || undefined}
+                       alt={vendorInfo?.brand_name || vendorInfo?.company || 'Supplier logo'}
+                       className="object-contain p-1"
+                     />
+                     <AvatarFallback className="rounded-lg text-sm font-semibold">
+                       {(vendorInfo?.brand_name || vendorInfo?.company || 'MP').slice(0, 2).toUpperCase()}
+                     </AvatarFallback>
+                   </Avatar>
+                   <div className="min-w-0">
+                     <span className="text-xs font-medium uppercase tracking-wide text-gray-500">Supplier</span>
+                     <p className="truncate text-sm font-semibold text-gray-900">
+                       {vendorInfo?.brand_name 
+                         ? vendorInfo.brand_name
+                         : vendorInfo?.company 
+                           ? vendorInfo.company
+                           : vendorInfo 
+                             ? `${vendorInfo.first_name || ''} ${vendorInfo.last_name || ''}`.trim() || 'Unknown Supplier'
+                             : 'Unknown Supplier'
+                       }
+                     </p>
+                   </div>
                  </div>
                  <div>
                     <span className="text-sm font-medium text-gray-600">Location:</span>

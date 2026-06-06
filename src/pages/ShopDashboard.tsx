@@ -307,7 +307,8 @@ const ShopDashboard = () => {
         .from('product_reviews')
         .select(`
           *,
-          profiles!inner (
+          comment:review_text,
+          profiles!product_reviews_customer_id_fkey (
             first_name,
             last_name
           )
@@ -331,9 +332,9 @@ const ShopDashboard = () => {
         .from('product_reviews')
         .insert({
           product_id: productId,
-          user_id: user.id,
+          customer_id: user.id,
           rating: reviewRating,
-          comment: reviewText,
+          review_text: reviewText,
           title: `${reviewRating} star review`
         });
 
@@ -1181,7 +1182,7 @@ const ShopDashboard = () => {
                 const isInCart = cartItems.some((item: any) => item.product_id === product.id);
                 return (
                   <Card key={product.id} className="group hover:shadow-xl transition-all duration-300 hover:-translate-y-1 bg-white rounded-lg sm:rounded-xl overflow-hidden border-0 shadow-md">
-                    <div className="relative h-80 sm:h-60 overflow-hidden bg-gray-100">
+                    <div className="relative h-64 sm:h-60 overflow-hidden bg-gray-100">
                       <ProductImageFallback
                         product={product}
                         className="h-full w-full object-cover object-center group-hover:scale-110 transition-transform duration-300 cursor-pointer"
@@ -1302,7 +1303,7 @@ const ShopDashboard = () => {
       {/* Product Reviews Modal */}
       {showProductReviews && (
         <Dialog open={!!showProductReviews} onOpenChange={() => setShowProductReviews(null)}>
-          <DialogContent className="w-[95vw] max-w-2xl max-h-[85vh] overflow-y-auto">
+          <DialogContent className="w-[min(95vw,800px)] max-w-2xl max-h-[85vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Product Reviews & Ratings</DialogTitle>
               <DialogDescription className="sr-only">
@@ -1401,7 +1402,7 @@ const ShopDashboard = () => {
           setNewWishlistGroupName('');
         }
       }}>
-        <DialogContent className="w-[95vw] max-w-md">
+        <DialogContent className="w-[min(95vw,440px)] max-w-md">
           <DialogHeader>
             <DialogTitle>Name this wishlist group</DialogTitle>
             <DialogDescription>
@@ -1488,7 +1489,7 @@ const ShopDashboard = () => {
           setNewCartName('');
         }
       }}>
-        <DialogContent className="w-[95vw] max-w-md">
+        <DialogContent className="w-[min(95vw,440px)] max-w-md">
           <DialogHeader>
             <DialogTitle>Name this cart</DialogTitle>
             <DialogDescription>
@@ -1567,7 +1568,7 @@ const ShopDashboard = () => {
 
       {/* Ask MyPlug Welcome Dialog */}
       <Dialog open={showAskIsaDialog} onOpenChange={setShowAskIsaDialog}>
-        <DialogContent className="w-[95vw] max-w-md text-center">
+        <DialogContent className="w-[min(95vw,440px)] max-w-md text-center">
           <DialogHeader>
             <DialogTitle className="sr-only">Ask MyPlug Chatbot Introduction</DialogTitle>
             <DialogDescription className="sr-only">

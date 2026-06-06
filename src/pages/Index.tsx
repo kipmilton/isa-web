@@ -23,6 +23,7 @@ import safeSessionStorage from "@/lib/safeSessionStorage";
 import safeStorage from "@/lib/safeStorage";
 
 const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.myplugshopke.app";
+const APP_STORE_URL = "https://apps.apple.com/us/app/myplug-shop-through-chat/id6762205728";
 
 const Index = () => {
   const { user, loading } = useAuth();
@@ -381,18 +382,18 @@ const Index = () => {
       <section className="py-20 px-4">
         <div className="container mx-auto text-center">
           <div className="flex justify-center mb-6 animate-fade-in">
-            <img src="/myplug-loading.png" alt="MyPlug Logo" className="h-40 w-40" />
+            <img src="/myplug-loading.png" alt="MyPlug Logo" className="h-28 w-28 sm:h-40 sm:w-40" />
           </div>
-          <h1 className="text-4xl md:text-6xl font-bold text-gray-900 mb-6 animate-fade-in">
+          <h1 className="text-3xl sm:text-4xl md:text-6xl font-bold text-gray-900 mb-6 animate-fade-in">
             Shop Smarter, Through Chat
           </h1>
-          <p className="text-xl text-gray-600 mb-8 max-w-2xl mx-auto animate-fade-in">
+          <p className="text-base sm:text-lg text-gray-600 mb-8 max-w-2xl mx-auto animate-fade-in">
             Discover fashion, lifestyle & essentials curated just for you — powered by AI.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center animate-fade-in">
             <Button 
               size="lg" 
-              className="bg-orange-500 hover:bg-orange-600 text-white px-8 py-3 hover-scale"
+              className="bg-orange-500 hover:bg-orange-600 text-white px-6 sm:px-8 py-3 hover-scale"
               onClick={handleTryMyPlug}
             >
               Shop Through Chat
@@ -400,13 +401,13 @@ const Index = () => {
             <Button 
               size="lg" 
               variant="outline" 
-              className="border-orange-500 text-orange-600 hover:bg-orange-50 px-8 py-3 hover-scale"
+              className="border-orange-500 text-orange-600 hover:bg-orange-50 px-6 sm:px-8 py-3 hover-scale"
               onClick={handleShopOnWeb}
             >
               Shop On The Web
             </Button>
           </div>
-          <p className="text-sm text-gray-500 mt-4 animate-fade-in">
+          <p className="text-sm sm:text-base text-gray-500 mt-4 animate-fade-in">
             Developed in Kenya. Designed for Trust. Built for Africa.
           </p>
         </div>
@@ -418,19 +419,21 @@ const Index = () => {
           <div className="flex justify-center mb-4 animate-scale-in">
             <Smartphone className="h-12 w-12 text-white" />
           </div>
-          <h2 className="text-3xl font-bold text-white mb-4">Shop on the Go</h2>
-          <p className="text-white/90 mb-6 max-w-xl mx-auto">
+          <h2 className="text-2xl sm:text-3xl font-bold text-white mb-4">Shop on the Go</h2>
+          <p className="text-sm sm:text-base text-white/90 mb-6 max-w-xl mx-auto">
             Download our mobile app for iOS and Android. Get personalized recommendations anywhere, anytime.
           </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button variant="outline" className="bg-white text-orange-600 hover:bg-gray-50 border-0 hover-scale flex items-center">
-              <Apple className="h-6 w-6 mr-2" />
-              Download on the App Store
-            </Button>
-            <a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer">
-              <Button variant="outline" className="bg-white text-orange-600 hover:bg-gray-50 border-0 hover-scale flex items-center">
-                <Play className="h-6 w-6 mr-2" />
-                Get it on Google Play Store
+          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+            <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" className="w-full sm:w-auto">
+              <Button variant="outline" className="w-full bg-white text-orange-600 hover:bg-gray-50 border-0 hover-scale flex items-center justify-center gap-2 px-6 py-3">
+                <Apple className="h-6 w-6" />
+                Download on the App Store
+              </Button>
+            </a>
+            <a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer" className="w-full sm:w-auto">
+              <Button variant="outline" className="w-full bg-white text-orange-600 hover:bg-gray-50 border-0 hover-scale flex items-center justify-center gap-2 px-6 py-3">
+                <Play className="h-6 w-6" />
+                Get it on Google Play
               </Button>
             </a>
           </div>
@@ -440,21 +443,21 @@ const Index = () => {
       {/* How MyPlug Works */}
       <section id="how-it-works" className="py-20 bg-white overflow-hidden">
         <div className="container mx-auto px-4">
-          <h2 className="text-4xl font-bold text-gray-900 text-center mb-16 animate-fade-in">
+          <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 text-center mb-16 animate-fade-in">
             How MyPlug Works for You
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
             <div className="text-center group animate-fade-in">
-              <div className="w-20 h-20 bg-gradient-to-br from-orange-100 to-orange-200 rounded-full flex items-center justify-center mx-auto mb-6 group-hover:scale-110 transition-transform duration-300 shadow-lg">
-                <MessageCircle className="h-10 w-10 text-orange-600" />
+              <div className="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-orange-100 to-orange-200 rounded-full flex items-center justify-center mx-auto mb-6 group-hover:scale-110 transition-transform duration-300 shadow-lg">
+                <MessageCircle className="h-8 w-8 sm:h-10 sm:w-10 text-orange-600" />
               </div>
               <div className="relative">
                 <div className="absolute -top-2 -right-2 w-8 h-8 bg-orange-500 text-white rounded-full flex items-center justify-center text-lg font-bold">
                   1
                 </div>
-                <h3 className="text-2xl font-semibold text-gray-800 mb-4">Ask us anything</h3>
+                <h3 className="text-xl sm:text-2xl font-semibold text-gray-800 mb-4">Ask us anything</h3>
               </div>
-              <p className="text-gray-600 text-lg leading-relaxed">
+              <p className="text-base sm:text-lg text-gray-600 leading-relaxed">
                 WhatsApp-style chat interface. Tell us what you're looking for, your style, and budget.
               </p>
               <div className="mt-4 p-3 bg-orange-50 rounded-lg border border-orange-100">
@@ -462,8 +465,8 @@ const Index = () => {
               </div>
             </div>
             <div className="text-center group animate-fade-in" style={{animationDelay: '0.2s'}}>
-              <div className="w-20 h-20 bg-gradient-to-br from-green-100 to-green-200 rounded-full flex items-center justify-center mx-auto mb-6 group-hover:scale-110 transition-transform duration-300 shadow-lg">
-                <Search className="h-10 w-10 text-green-600" />
+              <div className="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-green-100 to-green-200 rounded-full flex items-center justify-center mx-auto mb-6 group-hover:scale-110 transition-transform duration-300 shadow-lg">
+                <Search className="h-8 w-8 sm:h-10 sm:w-10 text-green-600" />
               </div>
               <div className="relative">
                 <div className="absolute -top-2 -right-2 w-8 h-8 bg-green-500 text-white rounded-full flex items-center justify-center text-lg font-bold">
@@ -479,8 +482,8 @@ const Index = () => {
               </div>
             </div>
             <div className="text-center group animate-fade-in" style={{animationDelay: '0.4s'}}>
-              <div className="w-20 h-20 bg-gradient-to-br from-blue-100 to-blue-200 rounded-full flex items-center justify-center mx-auto mb-6 group-hover:scale-110 transition-transform duration-300 shadow-lg">
-                <ShoppingBag className="h-10 w-10 text-blue-600" />
+              <div className="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-blue-100 to-blue-200 rounded-full flex items-center justify-center mx-auto mb-6 group-hover:scale-110 transition-transform duration-300 shadow-lg">
+                <ShoppingBag className="h-8 w-8 sm:h-10 sm:w-10 text-blue-600" />
               </div>
               <div className="relative">
                 <div className="absolute -top-2 -right-2 w-8 h-8 bg-blue-500 text-white rounded-full flex items-center justify-center text-lg font-bold">

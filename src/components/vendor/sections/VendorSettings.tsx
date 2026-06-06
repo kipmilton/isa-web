@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { User, CreditCard, Settings as SettingsIcon, Phone, CreditCard as CreditCardIcon, Trash2, Edit2, Plus, Building as BankIcon } from "lucide-react";
+import { User, CreditCard, Settings as SettingsIcon, Phone, CreditCard as CreditCardIcon, Trash2, Edit2, Plus, Building as BankIcon, Upload, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -26,11 +26,14 @@ const VendorSettings = ({ vendorId, defaultTab = 'account', showUpgradeModal = f
     email: '',
     phone_number: '',
     brand_name: '',
+    logo_url: '',
     company: '',
     business_type: '',
     county: '',
     location: ''
   });
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [removeLogo, setRemoveLogo] = useState(false);
   const [payoutSettings, setPayoutSettings] = useState({
     mpesa_number: '',
     mpesa_name: '',
@@ -119,6 +122,7 @@ const VendorSettings = ({ vendorId, defaultTab = 'account', showUpgradeModal = f
           email: data.email || '',
           phone_number: data.phone_number || '',
           brand_name: data.brand_name || '',
+          logo_url: data.logo_url || '',
           company: data.company || '',
           business_type: data.business_type || '',
           county: data.county || '',
@@ -155,6 +159,7 @@ const VendorSettings = ({ vendorId, defaultTab = 'account', showUpgradeModal = f
   const updateProfile = async () => {
     setLoading(true);
     try {
+      const nextLogoUrl = removeLogo ? '' : logoFile ? await uploadVendorLogo(logoFile) : profile.logo_url;
       const { error } = await supabase
         .from('profiles')
         .update({
@@ -162,6 +167,7 @@ const VendorSettings = ({ vendorId, defaultTab = 'account', showUpgradeModal = f
           last_name: profile.last_name,
           phone_number: profile.phone_number,
           brand_name: profile.brand_name,
+          logo_url: nextLogoUrl,
           company: profile.company,
           business_type: profile.business_type,
           county: profile.county,
@@ -177,6 +183,9 @@ const VendorSettings = ({ vendorId, defaultTab = 'account', showUpgradeModal = f
         title: "Profile Updated",
         description: "Your profile has been updated successfully.",
       });
+      setProfile(prev => ({ ...prev, logo_url: nextLogoUrl }));
+      setLogoFile(null);
+      setRemoveLogo(false);
     } catch (error) {
       console.error('Error updating profile:', error);
       toast({
@@ -187,6 +196,26 @@ const VendorSettings = ({ vendorId, defaultTab = 'account', showUpgradeModal = f
     } finally {
       setLoading(false);
     }
+  };
+
+  const uploadVendorLogo = async (file: File): Promise<string> => {
+    const fileExt = file.name.split('.').pop();
+    const filePath = `vendor-logos/${vendorId}/logo-${Date.now()}.${fileExt}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from('product-images')
+      .upload(filePath, file, {
+        cacheControl: '31536000',
+        upsert: true
+      });
+
+    if (uploadError) throw uploadError;
+
+    const { data } = supabase.storage
+      .from('product-images')
+      .getPublicUrl(filePath);
+
+    return data.publicUrl;
   };
 
   const updatePayoutSettings = async () => {
@@ -569,6 +598,58 @@ const VendorSettings = ({ vendorId, defaultTab = 'account', showUpgradeModal = f
                   className="text-sm sm:text-base"
                 />
                 <p className="text-xs text-gray-500 mt-1">This will be shown to customers as the supplier name.</p>
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
+              <div className="mb-3 flex items-start justify-between gap-3">
+                <div>
+                  <Label htmlFor="brand_logo" className="text-sm">Brand Logo</Label>
+                  <p className="mt-1 text-xs text-gray-500">Displayed to buyers under supplier information.</p>
+                </div>
+                {(profile.logo_url || logoFile) && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setLogoFile(null);
+                      setRemoveLogo(true);
+                    }}
+                  >
+                    <X className="mr-2 h-4 w-4" />
+                    Remove
+                  </Button>
+                )}
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-white">
+                  {logoFile ? (
+                    <img
+                      src={URL.createObjectURL(logoFile)}
+                      alt="New brand logo preview"
+                      className="h-full w-full object-contain p-1"
+                    />
+                  ) : profile.logo_url && !removeLogo ? (
+                    <img
+                      src={profile.logo_url}
+                      alt="Current brand logo"
+                      className="h-full w-full object-contain p-1"
+                    />
+                  ) : (
+                    <Upload className="h-5 w-5 text-gray-400" />
+                  )}
+                </div>
+                <Input
+                  id="brand_logo"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={(e) => {
+                    setLogoFile(e.target.files?.[0] || null);
+                    setRemoveLogo(false);
+                  }}
+                  className="bg-white text-sm sm:text-base"
+                />
               </div>
             </div>
 
