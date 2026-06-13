@@ -97,18 +97,24 @@ const AdminWaitlist = () => {
 
 
   const filtered = useMemo(() => {
-    if (!q.trim()) return rows;
+    let base = rows;
+    if (typeFilter !== 'all') {
+      base = base.filter(r => (r.user_type || 'customer') === typeFilter);
+    }
+    if (!q.trim()) return base;
     const needle = q.toLowerCase();
-    return rows.filter(r =>
+    return base.filter(r =>
       (r.email || '').toLowerCase().includes(needle) ||
       (r.first_name || '').toLowerCase().includes(needle) ||
       (r.last_name || '').toLowerCase().includes(needle) ||
+      (r.county || '').toLowerCase().includes(needle) ||
+      (r.detected_city || '').toLowerCase().includes(needle) ||
       (r.categories || []).join(',').toLowerCase().includes(needle)
     );
-  }, [rows, q]);
+  }, [rows, q, typeFilter]);
 
   const exportCsv = () => {
-    const headers = ['Email','First Name','Last Name','Status','Categories','Expected Solution','Fulfillment','Exciting Feature','Additional','Submitted At'];
+    const headers = ['Type','Email','First Name','Last Name','County','City','Region','Source','Status','Categories','Expected Solution','Fulfillment','Exciting Feature','Additional','Submitted At'];
     const escape = (v: any) => {
       const s = (v ?? '').toString().replace(/"/g, '""');
       return `"${s}"`;
@@ -116,7 +122,10 @@ const AdminWaitlist = () => {
     const lines = [headers.join(',')];
     for (const r of filtered) {
       lines.push([
-        r.email, r.first_name, r.last_name, r.access_status,
+        r.user_type || 'customer',
+        r.email, r.first_name, r.last_name,
+        r.county, r.detected_city, r.detected_region,
+        r.source_platform, r.access_status,
         (r.categories || []).join('; '),
         r.expected_solution, r.fulfillment_preference,
         r.exciting_feature, r.additional_thoughts,
@@ -131,6 +140,7 @@ const AdminWaitlist = () => {
     a.click();
     URL.revokeObjectURL(url);
   };
+
 
   const grantAccess = async (userId: string) => {
     try {
