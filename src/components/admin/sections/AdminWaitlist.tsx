@@ -177,8 +177,19 @@ const AdminWaitlist = () => {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="flex items-center gap-3">
           <p className="text-sm text-muted-foreground">{rows.length} total submissions</p>
+          <div className="flex items-center gap-1 border border-border rounded-md p-0.5">
+            {(['all','customer','vendor'] as const).map(t => (
+              <button
+                key={t}
+                onClick={() => setTypeFilter(t)}
+                className={`text-xs px-2.5 py-1 rounded ${typeFilter === t ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'}`}
+              >
+                {t === 'all' ? 'All' : t === 'customer' ? 'Shoppers' : 'Vendors'}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <div className="relative">
@@ -186,7 +197,7 @@ const AdminWaitlist = () => {
             <Input 
               value={q} 
               onChange={e => setQ(e.target.value)} 
-              placeholder="Search email, name, category" 
+              placeholder="Search email, name, city, category" 
               className="pl-9 w-64" 
             />
           </div>
@@ -196,6 +207,7 @@ const AdminWaitlist = () => {
           </Button>
         </div>
       </div>
+
 
       {loading ? (
         <div className="flex items-center justify-center py-20">
