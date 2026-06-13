@@ -173,9 +173,11 @@ const App = () => {
                         </AuthGuard>
                       } />
                       <Route path="/shop" element={
-                        <AuthGuard requireAuth={false} allowedUserTypes={['customer']}>
-                          <ShopDashboard />
-                        </AuthGuard>
+                        <WaitlistGuard>
+                          <AuthGuard requireAuth={false} allowedUserTypes={['customer']}>
+                            <ShopDashboard />
+                          </AuthGuard>
+                        </WaitlistGuard>
                       } />
                       <Route path="/product/:productId" element={
                         <AuthGuard requireAuth={false}>
@@ -183,9 +185,11 @@ const App = () => {
                         </AuthGuard>
                       } />
                       <Route path="/my-orders" element={
-                        <AuthGuard requireAuth={true} allowedUserTypes={['customer']}>
-                          <MyOrders />
-                        </AuthGuard>
+                        <WaitlistGuard>
+                          <AuthGuard requireAuth={true} allowedUserTypes={['customer']}>
+                            <MyOrders />
+                          </AuthGuard>
+                        </WaitlistGuard>
                       } />
                       <Route path="/auth/callback" element={<AuthCallback />} />
                       <Route path="/auth/verify" element={<EmailVerification />} />
@@ -193,10 +197,13 @@ const App = () => {
                       <Route path="/verify" element={<VerifyEmail />} />
                       <Route path="/verify-reset" element={<VerifyReset />} />
                       <Route path="/set-new-password" element={<SetNewPassword />} />
+                      <Route path="/signup" element={<Signup />} />
                       <Route path="/dashboard" element={
-                        <AuthGuard requireAuth={true} allowedUserTypes={['customer']}>
-                          <ShopDashboard />
-                        </AuthGuard>
+                        <WaitlistGuard>
+                          <AuthGuard requireAuth={true} allowedUserTypes={['customer']}>
+                            <ShopDashboard />
+                          </AuthGuard>
+                        </WaitlistGuard>
                       } />
                       <Route path="/delivery-dashboard" element={
                         <AuthGuard requireAuth={true} allowedUserTypes={['delivery']}>
@@ -214,29 +221,36 @@ const App = () => {
                         </AuthGuard>
                       } />
                       <Route path="/shipping" element={
-                        <AuthGuard requireAuth={true} allowedUserTypes={['customer']}>
-                          <Shipping />
-                        </AuthGuard>
+                        <WaitlistGuard>
+                          <AuthGuard requireAuth={true} allowedUserTypes={['customer']}>
+                            <Shipping />
+                          </AuthGuard>
+                        </WaitlistGuard>
                       } />
                       <Route path="/profile" element={
-                        <AuthGuard requireAuth={true} allowedUserTypes={['customer']}>
-                          <Profile />
-                        </AuthGuard>
+                        <WaitlistGuard>
+                          <AuthGuard requireAuth={true} allowedUserTypes={['customer']}>
+                            <Profile />
+                          </AuthGuard>
+                        </WaitlistGuard>
                       } />
                       <Route path="/premium" element={
-                        <AuthGuard requireAuth={true} allowedUserTypes={['customer']}>
-                          <CustomerPremium />
-                        </AuthGuard>
+                        <WaitlistGuard>
+                          <AuthGuard requireAuth={true} allowedUserTypes={['customer']}>
+                            <CustomerPremium />
+                          </AuthGuard>
+                        </WaitlistGuard>
                       } />
                       <Route path="/shared/:shareCode" element={<SharedContentPage />} />
                       <Route path="/payment/callback" element={<PaymentSuccess />} />
                       <Route path="/payment/success" element={<PaymentSuccess />} />
                       <Route path="/payment/failed" element={<PaymentFailed />} />
                       <Route path="/waitlist" element={
-                        <AuthGuard requireAuth={true} allowedUserTypes={['customer']}>
+                        <AuthGuard requireAuth={true} allowedUserTypes={['customer','vendor']}>
                           <Waitlist />
                         </AuthGuard>
                       } />
+
                       {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                       <Route path="*" element={<NotFound />} />
                     </Routes>
