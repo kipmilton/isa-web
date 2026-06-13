@@ -50,6 +50,8 @@ import SetNewPassword from "./pages/SetNewPassword";
 import PaymentSuccess from "./pages/PaymentSuccess";
 import PaymentFailed from "./pages/PaymentFailed";
 import Waitlist from "./pages/Waitlist";
+import Signup from "./pages/Signup";
+import WaitlistGuard from "./components/auth/WaitlistGuard";
 
 const queryClient = new QueryClient();
 
