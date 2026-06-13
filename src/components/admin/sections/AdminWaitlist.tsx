@@ -29,6 +29,7 @@ const AdminWaitlist = () => {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState('');
+  const [typeFilter, setTypeFilter] = useState<'all' | 'customer' | 'vendor'>('all');
   const { toast } = useToast();
 
   const load = async () => {
@@ -51,16 +52,33 @@ const AdminWaitlist = () => {
 
       const userIds = (surveys || []).map((s: any) => s.user_id);
       let profileMap: Record<string, any> = {};
+      let signalMap: Record<string, any> = {};
       
       if (userIds.length) {
-        const { data: profiles } = await supabase
-          .from('profiles')
-          .select('id, email, first_name, last_name, access_status')
-          .in('id', userIds);
-        profileMap = Object.fromEntries((profiles || []).map((p: any) => [p.id, p]));
+        const [profilesRes, signalsRes] = await Promise.all([
+          supabase
+            .from('profiles')
+            .select('id, email, first_name, last_name, access_status, user_type, county')
+            .in('id', userIds),
+          supabase
+            .from('user_location_signals')
+            .select('user_id, detected_city, detected_region, detected_country, created_at')
+            .in('user_id', userIds)
+            .order('created_at', { ascending: false })
+        ]);
+        profileMap = Object.fromEntries((profilesRes.data || []).map((p: any) => [p.id, p]));
+        for (const s of (signalsRes.data || [])) {
+          if (!signalMap[s.user_id]) signalMap[s.user_id] = s; // latest first
+        }
       }
 
-      setRows((surveys || []).map((s: any) => ({ ...s, ...(profileMap[s.user_id] || {}) })));
+      setRows((surveys || []).map((s: any) => ({
+        ...s,
+        ...(profileMap[s.user_id] || {}),
+        detected_city: signalMap[s.user_id]?.detected_city || null,
+        detected_region: signalMap[s.user_id]?.detected_region || null,
+        source_platform: s.source || 'web',
+      })));
     } catch (error: any) {
       console.error('Error loading waitlist:', error);
       toast({
@@ -76,6 +94,7 @@ const AdminWaitlist = () => {
   useEffect(() => { 
     load(); 
   }, []);
+
 
   const filtered = useMemo(() => {
     if (!q.trim()) return rows;
