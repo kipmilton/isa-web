@@ -813,6 +813,17 @@ const Chat = () => {
                           {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </div>
                         
+                        {/* Retry affordance for failed/timed-out replies */}
+                        {(message as any).retryable && (message as any).retryText && (
+                          <button
+                            type="button"
+                            onClick={() => retrySend((message as any).retryText)}
+                            className="mt-2 text-xs font-medium text-orange-600 hover:text-orange-700 underline"
+                          >
+                            Retry
+                          </button>
+                        )}
+
                         {/* Product Cards Display */}
                         {message.products && message.products.length > 0 && (
                           <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5 w-full">
@@ -830,6 +841,16 @@ const Chat = () => {
                             ))}
                           </div>
                         )}
+
+                        {/* Empty product grid fallback — assistant text implied products but none arrived */}
+                        {message.type === 'isa'
+                          && (message as any).message_type === 'product_card'
+                          && (!message.products || message.products.length === 0) && (
+                          <div className="mt-3 text-xs text-muted-foreground italic">
+                            Couldn't load product suggestions for this message. Try asking again.
+                          </div>
+                        )}
+
                       </div>
                   </div>
                 ))}
