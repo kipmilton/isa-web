@@ -86,18 +86,21 @@ const App = () => {
                       <Route path="/" element={<Index />} />
                       <Route path="/vendors" element={<Vendors />} />
                       <Route path="/vendor" element={
-                        <AuthGuard requireAuth={true} allowedUserTypes={['vendor']} allowedVendorStatuses={['approved']}
-                          guestTeaser={{
-                            pageTitle: 'Vendor Dashboard | MyPlug - Manage Your Online Store',
-                            metaDescription: "Run your MyPlug store from one dashboard. Track real-time sales, manage inventory, respond to customers, and grow your business across Kenya.",
-                            h1: 'Your Business, Fully in Control — The MyPlug Vendor Dashboard',
-                            body: 'The MyPlug Vendor Dashboard is the central hub where merchants track sales in real time, manage product inventory, and communicate directly with customers — all from one place. Whether you\'re a first-time seller or scaling an established business, our tools are built to help you grow faster across Kenya. Join hundreds of active vendors already using MyPlug to run their shops smarter.',
-                            ctaText: 'Sign In to Manage Your Store',
-                            canonical: 'https://www.myplug.co.ke/vendor'
-                          }}>
-                          <VendorDashboard />
-                        </AuthGuard>
+                        <WaitlistGuard>
+                          <AuthGuard requireAuth={true} allowedUserTypes={['vendor']} allowedVendorStatuses={['approved']}
+                            guestTeaser={{
+                              pageTitle: 'Vendor Dashboard | MyPlug - Manage Your Online Store',
+                              metaDescription: "Run your MyPlug store from one dashboard. Track real-time sales, manage inventory, respond to customers, and grow your business across Kenya.",
+                              h1: 'Your Business, Fully in Control — The MyPlug Vendor Dashboard',
+                              body: 'The MyPlug Vendor Dashboard is the central hub where merchants track sales in real time, manage product inventory, and communicate directly with customers — all from one place. Whether you\'re a first-time seller or scaling an established business, our tools are built to help you grow faster across Kenya. Join hundreds of active vendors already using MyPlug to run their shops smarter.',
+                              ctaText: 'Sign In to Manage Your Store',
+                              canonical: 'https://www.myplug.co.ke/vendor'
+                            }}>
+                            <VendorDashboard />
+                          </AuthGuard>
+                        </WaitlistGuard>
                       } />
+
                       <Route path="/chat" element={
                         <WaitlistGuard>
                           <AuthGuard requireAuth={true} allowedUserTypes={['customer']} 
