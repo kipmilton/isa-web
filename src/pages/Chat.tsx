@@ -340,9 +340,9 @@ const Chat = () => {
     setMessages(prev => [...prev, typingMessage]);
 
     try {
-      // call chat API
+      // call chat API with a 20s timeout so a hung request can't lock the input
       const { data: { user: authUser } } = await supabase.auth.getUser();
-      const { data: chatResult, error: chatError } = await supabase.functions.invoke('myplug-chat', {
+      const invokePromise = supabase.functions.invoke('myplug-chat', {
         body: {
           action: 'chat',
           message: messageToSend,
@@ -350,19 +350,69 @@ const Chat = () => {
           conversationId
         }
       });
-      if (chatError) throw chatError;
+      const timeoutPromise = new Promise<{ data: any; error: any }>((resolve) =>
+        setTimeout(() => resolve({ data: null, error: { message: 'timeout', __timeout: true } }), 20000)
+      );
+      const { data: chatResult, error: chatError } = (await Promise.race([
+        invokePromise,
+        timeoutPromise,
+      ])) as any;
 
-      const assistantText = chatResult?.response || "I'm sorry, I couldn't process that.";
-      const isaResponse: Message = {
-        id: Date.now() + 2,
-        type: 'isa',
-        content: assistantText,
-        timestamp: new Date(),
-        products: chatResult?.products || []
-      };
+      if (chatError) {
+        if (chatError.__timeout) {
+          setMessages(prev => prev.filter(m => m.id !== typingMessage.id));
+          setMessages(prev => [...prev, {
+            id: Date.now() + 4,
+            type: 'isa',
+            content: "Something went wrong generating a reply. Please try again.",
+            timestamp: new Date(),
+            retryable: true,
+            retryText: messageToSend,
+          } as any]);
+          return;
+        }
+        throw chatError;
+      }
 
-      setMessages(prev => prev.filter(m => m.id !== typingMessage.id));
-      setMessages(prev => [...prev, isaResponse]);
+      // Normalize full product snapshot at send time so reopen/share doesn't need re-fetch
+      const rawProducts: any[] = Array.isArray(chatResult?.products) ? chatResult.products : [];
+      const productSnapshot = rawProducts.map((p: any) => ({
+        id: p.id ?? p.product_id,
+        name: p.name,
+        price: p.price,
+        original_price: p.original_price ?? p.originalPrice ?? null,
+        main_image: p.main_image ?? p.image_url ?? p.imageUrl ?? null,
+        image_url: p.image_url ?? p.main_image ?? p.imageUrl ?? null,
+        description: p.description ?? p.short_description ?? null,
+        short_description: p.short_description ?? p.description ?? null,
+        rating: p.rating ?? null,
+        review_count: p.review_count ?? p.reviewCount ?? null,
+        main_category: p.main_category ?? null,
+        subcategory: p.subcategory ?? p.sub_category ?? null,
+        sub_subcategory: p.sub_subcategory ?? p.sub_sub_category ?? null,
+        brand: p.brand ?? null,
+      }));
+
+      if (chatResult?.response) {
+        const isaResponse: Message = {
+          id: Date.now() + 2,
+          type: 'isa',
+          content: chatResult.response,
+          timestamp: new Date(),
+          products: productSnapshot as any,
+        };
+        setMessages(prev => prev.filter(m => m.id !== typingMessage.id));
+        setMessages(prev => [...prev, isaResponse]);
+      } else {
+        // Edge function returned 200 but no usable response — give user a clear fallback
+        setMessages(prev => prev.filter(m => m.id !== typingMessage.id));
+        setMessages(prev => [...prev, {
+          id: Date.now() + 2,
+          type: 'isa',
+          content: "Something went wrong generating a reply. Please try again.",
+          timestamp: new Date(),
+        }]);
+      }
 
       // refresh conversation history state if needed (not required for backend)
       await loadConversations();
@@ -373,12 +423,18 @@ const Chat = () => {
     }
   };
 
+  const retrySend = (text: string) => {
+    setCurrentMessage(text);
+    setTimeout(() => handleSendMessage(), 0);
+  };
+
   const handleKeyPress = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       handleSendMessage();
     }
   };
+
 
   const startNewChat = async () => {
     setMessages([]);
