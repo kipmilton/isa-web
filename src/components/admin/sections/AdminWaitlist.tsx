@@ -220,9 +220,12 @@ const AdminWaitlist = () => {
               <TableHead className="bg-muted/50">
                 <TableRow>
                   <TableCell className="text-foreground font-semibold">User</TableCell>
+                  <TableCell className="text-foreground font-semibold">Type</TableCell>
                   <TableCell className="text-foreground font-semibold">Status</TableCell>
+                  <TableCell className="text-foreground font-semibold">County</TableCell>
+                  <TableCell className="text-foreground font-semibold">Detected City / Region</TableCell>
+                  <TableCell className="text-foreground font-semibold">Source</TableCell>
                   <TableCell className="text-foreground font-semibold">Categories</TableCell>
-                  <TableCell className="text-foreground font-semibold">Expected Solution</TableCell>
                   <TableCell className="text-foreground font-semibold">Fulfillment</TableCell>
                   <TableCell className="text-foreground font-semibold">Submitted</TableCell>
                   <TableCell className="text-foreground font-semibold">Action</TableCell>
@@ -231,7 +234,7 @@ const AdminWaitlist = () => {
               <TableBody>
                 {filtered.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="p-8 text-center text-sm text-muted-foreground">
+                    <TableCell colSpan={10} className="p-8 text-center text-sm text-muted-foreground">
                       No submissions yet.
                     </TableCell>
                   </TableRow>
@@ -243,10 +246,22 @@ const AdminWaitlist = () => {
                         <div className="text-xs text-muted-foreground">{r.email}</div>
                       </TableCell>
                       <TableCell className="p-3">
+                        <Badge variant="outline" className="capitalize text-[10px]">
+                          {r.user_type || 'customer'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="p-3">
                         <Badge variant={r.access_status === 'active' ? 'default' : 'secondary'}>
                           {r.access_status || 'waitlisted'}
                         </Badge>
                       </TableCell>
+                      <TableCell className="p-3 text-xs">{r.county || '—'}</TableCell>
+                      <TableCell className="p-3 text-xs text-muted-foreground">
+                        {r.detected_city || r.detected_region
+                          ? `${r.detected_city || '—'}${r.detected_region ? ', ' + r.detected_region : ''}`
+                          : '—'}
+                      </TableCell>
+                      <TableCell className="p-3 text-xs capitalize">{r.source_platform || 'web'}</TableCell>
                       <TableCell className="p-3 max-w-[200px]">
                         <div className="flex flex-wrap gap-1">
                           {(r.categories || []).slice(0, 3).map(c => (
@@ -258,9 +273,6 @@ const AdminWaitlist = () => {
                             </span>
                           )}
                         </div>
-                      </TableCell>
-                      <TableCell className="p-3 max-w-[280px] text-xs text-muted-foreground truncate" title={r.expected_solution || ''}>
-                        {r.expected_solution}
                       </TableCell>
                       <TableCell className="p-3 text-xs">{r.fulfillment_preference}</TableCell>
                       <TableCell className="p-3 text-xs text-muted-foreground">
@@ -282,6 +294,7 @@ const AdminWaitlist = () => {
                   ))
                 )}
               </TableBody>
+
             </Table>
           </div>
         </Card>
