@@ -3722,6 +3722,39 @@ export type Database = {
           },
         ]
       }
+      user_location_signals: {
+        Row: {
+          created_at: string
+          detected_city: string | null
+          detected_country: string | null
+          detected_ip: string | null
+          detected_region: string | null
+          id: string
+          source: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          detected_city?: string | null
+          detected_country?: string | null
+          detected_ip?: string | null
+          detected_region?: string | null
+          id?: string
+          source?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          detected_city?: string | null
+          detected_country?: string | null
+          detected_ip?: string | null
+          detected_region?: string | null
+          id?: string
+          source?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_notifications: {
         Row: {
           action_text: string | null
