@@ -99,31 +99,36 @@ const App = () => {
                         </AuthGuard>
                       } />
                       <Route path="/chat" element={
-                        <AuthGuard requireAuth={true} allowedUserTypes={['customer']} 
-                          guestTeaser={{
-                            pageTitle: 'Ask MyPlug - Shop Through Chat | MyPlug.co.ke',
-                            metaDescription: "Chat your way to your next purchase with Ask MyPlug. Describe what you need, get instant vendor suggestions, and checkout — all inside a conversation.",
-                            h1: 'Meet MyPlug — The Smarter Way to Shop Through Chat',
-                            body: 'Ask MyPlug is a conversational way of shopping that lets customers describe exactly what they\'re looking for and instantly receive matched products from local vendors. Instead of browsing endless pages, simply chat your request and get curated suggestions in seconds. When you\'re ready, checkout happens seamlessly inside the same conversation — no page-jumping required.',
-                            ctaText: 'Sign In to Start shopping',
-                            canonical: 'https://www.myplug.co.ke/chat'
-                          }}>
-                          <Chat />
-                        </AuthGuard>
+                        <WaitlistGuard>
+                          <AuthGuard requireAuth={true} allowedUserTypes={['customer']} 
+                            guestTeaser={{
+                              pageTitle: 'Ask MyPlug - Shop Through Chat | MyPlug.co.ke',
+                              metaDescription: "Chat your way to your next purchase with Ask MyPlug. Describe what you need, get instant vendor suggestions, and checkout — all inside a conversation.",
+                              h1: 'Meet MyPlug — The Smarter Way to Shop Through Chat',
+                              body: 'Ask MyPlug is a conversational way of shopping that lets customers describe exactly what they\'re looking for and instantly receive matched products from local vendors. Instead of browsing endless pages, simply chat your request and get curated suggestions in seconds. When you\'re ready, checkout happens seamlessly inside the same conversation — no page-jumping required.',
+                              ctaText: 'Sign In to Start shopping',
+                              canonical: 'https://www.myplug.co.ke/chat'
+                            }}>
+                            <Chat />
+                          </AuthGuard>
+                        </WaitlistGuard>
                       } />
                       <Route path="/gift" element={
-                        <AuthGuard requireAuth={true} allowedUserTypes={['customer']}
-                          guestTeaser={{
-                            pageTitle: 'Gift Ideas for Loved Ones | MyPlug Gifting',
-                            metaDescription: "Find the perfect gift for someone special with MyPlug's smart gifting program. Get personalized suggestions based on their interests, age, and your budget.",
-                            h1: 'The Thoughtful Way to Gift — Personalized Suggestions for Every Loved One',
-                            body: "MyPlug's gifting program takes the guesswork out of finding the perfect present by suggesting curated gifts tailored to your recipient's personality and your budget. Whether it's a birthday, anniversary, or just because — our smart recommendations pull from hundreds of local vendors so every gift feels personal. Sign in to save wishlists, track gift orders, and send directly to your loved one's door.",
-                            ctaText: 'Sign In to Find the Perfect Gift',
-                            canonical: 'https://www.myplug.co.ke/gift'
-                          }}>
-                          <Gift />
-                        </AuthGuard>
+                        <WaitlistGuard>
+                          <AuthGuard requireAuth={true} allowedUserTypes={['customer']}
+                            guestTeaser={{
+                              pageTitle: 'Gift Ideas for Loved Ones | MyPlug Gifting',
+                              metaDescription: "Find the perfect gift for someone special with MyPlug's smart gifting program. Get personalized suggestions based on their interests, age, and your budget.",
+                              h1: 'The Thoughtful Way to Gift — Personalized Suggestions for Every Loved One',
+                              body: "MyPlug's gifting program takes the guesswork out of finding the perfect present by suggesting curated gifts tailored to your recipient's personality and your budget. Whether it's a birthday, anniversary, or just because — our smart recommendations pull from hundreds of local vendors so every gift feels personal. Sign in to save wishlists, track gift orders, and send directly to your loved one's door.",
+                              ctaText: 'Sign In to Find the Perfect Gift',
+                              canonical: 'https://www.myplug.co.ke/gift'
+                            }}>
+                            <Gift />
+                          </AuthGuard>
+                        </WaitlistGuard>
                       } />
+
                       <Route path="/help-center" element={<HelpCenter />} />
                       <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
                       <Route path="/app-support" element={<AppSupportPage />} />
