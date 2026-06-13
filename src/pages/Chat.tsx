@@ -252,17 +252,29 @@ const Chat = () => {
       const dbMessages = await ConversationService.getConversationMessages(conversationId);
       const formattedMessages: Message[] = dbMessages.map(msg => {
         // Parse products from metadata if available (handle both object and JSON-string)
+        // Widened candidate keys: products, productResults, product_snapshot, product_cards
         let products: ChatProduct[] | undefined;
-        if (msg.metadata) {
+        const directProducts = (msg as any).products
+          ?? (msg as any).productResults
+          ?? (msg as any).product_snapshot
+          ?? (msg as any).product_cards;
+        if (Array.isArray(directProducts) && directProducts.length) {
+          products = directProducts;
+        } else if (msg.metadata) {
           try {
             const meta = typeof msg.metadata === 'string' ? JSON.parse(msg.metadata) : msg.metadata;
-            if (meta && typeof meta === 'object' && 'products' in meta) {
-              products = (meta as any).products;
+            if (meta && typeof meta === 'object') {
+              const fromMeta = (meta as any).products
+                ?? (meta as any).productResults
+                ?? (meta as any).product_snapshot
+                ?? (meta as any).product_cards;
+              if (Array.isArray(fromMeta)) products = fromMeta;
             }
           } catch (e) {
             console.warn('Failed to parse message metadata:', e);
           }
         }
+
         
         // Determine message type based on role
         // Support both 'myplug' and 'assistant' roles for compatibility with old conversations
