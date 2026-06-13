@@ -252,17 +252,29 @@ const Chat = () => {
       const dbMessages = await ConversationService.getConversationMessages(conversationId);
       const formattedMessages: Message[] = dbMessages.map(msg => {
         // Parse products from metadata if available (handle both object and JSON-string)
+        // Widened candidate keys: products, productResults, product_snapshot, product_cards
         let products: ChatProduct[] | undefined;
-        if (msg.metadata) {
+        const directProducts = (msg as any).products
+          ?? (msg as any).productResults
+          ?? (msg as any).product_snapshot
+          ?? (msg as any).product_cards;
+        if (Array.isArray(directProducts) && directProducts.length) {
+          products = directProducts;
+        } else if (msg.metadata) {
           try {
             const meta = typeof msg.metadata === 'string' ? JSON.parse(msg.metadata) : msg.metadata;
-            if (meta && typeof meta === 'object' && 'products' in meta) {
-              products = (meta as any).products;
+            if (meta && typeof meta === 'object') {
+              const fromMeta = (meta as any).products
+                ?? (meta as any).productResults
+                ?? (meta as any).product_snapshot
+                ?? (meta as any).product_cards;
+              if (Array.isArray(fromMeta)) products = fromMeta;
             }
           } catch (e) {
             console.warn('Failed to parse message metadata:', e);
           }
         }
+
         
         // Determine message type based on role
         // Support both 'myplug' and 'assistant' roles for compatibility with old conversations
@@ -328,9 +340,9 @@ const Chat = () => {
     setMessages(prev => [...prev, typingMessage]);
 
     try {
-      // call chat API
+      // call chat API with a 20s timeout so a hung request can't lock the input
       const { data: { user: authUser } } = await supabase.auth.getUser();
-      const { data: chatResult, error: chatError } = await supabase.functions.invoke('myplug-chat', {
+      const invokePromise = supabase.functions.invoke('myplug-chat', {
         body: {
           action: 'chat',
           message: messageToSend,
@@ -338,19 +350,69 @@ const Chat = () => {
           conversationId
         }
       });
-      if (chatError) throw chatError;
+      const timeoutPromise = new Promise<{ data: any; error: any }>((resolve) =>
+        setTimeout(() => resolve({ data: null, error: { message: 'timeout', __timeout: true } }), 20000)
+      );
+      const { data: chatResult, error: chatError } = (await Promise.race([
+        invokePromise,
+        timeoutPromise,
+      ])) as any;
 
-      const assistantText = chatResult?.response || "I'm sorry, I couldn't process that.";
-      const isaResponse: Message = {
-        id: Date.now() + 2,
-        type: 'isa',
-        content: assistantText,
-        timestamp: new Date(),
-        products: chatResult?.products || []
-      };
+      if (chatError) {
+        if (chatError.__timeout) {
+          setMessages(prev => prev.filter(m => m.id !== typingMessage.id));
+          setMessages(prev => [...prev, {
+            id: Date.now() + 4,
+            type: 'isa',
+            content: "Something went wrong generating a reply. Please try again.",
+            timestamp: new Date(),
+            retryable: true,
+            retryText: messageToSend,
+          } as any]);
+          return;
+        }
+        throw chatError;
+      }
 
-      setMessages(prev => prev.filter(m => m.id !== typingMessage.id));
-      setMessages(prev => [...prev, isaResponse]);
+      // Normalize full product snapshot at send time so reopen/share doesn't need re-fetch
+      const rawProducts: any[] = Array.isArray(chatResult?.products) ? chatResult.products : [];
+      const productSnapshot = rawProducts.map((p: any) => ({
+        id: p.id ?? p.product_id,
+        name: p.name,
+        price: p.price,
+        original_price: p.original_price ?? p.originalPrice ?? null,
+        main_image: p.main_image ?? p.image_url ?? p.imageUrl ?? null,
+        image_url: p.image_url ?? p.main_image ?? p.imageUrl ?? null,
+        description: p.description ?? p.short_description ?? null,
+        short_description: p.short_description ?? p.description ?? null,
+        rating: p.rating ?? null,
+        review_count: p.review_count ?? p.reviewCount ?? null,
+        main_category: p.main_category ?? null,
+        subcategory: p.subcategory ?? p.sub_category ?? null,
+        sub_subcategory: p.sub_subcategory ?? p.sub_sub_category ?? null,
+        brand: p.brand ?? null,
+      }));
+
+      if (chatResult?.response) {
+        const isaResponse: Message = {
+          id: Date.now() + 2,
+          type: 'isa',
+          content: chatResult.response,
+          timestamp: new Date(),
+          products: productSnapshot as any,
+        };
+        setMessages(prev => prev.filter(m => m.id !== typingMessage.id));
+        setMessages(prev => [...prev, isaResponse]);
+      } else {
+        // Edge function returned 200 but no usable response — give user a clear fallback
+        setMessages(prev => prev.filter(m => m.id !== typingMessage.id));
+        setMessages(prev => [...prev, {
+          id: Date.now() + 2,
+          type: 'isa',
+          content: "Something went wrong generating a reply. Please try again.",
+          timestamp: new Date(),
+        }]);
+      }
 
       // refresh conversation history state if needed (not required for backend)
       await loadConversations();
@@ -361,12 +423,18 @@ const Chat = () => {
     }
   };
 
+  const retrySend = (text: string) => {
+    setCurrentMessage(text);
+    setTimeout(() => handleSendMessage(), 0);
+  };
+
   const handleKeyPress = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       handleSendMessage();
     }
   };
+
 
   const startNewChat = async () => {
     setMessages([]);
@@ -745,6 +813,17 @@ const Chat = () => {
                           {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </div>
                         
+                        {/* Retry affordance for failed/timed-out replies */}
+                        {(message as any).retryable && (message as any).retryText && (
+                          <button
+                            type="button"
+                            onClick={() => retrySend((message as any).retryText)}
+                            className="mt-2 text-xs font-medium text-orange-600 hover:text-orange-700 underline"
+                          >
+                            Retry
+                          </button>
+                        )}
+
                         {/* Product Cards Display */}
                         {message.products && message.products.length > 0 && (
                           <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5 w-full">
@@ -762,6 +841,16 @@ const Chat = () => {
                             ))}
                           </div>
                         )}
+
+                        {/* Empty product grid fallback — assistant text implied products but none arrived */}
+                        {message.type === 'isa'
+                          && (message as any).message_type === 'product_card'
+                          && (!message.products || message.products.length === 0) && (
+                          <div className="mt-3 text-xs text-muted-foreground italic">
+                            Couldn't load product suggestions for this message. Try asking again.
+                          </div>
+                        )}
+
                       </div>
                   </div>
                 ))}

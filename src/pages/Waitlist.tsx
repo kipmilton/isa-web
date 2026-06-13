@@ -145,18 +145,47 @@ const Waitlist = () => {
         </div>
 
         {completed ? (
-          <Card className="p-6 text-center space-y-4">
-            <CheckCircle2 className="w-12 h-12 text-green-600 mx-auto" />
-            <h2 className="text-xl font-semibold">You're all set!</h2>
-            <p className="text-sm text-muted-foreground">
-              We've saved your preferences. We'll email you the moment your spot opens up.
-            </p>
+          <Card className="p-6 text-center space-y-5">
+            <CheckCircle2 className="w-14 h-14 text-green-600 mx-auto" />
+            <div>
+              <h2 className="text-2xl font-semibold">You're In 🎉</h2>
+              <p className="text-sm text-muted-foreground mt-2">
+                We've saved your preferences. We'll email you the moment your spot opens up.
+              </p>
+            </div>
+            <div className="rounded-lg border border-border bg-muted/40 p-4 space-y-3">
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                Follow us so you don't miss the launch
+              </p>
+              <div className="flex flex-col sm:flex-row gap-2 justify-center">
+                <Button variant="outline" disabled className="opacity-90 cursor-default">
+                  Follow @myplug.co.ke on TikTok
+                </Button>
+                <Button variant="outline" disabled className="opacity-90 cursor-default">
+                  Follow @myplug.co.ke on Instagram
+                </Button>
+              </div>
+            </div>
             <div className="flex flex-col gap-2">
-              <Button variant="outline" onClick={() => setCompleted(false)}>Update my answers</Button>
-              <Button variant="ghost" onClick={handleSignOut}>Sign out</Button>
+              <Button variant="ghost" onClick={() => navigate('/')}>I'll come back later</Button>
+              <button
+                type="button"
+                onClick={() => setCompleted(false)}
+                className="text-xs text-muted-foreground hover:text-foreground"
+              >
+                Update my answers
+              </button>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="text-xs text-muted-foreground hover:text-foreground"
+              >
+                Sign out
+              </button>
             </div>
           </Card>
         ) : (
+
           <Card className="p-5 sm:p-6 space-y-6">
             <div>
               <label className="text-sm font-semibold">What categories do you shop most? *</label>

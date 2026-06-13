@@ -29,6 +29,7 @@ const AdminWaitlist = () => {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState('');
+  const [typeFilter, setTypeFilter] = useState<'all' | 'customer' | 'vendor'>('all');
   const { toast } = useToast();
 
   const load = async () => {
@@ -51,16 +52,33 @@ const AdminWaitlist = () => {
 
       const userIds = (surveys || []).map((s: any) => s.user_id);
       let profileMap: Record<string, any> = {};
+      let signalMap: Record<string, any> = {};
       
       if (userIds.length) {
-        const { data: profiles } = await supabase
-          .from('profiles')
-          .select('id, email, first_name, last_name, access_status')
-          .in('id', userIds);
-        profileMap = Object.fromEntries((profiles || []).map((p: any) => [p.id, p]));
+        const [profilesRes, signalsRes] = await Promise.all([
+          supabase
+            .from('profiles')
+            .select('id, email, first_name, last_name, access_status, user_type, county')
+            .in('id', userIds),
+          supabase
+            .from('user_location_signals')
+            .select('user_id, detected_city, detected_region, detected_country, created_at')
+            .in('user_id', userIds)
+            .order('created_at', { ascending: false })
+        ]);
+        profileMap = Object.fromEntries((profilesRes.data || []).map((p: any) => [p.id, p]));
+        for (const s of (signalsRes.data || [])) {
+          if (!signalMap[s.user_id]) signalMap[s.user_id] = s; // latest first
+        }
       }
 
-      setRows((surveys || []).map((s: any) => ({ ...s, ...(profileMap[s.user_id] || {}) })));
+      setRows((surveys || []).map((s: any) => ({
+        ...s,
+        ...(profileMap[s.user_id] || {}),
+        detected_city: signalMap[s.user_id]?.detected_city || null,
+        detected_region: signalMap[s.user_id]?.detected_region || null,
+        source_platform: s.source || 'web',
+      })));
     } catch (error: any) {
       console.error('Error loading waitlist:', error);
       toast({
@@ -77,19 +95,26 @@ const AdminWaitlist = () => {
     load(); 
   }, []);
 
+
   const filtered = useMemo(() => {
-    if (!q.trim()) return rows;
+    let base = rows;
+    if (typeFilter !== 'all') {
+      base = base.filter(r => (r.user_type || 'customer') === typeFilter);
+    }
+    if (!q.trim()) return base;
     const needle = q.toLowerCase();
-    return rows.filter(r =>
+    return base.filter(r =>
       (r.email || '').toLowerCase().includes(needle) ||
       (r.first_name || '').toLowerCase().includes(needle) ||
       (r.last_name || '').toLowerCase().includes(needle) ||
+      (r.county || '').toLowerCase().includes(needle) ||
+      (r.detected_city || '').toLowerCase().includes(needle) ||
       (r.categories || []).join(',').toLowerCase().includes(needle)
     );
-  }, [rows, q]);
+  }, [rows, q, typeFilter]);
 
   const exportCsv = () => {
-    const headers = ['Email','First Name','Last Name','Status','Categories','Expected Solution','Fulfillment','Exciting Feature','Additional','Submitted At'];
+    const headers = ['Type','Email','First Name','Last Name','County','City','Region','Source','Status','Categories','Expected Solution','Fulfillment','Exciting Feature','Additional','Submitted At'];
     const escape = (v: any) => {
       const s = (v ?? '').toString().replace(/"/g, '""');
       return `"${s}"`;
@@ -97,7 +122,10 @@ const AdminWaitlist = () => {
     const lines = [headers.join(',')];
     for (const r of filtered) {
       lines.push([
-        r.email, r.first_name, r.last_name, r.access_status,
+        r.user_type || 'customer',
+        r.email, r.first_name, r.last_name,
+        r.county, r.detected_city, r.detected_region,
+        r.source_platform, r.access_status,
         (r.categories || []).join('; '),
         r.expected_solution, r.fulfillment_preference,
         r.exciting_feature, r.additional_thoughts,
@@ -112,6 +140,7 @@ const AdminWaitlist = () => {
     a.click();
     URL.revokeObjectURL(url);
   };
+
 
   const grantAccess = async (userId: string) => {
     try {
@@ -148,8 +177,19 @@ const AdminWaitlist = () => {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="flex items-center gap-3">
           <p className="text-sm text-muted-foreground">{rows.length} total submissions</p>
+          <div className="flex items-center gap-1 border border-border rounded-md p-0.5">
+            {(['all','customer','vendor'] as const).map(t => (
+              <button
+                key={t}
+                onClick={() => setTypeFilter(t)}
+                className={`text-xs px-2.5 py-1 rounded ${typeFilter === t ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'}`}
+              >
+                {t === 'all' ? 'All' : t === 'customer' ? 'Shoppers' : 'Vendors'}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <div className="relative">
@@ -157,7 +197,7 @@ const AdminWaitlist = () => {
             <Input 
               value={q} 
               onChange={e => setQ(e.target.value)} 
-              placeholder="Search email, name, category" 
+              placeholder="Search email, name, city, category" 
               className="pl-9 w-64" 
             />
           </div>
@@ -167,6 +207,7 @@ const AdminWaitlist = () => {
           </Button>
         </div>
       </div>
+
 
       {loading ? (
         <div className="flex items-center justify-center py-20">
@@ -179,9 +220,12 @@ const AdminWaitlist = () => {
               <TableHead className="bg-muted/50">
                 <TableRow>
                   <TableCell className="text-foreground font-semibold">User</TableCell>
+                  <TableCell className="text-foreground font-semibold">Type</TableCell>
                   <TableCell className="text-foreground font-semibold">Status</TableCell>
+                  <TableCell className="text-foreground font-semibold">County</TableCell>
+                  <TableCell className="text-foreground font-semibold">Detected City / Region</TableCell>
+                  <TableCell className="text-foreground font-semibold">Source</TableCell>
                   <TableCell className="text-foreground font-semibold">Categories</TableCell>
-                  <TableCell className="text-foreground font-semibold">Expected Solution</TableCell>
                   <TableCell className="text-foreground font-semibold">Fulfillment</TableCell>
                   <TableCell className="text-foreground font-semibold">Submitted</TableCell>
                   <TableCell className="text-foreground font-semibold">Action</TableCell>
@@ -190,7 +234,7 @@ const AdminWaitlist = () => {
               <TableBody>
                 {filtered.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="p-8 text-center text-sm text-muted-foreground">
+                    <TableCell colSpan={10} className="p-8 text-center text-sm text-muted-foreground">
                       No submissions yet.
                     </TableCell>
                   </TableRow>
@@ -202,10 +246,22 @@ const AdminWaitlist = () => {
                         <div className="text-xs text-muted-foreground">{r.email}</div>
                       </TableCell>
                       <TableCell className="p-3">
+                        <Badge variant="outline" className="capitalize text-[10px]">
+                          {r.user_type || 'customer'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="p-3">
                         <Badge variant={r.access_status === 'active' ? 'default' : 'secondary'}>
                           {r.access_status || 'waitlisted'}
                         </Badge>
                       </TableCell>
+                      <TableCell className="p-3 text-xs">{r.county || '—'}</TableCell>
+                      <TableCell className="p-3 text-xs text-muted-foreground">
+                        {r.detected_city || r.detected_region
+                          ? `${r.detected_city || '—'}${r.detected_region ? ', ' + r.detected_region : ''}`
+                          : '—'}
+                      </TableCell>
+                      <TableCell className="p-3 text-xs capitalize">{r.source_platform || 'web'}</TableCell>
                       <TableCell className="p-3 max-w-[200px]">
                         <div className="flex flex-wrap gap-1">
                           {(r.categories || []).slice(0, 3).map(c => (
@@ -217,9 +273,6 @@ const AdminWaitlist = () => {
                             </span>
                           )}
                         </div>
-                      </TableCell>
-                      <TableCell className="p-3 max-w-[280px] text-xs text-muted-foreground truncate" title={r.expected_solution || ''}>
-                        {r.expected_solution}
                       </TableCell>
                       <TableCell className="p-3 text-xs">{r.fulfillment_preference}</TableCell>
                       <TableCell className="p-3 text-xs text-muted-foreground">
@@ -241,6 +294,7 @@ const AdminWaitlist = () => {
                   ))
                 )}
               </TableBody>
+
             </Table>
           </div>
         </Card>
