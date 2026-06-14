@@ -11,14 +11,31 @@ export const useAuth = () => {
   useEffect(() => {
     // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
+      (event, session) => {
         const sessionUser = session?.user ?? null;
         setUser(sessionUser);
         // Check if email is verified
         setIsEmailVerified(sessionUser?.email_confirmed_at ? true : false);
         setLoading(false);
+
+        // Fire-and-forget silent IP-location capture once per browser session.
+        if (sessionUser && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) {
+          try {
+            const key = `mp_ip_capture_${sessionUser.id}`;
+            if (typeof window !== 'undefined' && !sessionStorage.getItem(key)) {
+              sessionStorage.setItem(key, '1');
+              // Defer so it never blocks auth UI
+              setTimeout(() => {
+                supabase.functions
+                  .invoke('capture-ip-location', { body: { source: event === 'SIGNED_IN' ? 'signin' : 'session' } })
+                  .catch(() => {});
+              }, 0);
+            }
+          } catch { /* storage blocked – skip */ }
+        }
       }
     );
+
 
     // THEN check for existing session
     const getSession = async () => {

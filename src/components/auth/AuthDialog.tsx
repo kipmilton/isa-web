@@ -281,9 +281,8 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
                 phoneNumber: userType === 'customer' ? customerData.phoneNumber : '',
                 dob: userType === 'customer' ? customerData.dob : '',
                 gender: userType === 'customer' ? customerData.gender : '',
-                location: userType === 'customer' ? (customerData.ward 
-                  ? `${customerData.county}, ${customerData.constituency}, ${customerData.ward}`
-                  : `${customerData.county}, ${customerData.constituency}`) : ''
+                location: userType === 'customer' ? (customerData.county || '') : ''
+
               })
             }
           }
@@ -507,9 +506,8 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
                 phoneNumber: userType === 'customer' ? customerData.phoneNumber : '',
                 dob: userType === 'customer' ? customerData.dob : '',
                 gender: userType === 'customer' ? customerData.gender : '',
-                location: userType === 'customer' ? (customerData.ward 
-                  ? `${customerData.county}, ${customerData.constituency}, ${customerData.ward}`
-                  : `${customerData.county}, ${customerData.constituency}`) : ''
+                location: userType === 'customer' ? (customerData.county || '') : ''
+
               })
             }
           }

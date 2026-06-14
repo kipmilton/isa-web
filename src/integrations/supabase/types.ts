@@ -697,6 +697,45 @@ export type Database = {
         }
         Relationships: []
       }
+      customer_waitlist_surveys: {
+        Row: {
+          additional_thoughts: string | null
+          categories: string[]
+          completed: boolean
+          created_at: string
+          exciting_feature: string | null
+          expected_solution: string | null
+          fulfillment_preference: string | null
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          additional_thoughts?: string | null
+          categories?: string[]
+          completed?: boolean
+          created_at?: string
+          exciting_feature?: string | null
+          expected_solution?: string | null
+          fulfillment_preference?: string | null
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          additional_thoughts?: string | null
+          categories?: string[]
+          completed?: boolean
+          created_at?: string
+          exciting_feature?: string | null
+          expected_solution?: string | null
+          fulfillment_preference?: string | null
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       data_exports: {
         Row: {
           completed_at: string | null
@@ -2692,6 +2731,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          access_status: string
           account_holder_name: string | null
           account_number: string | null
           account_setup_completed: boolean | null
@@ -2741,6 +2781,7 @@ export type Database = {
           whatsapp_number: string | null
         }
         Insert: {
+          access_status?: string
           account_holder_name?: string | null
           account_number?: string | null
           account_setup_completed?: boolean | null
@@ -2790,6 +2831,7 @@ export type Database = {
           whatsapp_number?: string | null
         }
         Update: {
+          access_status?: string
           account_holder_name?: string | null
           account_number?: string | null
           account_setup_completed?: boolean | null
@@ -3679,6 +3721,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      user_location_signals: {
+        Row: {
+          created_at: string
+          detected_city: string | null
+          detected_country: string | null
+          detected_ip: string | null
+          detected_region: string | null
+          id: string
+          source: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          detected_city?: string | null
+          detected_country?: string | null
+          detected_ip?: string | null
+          detected_region?: string | null
+          id?: string
+          source?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          detected_city?: string | null
+          detected_country?: string | null
+          detected_ip?: string | null
+          detected_region?: string | null
+          id?: string
+          source?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       user_notifications: {
         Row: {
