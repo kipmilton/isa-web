@@ -709,6 +709,13 @@ export type Database = {
           id: string
           updated_at: string
           user_id: string
+          user_type: string | null
+          vendor_challenge: string | null
+          vendor_expectation: string | null
+          vendor_prelaunch_upload: string | null
+          vendor_product_count: string | null
+          vendor_products: string | null
+          vendor_value_props: string[] | null
         }
         Insert: {
           additional_thoughts?: string | null
@@ -721,6 +728,13 @@ export type Database = {
           id?: string
           updated_at?: string
           user_id: string
+          user_type?: string | null
+          vendor_challenge?: string | null
+          vendor_expectation?: string | null
+          vendor_prelaunch_upload?: string | null
+          vendor_product_count?: string | null
+          vendor_products?: string | null
+          vendor_value_props?: string[] | null
         }
         Update: {
           additional_thoughts?: string | null
@@ -733,6 +747,13 @@ export type Database = {
           id?: string
           updated_at?: string
           user_id?: string
+          user_type?: string | null
+          vendor_challenge?: string | null
+          vendor_expectation?: string | null
+          vendor_prelaunch_upload?: string | null
+          vendor_product_count?: string | null
+          vendor_products?: string | null
+          vendor_value_props?: string[] | null
         }
         Relationships: []
       }
