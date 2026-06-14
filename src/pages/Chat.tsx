@@ -864,8 +864,8 @@ const Chat = () => {
 
                         {/* Empty product grid fallback — assistant text implied products but none arrived */}
                         {message.type === 'isa'
-                          && (message as any).message_type === 'product_card'
-                          && (!message.products || message.products.length === 0) && (
+                          && (!message.products || message.products.length === 0)
+                          && /below are (some )?products|here are (some )?products|products for you|product suggestions|i found|recommend/i.test(message.content || '') && (
                           <div className="mt-3 text-xs text-muted-foreground italic">
                             Couldn't load product suggestions for this message. Try asking again.
                           </div>
