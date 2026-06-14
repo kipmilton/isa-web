@@ -281,19 +281,14 @@ const Chat = () => {
         } else if (msg.metadata) {
           try {
             const meta = typeof msg.metadata === 'string' ? JSON.parse(msg.metadata) : msg.metadata;
-<<<<<<< HEAD
-            if (meta && typeof meta === 'object' && 'products' in meta) {
-              products = Array.isArray((meta as any).products)
-                ? (meta as any).products.map(normalizeChatProduct)
-                : undefined;
-=======
             if (meta && typeof meta === 'object') {
               const fromMeta = (meta as any).products
                 ?? (meta as any).productResults
                 ?? (meta as any).product_snapshot
                 ?? (meta as any).product_cards;
-              if (Array.isArray(fromMeta)) products = fromMeta;
->>>>>>> origin/main
+              if (Array.isArray(fromMeta)) {
+                products = fromMeta.map(normalizeChatProduct);
+              }
             }
           } catch (e) {
             console.warn('Failed to parse message metadata:', e);
