@@ -256,11 +256,7 @@ const App = () => {
                       <Route path="/payment/success" element={<PaymentSuccess />} />
                       <Route path="/payment/failed" element={<PaymentFailed />} />
                       <Route path="/waitlist" element={
-<<<<<<< HEAD
                         <AuthGuard requireAuth={true} allowedUserTypes={['customer', 'vendor']}>
-=======
-                        <AuthGuard requireAuth={true} allowedUserTypes={['customer','vendor']}>
->>>>>>> origin/main
                           <Waitlist />
                         </AuthGuard>
                       } />
