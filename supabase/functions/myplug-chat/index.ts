@@ -569,7 +569,7 @@ serve(async (req: Request) => {
 
       const { data: msgs } = await supabase
         .from('messages')
-        .select('id, role, content, created_at')
+        .select('id, role, content, created_at, message_type, metadata')
         .eq('conversation_id', conversationId)
         .order('created_at', { ascending: true });
 

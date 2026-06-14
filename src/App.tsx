@@ -165,9 +165,11 @@ const App = () => {
                         </AuthGuard>
                       } />
                       <Route path="/vendor-onboarding" element={
-                        <AuthGuard requireAuth={true} allowedUserTypes={['vendor']} allowedVendorStatuses={['pending']}>
-                          <VendorOnboarding />
-                        </AuthGuard>
+                        <WaitlistGuard>
+                          <AuthGuard requireAuth={true} allowedUserTypes={['vendor']} allowedVendorStatuses={['pending']}>
+                            <VendorOnboarding />
+                          </AuthGuard>
+                        </WaitlistGuard>
                       } />
                       <Route path="/vendor-rejection" element={
                         <AuthGuard requireAuth={true} allowedUserTypes={['vendor']} allowedVendorStatuses={['rejected']}>
@@ -256,11 +258,7 @@ const App = () => {
                       <Route path="/payment/success" element={<PaymentSuccess />} />
                       <Route path="/payment/failed" element={<PaymentFailed />} />
                       <Route path="/waitlist" element={
-<<<<<<< HEAD
                         <AuthGuard requireAuth={true} allowedUserTypes={['customer', 'vendor']}>
-=======
-                        <AuthGuard requireAuth={true} allowedUserTypes={['customer','vendor']}>
->>>>>>> origin/main
                           <Waitlist />
                         </AuthGuard>
                       } />

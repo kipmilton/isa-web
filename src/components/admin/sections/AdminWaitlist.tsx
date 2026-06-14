@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Download, Search, UserCheck } from 'lucide-react';
@@ -15,6 +15,7 @@ interface Row {
   email?: string | null;
   first_name?: string | null;
   last_name?: string | null;
+  county?: string | null;
   categories: string[];
   expected_solution: string | null;
   fulfillment_preference: string | null;
@@ -30,6 +31,11 @@ interface Row {
   vendor_value_props?: string[] | null;
   vendor_product_count?: string | null;
   vendor_prelaunch_upload?: string | null;
+  detected_city?: string | null;
+  detected_region?: string | null;
+  source_platform?: string | null;
+  vendor_brand_name?: string | null;
+  vendor_phone?: string | null;
 }
 
 const AdminWaitlist = () => {
@@ -46,45 +52,33 @@ const AdminWaitlist = () => {
         .from('customer_waitlist_surveys')
         .select('*')
         .order('created_at', { ascending: false });
-      
+
       if (error) {
-        toast({ 
-          title: 'Failed to load waitlist', 
-          description: error.message, 
-          variant: 'destructive' 
-        });
+        toast({ title: 'Failed to load waitlist', description: error.message, variant: 'destructive' });
         setLoading(false);
         return;
       }
 
       const userIds = (surveys || []).map((s: any) => s.user_id);
       let profileMap: Record<string, any> = {};
-      let signalMap: Record<string, any> = {};
-      
+      const signalMap: Record<string, any> = {};
+
       if (userIds.length) {
-<<<<<<< HEAD
-        const { data: profiles } = await supabase
-          .from('profiles')
-          .select('id, email, first_name, last_name, access_status, user_type')
-          .in('id', userIds);
-        profileMap = Object.fromEntries((profiles || []).map((p: any) => [p.id, p]));
-=======
         const [profilesRes, signalsRes] = await Promise.all([
           supabase
             .from('profiles')
-            .select('id, email, first_name, last_name, access_status, user_type, county')
+            .select('id, email, first_name, last_name, access_status, user_type, county, phone_number')
             .in('id', userIds),
           supabase
             .from('user_location_signals')
             .select('user_id, detected_city, detected_region, detected_country, created_at')
             .in('user_id', userIds)
-            .order('created_at', { ascending: false })
+            .order('created_at', { ascending: false }),
         ]);
         profileMap = Object.fromEntries((profilesRes.data || []).map((p: any) => [p.id, p]));
         for (const s of (signalsRes.data || [])) {
-          if (!signalMap[s.user_id]) signalMap[s.user_id] = s; // latest first
+          if (!signalMap[s.user_id]) signalMap[s.user_id] = s;
         }
->>>>>>> origin/main
       }
 
       setRows((surveys || []).map((s: any) => ({
@@ -96,20 +90,13 @@ const AdminWaitlist = () => {
       })));
     } catch (error: any) {
       console.error('Error loading waitlist:', error);
-      toast({
-        title: 'Error loading waitlist',
-        description: error.message,
-        variant: 'destructive'
-      });
+      toast({ title: 'Error loading waitlist', description: error.message, variant: 'destructive' });
     } finally {
       setLoading(false);
     }
   };
 
-  useEffect(() => { 
-    load(); 
-  }, []);
-
+  useEffect(() => { load(); }, []);
 
   const filtered = useMemo(() => {
     let base = rows;
@@ -122,49 +109,31 @@ const AdminWaitlist = () => {
       (r.email || '').toLowerCase().includes(needle) ||
       (r.first_name || '').toLowerCase().includes(needle) ||
       (r.last_name || '').toLowerCase().includes(needle) ||
-<<<<<<< HEAD
-      (r.user_type || '').toLowerCase().includes(needle) ||
-      (r.categories || []).join(',').toLowerCase().includes(needle) ||
-      (r.vendor_products || '').toLowerCase().includes(needle) ||
-      (r.vendor_expectation || '').toLowerCase().includes(needle)
-=======
       (r.county || '').toLowerCase().includes(needle) ||
       (r.detected_city || '').toLowerCase().includes(needle) ||
+      (r.vendor_brand_name || '').toLowerCase().includes(needle) ||
       (r.categories || []).join(',').toLowerCase().includes(needle)
->>>>>>> origin/main
     );
   }, [rows, q, typeFilter]);
 
   const exportCsv = () => {
-<<<<<<< HEAD
-    const headers = ['Email','First Name','Last Name','User Type','Status','Categories','Expected Solution','Fulfillment','Exciting Feature','Additional','Vendor Products','Vendor Value Props','Vendor Product Count','Vendor Prelaunch Upload','Vendor Challenge','Vendor Expectation','Submitted At'];
-=======
-    const headers = ['Type','Email','First Name','Last Name','County','City','Region','Source','Status','Categories','Expected Solution','Fulfillment','Exciting Feature','Additional','Submitted At'];
->>>>>>> origin/main
-    const escape = (v: any) => {
-      const s = (v ?? '').toString().replace(/"/g, '""');
-      return `"${s}"`;
-    };
+    const headers = ['Type','Email','First Name','Last Name','Brand','Phone','County','City','Region','Source','Status','Categories','Expected Solution','Fulfillment','Exciting Feature','Additional','Vendor Products','Vendor Value Props','Vendor Product Count','Vendor Prelaunch Upload','Vendor Challenge','Vendor Expectation','Submitted At'];
+    const escape = (v: any) => `"${(v ?? '').toString().replace(/"/g, '""')}"`;
     const lines = [headers.join(',')];
     for (const r of filtered) {
       lines.push([
-<<<<<<< HEAD
-        r.email, r.first_name, r.last_name, r.user_type, r.access_status,
-=======
         r.user_type || 'customer',
         r.email, r.first_name, r.last_name,
+        r.vendor_brand_name, r.vendor_phone || (r as any).phone_number,
         r.county, r.detected_city, r.detected_region,
         r.source_platform, r.access_status,
->>>>>>> origin/main
         (r.categories || []).join('; '),
         r.expected_solution, r.fulfillment_preference,
         r.exciting_feature, r.additional_thoughts,
         r.vendor_products,
         (r.vendor_value_props || []).join('; '),
-        r.vendor_product_count,
-        r.vendor_prelaunch_upload,
-        r.vendor_challenge,
-        r.vendor_expectation,
+        r.vendor_product_count, r.vendor_prelaunch_upload,
+        r.vendor_challenge, r.vendor_expectation,
         r.created_at,
       ].map(escape).join(','));
     }
@@ -177,31 +146,21 @@ const AdminWaitlist = () => {
     URL.revokeObjectURL(url);
   };
 
-
   const grantAccess = async (userId: string) => {
     try {
       const { error } = await supabase
         .from('profiles')
         .update({ access_status: 'active' })
         .eq('id', userId);
-      
+
       if (error) {
-        toast({ 
-          title: 'Failed to grant access', 
-          description: error.message, 
-          variant: 'destructive' 
-        });
+        toast({ title: 'Failed to grant access', description: error.message, variant: 'destructive' });
         return;
       }
-      
       toast({ title: 'Access granted' });
       setRows(prev => prev.map(r => r.user_id === userId ? { ...r, access_status: 'active' } : r));
     } catch (error: any) {
-      toast({
-        title: 'Error granting access',
-        description: error.message,
-        variant: 'destructive'
-      });
+      toast({ title: 'Error granting access', description: error.message, variant: 'destructive' });
     }
   };
 
@@ -209,7 +168,7 @@ const AdminWaitlist = () => {
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold text-foreground">Waitlist Management</h1>
-        <p className="text-muted-foreground mt-2">Manage customer waitlist submissions and grant access</p>
+        <p className="text-muted-foreground mt-2">Manage customer and vendor waitlist submissions and grant access</p>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -230,11 +189,11 @@ const AdminWaitlist = () => {
         <div className="flex items-center gap-2">
           <div className="relative">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input 
-              value={q} 
-              onChange={e => setQ(e.target.value)} 
-              placeholder="Search email, name, city, category" 
-              className="pl-9 w-64" 
+            <Input
+              value={q}
+              onChange={e => setQ(e.target.value)}
+              placeholder="Search email, name, brand, city, category"
+              className="pl-9 w-64"
             />
           </div>
           <Button onClick={exportCsv} variant="outline">
@@ -244,7 +203,6 @@ const AdminWaitlist = () => {
         </div>
       </div>
 
-
       {loading ? (
         <div className="flex items-center justify-center py-20">
           <Loader2 className="w-6 h-6 animate-spin text-primary" />
@@ -253,35 +211,25 @@ const AdminWaitlist = () => {
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
             <Table>
-              <TableHead className="bg-muted/50">
+              <TableHeader className="bg-muted/50">
                 <TableRow>
                   <TableCell className="text-foreground font-semibold">User</TableCell>
                   <TableCell className="text-foreground font-semibold">Type</TableCell>
                   <TableCell className="text-foreground font-semibold">Status</TableCell>
-<<<<<<< HEAD
-                  <TableCell className="text-foreground font-semibold">Type</TableCell>
-                  <TableCell className="text-foreground font-semibold">Categories</TableCell>
-                  <TableCell className="text-foreground font-semibold">Details</TableCell>
-                  <TableCell className="text-foreground font-semibold">Preference</TableCell>
-=======
+                  <TableCell className="text-foreground font-semibold">Brand / Phone</TableCell>
                   <TableCell className="text-foreground font-semibold">County</TableCell>
                   <TableCell className="text-foreground font-semibold">Detected City / Region</TableCell>
                   <TableCell className="text-foreground font-semibold">Source</TableCell>
-                  <TableCell className="text-foreground font-semibold">Categories</TableCell>
-                  <TableCell className="text-foreground font-semibold">Fulfillment</TableCell>
->>>>>>> origin/main
+                  <TableCell className="text-foreground font-semibold">Categories / Value</TableCell>
+                  <TableCell className="text-foreground font-semibold">Details</TableCell>
                   <TableCell className="text-foreground font-semibold">Submitted</TableCell>
                   <TableCell className="text-foreground font-semibold">Action</TableCell>
                 </TableRow>
-              </TableHead>
+              </TableHeader>
               <TableBody>
                 {filtered.length === 0 ? (
                   <TableRow>
-<<<<<<< HEAD
-                    <TableCell colSpan={8} className="p-8 text-center text-sm text-muted-foreground">
-=======
-                    <TableCell colSpan={10} className="p-8 text-center text-sm text-muted-foreground">
->>>>>>> origin/main
+                    <TableCell colSpan={11} className="p-8 text-center text-sm text-muted-foreground">
                       No submissions yet.
                     </TableCell>
                   </TableRow>
@@ -302,13 +250,10 @@ const AdminWaitlist = () => {
                           {r.access_status || 'waitlisted'}
                         </Badge>
                       </TableCell>
-<<<<<<< HEAD
                       <TableCell className="p-3 text-xs">
-                        <Badge variant={(r.user_type || 'customer') === 'vendor' ? 'outline' : 'secondary'}>
-                          {r.user_type || 'customer'}
-                        </Badge>
+                        <div>{r.vendor_brand_name || '—'}</div>
+                        <div className="text-muted-foreground">{r.vendor_phone || (r as any).phone_number || ''}</div>
                       </TableCell>
-=======
                       <TableCell className="p-3 text-xs">{r.county || '—'}</TableCell>
                       <TableCell className="p-3 text-xs text-muted-foreground">
                         {r.detected_city || r.detected_region
@@ -316,8 +261,7 @@ const AdminWaitlist = () => {
                           : '—'}
                       </TableCell>
                       <TableCell className="p-3 text-xs capitalize">{r.source_platform || 'web'}</TableCell>
->>>>>>> origin/main
-                      <TableCell className="p-3 max-w-[200px]">
+                      <TableCell className="p-3 max-w-[220px]">
                         <div className="flex flex-wrap gap-1">
                           {((r.user_type === 'vendor' ? (r.vendor_value_props || []) : (r.categories || []))).slice(0, 3).map(c => (
                             <span key={c} className="text-[10px] px-2 py-0.5 rounded bg-muted">{c}</span>
@@ -329,28 +273,17 @@ const AdminWaitlist = () => {
                           )}
                         </div>
                       </TableCell>
-<<<<<<< HEAD
                       <TableCell className="p-3 max-w-[280px] text-xs text-muted-foreground truncate" title={(r.user_type === 'vendor' ? `${r.vendor_products || ''} ${r.vendor_expectation || ''}` : r.expected_solution) || ''}>
-                        {r.user_type === 'vendor' ? (r.vendor_products || r.vendor_expectation) : r.expected_solution}
-                      </TableCell>
-                      <TableCell className="p-3 text-xs">
                         {r.user_type === 'vendor'
-                          ? `${r.vendor_product_count || '-'} / ${r.vendor_prelaunch_upload || '-'}`
-                          : r.fulfillment_preference}
+                          ? `${r.vendor_products || ''}${r.vendor_product_count ? ' · ' + r.vendor_product_count : ''}`
+                          : r.expected_solution}
                       </TableCell>
-=======
-                      <TableCell className="p-3 text-xs">{r.fulfillment_preference}</TableCell>
->>>>>>> origin/main
                       <TableCell className="p-3 text-xs text-muted-foreground">
                         {new Date(r.created_at).toLocaleDateString()}
                       </TableCell>
                       <TableCell className="p-3">
                         {r.access_status !== 'active' && (
-                          <Button 
-                            size="sm" 
-                            variant="outline" 
-                            onClick={() => grantAccess(r.user_id)}
-                          >
+                          <Button size="sm" variant="outline" onClick={() => grantAccess(r.user_id)}>
                             <UserCheck className="w-3.5 h-3.5 mr-1" />
                             Grant
                           </Button>
@@ -360,7 +293,6 @@ const AdminWaitlist = () => {
                   ))
                 )}
               </TableBody>
-
             </Table>
           </div>
         </Card>

@@ -281,19 +281,14 @@ const Chat = () => {
         } else if (msg.metadata) {
           try {
             const meta = typeof msg.metadata === 'string' ? JSON.parse(msg.metadata) : msg.metadata;
-<<<<<<< HEAD
-            if (meta && typeof meta === 'object' && 'products' in meta) {
-              products = Array.isArray((meta as any).products)
-                ? (meta as any).products.map(normalizeChatProduct)
-                : undefined;
-=======
             if (meta && typeof meta === 'object') {
               const fromMeta = (meta as any).products
                 ?? (meta as any).productResults
                 ?? (meta as any).product_snapshot
                 ?? (meta as any).product_cards;
-              if (Array.isArray(fromMeta)) products = fromMeta;
->>>>>>> origin/main
+              if (Array.isArray(fromMeta)) {
+                products = fromMeta.map(normalizeChatProduct);
+              }
             }
           } catch (e) {
             console.warn('Failed to parse message metadata:', e);
@@ -383,16 +378,6 @@ const Chat = () => {
         timeoutPromise,
       ])) as any;
 
-<<<<<<< HEAD
-      const assistantText = chatResult?.response || "I'm sorry, I couldn't process that.";
-      const isaResponse: Message = {
-        id: Date.now() + 2,
-        type: 'isa',
-        content: assistantText,
-        timestamp: new Date(),
-        products: Array.isArray(chatResult?.products) ? chatResult.products.map(normalizeChatProduct) : []
-      };
-=======
       if (chatError) {
         if (chatError.__timeout) {
           setMessages(prev => prev.filter(m => m.id !== typingMessage.id));
@@ -408,7 +393,6 @@ const Chat = () => {
         }
         throw chatError;
       }
->>>>>>> origin/main
 
       // Normalize full product snapshot at send time so reopen/share doesn't need re-fetch
       const rawProducts: any[] = Array.isArray(chatResult?.products) ? chatResult.products : [];
@@ -880,8 +864,8 @@ const Chat = () => {
 
                         {/* Empty product grid fallback — assistant text implied products but none arrived */}
                         {message.type === 'isa'
-                          && (message as any).message_type === 'product_card'
-                          && (!message.products || message.products.length === 0) && (
+                          && (!message.products || message.products.length === 0)
+                          && /below are (some )?products|here are (some )?products|products for you|product suggestions|i found|recommend/i.test(message.content || '') && (
                           <div className="mt-3 text-xs text-muted-foreground italic">
                             Couldn't load product suggestions for this message. Try asking again.
                           </div>
