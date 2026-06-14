@@ -378,16 +378,6 @@ const Chat = () => {
         timeoutPromise,
       ])) as any;
 
-<<<<<<< HEAD
-      const assistantText = chatResult?.response || "I'm sorry, I couldn't process that.";
-      const isaResponse: Message = {
-        id: Date.now() + 2,
-        type: 'isa',
-        content: assistantText,
-        timestamp: new Date(),
-        products: Array.isArray(chatResult?.products) ? chatResult.products.map(normalizeChatProduct) : []
-      };
-=======
       if (chatError) {
         if (chatError.__timeout) {
           setMessages(prev => prev.filter(m => m.id !== typingMessage.id));
@@ -403,7 +393,6 @@ const Chat = () => {
         }
         throw chatError;
       }
->>>>>>> origin/main
 
       // Normalize full product snapshot at send time so reopen/share doesn't need re-fetch
       const rawProducts: any[] = Array.isArray(chatResult?.products) ? chatResult.products : [];
