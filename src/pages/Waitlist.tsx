@@ -22,6 +22,20 @@ const FULFILLMENT_OPTIONS = [
   'Pickup from a hub',
 ];
 
+const VENDOR_VALUE_PROPS = [
+  'More customer visibility',
+  'More sales opportunities',
+  'AI-powered product discovery',
+  'Better product recommendations',
+  'Access to new markets',
+  'Customer insights and analytics',
+  'Promotional opportunities',
+  'Business networking opportunities',
+];
+
+const PRODUCT_COUNTS = ['1-10', '11-25', '26-50', '51-100', '100+'];
+const PRELAUNCH_UPLOAD_OPTIONS = ['Yes', 'Maybe', 'No'];
+
 const Waitlist = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -29,12 +43,21 @@ const Waitlist = () => {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [completed, setCompleted] = useState(false);
+  const [userType, setUserType] = useState<'customer' | 'vendor'>('customer');
 
   const [categories, setCategories] = useState<string[]>([]);
   const [expectedSolution, setExpectedSolution] = useState('');
   const [fulfillmentPreference, setFulfillmentPreference] = useState('');
   const [excitingFeature, setExcitingFeature] = useState('');
   const [additionalThoughts, setAdditionalThoughts] = useState('');
+  const [vendorProducts, setVendorProducts] = useState('');
+  const [vendorChallenge, setVendorChallenge] = useState('');
+  const [vendorExpectation, setVendorExpectation] = useState('');
+  const [vendorValueProps, setVendorValueProps] = useState<string[]>([]);
+  const [vendorProductCount, setVendorProductCount] = useState('');
+  const [vendorPrelaunchUpload, setVendorPrelaunchUpload] = useState('');
+
+  const isVendor = userType === 'vendor';
 
   useEffect(() => {
     if (!user) {
@@ -45,6 +68,15 @@ const Waitlist = () => {
     let mounted = true;
     const load = async () => {
       try {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('user_type')
+          .eq('id', user.id)
+          .maybeSingle();
+
+        const nextUserType = (profile?.user_type || 'customer') === 'vendor' ? 'vendor' : 'customer';
+        setUserType(nextUserType);
+
         const { data } = await supabase
           .from('customer_waitlist_surveys')
           .select('*')
@@ -59,6 +91,12 @@ const Waitlist = () => {
           setFulfillmentPreference(data.fulfillment_preference || '');
           setExcitingFeature(data.exciting_feature || '');
           setAdditionalThoughts(data.additional_thoughts || '');
+          setVendorProducts(data.vendor_products || '');
+          setVendorChallenge(data.vendor_challenge || '');
+          setVendorExpectation(data.vendor_expectation || '');
+          setVendorValueProps(data.vendor_value_props || []);
+          setVendorProductCount(data.vendor_product_count || '');
+          setVendorPrelaunchUpload(data.vendor_prelaunch_upload || '');
           setCompleted(!!data.completed);
         }
       } catch (error) {
@@ -76,10 +114,33 @@ const Waitlist = () => {
     setCategories(prev => prev.includes(c) ? prev.filter(x => x !== c) : [...prev, c]);
   };
 
+  const toggleVendorValueProp = (option: string) => {
+    setVendorValueProps(prev => {
+      if (prev.includes(option)) return prev.filter(x => x !== option);
+      if (prev.length >= 3) return prev;
+      return [...prev, option];
+    });
+  };
+
   const handleSubmit = async () => {
     if (!user?.id) return;
     
-    if (categories.length === 0 || !expectedSolution.trim() || !fulfillmentPreference) {
+    if (isVendor) {
+      if (
+        !vendorProducts.trim() ||
+        !vendorChallenge.trim() ||
+        !vendorExpectation.trim() ||
+        vendorValueProps.length === 0 ||
+        !vendorProductCount ||
+        !vendorPrelaunchUpload
+      ) {
+        toast({
+          title: 'Please answer all vendor questions',
+          variant: 'destructive'
+        });
+        return;
+      }
+    } else if (categories.length === 0 || !expectedSolution.trim() || !fulfillmentPreference) {
       toast({ 
         title: 'Please complete the required fields', 
         variant: 'destructive' 
@@ -90,11 +151,18 @@ const Waitlist = () => {
     setSubmitting(true);
     const payload = {
       user_id: user.id,
-      categories,
-      expected_solution: expectedSolution.trim(),
-      fulfillment_preference: fulfillmentPreference,
-      exciting_feature: excitingFeature.trim() || null,
-      additional_thoughts: additionalThoughts.trim() || null,
+      user_type: isVendor ? 'vendor' : 'customer',
+      categories: isVendor ? [] : categories,
+      expected_solution: isVendor ? (vendorExpectation.trim() || 'n/a') : expectedSolution.trim(),
+      fulfillment_preference: isVendor ? 'n/a' : fulfillmentPreference,
+      exciting_feature: isVendor ? null : (excitingFeature.trim() || null),
+      additional_thoughts: isVendor ? null : (additionalThoughts.trim() || null),
+      vendor_products: isVendor ? vendorProducts.trim() : null,
+      vendor_challenge: isVendor ? vendorChallenge.trim() : null,
+      vendor_expectation: isVendor ? vendorExpectation.trim() : null,
+      vendor_value_props: isVendor ? vendorValueProps : null,
+      vendor_product_count: isVendor ? vendorProductCount : null,
+      vendor_prelaunch_upload: isVendor ? vendorPrelaunchUpload : null,
       completed: true,
     };
     
@@ -139,7 +207,9 @@ const Waitlist = () => {
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">You're on the MyPlug waitlist</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            We're opening access in waves. Help us tailor MyPlug to you and you'll be invited sooner.
+            {isVendor
+              ? "Complete this short survey to help us shape vendor onboarding."
+              : "We're opening access in waves. Help us tailor MyPlug to you and you'll be invited sooner."}
           </p>
         </div>
 
@@ -157,74 +227,170 @@ const Waitlist = () => {
           </Card>
         ) : (
           <Card className="p-5 sm:p-6 space-y-6">
-            <div>
-              <label className="text-sm font-semibold">What categories do you shop most? *</label>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {CATEGORIES.map(c => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => toggleCategory(c)}
-                    className={`text-xs px-3 py-1.5 rounded-full border transition ${
-                      categories.includes(c)
-                        ? 'bg-primary text-primary-foreground border-primary'
-                        : 'bg-background border-border hover:bg-muted'
-                    }`}
-                  >
-                    {c}
-                  </button>
-                ))}
-              </div>
-            </div>
+            {isVendor ? (
+              <>
+                <div>
+                  <label className="text-sm font-semibold">1. What products or services would you likely list on MyPlug? *</label>
+                  <Textarea
+                    value={vendorProducts}
+                    onChange={e => setVendorProducts(e.target.value)}
+                    placeholder="e.g. fashion accessories, refurbished electronics, fresh produce..."
+                    className="mt-2 min-h-[90px]"
+                  />
+                </div>
 
-            <div>
-              <label className="text-sm font-semibold">What problem do you hope MyPlug solves for you? *</label>
-              <Textarea
-                value={expectedSolution}
-                onChange={e => setExpectedSolution(e.target.value)}
-                placeholder="e.g. finding trusted vendors near me, faster delivery, better prices..."
-                className="mt-2 min-h-[90px]"
-              />
-            </div>
+                <div>
+                  <label className="text-sm font-semibold">2. What would make MyPlug most valuable to your business? *</label>
+                  <p className="text-xs text-muted-foreground mt-1">Select up to 3 options.</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {VENDOR_VALUE_PROPS.map(option => (
+                      <button
+                        key={option}
+                        type="button"
+                        onClick={() => toggleVendorValueProp(option)}
+                        className={`text-xs px-3 py-1.5 rounded-full border transition ${
+                          vendorValueProps.includes(option)
+                            ? 'bg-primary text-primary-foreground border-primary'
+                            : 'bg-background border-border hover:bg-muted'
+                        }`}
+                      >
+                        {option}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="mt-2 text-xs text-muted-foreground">{vendorValueProps.length}/3 selected</p>
+                </div>
 
-            <div>
-              <label className="text-sm font-semibold">Preferred fulfillment method *</label>
-              <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {FULFILLMENT_OPTIONS.map(o => (
-                  <label key={o} className={`flex items-center gap-2 px-3 py-2 rounded-md border cursor-pointer text-sm ${
-                    fulfillmentPreference === o ? 'border-primary bg-primary/5' : 'border-border'
-                  }`}>
-                    <input
-                      type="radio"
-                      name="fulfillment"
-                      checked={fulfillmentPreference === o}
-                      onChange={() => setFulfillmentPreference(o)}
-                    />
-                    <span>{o}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
+                <div>
+                  <label className="text-sm font-semibold">3. How many products or services would you likely list on MyPlug? *</label>
+                  <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {PRODUCT_COUNTS.map(option => (
+                      <label key={option} className={`flex items-center gap-2 px-3 py-2 rounded-md border cursor-pointer text-sm ${
+                        vendorProductCount === option ? 'border-primary bg-primary/5' : 'border-border'
+                      }`}>
+                        <input
+                          type="radio"
+                          name="vendor-count"
+                          checked={vendorProductCount === option}
+                          onChange={() => setVendorProductCount(option)}
+                        />
+                        <span>{option}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
 
-            <div>
-              <label className="text-sm font-semibold">Which MyPlug feature excites you most?</label>
-              <Input
-                value={excitingFeature}
-                onChange={e => setExcitingFeature(e.target.value)}
-                placeholder="Ask MyPlug, Gift Finder, vendor chat, etc."
-                className="mt-2"
-              />
-            </div>
+                <div>
+                  <label className="text-sm font-semibold">4. Would you be willing to upload your products before launch to help us test the platform? *</label>
+                  <div className="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {PRELAUNCH_UPLOAD_OPTIONS.map(option => (
+                      <label key={option} className={`flex items-center gap-2 px-3 py-2 rounded-md border cursor-pointer text-sm ${
+                        vendorPrelaunchUpload === option ? 'border-primary bg-primary/5' : 'border-border'
+                      }`}>
+                        <input
+                          type="radio"
+                          name="vendor-prelaunch-upload"
+                          checked={vendorPrelaunchUpload === option}
+                          onChange={() => setVendorPrelaunchUpload(option)}
+                        />
+                        <span>{option}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
 
-            <div>
-              <label className="text-sm font-semibold">Anything else you'd love us to know?</label>
-              <Textarea
-                value={additionalThoughts}
-                onChange={e => setAdditionalThoughts(e.target.value)}
-                placeholder="Optional"
-                className="mt-2 min-h-[80px]"
-              />
-            </div>
+                <div>
+                  <label className="text-sm font-semibold">What's the biggest challenge you've been facing as a vendor? *</label>
+                  <Textarea
+                    value={vendorChallenge}
+                    onChange={e => setVendorChallenge(e.target.value)}
+                    placeholder="e.g. finding customers, payment delays, logistics, marketing..."
+                    className="mt-2 min-h-[90px]"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-sm font-semibold">What do you expect MyPlug to solve for you? *</label>
+                  <Textarea
+                    value={vendorExpectation}
+                    onChange={e => setVendorExpectation(e.target.value)}
+                    placeholder="Tell us how MyPlug can make your business better..."
+                    className="mt-2 min-h-[90px]"
+                  />
+                </div>
+              </>
+            ) : (
+              <>
+                <div>
+                  <label className="text-sm font-semibold">What categories do you shop most? *</label>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {CATEGORIES.map(c => (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => toggleCategory(c)}
+                        className={`text-xs px-3 py-1.5 rounded-full border transition ${
+                          categories.includes(c)
+                            ? 'bg-primary text-primary-foreground border-primary'
+                            : 'bg-background border-border hover:bg-muted'
+                        }`}
+                      >
+                        {c}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-sm font-semibold">What problem do you hope MyPlug solves for you? *</label>
+                  <Textarea
+                    value={expectedSolution}
+                    onChange={e => setExpectedSolution(e.target.value)}
+                    placeholder="e.g. finding trusted vendors near me, faster delivery, better prices..."
+                    className="mt-2 min-h-[90px]"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-sm font-semibold">Preferred fulfillment method *</label>
+                  <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {FULFILLMENT_OPTIONS.map(o => (
+                      <label key={o} className={`flex items-center gap-2 px-3 py-2 rounded-md border cursor-pointer text-sm ${
+                        fulfillmentPreference === o ? 'border-primary bg-primary/5' : 'border-border'
+                      }`}>
+                        <input
+                          type="radio"
+                          name="fulfillment"
+                          checked={fulfillmentPreference === o}
+                          onChange={() => setFulfillmentPreference(o)}
+                        />
+                        <span>{o}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-sm font-semibold">Which MyPlug feature excites you most?</label>
+                  <Input
+                    value={excitingFeature}
+                    onChange={e => setExcitingFeature(e.target.value)}
+                    placeholder="Ask MyPlug, Gift Finder, vendor chat, etc."
+                    className="mt-2"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-sm font-semibold">Anything else you'd love us to know?</label>
+                  <Textarea
+                    value={additionalThoughts}
+                    onChange={e => setAdditionalThoughts(e.target.value)}
+                    placeholder="Optional"
+                    className="mt-2 min-h-[80px]"
+                  />
+                </div>
+              </>
+            )}
 
             <Button
               className="w-full"

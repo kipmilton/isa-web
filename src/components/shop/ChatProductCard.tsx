@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { OrderService } from "@/services/orderService";
 import { useUISound } from "@/contexts/SoundContext";
+import { extractProductImageUrl, normalizeAppAssetUrl } from "@/lib/appConfig";
 
 interface ChatProduct {
   id: string;
@@ -19,6 +20,9 @@ interface ChatProduct {
   brand?: string;
   rating?: number;
   review_count?: number;
+  image_url?: string;
+  images?: string[];
+  product_images?: Array<{ image_url?: string }>;
 }
 
 interface ChatProductCardProps {
@@ -37,6 +41,8 @@ const ChatProductCard = ({ product, onAddToCart, onToggleLike, onViewDetails }: 
   const [isInCart, setIsInCart] = useState(false);
   const [actualRating, setActualRating] = useState<number | null>(null);
   const [actualReviewCount, setActualReviewCount] = useState<number | null>(null);
+  const productId = product.id || (product as any).product_id;
+  const resolvedImageUrl = normalizeAppAssetUrl(extractProductImageUrl(product as any) || '/placeholder.svg');
 
   // Fetch actual rating and review count from database
   useEffect(() => {
@@ -45,7 +51,7 @@ const ChatProductCard = ({ product, onAddToCart, onToggleLike, onViewDetails }: 
         const { data: reviews, error } = await supabase
           .from('product_reviews')
           .select('rating')
-          .eq('product_id', product.id);
+          .eq('product_id', productId);
 
         if (!error && reviews && reviews.length > 0) {
           const avgRating = reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length;
@@ -58,7 +64,7 @@ const ChatProductCard = ({ product, onAddToCart, onToggleLike, onViewDetails }: 
     };
 
     fetchProductRating();
-  }, [product.id]);
+  }, [productId]);
 
   // Check if product is in wishlist
   useEffect(() => {
@@ -66,14 +72,14 @@ const ChatProductCard = ({ product, onAddToCart, onToggleLike, onViewDetails }: 
       if (!user) return;
       try {
         const wishlistItems = await OrderService.getWishlistItems(user.id);
-        setIsLiked(wishlistItems.some(item => item.product_id === product.id));
+        setIsLiked(wishlistItems.some(item => item.product_id === productId));
       } catch (error) {
         console.error('Error checking wishlist:', error);
       }
     };
 
     checkWishlist();
-  }, [user, product.id]);
+  }, [user, productId]);
 
   useEffect(() => {
     const checkCart = async () => {
@@ -83,14 +89,14 @@ const ChatProductCard = ({ product, onAddToCart, onToggleLike, onViewDetails }: 
       }
       try {
         const cartItems = await OrderService.getCartItems(user.id);
-        setIsInCart(cartItems.some(item => item.product_id === product.id));
+        setIsInCart(cartItems.some(item => item.product_id === productId));
       } catch (error) {
         console.error('Error checking cart:', error);
       }
     };
 
     checkCart();
-  }, [user, product.id]);
+  }, [user, productId]);
 
   const handleLike = async () => {
     if (!user) {
@@ -100,17 +106,17 @@ const ChatProductCard = ({ product, onAddToCart, onToggleLike, onViewDetails }: 
 
     try {
       if (isLiked) {
-        await OrderService.removeFromWishlist(user.id, product.id);
+        await OrderService.removeFromWishlist(user.id, productId);
         setIsLiked(false);
         toast.success("Removed from wishlist");
         try { playLike(); } catch {}
       } else if (onToggleLike) {
         await onToggleLike(product);
         const wishlistItems = await OrderService.getWishlistItems(user.id);
-        setIsLiked(wishlistItems.some(item => item.product_id === product.id));
+        setIsLiked(wishlistItems.some(item => item.product_id === productId));
       } else {
         await OrderService.addToWishlist(user.id, {
-          product_id: product.id,
+          product_id: productId,
           product_name: product.name,
           product_category: product.main_category,
         });
@@ -133,7 +139,7 @@ const ChatProductCard = ({ product, onAddToCart, onToggleLike, onViewDetails }: 
     setIsAddingToCart(true);
     try {
       const cartItems = await OrderService.getCartItems(user.id);
-      const existingItems = cartItems.filter(item => item.product_id === product.id);
+      const existingItems = cartItems.filter(item => item.product_id === productId);
       const existingItem = existingItems[0];
 
       if (isInCart && existingItems.length > 0) {
@@ -152,7 +158,7 @@ const ChatProductCard = ({ product, onAddToCart, onToggleLike, onViewDetails }: 
         toast.success("Added to cart!");
       } else {
         await OrderService.addToCart(user.id, {
-          product_id: product.id,
+          product_id: productId,
           product_name: product.name,
           product_category: product.main_category,
           price: product.price,
@@ -188,7 +194,7 @@ const ChatProductCard = ({ product, onAddToCart, onToggleLike, onViewDetails }: 
       {/* Image container - responsive sizing */}
       <div className="relative aspect-square overflow-hidden bg-muted w-full">
         <img
-          src={product.main_image || '/placeholder.svg'}
+          src={resolvedImageUrl}
           alt={product.name}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
           onError={(e) => {

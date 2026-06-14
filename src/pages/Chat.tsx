@@ -23,6 +23,7 @@ import CartModal from "@/components/CartModal";
 import { OrderService } from "@/services/orderService";
 import useSEO from "@/hooks/useSEO";
 import { PAGE_SEO } from "@/utils/seo/seoConfig";
+import { extractProductImageUrl, normalizeAppAssetUrl } from "@/lib/appConfig";
 
 interface ChatProduct {
   id: string;
@@ -35,6 +36,9 @@ interface ChatProduct {
   brand?: string;
   rating?: number;
   review_count?: number;
+  image_url?: string;
+  images?: string[];
+  product_images?: Array<{ image_url?: string }>;
 }
 
 interface Message {
@@ -109,6 +113,20 @@ const renderMessageContent = (content: string, onCartClick?: () => void) => {
   }
   
   return parts.length > 0 ? parts : content;
+};
+
+const normalizeChatProduct = (product: any): ChatProduct => {
+  const id = product?.id || product?.product_id;
+  const imageUrl = extractProductImageUrl(product) || '';
+  return {
+    ...product,
+    id,
+    main_image: imageUrl ? normalizeAppAssetUrl(imageUrl) : product?.main_image,
+    image_url: imageUrl ? normalizeAppAssetUrl(imageUrl) : product?.image_url,
+    images: Array.isArray(product?.images)
+      ? product.images.map((image: any) => normalizeAppAssetUrl(extractProductImageUrl({ image }) || image)).filter(Boolean)
+      : product?.images,
+  };
 };
 
 const Chat = () => {
@@ -257,7 +275,9 @@ const Chat = () => {
           try {
             const meta = typeof msg.metadata === 'string' ? JSON.parse(msg.metadata) : msg.metadata;
             if (meta && typeof meta === 'object' && 'products' in meta) {
-              products = (meta as any).products;
+              products = Array.isArray((meta as any).products)
+                ? (meta as any).products.map(normalizeChatProduct)
+                : undefined;
             }
           } catch (e) {
             console.warn('Failed to parse message metadata:', e);
@@ -346,7 +366,7 @@ const Chat = () => {
         type: 'isa',
         content: assistantText,
         timestamp: new Date(),
-        products: chatResult?.products || []
+        products: Array.isArray(chatResult?.products) ? chatResult.products.map(normalizeChatProduct) : []
       };
 
       setMessages(prev => prev.filter(m => m.id !== typingMessage.id));

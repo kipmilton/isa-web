@@ -23,6 +23,13 @@ interface Row {
   completed: boolean;
   created_at: string;
   access_status?: string;
+  user_type?: string | null;
+  vendor_products?: string | null;
+  vendor_challenge?: string | null;
+  vendor_expectation?: string | null;
+  vendor_value_props?: string[] | null;
+  vendor_product_count?: string | null;
+  vendor_prelaunch_upload?: string | null;
 }
 
 const AdminWaitlist = () => {
@@ -55,7 +62,7 @@ const AdminWaitlist = () => {
       if (userIds.length) {
         const { data: profiles } = await supabase
           .from('profiles')
-          .select('id, email, first_name, last_name, access_status')
+          .select('id, email, first_name, last_name, access_status, user_type')
           .in('id', userIds);
         profileMap = Object.fromEntries((profiles || []).map((p: any) => [p.id, p]));
       }
@@ -84,12 +91,15 @@ const AdminWaitlist = () => {
       (r.email || '').toLowerCase().includes(needle) ||
       (r.first_name || '').toLowerCase().includes(needle) ||
       (r.last_name || '').toLowerCase().includes(needle) ||
-      (r.categories || []).join(',').toLowerCase().includes(needle)
+      (r.user_type || '').toLowerCase().includes(needle) ||
+      (r.categories || []).join(',').toLowerCase().includes(needle) ||
+      (r.vendor_products || '').toLowerCase().includes(needle) ||
+      (r.vendor_expectation || '').toLowerCase().includes(needle)
     );
   }, [rows, q]);
 
   const exportCsv = () => {
-    const headers = ['Email','First Name','Last Name','Status','Categories','Expected Solution','Fulfillment','Exciting Feature','Additional','Submitted At'];
+    const headers = ['Email','First Name','Last Name','User Type','Status','Categories','Expected Solution','Fulfillment','Exciting Feature','Additional','Vendor Products','Vendor Value Props','Vendor Product Count','Vendor Prelaunch Upload','Vendor Challenge','Vendor Expectation','Submitted At'];
     const escape = (v: any) => {
       const s = (v ?? '').toString().replace(/"/g, '""');
       return `"${s}"`;
@@ -97,10 +107,16 @@ const AdminWaitlist = () => {
     const lines = [headers.join(',')];
     for (const r of filtered) {
       lines.push([
-        r.email, r.first_name, r.last_name, r.access_status,
+        r.email, r.first_name, r.last_name, r.user_type, r.access_status,
         (r.categories || []).join('; '),
         r.expected_solution, r.fulfillment_preference,
         r.exciting_feature, r.additional_thoughts,
+        r.vendor_products,
+        (r.vendor_value_props || []).join('; '),
+        r.vendor_product_count,
+        r.vendor_prelaunch_upload,
+        r.vendor_challenge,
+        r.vendor_expectation,
         r.created_at,
       ].map(escape).join(','));
     }
@@ -180,9 +196,10 @@ const AdminWaitlist = () => {
                 <TableRow>
                   <TableCell className="text-foreground font-semibold">User</TableCell>
                   <TableCell className="text-foreground font-semibold">Status</TableCell>
+                  <TableCell className="text-foreground font-semibold">Type</TableCell>
                   <TableCell className="text-foreground font-semibold">Categories</TableCell>
-                  <TableCell className="text-foreground font-semibold">Expected Solution</TableCell>
-                  <TableCell className="text-foreground font-semibold">Fulfillment</TableCell>
+                  <TableCell className="text-foreground font-semibold">Details</TableCell>
+                  <TableCell className="text-foreground font-semibold">Preference</TableCell>
                   <TableCell className="text-foreground font-semibold">Submitted</TableCell>
                   <TableCell className="text-foreground font-semibold">Action</TableCell>
                 </TableRow>
@@ -190,7 +207,7 @@ const AdminWaitlist = () => {
               <TableBody>
                 {filtered.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="p-8 text-center text-sm text-muted-foreground">
+                    <TableCell colSpan={8} className="p-8 text-center text-sm text-muted-foreground">
                       No submissions yet.
                     </TableCell>
                   </TableRow>
@@ -206,22 +223,31 @@ const AdminWaitlist = () => {
                           {r.access_status || 'waitlisted'}
                         </Badge>
                       </TableCell>
+                      <TableCell className="p-3 text-xs">
+                        <Badge variant={(r.user_type || 'customer') === 'vendor' ? 'outline' : 'secondary'}>
+                          {r.user_type || 'customer'}
+                        </Badge>
+                      </TableCell>
                       <TableCell className="p-3 max-w-[200px]">
                         <div className="flex flex-wrap gap-1">
-                          {(r.categories || []).slice(0, 3).map(c => (
+                          {((r.user_type === 'vendor' ? (r.vendor_value_props || []) : (r.categories || []))).slice(0, 3).map(c => (
                             <span key={c} className="text-[10px] px-2 py-0.5 rounded bg-muted">{c}</span>
                           ))}
-                          {(r.categories || []).length > 3 && (
+                          {((r.user_type === 'vendor' ? (r.vendor_value_props || []) : (r.categories || []))).length > 3 && (
                             <span className="text-[10px] text-muted-foreground">
-                              +{r.categories.length - 3}
+                              +{(r.user_type === 'vendor' ? (r.vendor_value_props || []) : (r.categories || [])).length - 3}
                             </span>
                           )}
                         </div>
                       </TableCell>
-                      <TableCell className="p-3 max-w-[280px] text-xs text-muted-foreground truncate" title={r.expected_solution || ''}>
-                        {r.expected_solution}
+                      <TableCell className="p-3 max-w-[280px] text-xs text-muted-foreground truncate" title={(r.user_type === 'vendor' ? `${r.vendor_products || ''} ${r.vendor_expectation || ''}` : r.expected_solution) || ''}>
+                        {r.user_type === 'vendor' ? (r.vendor_products || r.vendor_expectation) : r.expected_solution}
                       </TableCell>
-                      <TableCell className="p-3 text-xs">{r.fulfillment_preference}</TableCell>
+                      <TableCell className="p-3 text-xs">
+                        {r.user_type === 'vendor'
+                          ? `${r.vendor_product_count || '-'} / ${r.vendor_prelaunch_upload || '-'}`
+                          : r.fulfillment_preference}
+                      </TableCell>
                       <TableCell className="p-3 text-xs text-muted-foreground">
                         {new Date(r.created_at).toLocaleDateString()}
                       </TableCell>

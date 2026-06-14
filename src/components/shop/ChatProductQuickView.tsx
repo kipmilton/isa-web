@@ -10,6 +10,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { OrderService } from "@/services/orderService";
 import { useUISound } from "@/contexts/SoundContext";
+import { extractProductImageUrl, normalizeAppAssetUrl } from "@/lib/appConfig";
 
 interface ChatProduct {
   id: string;
@@ -23,6 +24,9 @@ interface ChatProduct {
   rating?: number;
   review_count?: number;
   description?: string;
+  image_url?: string;
+  images?: string[];
+  product_images?: Array<{ image_url?: string }>;
 }
 
 interface ProductDetails extends ChatProduct {
@@ -110,9 +114,11 @@ const ChatProductQuickView = ({ product, open, onClose, onAddToCart, onToggleLik
         .select('attribute_name, attribute_value')
         .eq('product_id', productId);
 
-      const images = imagesData?.map(img => img.image_url) || [];
-      if (productData.main_image && !images.includes(productData.main_image)) {
-        images.unshift(productData.main_image);
+      const images = imagesData?.map(img => normalizeAppAssetUrl(img.image_url)) || [];
+      const mainImage = extractProductImageUrl(productData as any);
+      if (mainImage) {
+        const normalizedMainImage = normalizeAppAssetUrl(mainImage);
+        if (!images.includes(normalizedMainImage)) images.unshift(normalizedMainImage);
       }
 
       const attributes: Record<string, string> = {};
@@ -140,7 +146,7 @@ const ChatProductQuickView = ({ product, open, onClose, onAddToCart, onToggleLik
       if (product) {
         setDetails({
           ...product,
-          images: product.main_image ? [product.main_image] : [],
+          images: extractProductImageUrl(product as any) ? [normalizeAppAssetUrl(extractProductImageUrl(product as any))] : [],
           attributes: {},
           rating: product.rating || 4.0,
           review_count: product.review_count || 10
@@ -237,7 +243,8 @@ const ChatProductQuickView = ({ product, open, onClose, onAddToCart, onToggleLik
     }).format(price);
   };
 
-  const images = details?.images || (product?.main_image ? [product.main_image] : ['/placeholder.svg']);
+  const fallbackImage = product ? extractProductImageUrl(product as any) : null;
+  const images = details?.images || (fallbackImage ? [normalizeAppAssetUrl(fallbackImage)] : ['/placeholder.svg']);
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>

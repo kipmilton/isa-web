@@ -139,7 +139,7 @@ const AuthCallback = () => {
             if (userType === 'vendor') {
               setIsVendor(true);
               setVendorStatus('pending');
-              navigate('/vendor-onboarding');
+              navigate('/waitlist');
             } else {
               clearPreviousLocation();
               navigate(customerLanding);
@@ -154,20 +154,7 @@ const AuthCallback = () => {
               if (profile.status === 'approved') {
                 navigate('/vendor-dashboard');
               } else {
-                // Check if vendor has completed application form
-                const { data: applicationStep } = await supabase
-                  .from('vendor_application_steps')
-                  .select('is_completed')
-                  .eq('user_id', user.id)
-                  .eq('step_name', 'application_form')
-                  .single();
-
-                if (!applicationStep?.is_completed) {
-                  // Redirect to onboarding if application not completed
-                  navigate('/vendor-onboarding');
-                } else {
-                  navigate('/vendor-status');
-                }
+                navigate('/waitlist');
               }
             } else if (profile.user_type === 'delivery') {
               // Check delivery personnel status

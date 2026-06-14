@@ -397,20 +397,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
           if (profile?.status === 'approved') {
             navigate('/vendor-dashboard');
           } else {
-            // Check if vendor has completed application form
-            const { data: applicationStep } = await supabase
-              .from('vendor_application_steps')
-              .select('is_completed')
-              .eq('user_id', authData.user.id)
-              .eq('step_name', 'application_form')
-              .single();
-
-            if (!applicationStep?.is_completed) {
-              // Redirect to onboarding if application not completed
-              navigate('/vendor-onboarding');
-            } else {
-              navigate('/vendor-status');
-            }
+            navigate('/waitlist');
           }
         } else if (profile?.user_type === 'delivery') {
           console.log('AuthDialog - Delivery user detected, checking status...');
@@ -585,7 +572,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
           setIsVendor(true);
           setVendorStatus((profile?.status as 'pending' | 'approved' | 'rejected') || 'pending');
           if (profile?.status === 'approved') navigate('/vendor-dashboard');
-          else navigate('/vendor-status');
+          else navigate('/waitlist');
         } else if (profile?.user_type === 'delivery') {
           const { data: deliveryProfile } = await supabase
             .from('delivery_personnel')

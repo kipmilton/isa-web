@@ -13,6 +13,72 @@ const MOONSHOT_API_KEY = Deno.env.get('MOONSHOT_API_KEY');
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
+function collectImageUrls(value: unknown, seen = new Set<string>()): string[] {
+  if (!value) return [];
+
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (trimmed) seen.add(trimmed);
+    return [...seen];
+  }
+
+  if (Array.isArray(value)) {
+    for (const item of value) collectImageUrls(item, seen);
+    return [...seen];
+  }
+
+  if (typeof value === 'object') {
+    const imageObject = value as Record<string, unknown>;
+    const keys = ['image_url', 'url', 'publicUrl', 'public_url', 'main_image', 'src', 'path'];
+    for (const key of keys) collectImageUrls(imageObject[key], seen);
+  }
+
+  return [...seen];
+}
+
+function allImageUrls(value: unknown): string[] {
+  return collectImageUrls(value).filter((url, index, urls) => urls.indexOf(url) === index);
+}
+
+function snapshotProductsForChat(products: any[]): any[] {
+  return products.map((product) => {
+    const images = allImageUrls([
+      product.main_image,
+      product.image_url,
+      product.thumbnail,
+      product.thumbnail_url,
+      product.photo_url,
+      product.photo,
+      product.image,
+      product.images,
+      product.product_images,
+      product.media,
+      product.gallery,
+    ]);
+    const imageUrl = images[0] || null;
+
+    return {
+      id: product.id,
+      name: product.name || product.title || 'Product',
+      price: product.price ?? null,
+      original_price: product.original_price ?? product.originalPrice ?? null,
+      description: product.description || product.short_description || product.summary || product.details || null,
+      short_description: product.short_description || null,
+      image_url: imageUrl,
+      main_image: imageUrl,
+      images,
+      rating: product.rating ?? null,
+      review_count: product.review_count ?? product.reviewCount ?? 0,
+      category: product.category || product.main_category || product.subcategory || null,
+      main_category: product.main_category || product.category || null,
+      subcategory: product.subcategory || null,
+      sub_subcategory: product.sub_subcategory || null,
+      brand: product.brand || null,
+      stock_quantity: product.stock_quantity ?? product.stock ?? null,
+    };
+  });
+}
+
 // ─────────────────────────────────────────────
 // AI PROVIDER ROUTER (admin-controlled via app_settings)
 // ─────────────────────────────────────────────
@@ -697,11 +763,11 @@ serve(async (req: Request) => {
       .trim();
 
     // Save assistant message to DB
-    await supabase.from('messages').insert({
+    const { data: assistantMessage } = await supabase.from('messages').insert({
       conversation_id: conversationId,
       role: 'assistant',
       content: cleanResponse,
-    });
+    }).select('id').single();
 
     // Update conversation timestamps + title + summary
     const conversationUpdates: any = {
@@ -797,8 +863,19 @@ serve(async (req: Request) => {
       }
     }
 
+    const productSnapshots = products.length > 0 ? snapshotProductsForChat(products) : [];
+    if (assistantMessage?.id) {
+      await supabase
+        .from('messages')
+        .update({
+          message_type: productSnapshots.length > 0 ? 'product_card' : 'text',
+          metadata: productSnapshots.length > 0 ? { products: productSnapshots } : null,
+        })
+        .eq('id', assistantMessage.id);
+    }
+
     return new Response(
-      JSON.stringify({ response: cleanResponse, products, productQuery, conversationTitle: conversationUpdates.title || convRow.title || null }),
+      JSON.stringify({ response: cleanResponse, products: productSnapshots, productQuery, conversationTitle: conversationUpdates.title || convRow.title || null }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
 

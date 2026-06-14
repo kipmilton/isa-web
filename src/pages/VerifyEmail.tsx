@@ -150,7 +150,7 @@ const VerifyEmail = () => {
         // Redirect based on user type
         setTimeout(() => {
           if (userType === 'vendor') {
-            navigate('/vendor-onboarding');
+            navigate('/waitlist');
           } else {
             navigate('/chat');
           }
@@ -158,7 +158,7 @@ const VerifyEmail = () => {
       } catch (parseError) {
         console.error('Error parsing stored data:', parseError);
         if (userType === 'vendor') {
-          navigate('/vendor-onboarding');
+          navigate('/waitlist');
         } else {
           navigate('/chat');
         }
