@@ -114,6 +114,9 @@ const Waitlist = () => {
           setVendorValueProps(data.vendor_value_props || []);
           setVendorProductCount(data.vendor_product_count || '');
           setVendorPrelaunchUpload(data.vendor_prelaunch_upload || '');
+          setVendorBrandName(data.vendor_brand_name || '');
+          setVendorCounty(data.vendor_county || '');
+          setVendorPhone(data.vendor_phone || '');
           setCompleted(!!data.completed);
         }
       } catch (error) {
