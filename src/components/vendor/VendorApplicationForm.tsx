@@ -304,13 +304,11 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: VendorA
           business_type: formData.businessType === 'other' ? formData.otherBusinessType : formData.businessType,
           phone_number: formData.phone,
           county: formData.location.county,
-          constituency: formData.location.constituency,
-          ward: formData.location.ward || null,
+          constituency: null,
+          ward: null,
           user_type: 'vendor',
           status: 'pending',
-          location: formData.location.ward 
-            ? `${formData.location.county}, ${formData.location.constituency}, ${formData.location.ward}`
-            : `${formData.location.county}, ${formData.location.constituency}`
+          location: formData.location.county
         })
         .eq('id', userId);
 
