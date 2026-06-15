@@ -161,7 +161,7 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: VendorA
     if (formData.email) completedFields++;
     if (formData.phone) completedFields++;
     if (formData.location.county) completedFields++;
-    if (formData.location.constituency) completedFields++;
+    // (constituency removed — county-only)
 
     // Step 3: Business Info (3 fields)
     totalFields += 3;
@@ -304,13 +304,11 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: VendorA
           business_type: formData.businessType === 'other' ? formData.otherBusinessType : formData.businessType,
           phone_number: formData.phone,
           county: formData.location.county,
-          constituency: formData.location.constituency,
-          ward: formData.location.ward || null,
+          constituency: null,
+          ward: null,
           user_type: 'vendor',
           status: 'pending',
-          location: formData.location.ward 
-            ? `${formData.location.county}, ${formData.location.constituency}, ${formData.location.ward}`
-            : `${formData.location.county}, ${formData.location.constituency}`
+          location: formData.location.county
         })
         .eq('id', userId);
 
@@ -419,8 +417,8 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: VendorA
       case 1:
         return formData.accountType && formData.heardAboutUs && formData.businessName && formData.brandName;
       case 2:
-        return formData.email && formData.phone && 
-               formData.location.county && formData.location.constituency;
+        return formData.email && formData.phone &&
+               formData.location.county;
       case 3:
         return formData.businessType && formData.description && formData.websiteUrl;
       case 4:

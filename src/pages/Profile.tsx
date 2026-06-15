@@ -113,8 +113,8 @@ const Profile = () => {
           gender: profile.gender,
           location: profile.location,
           county: profile.county,
-          constituency: profile.constituency,
-          ward: profile.ward,
+          constituency: null,
+          ward: null,
         })
         .eq('id', user.id);
 
@@ -205,16 +205,14 @@ const Profile = () => {
     setProfile(prev => ({ ...prev, [field]: value }));
   };
 
-  const handleLocationChange = (county: string, constituency: string, ward?: string) => {
-    setLocation({ county, constituency, ward: ward || "" });
-    setProfile(prev => ({ 
-      ...prev, 
-      county, 
-      constituency, 
-      ward: ward || "",
-      location: ward 
-        ? `${county}, ${constituency}, ${ward}`
-        : `${county}, ${constituency}`
+  const handleLocationChange = (county: string, _constituency: string, _ward?: string) => {
+    setLocation({ county, constituency: "", ward: "" });
+    setProfile(prev => ({
+      ...prev,
+      county,
+      constituency: "",
+      ward: "",
+      location: county,
     }));
   };
 

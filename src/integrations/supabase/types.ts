@@ -707,11 +707,15 @@ export type Database = {
           expected_solution: string | null
           fulfillment_preference: string | null
           id: string
+          source: string | null
           updated_at: string
           user_id: string
           user_type: string | null
+          vendor_brand_name: string | null
           vendor_challenge: string | null
+          vendor_county: string | null
           vendor_expectation: string | null
+          vendor_phone: string | null
           vendor_prelaunch_upload: string | null
           vendor_product_count: string | null
           vendor_products: string | null
@@ -726,11 +730,15 @@ export type Database = {
           expected_solution?: string | null
           fulfillment_preference?: string | null
           id?: string
+          source?: string | null
           updated_at?: string
           user_id: string
           user_type?: string | null
+          vendor_brand_name?: string | null
           vendor_challenge?: string | null
+          vendor_county?: string | null
           vendor_expectation?: string | null
+          vendor_phone?: string | null
           vendor_prelaunch_upload?: string | null
           vendor_product_count?: string | null
           vendor_products?: string | null
@@ -745,11 +753,15 @@ export type Database = {
           expected_solution?: string | null
           fulfillment_preference?: string | null
           id?: string
+          source?: string | null
           updated_at?: string
           user_id?: string
           user_type?: string | null
+          vendor_brand_name?: string | null
           vendor_challenge?: string | null
+          vendor_county?: string | null
           vendor_expectation?: string | null
+          vendor_phone?: string | null
           vendor_prelaunch_upload?: string | null
           vendor_product_count?: string | null
           vendor_products?: string | null

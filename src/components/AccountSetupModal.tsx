@@ -70,7 +70,7 @@ const AccountSetupModal = ({ open, onOpenChange, user }: AccountSetupModalProps)
 
     try {
       // Validate required fields
-      const requiredFields = ['firstName', 'lastName', 'dateOfBirth', 'gender', 'phoneNumber', 'whatsappNumber', 'county', 'constituency'];
+      const requiredFields = ['firstName', 'lastName', 'dateOfBirth', 'gender', 'phoneNumber', 'whatsappNumber', 'county'];
       const missingFields = requiredFields.filter(field => !formData[field as keyof typeof formData]);
       
       if (missingFields.length > 0) {
@@ -94,11 +94,9 @@ const AccountSetupModal = ({ open, onOpenChange, user }: AccountSetupModalProps)
           phone_number: formData.phoneNumber,
           whatsapp_number: formData.whatsappNumber,
           county: formData.county,
-          constituency: formData.constituency,
-          ward: formData.ward,
-          location: formData.ward 
-            ? `${formData.county}, ${formData.constituency}, ${formData.ward}`
-            : `${formData.county}, ${formData.constituency}`,
+          constituency: null,
+          ward: null,
+          location: formData.county,
           account_setup_completed: true
         } as any)
         .eq('id', user.id);

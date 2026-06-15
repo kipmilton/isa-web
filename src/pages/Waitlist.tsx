@@ -9,11 +9,26 @@ import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
 import { Loader2, Sparkles, CheckCircle2 } from 'lucide-react';
 
 const CATEGORIES = [
   'Electronics', 'Fashion', 'Beauty & Cosmetics', 'Home & Living',
   'Groceries', 'Books', 'Sports & Outdoors', 'Toys & Kids', 'Health', 'Automotive'
+];
+
+const COUNTIES = [
+  "Baringo County","Bomet County","Bungoma County","Busia County","Elgeyo-Marakwet County",
+  "Embu County","Garissa County","Homa Bay County","Isiolo County","Kajiado County",
+  "Kakamega County","Kericho County","Kiambu County","Kilifi County","Kirinyaga County",
+  "Kisii County","Kisumu County","Kitui County","Kwale County","Laikipia County",
+  "Lamu County","Machakos County","Makueni County","Mandera County","Marsabit County",
+  "Meru County","Migori County","Mombasa County","Murang'a County","Nairobi County",
+  "Nakuru County","Nandi County","Narok County","Nyamira County","Nyandarua County",
+  "Nyeri County","Samburu County","Siaya County","Taita-Taveta County","Tana River County",
+  "Tharaka-Nithi County","Trans Nzoia County","Turkana County","Uasin Gishu County",
+  "Vihiga County","Wajir County","West Pokot County",
 ];
 
 const FULFILLMENT_OPTIONS = [
@@ -57,6 +72,9 @@ const Waitlist = () => {
   const [vendorValueProps, setVendorValueProps] = useState<string[]>([]);
   const [vendorProductCount, setVendorProductCount] = useState('');
   const [vendorPrelaunchUpload, setVendorPrelaunchUpload] = useState('');
+  const [vendorBrandName, setVendorBrandName] = useState('');
+  const [vendorCounty, setVendorCounty] = useState('');
+  const [vendorPhone, setVendorPhone] = useState('');
 
   const isVendor = userType === 'vendor';
 
@@ -98,6 +116,9 @@ const Waitlist = () => {
           setVendorValueProps(data.vendor_value_props || []);
           setVendorProductCount(data.vendor_product_count || '');
           setVendorPrelaunchUpload(data.vendor_prelaunch_upload || '');
+          setVendorBrandName(data.vendor_brand_name || '');
+          setVendorCounty(data.vendor_county || '');
+          setVendorPhone(data.vendor_phone || '');
           setCompleted(!!data.completed);
         }
       } catch (error) {
@@ -128,6 +149,9 @@ const Waitlist = () => {
     
     if (isVendor) {
       if (
+        !vendorBrandName.trim() ||
+        !vendorCounty ||
+        !vendorPhone.trim() ||
         !vendorProducts.trim() ||
         !vendorChallenge.trim() ||
         !vendorExpectation.trim() ||
@@ -142,15 +166,15 @@ const Waitlist = () => {
         return;
       }
     } else if (categories.length === 0 || !expectedSolution.trim() || !fulfillmentPreference) {
-      toast({ 
-        title: 'Please complete the required fields', 
-        variant: 'destructive' 
+      toast({
+        title: 'Please complete the required fields',
+        variant: 'destructive'
       });
       return;
     }
-    
+
     setSubmitting(true);
-    const payload = {
+    const payload: any = {
       user_id: user.id,
       user_type: isVendor ? 'vendor' : 'customer',
       categories: isVendor ? [] : categories,
@@ -164,8 +188,29 @@ const Waitlist = () => {
       vendor_value_props: isVendor ? vendorValueProps : null,
       vendor_product_count: isVendor ? vendorProductCount : null,
       vendor_prelaunch_upload: isVendor ? vendorPrelaunchUpload : null,
+      vendor_brand_name: isVendor ? vendorBrandName.trim() : null,
+      vendor_county: isVendor ? vendorCounty : null,
+      vendor_phone: isVendor ? vendorPhone.trim() : null,
+      source: 'web',
       completed: true,
     };
+
+    // Also mirror brand/county/phone onto the vendor profile so other surfaces can use them.
+    if (isVendor) {
+      try {
+        await supabase
+          .from('profiles')
+          .update({
+            business_name: vendorBrandName.trim(),
+            county: vendorCounty,
+            phone_number: vendorPhone.trim(),
+          } as any)
+          .eq('id', user.id);
+      } catch (e) {
+        console.warn('Could not mirror vendor details to profile', e);
+      }
+    }
+
     
     const { error } = await supabase
       .from('customer_waitlist_surveys')
@@ -206,10 +251,12 @@ const Waitlist = () => {
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-100 text-orange-700 text-xs font-semibold mb-3">
             <Sparkles className="w-3.5 h-3.5" /> Early Access
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">You're on the MyPlug waitlist</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+            {isVendor ? "Join the waitlist and be one of MyPlug's founding vendors" : "You're on the MyPlug waitlist"}
+          </h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {isVendor
-              ? "Complete this short survey to help us shape vendor onboarding."
+              ? "Tell us about your business. Founding vendors get priority onboarding and launch-day visibility once we open the doors."
               : "We're opening access in waves. Help us tailor MyPlug to you and you'll be invited sooner."}
           </p>
         </div>
@@ -259,6 +306,40 @@ const Waitlist = () => {
           <Card className="p-5 sm:p-6 space-y-6">
             {isVendor ? (
               <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="sm:col-span-2">
+                    <Label className="text-sm font-semibold">Brand / Company name *</Label>
+                    <Input
+                      value={vendorBrandName}
+                      onChange={e => setVendorBrandName(e.target.value)}
+                      placeholder="e.g. Amani Threads"
+                      className="mt-2"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-sm font-semibold">County *</Label>
+                    <Select value={vendorCounty} onValueChange={setVendorCounty}>
+                      <SelectTrigger className="mt-2">
+                        <SelectValue placeholder="Select County" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {COUNTIES.map(c => (
+                          <SelectItem key={c} value={c}>{c}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label className="text-sm font-semibold">Phone number *</Label>
+                    <Input
+                      value={vendorPhone}
+                      onChange={e => setVendorPhone(e.target.value)}
+                      placeholder="+2547xxxxxxxx"
+                      className="mt-2"
+                    />
+                  </div>
+                </div>
+
                 <div>
                   <label className="text-sm font-semibold">1. What products or services would you likely list on MyPlug? *</label>
                   <Textarea
