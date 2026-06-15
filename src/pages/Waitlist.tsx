@@ -249,10 +249,12 @@ const Waitlist = () => {
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-100 text-orange-700 text-xs font-semibold mb-3">
             <Sparkles className="w-3.5 h-3.5" /> Early Access
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">You're on the MyPlug waitlist</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+            {isVendor ? "Join the waitlist and be one of MyPlug's founding vendors" : "You're on the MyPlug waitlist"}
+          </h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {isVendor
-              ? "Complete this short survey to help us shape vendor onboarding."
+              ? "Tell us about your business. Founding vendors get priority onboarding and launch-day visibility once we open the doors."
               : "We're opening access in waves. Help us tailor MyPlug to you and you'll be invited sooner."}
           </p>
         </div>
