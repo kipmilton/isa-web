@@ -161,7 +161,7 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: VendorA
     if (formData.email) completedFields++;
     if (formData.phone) completedFields++;
     if (formData.location.county) completedFields++;
-    if (formData.location.constituency) completedFields++;
+    // (constituency removed — county-only)
 
     // Step 3: Business Info (3 fields)
     totalFields += 3;
