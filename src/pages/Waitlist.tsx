@@ -70,6 +70,9 @@ const Waitlist = () => {
   const [vendorValueProps, setVendorValueProps] = useState<string[]>([]);
   const [vendorProductCount, setVendorProductCount] = useState('');
   const [vendorPrelaunchUpload, setVendorPrelaunchUpload] = useState('');
+  const [vendorBrandName, setVendorBrandName] = useState('');
+  const [vendorCounty, setVendorCounty] = useState('');
+  const [vendorPhone, setVendorPhone] = useState('');
 
   const isVendor = userType === 'vendor';
 
