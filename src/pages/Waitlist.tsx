@@ -147,6 +147,9 @@ const Waitlist = () => {
     
     if (isVendor) {
       if (
+        !vendorBrandName.trim() ||
+        !vendorCounty ||
+        !vendorPhone.trim() ||
         !vendorProducts.trim() ||
         !vendorChallenge.trim() ||
         !vendorExpectation.trim() ||
@@ -161,15 +164,15 @@ const Waitlist = () => {
         return;
       }
     } else if (categories.length === 0 || !expectedSolution.trim() || !fulfillmentPreference) {
-      toast({ 
-        title: 'Please complete the required fields', 
-        variant: 'destructive' 
+      toast({
+        title: 'Please complete the required fields',
+        variant: 'destructive'
       });
       return;
     }
-    
+
     setSubmitting(true);
-    const payload = {
+    const payload: any = {
       user_id: user.id,
       user_type: isVendor ? 'vendor' : 'customer',
       categories: isVendor ? [] : categories,
@@ -183,8 +186,29 @@ const Waitlist = () => {
       vendor_value_props: isVendor ? vendorValueProps : null,
       vendor_product_count: isVendor ? vendorProductCount : null,
       vendor_prelaunch_upload: isVendor ? vendorPrelaunchUpload : null,
+      vendor_brand_name: isVendor ? vendorBrandName.trim() : null,
+      vendor_county: isVendor ? vendorCounty : null,
+      vendor_phone: isVendor ? vendorPhone.trim() : null,
+      source: 'web',
       completed: true,
     };
+
+    // Also mirror brand/county/phone onto the vendor profile so other surfaces can use them.
+    if (isVendor) {
+      try {
+        await supabase
+          .from('profiles')
+          .update({
+            business_name: vendorBrandName.trim(),
+            county: vendorCounty,
+            phone_number: vendorPhone.trim(),
+          } as any)
+          .eq('id', user.id);
+      } catch (e) {
+        console.warn('Could not mirror vendor details to profile', e);
+      }
+    }
+
     
     const { error } = await supabase
       .from('customer_waitlist_surveys')
