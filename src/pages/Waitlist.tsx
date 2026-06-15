@@ -306,6 +306,40 @@ const Waitlist = () => {
           <Card className="p-5 sm:p-6 space-y-6">
             {isVendor ? (
               <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="sm:col-span-2">
+                    <Label className="text-sm font-semibold">Brand / Company name *</Label>
+                    <Input
+                      value={vendorBrandName}
+                      onChange={e => setVendorBrandName(e.target.value)}
+                      placeholder="e.g. Amani Threads"
+                      className="mt-2"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-sm font-semibold">County *</Label>
+                    <Select value={vendorCounty} onValueChange={setVendorCounty}>
+                      <SelectTrigger className="mt-2">
+                        <SelectValue placeholder="Select County" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {COUNTIES.map(c => (
+                          <SelectItem key={c} value={c}>{c}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label className="text-sm font-semibold">Phone number *</Label>
+                    <Input
+                      value={vendorPhone}
+                      onChange={e => setVendorPhone(e.target.value)}
+                      placeholder="+2547xxxxxxxx"
+                      className="mt-2"
+                    />
+                  </div>
+                </div>
+
                 <div>
                   <label className="text-sm font-semibold">1. What products or services would you likely list on MyPlug? *</label>
                   <Textarea
