@@ -417,8 +417,8 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: VendorA
       case 1:
         return formData.accountType && formData.heardAboutUs && formData.businessName && formData.brandName;
       case 2:
-        return formData.email && formData.phone && 
-               formData.location.county && formData.location.constituency;
+        return formData.email && formData.phone &&
+               formData.location.county;
       case 3:
         return formData.businessType && formData.description && formData.websiteUrl;
       case 4:
