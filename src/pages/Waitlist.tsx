@@ -16,6 +16,19 @@ const CATEGORIES = [
   'Groceries', 'Books', 'Sports & Outdoors', 'Toys & Kids', 'Health', 'Automotive'
 ];
 
+const COUNTIES = [
+  "Baringo County","Bomet County","Bungoma County","Busia County","Elgeyo-Marakwet County",
+  "Embu County","Garissa County","Homa Bay County","Isiolo County","Kajiado County",
+  "Kakamega County","Kericho County","Kiambu County","Kilifi County","Kirinyaga County",
+  "Kisii County","Kisumu County","Kitui County","Kwale County","Laikipia County",
+  "Lamu County","Machakos County","Makueni County","Mandera County","Marsabit County",
+  "Meru County","Migori County","Mombasa County","Murang'a County","Nairobi County",
+  "Nakuru County","Nandi County","Narok County","Nyamira County","Nyandarua County",
+  "Nyeri County","Samburu County","Siaya County","Taita-Taveta County","Tana River County",
+  "Tharaka-Nithi County","Trans Nzoia County","Turkana County","Uasin Gishu County",
+  "Vihiga County","Wajir County","West Pokot County",
+];
+
 const FULFILLMENT_OPTIONS = [
   'Same-day delivery',
   'Next-day delivery',
