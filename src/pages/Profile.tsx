@@ -113,8 +113,8 @@ const Profile = () => {
           gender: profile.gender,
           location: profile.location,
           county: profile.county,
-          constituency: profile.constituency,
-          ward: profile.ward,
+          constituency: null,
+          ward: null,
         })
         .eq('id', user.id);
 
