@@ -94,11 +94,9 @@ const AccountSetupModal = ({ open, onOpenChange, user }: AccountSetupModalProps)
           phone_number: formData.phoneNumber,
           whatsapp_number: formData.whatsappNumber,
           county: formData.county,
-          constituency: formData.constituency,
-          ward: formData.ward,
-          location: formData.ward 
-            ? `${formData.county}, ${formData.constituency}, ${formData.ward}`
-            : `${formData.county}, ${formData.constituency}`,
+          constituency: null,
+          ward: null,
+          location: formData.county,
           account_setup_completed: true
         } as any)
         .eq('id', user.id);
