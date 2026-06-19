@@ -1,12 +1,12 @@
-// @ts-nocheck
+﻿// @ts-nocheck
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Download, Search, UserCheck } from 'lucide-react';
+import { Loader2, Download, Search, UserCheck, Users, ClipboardCheck } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 
 interface Row {
@@ -15,7 +15,10 @@ interface Row {
   email?: string | null;
   first_name?: string | null;
   last_name?: string | null;
+  phone_number?: string | null;
+  brand_name?: string | null;
   county?: string | null;
+  location?: string | null;
   categories: string[];
   expected_solution: string | null;
   fulfillment_preference: string | null;
@@ -39,7 +42,8 @@ interface Row {
 }
 
 const AdminWaitlist = () => {
-  const [rows, setRows] = useState<Row[]>([]);
+  const [recentSignups, setRecentSignups] = useState<Row[]>([]);
+  const [surveyRows, setSurveyRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | 'customer' | 'vendor'>('all');
@@ -48,95 +52,125 @@ const AdminWaitlist = () => {
   const load = async () => {
     setLoading(true);
     try {
-      const { data: surveys, error } = await supabase
-        .from('customer_waitlist_surveys')
-        .select('*')
-        .order('created_at', { ascending: false });
+      const { data, error } = await supabase.functions.invoke('admin-waitlist');
 
       if (error) {
-        toast({ title: 'Failed to load waitlist', description: error.message, variant: 'destructive' });
-        setLoading(false);
-        return;
+        throw error;
       }
 
-      const userIds = (surveys || []).map((s: any) => s.user_id);
-      let profileMap: Record<string, any> = {};
-      const signalMap: Record<string, any> = {};
-
-      if (userIds.length) {
-        const [profilesRes, signalsRes] = await Promise.all([
-          supabase
-            .from('profiles')
-            .select('id, email, first_name, last_name, access_status, user_type, county, phone_number')
-            .in('id', userIds),
-          supabase
-            .from('user_location_signals')
-            .select('user_id, detected_city, detected_region, detected_country, created_at')
-            .in('user_id', userIds)
-            .order('created_at', { ascending: false }),
-        ]);
-        profileMap = Object.fromEntries((profilesRes.data || []).map((p: any) => [p.id, p]));
-        for (const s of (signalsRes.data || [])) {
-          if (!signalMap[s.user_id]) signalMap[s.user_id] = s;
-        }
+      if (data?.error) {
+        throw new Error(data.error);
       }
 
-      setRows((surveys || []).map((s: any) => ({
-        ...s,
-        ...(profileMap[s.user_id] || {}),
-        detected_city: signalMap[s.user_id]?.detected_city || null,
-        detected_region: signalMap[s.user_id]?.detected_region || null,
-        source_platform: s.source || 'web',
-      })));
+      const recentSignupsData = Array.isArray(data?.recentSignups) ? data.recentSignups : [];
+      const surveyRowsData = Array.isArray(data?.surveys) ? data.surveys : [];
+
+      setRecentSignups(recentSignupsData);
+      setSurveyRows(surveyRowsData);
     } catch (error: any) {
       console.error('Error loading waitlist:', error);
-      toast({ title: 'Error loading waitlist', description: error.message, variant: 'destructive' });
+      toast({
+        title: 'Error loading waitlist',
+        description: error.message || 'Unable to load waitlist data right now.',
+        variant: 'destructive'
+      });
     } finally {
       setLoading(false);
     }
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+  }, []);
 
-  const filtered = useMemo(() => {
+  const filterRows = (rows: Row[]) => {
     let base = rows;
     if (typeFilter !== 'all') {
-      base = base.filter(r => (r.user_type || 'customer') === typeFilter);
+      base = base.filter((r) => (r.user_type || 'customer') === typeFilter);
     }
     if (!q.trim()) return base;
+
     const needle = q.toLowerCase();
-    return base.filter(r =>
+    return base.filter((r) =>
       (r.email || '').toLowerCase().includes(needle) ||
       (r.first_name || '').toLowerCase().includes(needle) ||
       (r.last_name || '').toLowerCase().includes(needle) ||
+      (r.brand_name || '').toLowerCase().includes(needle) ||
+      (r.phone_number || '').toLowerCase().includes(needle) ||
+      (r.user_type || '').toLowerCase().includes(needle) ||
       (r.county || '').toLowerCase().includes(needle) ||
       (r.detected_city || '').toLowerCase().includes(needle) ||
-      (r.vendor_brand_name || '').toLowerCase().includes(needle) ||
-      (r.categories || []).join(',').toLowerCase().includes(needle)
+      (r.detected_region || '').toLowerCase().includes(needle) ||
+      (r.categories || []).join(',').toLowerCase().includes(needle) ||
+      (r.vendor_products || '').toLowerCase().includes(needle) ||
+      (r.vendor_expectation || '').toLowerCase().includes(needle)
     );
-  }, [rows, q, typeFilter]);
+  };
+
+  const filteredRecent = useMemo(() => filterRows(recentSignups), [recentSignups, q, typeFilter]);
+  const filteredSurvey = useMemo(() => filterRows(surveyRows), [surveyRows, q, typeFilter]);
 
   const exportCsv = () => {
-    const headers = ['Type','Email','First Name','Last Name','Brand','Phone','County','City','Region','Source','Status','Categories','Expected Solution','Fulfillment','Exciting Feature','Additional','Vendor Products','Vendor Value Props','Vendor Product Count','Vendor Prelaunch Upload','Vendor Challenge','Vendor Expectation','Submitted At'];
-    const escape = (v: any) => `"${(v ?? '').toString().replace(/"/g, '""')}"`;
+    const headers = [
+      'Section',
+      'Type',
+      'Email',
+      'First Name',
+      'Last Name',
+      'Brand / Company',
+      'Phone',
+      'County',
+      'Status',
+      'Categories',
+      'Expected Solution',
+      'Fulfillment',
+      'Exciting Feature',
+      'Additional',
+      'Vendor Products',
+      'Vendor Challenge',
+      'Vendor Expectation',
+      'Vendor Value Props',
+      'Vendor Product Count',
+      'Vendor Prelaunch Upload',
+      'Submitted At'
+    ];
+    const escape = (v: any) => {
+      const s = (v ?? '').toString().replace(/"/g, '""');
+      return `"${s}"`;
+    };
+
+    const rowsToExport = [
+      ...filteredRecent.map((r) => ({ ...r, section: 'Recent signup' })),
+      ...filteredSurvey.map((r) => ({ ...r, section: 'Completed survey' }))
+    ];
+
     const lines = [headers.join(',')];
-    for (const r of filtered) {
+    for (const r of rowsToExport) {
       lines.push([
+        r.section,
         r.user_type || 'customer',
-        r.email, r.first_name, r.last_name,
-        r.vendor_brand_name, r.vendor_phone || (r as any).phone_number,
-        r.county, r.detected_city, r.detected_region,
-        r.source_platform, r.access_status,
+        r.email,
+        r.first_name,
+        r.last_name,
+        r.brand_name,
+        r.phone_number,
+        r.county,
+        r.access_status || (r.completed ? 'completed' : 'pending'),
         (r.categories || []).join('; '),
-        r.expected_solution, r.fulfillment_preference,
-        r.exciting_feature, r.additional_thoughts,
+        r.expected_solution,
+        r.fulfillment_preference,
+        r.exciting_feature,
+        r.additional_thoughts,
         r.vendor_products,
+        r.vendor_challenge,
+        r.vendor_expectation,
         (r.vendor_value_props || []).join('; '),
-        r.vendor_product_count, r.vendor_prelaunch_upload,
-        r.vendor_challenge, r.vendor_expectation,
+        r.vendor_product_count,
+        r.vendor_prelaunch_upload,
         r.created_at,
       ].map(escape).join(','));
     }
+
     const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -154,28 +188,168 @@ const AdminWaitlist = () => {
         .eq('id', userId);
 
       if (error) {
-        toast({ title: 'Failed to grant access', description: error.message, variant: 'destructive' });
+        toast({
+          title: 'Failed to grant access',
+          description: error.message,
+          variant: 'destructive'
+        });
         return;
       }
+
       toast({ title: 'Access granted' });
-      setRows(prev => prev.map(r => r.user_id === userId ? { ...r, access_status: 'active' } : r));
+      setRecentSignups((prev) =>
+        prev.map((r) => (r.user_id === userId ? { ...r, access_status: 'active' } : r))
+      );
+      setSurveyRows((prev) =>
+        prev.map((r) => (r.user_id === userId ? { ...r, access_status: 'active' } : r))
+      );
     } catch (error: any) {
-      toast({ title: 'Error granting access', description: error.message, variant: 'destructive' });
+      toast({
+        title: 'Error granting access',
+        description: error.message,
+        variant: 'destructive'
+      });
     }
   };
+
+  const renderTable = (title: string, subtitle: string, rows: Row[], variant: 'recent' | 'survey') => (
+    <Card className="overflow-hidden border border-border/60">
+      <CardHeader className="bg-muted/30 border-b border-border/60">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <CardTitle className="text-base font-semibold">{title}</CardTitle>
+            <p className="text-sm text-muted-foreground mt-1">{subtitle}</p>
+          </div>
+          <Badge variant="outline" className="text-xs">
+            {rows.length} {rows.length === 1 ? 'person' : 'people'}
+          </Badge>
+        </div>
+      </CardHeader>
+      <div className="overflow-x-auto">
+        <Table>
+          <TableHeader className="bg-muted/20">
+            <TableRow>
+              <TableHead className="text-foreground font-semibold">User</TableHead>
+              <TableHead className="text-foreground font-semibold">Type</TableHead>
+              <TableHead className="text-foreground font-semibold">Status</TableHead>
+              <TableHead className="text-foreground font-semibold">Contact</TableHead>
+              <TableHead className="text-foreground font-semibold">Location</TableHead>
+              <TableHead className="text-foreground font-semibold">Details</TableHead>
+              <TableHead className="text-foreground font-semibold">{variant === 'recent' ? 'Joined' : 'Submitted'}</TableHead>
+              <TableHead className="text-foreground font-semibold">Action</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={8} className="p-8 text-center text-sm text-muted-foreground">
+                  No {variant === 'recent' ? 'recent signups' : 'completed surveys'} found.
+                </TableCell>
+              </TableRow>
+            ) : (
+              rows.map((r) => (
+                <TableRow key={r.id} className="border-t border-border/50">
+                  <TableCell className="p-3">
+                    <div className="font-medium text-sm">{r.first_name || ''} {r.last_name || ''}</div>
+                    <div className="text-xs text-muted-foreground">{r.email || 'No email'}</div>
+                  </TableCell>
+                  <TableCell className="p-3">
+                    <Badge variant="outline" className="capitalize text-[10px]">
+                      {r.user_type || 'customer'}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="p-3">
+                    <Badge variant={r.access_status === 'active' ? 'default' : 'secondary'}>
+                      {r.access_status || (variant === 'survey' ? 'completed' : 'pending')}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="p-3 text-xs">
+                    <div className="font-medium">{r.brand_name || '—'}</div>
+                    <div className="text-muted-foreground">{r.phone_number || '—'}</div>
+                  </TableCell>
+                  <TableCell className="p-3 text-xs">
+                    {r.detected_city || r.detected_region
+                      ? `${r.detected_city || '—'}${r.detected_region ? ', ' + r.detected_region : ''}`
+                      : (r.county || r.location || '—')}
+                  </TableCell>
+                  <TableCell className="p-3 max-w-[240px] text-xs text-muted-foreground">
+                    {variant === 'survey' ? (
+                      <div className="truncate" title={(r.user_type === 'vendor' ? `${r.vendor_products || ''} ${r.vendor_expectation || ''}` : r.expected_solution) || ''}>
+                        {r.user_type === 'vendor'
+                          ? (r.vendor_products || r.vendor_expectation || 'No vendor details yet')
+                          : (r.expected_solution || 'No details yet')}
+                      </div>
+                    ) : (
+                      <span>{r.user_type === 'vendor' ? 'Vendor profile' : 'Customer profile'}</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="p-3 text-xs text-muted-foreground">
+                    {new Date(r.created_at).toLocaleDateString()}
+                  </TableCell>
+                  <TableCell className="p-3">
+                    {r.access_status !== 'active' && (
+                      <Button size="sm" variant="outline" onClick={() => grantAccess(r.user_id)}>
+                        <UserCheck className="w-3.5 h-3.5 mr-1" />
+                        Grant
+                      </Button>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
+    </Card>
+  );
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold text-foreground">Waitlist Management</h1>
-        <p className="text-muted-foreground mt-2">Manage customer and vendor waitlist submissions and grant access</p>
+        <p className="text-muted-foreground mt-2">Track new signups, completed surveys, and grant access when ready.</p>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-muted-foreground">Recent signups</p>
+                <h3 className="text-2xl font-semibold mt-1">{recentSignups.length}</h3>
+              </div>
+              <Users className="w-5 h-5 text-muted-foreground" />
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-muted-foreground">Survey complete</p>
+                <h3 className="text-2xl font-semibold mt-1">{surveyRows.length}</h3>
+              </div>
+              <ClipboardCheck className="w-5 h-5 text-muted-foreground" />
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-muted-foreground">Ready to review</p>
+                <h3 className="text-2xl font-semibold mt-1">{surveyRows.filter((r) => r.access_status !== 'active').length}</h3>
+              </div>
+              <UserCheck className="w-5 h-5 text-muted-foreground" />
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <p className="text-sm text-muted-foreground">{rows.length} total submissions</p>
           <div className="flex items-center gap-1 border border-border rounded-md p-0.5">
-            {(['all','customer','vendor'] as const).map(t => (
+            {(['all', 'customer', 'vendor'] as const).map((t) => (
               <button
                 key={t}
                 onClick={() => setTypeFilter(t)}
@@ -191,8 +365,8 @@ const AdminWaitlist = () => {
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={q}
-              onChange={e => setQ(e.target.value)}
-              placeholder="Search email, name, brand, city, category"
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search email, name, city, category"
               className="pl-9 w-64"
             />
           </div>
@@ -208,94 +382,20 @@ const AdminWaitlist = () => {
           <Loader2 className="w-6 h-6 animate-spin text-primary" />
         </div>
       ) : (
-        <Card className="overflow-hidden">
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader className="bg-muted/50">
-                <TableRow>
-                  <TableCell className="text-foreground font-semibold">User</TableCell>
-                  <TableCell className="text-foreground font-semibold">Type</TableCell>
-                  <TableCell className="text-foreground font-semibold">Status</TableCell>
-                  <TableCell className="text-foreground font-semibold">Brand / Phone</TableCell>
-                  <TableCell className="text-foreground font-semibold">County</TableCell>
-                  <TableCell className="text-foreground font-semibold">Detected City / Region</TableCell>
-                  <TableCell className="text-foreground font-semibold">Source</TableCell>
-                  <TableCell className="text-foreground font-semibold">Categories / Value</TableCell>
-                  <TableCell className="text-foreground font-semibold">Details</TableCell>
-                  <TableCell className="text-foreground font-semibold">Submitted</TableCell>
-                  <TableCell className="text-foreground font-semibold">Action</TableCell>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filtered.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={11} className="p-8 text-center text-sm text-muted-foreground">
-                      No submissions yet.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  filtered.map(r => (
-                    <TableRow key={r.id} className="border-t border-border">
-                      <TableCell className="p-3">
-                        <div className="font-medium text-sm">{r.first_name} {r.last_name}</div>
-                        <div className="text-xs text-muted-foreground">{r.email}</div>
-                      </TableCell>
-                      <TableCell className="p-3">
-                        <Badge variant="outline" className="capitalize text-[10px]">
-                          {r.user_type || 'customer'}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="p-3">
-                        <Badge variant={r.access_status === 'active' ? 'default' : 'secondary'}>
-                          {r.access_status || 'waitlisted'}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="p-3 text-xs">
-                        <div>{r.vendor_brand_name || '—'}</div>
-                        <div className="text-muted-foreground">{r.vendor_phone || (r as any).phone_number || ''}</div>
-                      </TableCell>
-                      <TableCell className="p-3 text-xs">{r.county || '—'}</TableCell>
-                      <TableCell className="p-3 text-xs text-muted-foreground">
-                        {r.detected_city || r.detected_region
-                          ? `${r.detected_city || '—'}${r.detected_region ? ', ' + r.detected_region : ''}`
-                          : '—'}
-                      </TableCell>
-                      <TableCell className="p-3 text-xs capitalize">{r.source_platform || 'web'}</TableCell>
-                      <TableCell className="p-3 max-w-[220px]">
-                        <div className="flex flex-wrap gap-1">
-                          {((r.user_type === 'vendor' ? (r.vendor_value_props || []) : (r.categories || []))).slice(0, 3).map(c => (
-                            <span key={c} className="text-[10px] px-2 py-0.5 rounded bg-muted">{c}</span>
-                          ))}
-                          {((r.user_type === 'vendor' ? (r.vendor_value_props || []) : (r.categories || []))).length > 3 && (
-                            <span className="text-[10px] text-muted-foreground">
-                              +{(r.user_type === 'vendor' ? (r.vendor_value_props || []) : (r.categories || [])).length - 3}
-                            </span>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell className="p-3 max-w-[280px] text-xs text-muted-foreground truncate" title={(r.user_type === 'vendor' ? `${r.vendor_products || ''} ${r.vendor_expectation || ''}` : r.expected_solution) || ''}>
-                        {r.user_type === 'vendor'
-                          ? `${r.vendor_products || ''}${r.vendor_product_count ? ' · ' + r.vendor_product_count : ''}`
-                          : r.expected_solution}
-                      </TableCell>
-                      <TableCell className="p-3 text-xs text-muted-foreground">
-                        {new Date(r.created_at).toLocaleDateString()}
-                      </TableCell>
-                      <TableCell className="p-3">
-                        {r.access_status !== 'active' && (
-                          <Button size="sm" variant="outline" onClick={() => grantAccess(r.user_id)}>
-                            <UserCheck className="w-3.5 h-3.5 mr-1" />
-                            Grant
-                          </Button>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
-        </Card>
+        <div className="space-y-6">
+          {renderTable(
+            'Recent signups',
+            'Newest accounts, including users who have not completed the survey yet.',
+            filteredRecent,
+            'recent'
+          )}
+          {renderTable(
+            'Completed surveys',
+            'Users who finished the waitlist survey and are ready for follow-up.',
+            filteredSurvey,
+            'survey'
+          )}
+        </div>
       )}
     </div>
   );
