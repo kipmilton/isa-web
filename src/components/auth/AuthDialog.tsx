@@ -55,6 +55,9 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
   const [vendorData, setVendorData] = useState({
     firstName: "",
     lastName: "",
+    brandName: "",
+    phoneNumber: "",
+    county: "",
   });
 
   const [signInData, setSignInData] = useState({
@@ -96,6 +99,8 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
     setLocation({ county, constituency, ward: ward || "" });
     if (userType === 'customer') {
       setCustomerData(prev => ({ ...prev, county, constituency, ward: ward || "" }));
+    } else if (userType === 'vendor') {
+      setVendorData(prev => ({ ...prev, county }));
     }
   };
 
@@ -236,6 +241,21 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
             setIsLoading(false);
             return;
           }
+          if (!vendorData.brandName.trim()) {
+            toast.error("Please provide your brand or company name");
+            setIsLoading(false);
+            return;
+          }
+          if (!vendorData.phoneNumber.trim()) {
+            toast.error("Please provide your phone number");
+            setIsLoading(false);
+            return;
+          }
+          if (!location.county) {
+            toast.error("Please select your county");
+            setIsLoading(false);
+            return;
+          }
         }
 
         // Send OTP for signup
@@ -278,11 +298,12 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
               signup_data: JSON.stringify({
                 firstName: userType === 'customer' ? customerData.firstName : (userType === 'vendor' ? vendorData.firstName : ''),
                 lastName: userType === 'customer' ? customerData.lastName : (userType === 'vendor' ? vendorData.lastName : ''),
-                phoneNumber: userType === 'customer' ? customerData.phoneNumber : '',
+                phoneNumber: userType === 'customer' ? customerData.phoneNumber : (userType === 'vendor' ? vendorData.phoneNumber : ''),
                 dob: userType === 'customer' ? customerData.dob : '',
                 gender: userType === 'customer' ? customerData.gender : '',
-                location: userType === 'customer' ? (customerData.county || '') : ''
-
+                location: userType === 'customer' ? (customerData.county || '') : (userType === 'vendor' ? (vendorData.county || location.county || '') : ''),
+                brandName: userType === 'vendor' ? vendorData.brandName : '',
+                county: userType === 'vendor' ? (vendorData.county || location.county || '') : ''
               })
             }
           }
@@ -476,6 +497,29 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
           return;
         }
 
+        if (userType === 'vendor') {
+          if (!vendorData.firstName.trim() || !vendorData.lastName.trim()) {
+            toast.error("Please provide your first and last name");
+            setIsLoading(false);
+            return;
+          }
+          if (!vendorData.brandName.trim()) {
+            toast.error("Please provide your brand or company name");
+            setIsLoading(false);
+            return;
+          }
+          if (!vendorData.phoneNumber.trim()) {
+            toast.error("Please provide your phone number");
+            setIsLoading(false);
+            return;
+          }
+          if (!location.county && !vendorData.county) {
+            toast.error("Please select your county");
+            setIsLoading(false);
+            return;
+          }
+        }
+
         // shallow existence check (swallow any errors)
         try {
           const { data: existingUser } = await supabase
@@ -503,10 +547,12 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
               signup_data: JSON.stringify({
                 firstName: userType === 'customer' ? customerData.firstName : (userType === 'vendor' ? vendorData.firstName : ''),
                 lastName: userType === 'customer' ? customerData.lastName : (userType === 'vendor' ? vendorData.lastName : ''),
-                phoneNumber: userType === 'customer' ? customerData.phoneNumber : '',
+                phoneNumber: userType === 'customer' ? customerData.phoneNumber : (userType === 'vendor' ? vendorData.phoneNumber : ''),
                 dob: userType === 'customer' ? customerData.dob : '',
                 gender: userType === 'customer' ? customerData.gender : '',
-                location: userType === 'customer' ? (customerData.county || '') : ''
+                location: userType === 'customer' ? (customerData.county || '') : (userType === 'vendor' ? (vendorData.county || location.county || '') : ''),
+                brandName: userType === 'vendor' ? vendorData.brandName : '',
+                county: userType === 'vendor' ? (vendorData.county || location.county || '') : ''
 
               })
             }
@@ -887,7 +933,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
                       <>
                         <div className="grid grid-cols-2 gap-3">
                           <div>
-                            <Label htmlFor="vendorFirstName">Company Reps First Name</Label>
+                            <Label htmlFor="vendorFirstName">Representative First Name</Label>
                             <Input 
                               id="vendorFirstName" 
                               required 
@@ -897,7 +943,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
                             />
                           </div>
                           <div>
-                            <Label htmlFor="vendorLastName">Company Reps Last Name</Label>
+                            <Label htmlFor="vendorLastName">Representative Last Name</Label>
                             <Input 
                               id="vendorLastName" 
                               required 
@@ -907,7 +953,31 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
                             />
                           </div>
                         </div>
-                        
+
+                        <div>
+                          <Label htmlFor="vendorBrandName">Brand / Company Name</Label>
+                          <Input 
+                            id="vendorBrandName"
+                            required
+                            className="mt-1"
+                            value={vendorData.brandName}
+                            onChange={(e) => handleVendorInputChange('brandName', e.target.value)}
+                          />
+                        </div>
+
+                        <div>
+                          <Label htmlFor="vendorPhoneNumber">Phone Number</Label>
+                          <Input 
+                            id="vendorPhoneNumber"
+                            type="tel"
+                            required
+                            className="mt-1"
+                            value={vendorData.phoneNumber}
+                            onChange={(e) => handleVendorInputChange('phoneNumber', e.target.value)}
+                          />
+                        </div>
+
+                        <LocationSelect onLocationChange={handleLocationChange} required />
                       </>
                     )}
 
@@ -1031,43 +1101,47 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
                         </div>
                       ) : null}
                     
-                    <div className="relative">
-                      <div className="absolute inset-0 flex items-center">
-                        <span className="w-full border-t" />
-                      </div>
-                      <div className="relative flex justify-center text-xs uppercase">
-                        <span className="bg-white px-2 text-gray-500">Or continue with</span>
-                      </div>
-                    </div>
-                    
-                    <Button 
-                      type="button"
-                      onClick={handleGoogleSignIn}
-                      variant="outline"
-                      className="w-full flex items-center justify-center gap-2"
-                      disabled={isLoading}
-                    >
-                      <svg className="w-5 h-5" viewBox="0 0 24 24">
-                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-                      </svg>
-                      Continue with Google
-                    </Button>
+                    {userType !== 'vendor' && (
+                      <>
+                        <div className="relative">
+                          <div className="absolute inset-0 flex items-center">
+                            <span className="w-full border-t" />
+                          </div>
+                          <div className="relative flex justify-center text-xs uppercase">
+                            <span className="bg-white px-2 text-gray-500">Or continue with</span>
+                          </div>
+                        </div>
+                        
+                        <Button 
+                          type="button"
+                          onClick={handleGoogleSignIn}
+                          variant="outline"
+                          className="w-full flex items-center justify-center gap-2"
+                          disabled={isLoading}
+                        >
+                          <svg className="w-5 h-5" viewBox="0 0 24 24">
+                            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                          </svg>
+                          Continue with Google
+                        </Button>
 
-                    <Button
-                      type="button"
-                      onClick={handleAppleSignIn}
-                      variant="outline"
-                      className="w-full flex items-center justify-center gap-2"
-                      disabled={isLoading}
-                    >
-                      <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path d="M16.37 12.72c.02 2.25 1.97 2.99 1.99 3-.02.05-.31 1.08-1.03 2.14-.62.92-1.26 1.84-2.27 1.86-.99.02-1.31-.59-2.45-.59-1.14 0-1.5.57-2.43.61-.97.04-1.71-.98-2.34-1.89-1.28-1.85-2.26-5.22-.94-7.52.66-1.14 1.84-1.86 3.12-1.88.97-.02 1.89.65 2.45.65.56 0 1.62-.8 2.73-.68.46.02 1.76.19 2.59 1.41-.07.04-1.55.9-1.52 2.9zm-2.05-5.07c.52-.63.87-1.5.78-2.37-.75.03-1.66.5-2.2 1.13-.48.55-.9 1.44-.79 2.29.84.07 1.69-.42 2.21-1.05z" />
-                      </svg>
-                      Continue with Apple
-                    </Button>
+                        <Button
+                          type="button"
+                          onClick={handleAppleSignIn}
+                          variant="outline"
+                          className="w-full flex items-center justify-center gap-2"
+                          disabled={isLoading}
+                        >
+                          <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M16.37 12.72c.02 2.25 1.97 2.99 1.99 3-.02.05-.31 1.08-1.03 2.14-.62.92-1.26 1.84-2.27 1.86-.99.02-1.31-.59-2.45-.59-1.14 0-1.5.57-2.43.61-.97.04-1.71-.98-2.34-1.89-1.28-1.85-2.26-5.22-.94-7.52.66-1.14 1.84-1.86 3.12-1.88.97-.02 1.89.65 2.45.65.56 0 1.62-.8 2.73-.68.46.02 1.76.19 2.59 1.41-.07.04-1.55.9-1.52 2.9zm-2.05-5.07c.52-.63.87-1.5.78-2.37-.75.03-1.66.5-2.2 1.13-.48.55-.9 1.44-.79 2.29.84.07 1.69-.42 2.21-1.05z" />
+                          </svg>
+                          Continue with Apple
+                        </Button>
+                      </>
+                    )}
                   </form>
                 </TabsContent>
               </Tabs>

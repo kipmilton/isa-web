@@ -394,6 +394,15 @@ const Chat = () => {
         throw chatError;
       }
 
+      const assistantText = chatResult?.response || "I'm sorry, I couldn't process that.";
+      const isaResponse: Message = {
+        id: Date.now() + 2,
+        type: 'isa',
+        content: assistantText,
+        timestamp: new Date(),
+        products: Array.isArray(chatResult?.products) ? chatResult.products.map(normalizeChatProduct) : []
+      };
+
       // Normalize full product snapshot at send time so reopen/share doesn't need re-fetch
       const rawProducts: any[] = Array.isArray(chatResult?.products) ? chatResult.products : [];
       const productSnapshot = rawProducts.map((p: any) => ({
@@ -864,8 +873,8 @@ const Chat = () => {
 
                         {/* Empty product grid fallback — assistant text implied products but none arrived */}
                         {message.type === 'isa'
-                          && (!message.products || message.products.length === 0)
-                          && /below are (some )?products|here are (some )?products|products for you|product suggestions|i found|recommend/i.test(message.content || '') && (
+                          && (message as any).message_type === 'product_card'
+                          && (!message.products || message.products.length === 0) && (
                           <div className="mt-3 text-xs text-muted-foreground italic">
                             Couldn't load product suggestions for this message. Try asking again.
                           </div>

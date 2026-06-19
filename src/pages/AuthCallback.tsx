@@ -73,9 +73,9 @@ const AuthCallback = () => {
             const phoneNumber = signupData.phoneNumber || md.phone_number || '';
             const dob = signupData.dob || md.date_of_birth || null;
             const gender = signupData.gender || md.gender || '';
-            const location = signupData.location || md.ward
-              ? `${md.county}, ${md.constituency}, ${md.ward}`
-              : (md.county && md.constituency ? `${md.county}, ${md.constituency}` : '');
+            const brandName = signupData.brandName || md.brand_name || '';
+            const county = signupData.county || signupData.location || md.county || '';
+            const location = signupData.location || (county ? county : '') || '';
 
             // Calculate age if dob exists
             let calculatedAge = null;
@@ -102,10 +102,12 @@ const AuthCallback = () => {
                 age: calculatedAge,
                 gender,
                 location,
+                brand_name: brandName,
                 avatar_url: md.avatar_url || null,
                 status: userType === 'customer' ? 'approved' : 'pending',
-                account_setup_completed: userType === 'customer' && 
-                  firstName && lastName && phoneNumber && dob && gender && location ? true : false
+                account_setup_completed: userType === 'customer'
+                  ? Boolean(firstName && lastName && phoneNumber && dob && gender && location)
+                  : Boolean(firstName && lastName && phoneNumber && brandName && location)
               });
 
             if (insertError) {

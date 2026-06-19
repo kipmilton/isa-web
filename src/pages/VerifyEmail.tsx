@@ -90,12 +90,19 @@ const VerifyEmail = () => {
           customerData?.gender && 
           customerData?.location;
 
+        const hasCompleteVendorData = userType === 'vendor' &&
+          vendorData?.firstName &&
+          vendorData?.lastName &&
+          vendorData?.brandName &&
+          vendorData?.phoneNumber &&
+          (vendorData?.county || vendorData?.location);
+
         // Create profile
         const profileData: any = {
           id: user.id,
           email: user.email,
           user_type: userType || 'customer',
-          account_setup_completed: hasCompleteCustomerData ? true : false,
+          account_setup_completed: hasCompleteCustomerData || hasCompleteVendorData,
           first_name: '',
           last_name: '',
           phone_number: '',
@@ -103,6 +110,7 @@ const VerifyEmail = () => {
           age: null,
           gender: '',
           location: '',
+          brand_name: '',
           status: userType === 'vendor' ? 'pending' : 'approved'
         };
 
@@ -117,6 +125,9 @@ const VerifyEmail = () => {
         } else if (userType === 'vendor' && vendorData) {
           profileData.first_name = vendorData.firstName || '';
           profileData.last_name = vendorData.lastName || '';
+          profileData.phone_number = vendorData.phoneNumber || '';
+          profileData.brand_name = vendorData.brandName || '';
+          profileData.location = vendorData.county || vendorData.location || '';
         }
 
         // Check if profile already exists
