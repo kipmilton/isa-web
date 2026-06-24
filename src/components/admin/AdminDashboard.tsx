@@ -29,6 +29,10 @@ import AdminProductApprovals from "./sections/AdminProductApprovals";
 import AdminSubscriptionManagement from "./sections/AdminSubscriptionManagement";
 import AdminAISettings from "./sections/AdminAISettings";
 import AdminWaitlist from "./sections/AdminWaitlist";
+import VendorManagerDashboard from "./sections/VendorManagerDashboard";
+import MarketingManagerDashboard from "./sections/MarketingManagerDashboard";
+import AdminTeamPerformance from "./sections/AdminTeamPerformance";
+import AdminCommentModeration from "./sections/AdminCommentModeration";
 import PasswordResetDialog from "./PasswordResetDialog";
 
 interface AdminDashboardProps {
@@ -39,7 +43,11 @@ interface AdminDashboardProps {
 }
 
 const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminDashboardProps) => {
-  const [activeSection, setActiveSection] = useState("home");
+  const [activeSection, setActiveSection] = useState(
+    adminRole?.role === 'vendor_manager' ? 'vendor_manager'
+      : adminRole?.role === 'digital_marketing_manager' ? 'marketing_manager'
+      : 'home'
+  );
   const [showPasswordReset, setShowPasswordReset] = useState(mustResetPassword || false);
 
   // Filter sections based on admin role
@@ -49,10 +57,18 @@ const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminD
     const rolePermissions: Record<string, string[]> = {
       'vendor_admin': ['home', 'vendors', 'products', 'tickets', 'vendor_guidelines', 'sku_search'],
       'customer_service_admin': ['home', 'vendors', 'tickets', 'customer_support', 'returns', 'moderation'],
-      'order_admin': ['home', 'orders', 'products', 'returns', 'sku_search', 'moderation']
+      'order_admin': ['home', 'orders', 'products', 'returns', 'sku_search', 'moderation'],
+      'vendor_manager': ['home', 'vendor_manager', 'vendors', 'product_approvals'],
+      'digital_marketing_manager': ['home', 'marketing_manager', 'waitlist'],
     };
     
     return rolePermissions[adminRole?.role]?.includes(section) || false;
+  };
+
+  const defaultSectionForRole = () => {
+    if (adminRole?.role === 'vendor_manager') return 'vendor_manager';
+    if (adminRole?.role === 'digital_marketing_manager') return 'marketing_manager';
+    return 'home';
   };
 
   const renderContent = () => {
@@ -115,6 +131,14 @@ const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminD
         return <AdminAISettings />;
       case "waitlist":
         return <AdminWaitlist />;
+      case "vendor_manager":
+        return <VendorManagerDashboard userId={user.id} adminView={adminRole?.role === 'main_admin'} />;
+      case "marketing_manager":
+        return <MarketingManagerDashboard userId={user.id} adminView={adminRole?.role === 'main_admin'} />;
+      case "team_performance":
+        return <AdminTeamPerformance />;
+      case "comment_moderation":
+        return <AdminCommentModeration />;
       case "settings":
         return (
           <div className="space-y-4">

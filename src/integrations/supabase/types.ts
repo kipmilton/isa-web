@@ -557,6 +557,27 @@ export type Database = {
         }
         Relationships: []
       }
+      comment_user_mutes: {
+        Row: {
+          id: string
+          muted_at: string
+          reason: string | null
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          muted_at?: string
+          reason?: string | null
+          user_id: string
+        }
+        Update: {
+          id?: string
+          muted_at?: string
+          reason?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       constituencies: {
         Row: {
           county_id: string
@@ -1314,6 +1335,33 @@ export type Database = {
           },
         ]
       }
+      employee_targets_config: {
+        Row: {
+          created_at: string
+          id: string
+          metric_key: string
+          month: number
+          role: string
+          target_value: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          metric_key: string
+          month: number
+          role: string
+          target_value: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          metric_key?: string
+          month?: number
+          role?: string
+          target_value?: number
+        }
+        Relationships: []
+      }
       enterprise_contact_requests: {
         Row: {
           admin_notes: string | null
@@ -1546,6 +1594,93 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      marketing_campaign_logs: {
+        Row: {
+          budget_kes: number
+          clicks: number
+          conversion_rate: number
+          created_at: string
+          id: string
+          leads: number
+          month: number
+          name: string
+          platform: string | null
+          reach: number
+          status: string | null
+          user_id: string
+        }
+        Insert: {
+          budget_kes?: number
+          clicks?: number
+          conversion_rate?: number
+          created_at?: string
+          id?: string
+          leads?: number
+          month: number
+          name: string
+          platform?: string | null
+          reach?: number
+          status?: string | null
+          user_id: string
+        }
+        Update: {
+          budget_kes?: number
+          clicks?: number
+          conversion_rate?: number
+          created_at?: string
+          id?: string
+          leads?: number
+          month?: number
+          name?: string
+          platform?: string | null
+          reach?: number
+          status?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      marketing_content_logs: {
+        Row: {
+          content_type: string | null
+          created_at: string
+          description: string | null
+          engagement_rate: number
+          id: string
+          leads: number
+          month: number
+          platform: string | null
+          published_date: string | null
+          reach: number
+          user_id: string
+        }
+        Insert: {
+          content_type?: string | null
+          created_at?: string
+          description?: string | null
+          engagement_rate?: number
+          id?: string
+          leads?: number
+          month: number
+          platform?: string | null
+          published_date?: string | null
+          reach?: number
+          user_id: string
+        }
+        Update: {
+          content_type?: string | null
+          created_at?: string
+          description?: string | null
+          engagement_rate?: number
+          id?: string
+          leads?: number
+          month?: number
+          platform?: string | null
+          published_date?: string | null
+          reach?: number
+          user_id?: string
+        }
+        Relationships: []
       }
       messages: {
         Row: {
@@ -2408,6 +2543,80 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      product_comment_replies: {
+        Row: {
+          body: string
+          comment_id: string
+          created_at: string
+          id: string
+          is_flagged: boolean
+          original_body: string | null
+          vendor_id: string
+        }
+        Insert: {
+          body: string
+          comment_id: string
+          created_at?: string
+          id?: string
+          is_flagged?: boolean
+          original_body?: string | null
+          vendor_id: string
+        }
+        Update: {
+          body?: string
+          comment_id?: string
+          created_at?: string
+          id?: string
+          is_flagged?: boolean
+          original_body?: string | null
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_comment_replies_comment_id_fkey"
+            columns: ["comment_id"]
+            isOneToOne: false
+            referencedRelation: "product_comments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_comments: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          is_flagged: boolean
+          is_reported: boolean
+          original_body: string | null
+          product_id: string
+          report_reason: string | null
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          is_flagged?: boolean
+          is_reported?: boolean
+          original_body?: string | null
+          product_id: string
+          report_reason?: string | null
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          is_flagged?: boolean
+          is_reported?: boolean
+          original_body?: string | null
+          product_id?: string
+          report_reason?: string | null
+          user_id?: string
+        }
+        Relationships: []
       }
       product_images: {
         Row: {
@@ -4380,6 +4589,45 @@ export type Database = {
           updated_at?: string | null
           uploaded_by?: string | null
           version?: string | null
+        }
+        Relationships: []
+      }
+      vendor_manager_logs: {
+        Row: {
+          brand_name: string
+          category: string | null
+          contact_email: string | null
+          created_at: string
+          id: string
+          month: number
+          outreach_count: number
+          phone: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          brand_name: string
+          category?: string | null
+          contact_email?: string | null
+          created_at?: string
+          id?: string
+          month: number
+          outreach_count?: number
+          phone?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          brand_name?: string
+          category?: string | null
+          contact_email?: string | null
+          created_at?: string
+          id?: string
+          month?: number
+          outreach_count?: number
+          phone?: string | null
+          status?: string
+          user_id?: string
         }
         Relationships: []
       }

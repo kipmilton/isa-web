@@ -15,6 +15,7 @@ import VendorSubscriptionNew from "./VendorSubscriptionNew";
 import VendorProductImport from "./VendorProductImport";
 import VendorSettings from "./sections/VendorSettings";
 import VendorSupport from "./sections/VendorSupport";
+import VendorCommentInbox from "./sections/VendorCommentInbox";
 import { TurnstileComponent } from "@/components/ui/turnstile";
 import { Button } from "@/components/ui/button";
 import { ProductService } from "@/services/productService";
@@ -240,9 +241,10 @@ const VendorDashboard = ({ user, onLogout }: VendorDashboardProps) => {
         );
       case "reviews":
         return (
-          <div>
+          <div className="space-y-6">
             <UpgradeButton />
             <VendorReviews vendorId={user.id} />
+            <VendorCommentInbox vendorId={user.id} />
           </div>
         );
       case "wallet":
