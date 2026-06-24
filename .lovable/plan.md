@@ -1,129 +1,106 @@
+# Build Plan
 
-# MyPlug Pre-Launch Waitlist & Chat Reliability
-
-Two coordinated workstreams. All changes are website-only, backward-compatible, and gated behind a single flag that can be flipped at launch.
-
----
-
-## A. Global Waitlist Mode Flag
-
-**New file:** `src/config/waitlistMode.ts`
-```ts
-export const WAITLIST_MODE = true; // flip to false at launch
-export const WAITLIST_BYPASS_ROLES = ['super_admin','admin']; // admins bypass
-```
-
-Single source of truth. Imported wherever gating is checked.
+Three distinct features, all gated by existing `admin_roles` (adding two role values: `vendor_manager`, `digital_marketing_manager`).
 
 ---
 
-## B. Signup Simplification (County-only)
+## 1. Database (single migration)
 
-1. **Forms updated** to remove Constituency/Ward UI and validation:
-   - `src/components/auth/LocationSelect.tsx` — strip Constituency/Ward selects; keep County only. Component continues to emit the same shape (constituency/ward = null) so callers don't break.
-   - `src/components/auth/AuthDialog.tsx`, `VendorApplicationForm.tsx`, `Profile.tsx`, `VendorOnboarding.tsx`, `AccountSetupModal.tsx` — remove any Constituency/Ward field rendering and required-validation. Keep DB columns intact (read tolerant, write null).
-2. **Existing data preserved** — no migration drops `constituency`/`ward` columns. Forms just stop writing them.
-3. **Full-page signup** — Replace AuthDialog modal trigger paths used for *signup* with navigation to a new full-page route `/signup` (`src/pages/Signup.tsx`). The dialog remains available for login-only quick flows; signup CTAs (header, GuestTeaser, etc.) point to `/signup`. Login stays as dialog (no UX regression).
+**New enum values** on `admin_role` type: `vendor_manager`, `digital_marketing_manager`.
 
----
+**New tables (all in `public`, with GRANTs + RLS + policies):**
 
-## C. Silent IP-Based Location Capture
+- `employee_targets_config` — `role`, `month` (1–3), `metric_key`, `target_value`. Seeded with vendor + marketing targets. Read: authenticated.
+- `vendor_manager_logs` — `id`, `user_id`, `month`, `brand_name`, `contact_email`, `phone`, `outreach_count`, `status` (undecided/accepted/refused/onboarded), `category`, `created_at`. RLS: owner CRUD; admins + main_admin read all.
+- `marketing_content_logs` — `id`, `user_id`, `month`, `platform`, `content_type`, `description`, `published_date`, `reach`, `engagement_rate`, `leads`, `created_at`. RLS: same shape.
+- `marketing_campaign_logs` — `id`, `user_id`, `month`, `name`, `platform`, `budget_kes`, `reach`, `clicks`, `leads`, `conversion_rate`, `status`, `created_at`. RLS: same shape.
+- `product_comments` — `id`, `product_id`, `user_id`, `body`, `is_flagged`, `is_reported`, `report_reason`, `created_at`. RLS: anyone reads; authenticated inserts own; admins delete.
+- `product_comment_replies` — `id`, `comment_id`, `vendor_id`, `body`, `created_at`. RLS: anyone reads; only the product's owning vendor inserts; admins delete.
+- `comment_user_mutes` — `id`, `user_id`, `muted_at`, `reason`. Auto-populated on 2nd flag.
 
-**Migration:** create `public.user_location_signals`:
-- `id uuid pk`, `user_id uuid fk auth.users`, `detected_ip text`, `detected_city text`, `detected_region text`, `detected_country text`, `source text` (signup|login), `created_at`
-- RLS: insert via service_role only; select via admin role; user cannot read own row (IP never exposed).
-- GRANTs: `service_role` ALL, `authenticated` none, `anon` none.
-
-**New edge function:** `capture-ip-location`
-- Reads `x-forwarded-for` / `cf-connecting-ip` from request headers.
-- Calls a free IP geo lookup (ipapi.co — no key needed) server-side.
-- Inserts into `user_location_signals` using service role.
-- Called once on signup success and on first login per session (client invokes; server reads IP from request).
-
-Client never sees the IP. Returns only `{ ok: true }`.
+**Security definer helper**: `has_admin_subrole(_uid, _role text)` reusing existing `admin_roles` table pattern.
 
 ---
 
-## D. Waitlist Gating
+## 2. Edge function
 
-1. **New survey surface:** Reuse existing `src/pages/Waitlist.tsx` (shopper) and add minimal `VendorWaitlist` variant inside the same page (toggle by `?type=vendor` or by `profiles.account_type`).
-2. **Success/"You're In" screen** — already partially exists; add unclickable social handles:
-   - `Follow @myplug.co.ke on TikTok` (disabled button)
-   - `Follow @myplug.co.ke on Instagram` (disabled button)
-   - `I'll come back later` (signs out / goes home)
-3. **Route guard:** new `src/components/auth/WaitlistGuard.tsx`
-   - If `WAITLIST_MODE && user && !isAdmin` → redirect any non-`/`, non-`/waitlist`, non-`/auth*` route to `/waitlist`.
-   - If `WAITLIST_MODE && !user` and route is gated feature (chat, gift, shop, dashboard) → redirect to `/signup`.
-   - Home `/` always passes.
-4. **Wire guard** in `src/App.tsx` around protected routes (AskMyPlug/Chat, Gift, ShopDashboard, VendorDashboard, MyOrders, etc.).
-5. Code for chat/gift/shop is **untouched** — only the route wrapper redirects.
+`post-product-comment` — runs `flagContact()` server-side, inserts into `product_comments` or `product_comment_replies`, auto-mutes after 2 flags, returns redacted text + `is_flagged`.
 
 ---
 
-## E. Admin Waitlist View
+## 3. Frontend — shared utility
 
-Extend existing `src/components/admin/sections/AdminWaitlist.tsx`:
-- Add tab/filter for Vendor vs Shopper.
-- Join with `user_location_signals` (latest per user) to display `detected_city/region`.
-- Show `source_platform` column (read from existing `customer_waitlist_surveys.source` if present; else "web").
-- CSV export includes new fields.
+`src/lib/flagContact.ts` — regex set for Kenyan phones (`(\+?254|0)(7|1)\d{8}`), email, `@handles`, URLs, and keyword list (whatsapp, telegram, instagram, dm me, call me, find me on). Returns `{ redacted, flagged }`.
 
 ---
 
-## F. AskMyPlug Chat Reliability Fixes
+## 4. Frontend — Vendor Manager dashboard
 
-All edits in `src/pages/Chat.tsx` (AskMyPlug) and `src/components/shop/ChatProductCard.tsx` helpers:
+Route: `/admin/vendor-manager` (gated by `vendor_manager` or `main_admin`).
 
-1. **Empty reply fallback** — add `else` after `if (chatResult?.response)` that pushes a "Something went wrong generating a reply. Please try again." assistant message.
-2. **Empty product grid fallback** — in message render loop, when `message_type === 'product_card'` and products array is empty, render "Couldn't load product suggestions for this message. Try asking again."
-3. **Widen `getChatMessageProducts`** to also check `msg.product_snapshot`, `metadata?.product_snapshot`, `msg.product_cards`.
-4. **20s timeout + retry** on `supabase.functions.invoke('myplug-chat', ...)` via `Promise.race`. On timeout: push fallback assistant message + mark user message with `retryable: true`; add small "Retry" button on the user bubble that re-runs send with same text.
-5. **Full product snapshot at send time** — when chat returns products, the frontend stores the full normalized snapshot (id, name, price, original_price, image_url, description, rating, review_count) directly on the assistant message before persisting. Sent to backend as `metadata.product_snapshot` in the message persistence call so reloads/shares render with no re-fetch.
-6. **`hydrateMessageProducts` short-circuit** — skip live re-fetch when each product already has resolved name + price + image URL. Only fall back for legacy messages.
-
----
-
-## G. Database Migrations
-
-Single migration:
-- `CREATE TABLE public.user_location_signals` + GRANTs + RLS (admins read, service_role write).
-- No drops, no required-column changes.
+- `MonthSwitcher` (1/2/3 tabs, amber active).
+- 6 KPI cards: Vendors Logged, Onboarded (+ % progress bar), Target Remaining, Calls/Outreach (+ progress), Accepted, Refused.
+- Log form (Card): brand, email, phone, outreach count, status select, category select, month.
+- Pipeline list: table on desktop, stacked cards on mobile; colour-coded status pill; delete button.
+- Vendor application approval section reuses existing `AdminVendorApproval` component, surfaced here for `vendor_manager`.
 
 ---
 
-## H. Files Changed (estimate)
+## 5. Frontend — Digital Marketing dashboard
 
-**New:**
-- `src/config/waitlistMode.ts`
-- `src/components/auth/WaitlistGuard.tsx`
-- `src/pages/Signup.tsx`
-- `supabase/functions/capture-ip-location/index.ts`
-- `supabase/migrations/<ts>_user_location_signals.sql`
+Route: `/admin/marketing` (gated by `digital_marketing_manager` or `main_admin`).
 
-**Edited:**
-- `src/App.tsx` (route guard + /signup route)
-- `src/components/auth/LocationSelect.tsx`
-- `src/components/auth/AuthDialog.tsx`
-- `src/components/vendor/VendorApplicationForm.tsx`
-- `src/pages/Profile.tsx`, `src/pages/VendorOnboarding.tsx`
-- `src/components/AccountSetupModal.tsx`
-- `src/pages/Waitlist.tsx` (vendor variant + social buttons + I'll come back later)
-- `src/components/admin/sections/AdminWaitlist.tsx`
-- `src/pages/Chat.tsx` (AskMyPlug fixes 1, 2, 4, 5, 6)
-- helper file containing `getChatMessageProducts`/`hydrateMessageProducts` (likely `src/services/chatService.ts`)
-- Signup CTA call sites (Header, GuestTeaser) → navigate to `/signup`
+- Same MonthSwitcher.
+- 6 KPI cards (signups from `customer_waitlist_surveys` count for the month window; content count; campaigns count; total reach sum; avg engagement; leads sum) each with target + amber progress bar.
+- Two side-by-side forms: Log content / Log campaign.
+- Two lists below with delete buttons.
 
 ---
 
-## I. Risks & Mitigations
+## 6. Frontend — Admin team performance table
 
-- **Risk:** existing components reading `constituency`/`ward` from profile may render blanks. **Mitigation:** make reads tolerant (`?? ''`).
-- **Risk:** WaitlistGuard accidentally locks out admins. **Mitigation:** explicit role check via `user_roles` table (existing pattern).
-- **Risk:** chat snapshot persistence depends on backend accepting `metadata.product_snapshot`. **Mitigation:** send it always; backend is shared and tolerant of extra metadata keys (confirmed by existing `metadata` column on `chat_messages`).
-- **Risk:** IP geolocation third-party rate limits. **Mitigation:** swallow errors silently; row simply not inserted.
+Extend existing admin dashboard with a new `TeamPerformanceTable` section:
+- Lists all `admin_roles` rows where role ∈ {vendor_manager, digital_marketing_manager}.
+- Columns adapt by role:
+  - Vendor manager rows: Vendors Logged, Onboarded, Calls Made, Month-1 progress bar, Accepted, Refused.
+  - Marketing manager rows: Content logged, Campaigns run, Signups, Reach, Leads, Month-1 progress bar.
+- "Add team member" dialog (email + role) calls existing `create_admin_user` flow.
 
 ---
 
-## J. Post-Launch Toggle
+## 7. Frontend — Public Product Q&A
 
-Flip `WAITLIST_MODE = false` in `src/config/waitlistMode.ts`. All gating disappears; signup form stays simplified (county-only) permanently.
+On product detail page, add `ProductQASection` below details:
+- Warning banner.
+- Comment list with avatars, name, time, body, "Contact info was removed" notice when flagged, indented vendor reply with green "Vendor" badge.
+- Compose textarea with real-time `flagContact` warning + Post button (auth gated; redirects to `/signup` if `WAITLIST_MODE`).
+
+---
+
+## 8. Frontend — Vendor comment inbox
+
+In vendor dashboard, under Customer Reviews, add `VendorCommentInbox`:
+- Filter by product.
+- Row: product name, question preview, timestamp, status dot (orange unanswered / grey replied / red flagged).
+- Expand to inline reply box.
+- Report button (sets `is_reported` + reason).
+
+---
+
+## 9. Frontend — Admin moderation queue
+
+New section in existing admin panel: lists comments where `is_flagged OR is_reported`. Shows product, commenter, original (stored alongside redacted via `original_body` column — added to migration), redacted, flag reason. Approve / Delete / Warn actions. Auto-mute trigger on 2nd flag (handled by edge function + DB trigger).
+
+---
+
+## Design
+
+All UI uses existing design tokens. Primary action color overridden to `#F5A623` for these new screens via a local `amber` variant on Buttons / Progress / Tabs. Flat white `Card`s, 0.5px border (`border-border/60`), no shadow. Status pills use Tailwind bg/text pairs (green-100/green-800, etc.). Mobile-responsive via existing patterns (table → stacked cards under `md`).
+
+## Guardrails
+
+- Reuses `admin_roles` + `has_admin_role` — no change to existing auth.
+- Existing vendor onboarding, product upload, AskMyPlug remain untouched; new Q&A is additive on product page.
+- `WaitlistGuard` continues to gate customer features; Q&A posting falls back to signup redirect when in waitlist mode.
+
+Confirm and I'll ship it.
