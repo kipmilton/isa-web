@@ -76,6 +76,10 @@ export function AdminSidebar({ activeSection, onSectionChange, onLogout, userNam
     { id: 'moderation', label: 'Chat Moderation', icon: Shield },
     { id: 'ai_settings', label: 'AI Settings', icon: Brain },
     { id: 'waitlist', label: 'Waitlist', icon: Clock },
+    { id: 'vendor_manager', label: 'Vendor Manager', icon: UserCheck },
+    { id: 'marketing_manager', label: 'Marketing Manager', icon: BarChart3 },
+    { id: 'team_performance', label: 'Team Performance', icon: TrendingUp },
+    { id: 'comment_moderation', label: 'Comment Moderation', icon: MessageSquare },
     { id: 'settings', label: 'Settings', icon: Settings },
   ];
 
