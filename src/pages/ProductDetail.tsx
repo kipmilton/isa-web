@@ -35,6 +35,7 @@ import LocationSelect from "@/components/auth/LocationSelect";
 import useSEO from "@/hooks/useSEO";
 import { PAGE_SEO } from "@/utils/seo/seoConfig";
 import { generateProductSchema, generateBreadcrumbSchema } from "@/utils/seo/schemaMarkup";
+import ProductQASection from "@/components/product/ProductQASection";
 
 const ProductDetail = () => {
   const playAddToCart = useUISound("add_to_cart");
