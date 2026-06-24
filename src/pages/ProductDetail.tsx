@@ -1060,6 +1060,11 @@ const ProductDetail = () => {
           </Tabs>
         </div>
 
+        {/* Public Q&A */}
+        <ProductQASection productId={product.id} vendorId={product.vendor_id} />
+
+
+
         {/* Similar Products Section */}
         {similarProducts.length > 0 && (
           <div className="mt-12">
