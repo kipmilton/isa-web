@@ -93,8 +93,20 @@ const Waitlist = () => {
           .eq('id', user.id)
           .maybeSingle();
 
-        const nextUserType = (profile?.user_type || 'customer') === 'vendor' ? 'vendor' : 'customer';
-        setUserType(nextUserType);
+        const rawType = String(profile?.user_type || 'customer').toLowerCase();
+        if (rawType === 'vendor') {
+          navigate('/vendor-onboarding', { replace: true });
+          return;
+        }
+        if (rawType === 'admin') {
+          navigate('/admin', { replace: true });
+          return;
+        }
+        if (rawType === 'delivery') {
+          navigate('/delivery-pending', { replace: true });
+          return;
+        }
+        setUserType('customer');
 
         const { data } = await supabase
           .from('customer_waitlist_surveys')
