@@ -12,35 +12,37 @@ interface WaitlistGuardProps {
 
 /**
  * While WAITLIST_MODE is on:
- *  - signed-in non-admins are sent to /waitlist
+ *  - signed-in customers are sent to /waitlist
  *  - guests are sent to /signup
- *  - admins pass through unchanged
+ *  - admins, vendors, and delivery users pass through unchanged
  * When WAITLIST_MODE is off this is a no-op.
  */
 const WaitlistGuard = ({ children }: WaitlistGuardProps) => {
   const { user, loading } = useAuth();
   const location = useLocation();
-  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+  const [bypass, setBypass] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (!WAITLIST_MODE || !user) {
-      setIsAdmin(false);
+      setBypass(false);
       return;
     }
     let mounted = true;
     (async () => {
       try {
-        const { data } = await supabase
-          .from('user_roles')
-          .select('role')
-          .eq('user_id', user.id);
+        const [{ data: roles }, { data: profile }] = await Promise.all([
+          supabase.from('user_roles').select('role').eq('user_id', user.id),
+          supabase.from('profiles').select('user_type').eq('id', user.id).maybeSingle(),
+        ]);
         if (!mounted) return;
-        const admin = (data || []).some((r: any) =>
+        const isAdmin = (roles || []).some((r: any) =>
           WAITLIST_BYPASS_ROLES.includes(String(r.role))
         );
-        setIsAdmin(admin);
+        const ut = String(profile?.user_type || '').toLowerCase();
+        const isPrivileged = ut === 'vendor' || ut === 'admin' || ut === 'delivery';
+        setBypass(isAdmin || isPrivileged);
       } catch {
-        if (mounted) setIsAdmin(false);
+        if (mounted) setBypass(false);
       }
     })();
     return () => { mounted = false; };
@@ -48,7 +50,7 @@ const WaitlistGuard = ({ children }: WaitlistGuardProps) => {
 
   if (!WAITLIST_MODE) return <>{children}</>;
 
-  if (loading || (user && isAdmin === null)) {
+  if (loading || (user && bypass === null)) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="w-6 h-6 animate-spin text-primary" />
@@ -60,7 +62,7 @@ const WaitlistGuard = ({ children }: WaitlistGuardProps) => {
     return <Navigate to="/signup" replace state={{ from: location.pathname }} />;
   }
 
-  if (isAdmin) return <>{children}</>;
+  if (bypass) return <>{children}</>;
 
   return <Navigate to="/waitlist" replace />;
 };
