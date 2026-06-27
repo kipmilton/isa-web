@@ -141,7 +141,7 @@ const AuthCallback = () => {
             if (userType === 'vendor') {
               setIsVendor(true);
               setVendorStatus('pending');
-              navigate('/waitlist');
+              navigate('/vendor-onboarding');
             } else {
               clearPreviousLocation();
               navigate(customerLanding);
@@ -155,8 +155,10 @@ const AuthCallback = () => {
               setVendorStatus((profile.status as 'pending' | 'approved' | 'rejected') || 'pending');
               if (profile.status === 'approved') {
                 navigate('/vendor-dashboard');
+              } else if (profile.status === 'rejected') {
+                navigate('/vendor-rejection');
               } else {
-                navigate('/waitlist');
+                navigate('/vendor-onboarding');
               }
             } else if (profile.user_type === 'delivery') {
               // Check delivery personnel status
