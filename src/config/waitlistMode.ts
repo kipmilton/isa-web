@@ -1,8 +1,9 @@
 /**
- * Global pre-launch waitlist gating flag.
- * While true, every authenticated non-admin user is redirected to /waitlist
- * regardless of which protected feature they try to access (chat, gift, shop,
- * dashboards, etc.). Flip to false at launch — no other code changes required.
+ * Global pre-launch customer waitlist gating flag.
+ * While true, authenticated customers are redirected to /waitlist when they try
+ * to access gated customer features such as chat, gift, shop, and dashboard.
+ * Vendors, admins, and delivery users keep their normal workflows.
+ * Flip to false at launch - no other code changes required.
  */
 export const WAITLIST_MODE = true;
 
@@ -15,4 +16,11 @@ export const WAITLIST_BYPASS_ROLES = [
   'moon_admin',
   'mars_admin',
   'venus_admin',
+];
+
+/** Profile user types that bypass the customer waitlist gate. */
+export const WAITLIST_BYPASS_USER_TYPES = [
+  'admin',
+  'vendor',
+  'delivery',
 ];

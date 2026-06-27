@@ -3,7 +3,7 @@ import { useEffect, useState, ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import { WAITLIST_MODE, WAITLIST_BYPASS_ROLES } from '@/config/waitlistMode';
+import { WAITLIST_MODE, WAITLIST_BYPASS_ROLES, WAITLIST_BYPASS_USER_TYPES } from '@/config/waitlistMode';
 import { Loader2 } from 'lucide-react';
 
 interface WaitlistGuardProps {
@@ -39,7 +39,7 @@ const WaitlistGuard = ({ children }: WaitlistGuardProps) => {
           WAITLIST_BYPASS_ROLES.includes(String(r.role))
         );
         const ut = String(profile?.user_type || '').toLowerCase();
-        const isPrivileged = ut === 'vendor' || ut === 'admin' || ut === 'delivery';
+        const isPrivileged = WAITLIST_BYPASS_USER_TYPES.includes(ut);
         setBypass(isAdmin || isPrivileged);
       } catch {
         if (mounted) setBypass(false);

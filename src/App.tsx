@@ -86,7 +86,7 @@ const App = () => {
                       <Route path="/" element={<Index />} />
                       <Route path="/vendors" element={<Vendors />} />
                       <Route path="/vendor" element={
-                        <WaitlistGuard>
+                        <>
                           <AuthGuard requireAuth={true} allowedUserTypes={['vendor']} allowedVendorStatuses={['approved']}
                             guestTeaser={{
                               pageTitle: 'Vendor Dashboard | MyPlug - Manage Your Online Store',
@@ -98,7 +98,7 @@ const App = () => {
                             }}>
                             <VendorDashboard />
                           </AuthGuard>
-                        </WaitlistGuard>
+                        </>
                       } />
 
                       <Route path="/chat" element={
@@ -138,7 +138,7 @@ const App = () => {
                     <Route path="/admin" element={<Admin />} />
                     <Route path="/earth/*" element={<Earth />} />
                       <Route path="/vendor-dashboard" element={
-                        <WaitlistGuard>
+                        <>
                           <AuthGuard requireAuth={true} allowedUserTypes={['vendor']} allowedVendorStatuses={['approved']}
                             guestTeaser={{
                               pageTitle: 'Vendor Dashboard | MyPlug - Manage Your Online Store',
@@ -150,14 +150,14 @@ const App = () => {
                             }}>
                             <VendorDashboard />
                           </AuthGuard>
-                        </WaitlistGuard>
+                        </>
                       } />
                       <Route path="/vendor-order/:orderId" element={
-                        <WaitlistGuard>
+                        <>
                           <AuthGuard requireAuth={true} allowedUserTypes={['vendor']} allowedVendorStatuses={['approved']}>
                             <VendorOrderDetailPage />
                           </AuthGuard>
-                        </WaitlistGuard>
+                        </>
                       } />
                       <Route path="/vendor-status" element={
                         <AuthGuard requireAuth={true} allowedUserTypes={['vendor']} allowedVendorStatuses={['pending']}>
@@ -165,11 +165,11 @@ const App = () => {
                         </AuthGuard>
                       } />
                       <Route path="/vendor-onboarding" element={
-                        <WaitlistGuard>
+                        <>
                           <AuthGuard requireAuth={true} allowedUserTypes={['vendor']} allowedVendorStatuses={['pending']}>
                             <VendorOnboarding />
                           </AuthGuard>
-                        </WaitlistGuard>
+                        </>
                       } />
                       <Route path="/vendor-rejection" element={
                         <AuthGuard requireAuth={true} allowedUserTypes={['vendor']} allowedVendorStatuses={['rejected']}>
@@ -177,11 +177,11 @@ const App = () => {
                         </AuthGuard>
                       } />
                       <Route path="/vendor-subscription" element={
-                        <WaitlistGuard>
+                        <>
                           <AuthGuard requireAuth={true} allowedUserTypes={['vendor']} allowedVendorStatuses={['approved']}>
                             <VendorSubscription />
                           </AuthGuard>
-                        </WaitlistGuard>
+                        </>
                       } />
 
                       <Route path="/shop" element={
