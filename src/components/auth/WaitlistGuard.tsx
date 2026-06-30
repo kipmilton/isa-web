@@ -4,6 +4,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { WAITLIST_MODE, WAITLIST_BYPASS_ROLES, WAITLIST_BYPASS_USER_TYPES } from '@/config/waitlistMode';
+import { getActiveAdminRoleForUser } from '@/lib/adminAccess';
 import { Loader2 } from 'lucide-react';
 
 interface WaitlistGuardProps {
@@ -30,9 +31,10 @@ const WaitlistGuard = ({ children }: WaitlistGuardProps) => {
     let mounted = true;
     (async () => {
       try {
-        const [{ data: roles }, { data: profile }] = await Promise.all([
+        const [{ data: roles }, { data: profile }, activeAdminRole] = await Promise.all([
           supabase.from('user_roles').select('role').eq('user_id', user.id),
           supabase.from('profiles').select('user_type').eq('id', user.id).maybeSingle(),
+          getActiveAdminRoleForUser(user.id),
         ]);
         if (!mounted) return;
         const isAdmin = (roles || []).some((r: any) =>
@@ -40,7 +42,7 @@ const WaitlistGuard = ({ children }: WaitlistGuardProps) => {
         );
         const ut = String(profile?.user_type || '').toLowerCase();
         const isPrivileged = WAITLIST_BYPASS_USER_TYPES.includes(ut);
-        setBypass(isAdmin || isPrivileged);
+        setBypass(Boolean(activeAdminRole) || isAdmin || isPrivileged);
       } catch {
         if (mounted) setBypass(false);
       }

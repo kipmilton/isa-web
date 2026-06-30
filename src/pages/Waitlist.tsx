@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { getActiveAdminRoleForUser } from '@/lib/adminAccess';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -87,19 +88,22 @@ const Waitlist = () => {
     let mounted = true;
     const load = async () => {
       try {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('user_type')
-          .eq('id', user.id)
-          .maybeSingle();
+        const [{ data: profile }, activeAdminRole] = await Promise.all([
+          supabase
+            .from('profiles')
+            .select('user_type')
+            .eq('id', user.id)
+            .maybeSingle(),
+          getActiveAdminRoleForUser(user.id),
+        ]);
 
         const rawType = String(profile?.user_type || 'customer').toLowerCase();
-        if (rawType === 'vendor') {
-          navigate('/vendor-onboarding', { replace: true });
+        if (activeAdminRole || rawType === 'admin') {
+          navigate('/admin', { replace: true });
           return;
         }
-        if (rawType === 'admin') {
-          navigate('/admin', { replace: true });
+        if (rawType === 'vendor') {
+          navigate('/vendor-onboarding', { replace: true });
           return;
         }
         if (rawType === 'delivery') {
