@@ -49,6 +49,12 @@ export function AdminSidebar({ activeSection, onSectionChange, onLogout, userNam
 
   const menuItems = [
     { id: 'home', label: 'Overview', icon: Home },
+    { id: 'marketing_manager', label: 'Marketing Manager', icon: BarChart3 },
+    { id: 'waitlist', label: 'Waitlist', icon: Clock },
+    { id: 'customer-support', label: 'Customer Support', icon: MessageCircle },
+    { id: 'style-quiz', label: 'Style Quiz', icon: Star },
+    { id: 'trending-posts', label: 'Trending Posts', icon: TrendingUp },
+    { id: 'vendor_manager', label: 'Vendor Manager', icon: UserCheck },
     { id: 'users', label: 'Users', icon: Users },
     { id: 'vendors', label: 'Vendors', icon: Store },
     { id: 'orders', label: 'Orders', icon: ShoppingCart },
@@ -61,7 +67,6 @@ export function AdminSidebar({ activeSection, onSectionChange, onLogout, userNam
     { id: 'loyalty', label: 'Loyalty Program', icon: Wallet },
     { id: 'subscriptions', label: 'Subscriptions', icon: CreditCard },
     { id: 'subscription_management', label: 'Vendor Plans', icon: Crown },
-    { id: 'style-quiz', label: 'Style Quiz', icon: Star },
     { id: 'returns', label: 'Item Returns', icon: RotateCcw },
     { id: 'delivery', label: 'Manage Delivery', icon: Truck },
     { id: 'roles', label: 'Admin Roles', icon: Shield },
@@ -69,15 +74,10 @@ export function AdminSidebar({ activeSection, onSectionChange, onLogout, userNam
     { id: 'notifications', label: 'Notifications', icon: Bell },
     { id: 'manage-sounds', label: 'Manage Sounds', icon: Volume2 },
     { id: 'tickets', label: 'Support Tickets', icon: Ticket },
-    { id: 'customer-support', label: 'Customer Support', icon: MessageCircle },
-    { id: 'trending-posts', label: 'Trending Posts', icon: TrendingUp },
     { id: 'admin_management', label: 'Admin Management', icon: UserCog },
     { id: 'vendor_guidelines', label: 'Vendor Guidelines', icon: FileText },
     { id: 'moderation', label: 'Chat Moderation', icon: Shield },
     { id: 'ai_settings', label: 'AI Settings', icon: Brain },
-    { id: 'waitlist', label: 'Waitlist', icon: Clock },
-    { id: 'vendor_manager', label: 'Vendor Manager', icon: UserCheck },
-    { id: 'marketing_manager', label: 'Marketing Manager', icon: BarChart3 },
     { id: 'team_performance', label: 'Team Performance', icon: TrendingUp },
     { id: 'comment_moderation', label: 'Comment Moderation', icon: MessageSquare },
     { id: 'settings', label: 'Settings', icon: Settings },
@@ -100,7 +100,7 @@ export function AdminSidebar({ activeSection, onSectionChange, onLogout, userNam
             <div>
               <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
                 <Shield className="h-5 w-5 text-blue-600" />
-                Earth Portal
+                Admin Portal
               </h2>
               <p className="text-sm text-gray-600 truncate">{userName}</p>
               {userRole && (

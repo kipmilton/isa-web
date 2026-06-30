@@ -55,11 +55,11 @@ const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminD
     if (adminRole?.role === 'main_admin') return true;
     
     const rolePermissions: Record<string, string[]> = {
-      'vendor_admin': ['home', 'vendors', 'products', 'tickets', 'vendor_guidelines', 'sku_search'],
+      'vendor_admin': ['home', 'vendors', 'products', 'tickets', 'vendor_guidelines', 'sku_search', 'orders', 'returns', 'training', 'settings'],
       'customer_service_admin': ['home', 'vendors', 'tickets', 'customer_support', 'returns', 'moderation'],
       'order_admin': ['home', 'orders', 'products', 'returns', 'sku_search', 'moderation'],
-      'vendor_manager': ['home', 'vendor_manager', 'vendors', 'product_approvals'],
-      'digital_marketing_manager': ['home', 'marketing_manager', 'waitlist'],
+      'vendor_manager': ['home', 'vendors', 'products', 'tickets', 'vendor_guidelines', 'sku_search', 'orders', 'returns', 'training', 'settings', 'vendor_manager', 'product_approvals'],
+      'digital_marketing_manager': ['home', 'marketing_manager', 'waitlist', 'style-quiz', 'customer-support', 'trending-posts', 'settings'],
     };
     
     return rolePermissions[adminRole?.role]?.includes(section) || false;
