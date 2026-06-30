@@ -4,6 +4,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { WAITLIST_MODE, WAITLIST_BYPASS_ROLES, WAITLIST_BYPASS_USER_TYPES } from '@/config/waitlistMode';
+import { getActiveAdminRoleForUser } from '@/lib/adminAccess';
 import { Loader2 } from 'lucide-react';
 
 interface WaitlistGuardProps {
@@ -21,28 +22,51 @@ const WaitlistGuard = ({ children }: WaitlistGuardProps) => {
   const { user, loading } = useAuth();
   const location = useLocation();
   const [bypass, setBypass] = useState<boolean | null>(null);
+  const [redirectTo, setRedirectTo] = useState<string | null>(null);
 
   useEffect(() => {
     if (!WAITLIST_MODE || !user) {
       setBypass(false);
+      setRedirectTo(null);
       return;
     }
     let mounted = true;
     (async () => {
       try {
-        const [{ data: roles }, { data: profile }] = await Promise.all([
+        const [{ data: roles }, { data: profile }, activeAdminRole] = await Promise.all([
           supabase.from('user_roles').select('role').eq('user_id', user.id),
-          supabase.from('profiles').select('user_type').eq('id', user.id).maybeSingle(),
+          supabase.from('profiles').select('user_type, status').eq('id', user.id).maybeSingle(),
+          getActiveAdminRoleForUser(user.id),
         ]);
         if (!mounted) return;
         const isAdmin = (roles || []).some((r: any) =>
           WAITLIST_BYPASS_ROLES.includes(String(r.role))
         );
         const ut = String(profile?.user_type || '').toLowerCase();
+        if (activeAdminRole || isAdmin || ut === 'admin') {
+          setRedirectTo('/admin');
+          setBypass(false);
+          return;
+        }
+        if (ut === 'vendor') {
+          const status = String(profile?.status || 'pending').toLowerCase();
+          setRedirectTo(status === 'approved' ? '/vendor-dashboard' : status === 'rejected' ? '/vendor-rejection' : '/vendor-onboarding');
+          setBypass(false);
+          return;
+        }
+        if (ut === 'delivery') {
+          setRedirectTo('/delivery-pending');
+          setBypass(false);
+          return;
+        }
         const isPrivileged = WAITLIST_BYPASS_USER_TYPES.includes(ut);
-        setBypass(isAdmin || isPrivileged);
+        setRedirectTo(null);
+        setBypass(Boolean(activeAdminRole) || isAdmin || isPrivileged);
       } catch {
-        if (mounted) setBypass(false);
+        if (mounted) {
+          setRedirectTo(null);
+          setBypass(false);
+        }
       }
     })();
     return () => { mounted = false; };
@@ -50,7 +74,7 @@ const WaitlistGuard = ({ children }: WaitlistGuardProps) => {
 
   if (!WAITLIST_MODE) return <>{children}</>;
 
-  if (loading || (user && bypass === null)) {
+  if (loading || (user && bypass === null && !redirectTo)) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="w-6 h-6 animate-spin text-primary" />
@@ -60,6 +84,10 @@ const WaitlistGuard = ({ children }: WaitlistGuardProps) => {
 
   if (!user) {
     return <Navigate to="/signup" replace state={{ from: location.pathname }} />;
+  }
+
+  if (redirectTo) {
+    return <Navigate to={redirectTo} replace />;
   }
 
   if (bypass) return <>{children}</>;

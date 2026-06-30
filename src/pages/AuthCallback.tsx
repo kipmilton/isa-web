@@ -5,6 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useVendor } from '@/contexts/VendorContext';
 import { toast } from 'sonner';
 import { clearPreviousLocation } from '@/lib/navigationHistory';
+import { getActiveAdminRoleForUser } from '@/lib/adminAccess';
 
 const AuthCallback = () => {
   const [loading, setLoading] = useState(true);
@@ -148,7 +149,8 @@ const AuthCallback = () => {
             }
           } else if (profile) {
             // Existing user - redirect based on user type and status
-            if (profile.user_type === 'admin') {
+            const activeAdminRole = await getActiveAdminRoleForUser(user.id);
+            if (activeAdminRole || profile.user_type === 'admin') {
               navigate('/admin');
             } else if (profile.user_type === 'vendor') {
               setIsVendor(true);

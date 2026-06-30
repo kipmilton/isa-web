@@ -18,6 +18,7 @@ import PrivacyPolicy from "./PrivacyPolicy";
 import { loginRateLimiter } from "@/lib/rateLimiter";
 import { PasswordStrengthChecklist } from "./PasswordStrengthChecklist";
 import { clearPreviousLocation } from "@/lib/navigationHistory";
+import { getActiveAdminRoleForUser } from "@/lib/adminAccess";
 
 interface AuthDialogProps {
   open: boolean;
@@ -390,21 +391,25 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
         loginRateLimiter.recordSuccess();
 
         // Get user profile to check type and status
-        const { data: profile, error: profileError } = await supabase
-          .from('profiles')
-          .select('user_type, status')
-          .eq('id', authData.user.id)
-          .single();
+        const [{ data: profile, error: profileError }, activeAdminRole] = await Promise.all([
+          supabase
+            .from('profiles')
+            .select('user_type, status')
+            .eq('id', authData.user.id)
+            .single(),
+          getActiveAdminRoleForUser(authData.user.id),
+        ]);
 
         console.log('AuthDialog - Profile:', profile);
         console.log('AuthDialog - Profile error:', profileError);
+        console.log('AuthDialog - Admin role:', activeAdminRole);
 
         if (profileError) {
           console.error('Error fetching user profile:', profileError);
         }
 
         // Redirect based on user type and status
-        if (profile?.user_type === 'admin') {
+        if (activeAdminRole || profile?.user_type === 'admin') {
           console.log('AuthDialog - Admin detected, redirecting to /admin');
           toast.success("Signed in successfully!");
           onOpenChange(false);
@@ -605,14 +610,17 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
           return;
         }
         // Load profile to route (reuse minimal logic)
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('user_type, status')
-          .eq('id', authData.user.id)
-          .single();
+        const [{ data: profile }, activeAdminRole] = await Promise.all([
+          supabase
+            .from('profiles')
+            .select('user_type, status')
+            .eq('id', authData.user.id)
+            .single(),
+          getActiveAdminRoleForUser(authData.user.id),
+        ]);
         toast.success("Signed in successfully!");
         onOpenChange(false);
-        if (profile?.user_type === 'admin') {
+        if (activeAdminRole || profile?.user_type === 'admin') {
           navigate('/admin');
         } else if (profile?.user_type === 'vendor') {
           setIsVendor(true);

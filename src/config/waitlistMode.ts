@@ -9,6 +9,7 @@ export const WAITLIST_MODE = true;
 
 /** Roles that bypass the waitlist gate (still get full app access). */
 export const WAITLIST_BYPASS_ROLES = [
+  'main_admin',
   'admin',
   'super_admin',
   'super_administrator',
@@ -16,6 +17,11 @@ export const WAITLIST_BYPASS_ROLES = [
   'moon_admin',
   'mars_admin',
   'venus_admin',
+  'vendor_manager',
+  'digital_marketing_manager',
+  'vendor_admin',
+  'customer_service_admin',
+  'vendor_approver',
 ];
 
 /** Profile user types that bypass the customer waitlist gate. */
