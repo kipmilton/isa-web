@@ -78,7 +78,7 @@ const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminD
       case "users":
         return <AdminUsers />;
       case "vendors":
-        return <AdminVendors />;
+        return <AdminVendors adminRole={adminRole} />;
       case "orders":
         return <AdminOrders />;
       case "products":
@@ -124,7 +124,7 @@ const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminD
       case "categories":
         return <AdminCategories />;
       case "product_approvals":
-        return <AdminProductApprovals />;
+        return <AdminProductApprovals adminRole={adminRole} />;
       case "subscription_management":
         return <AdminSubscriptionManagement />;
       case "ai_settings":

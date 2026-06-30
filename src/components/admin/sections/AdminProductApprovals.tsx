@@ -12,7 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { ImageMigrationService } from "@/services/imageMigrationService";
 
-const AdminProductApprovals = () => {
+const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -203,7 +203,18 @@ const AdminProductApprovals = () => {
           {loading ? (
             <div className="flex items-center justify-center py-12"><Loader2 className="w-6 h-6 animate-spin" /></div>
           ) : products.length === 0 ? (
-            <div className="text-center py-12 text-muted-foreground">No pending products</div>
+            <div className="text-center py-12 text-muted-foreground">
+              {adminRole?.role === 'vendor_manager' ? (
+                <div>
+                  <div className="font-medium">No pending products returned</div>
+                  <div className="text-sm text-gray-500 mt-2">
+                    Your `vendor_manager` role can view the Product Approvals UI but the database returned no pending products. This is commonly caused by Supabase RLS blocking SELECTs for this role. Run the provided SQL migration to add SELECT permissions for `vendor_manager`.
+                  </div>
+                </div>
+              ) : (
+                <div>No pending products</div>
+              )}
+            </div>
           ) : (
             <div className="space-y-4">
               {Object.keys(migrationReports).length > 0 && (

@@ -60,7 +60,7 @@ interface TrainingProgress {
   };
 }
 
-const AdminVendors = () => {
+const AdminVendors = ({ adminRole }: { adminRole?: any }) => {
   const [pendingApplications, setPendingApplications] = useState<any[]>([]);
   const [approvedVendors, setApprovedVendors] = useState<any[]>([]);
   const [rejectedApplications, setRejectedApplications] = useState<any[]>([]);
@@ -361,7 +361,16 @@ const AdminVendors = () => {
             <CardContent>
               {pendingApplications.length === 0 ? (
                 <div className="text-center py-8 text-gray-500">
-                  No pending applications
+                  {adminRole?.role === 'vendor_manager' ? (
+                    <div>
+                      <div className="font-medium">No pending applications returned</div>
+                      <div className="text-sm text-gray-500 mt-2">
+                        It looks like your account can access this UI but the database is returning no rows. Row-level security (RLS) may be preventing `vendor_manager` from seeing vendor applications. Run the required RLS migration on Supabase to grant `vendor_manager` SELECT access.
+                      </div>
+                    </div>
+                  ) : (
+                    <div>No pending applications</div>
+                  )}
                 </div>
               ) : (
                 <VendorTable vendors={pendingApplications} showActions />
