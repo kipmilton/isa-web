@@ -6,379 +6,334 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
-import { Wallet, DollarSign, Clock, Download } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
+import { Wallet, CalendarClock, Sparkles, ShieldCheck, Pencil, Info, TrendingUp } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { format } from "date-fns";
+import { format, differenceInCalendarDays } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 
-interface Withdrawal {
+interface Payout {
   id: string;
   amount: number;
   status: string;
   mpesa_number: string;
   created_at: string;
   processed_at?: string | null;
-  vendor_id: string;
-  updated_at: string;
-}
-
-interface PayoutPreferences {
-  mpesa_number?: string;
-  last_updated?: string;
 }
 
 interface VendorWalletProps {
   vendorId: string;
 }
 
+/** Compute the next automatic payout date (14th or 30th, whichever is next). */
+function getNextPayoutDate(from: Date = new Date()): Date {
+  const y = from.getFullYear();
+  const m = from.getMonth();
+  const day = from.getDate();
+
+  // Last day of current month (handles Feb/30-day months for the "30th" cycle)
+  const lastDayThisMonth = new Date(y, m + 1, 0).getDate();
+  const secondCycleDay = Math.min(30, lastDayThisMonth);
+
+  if (day < 14) return new Date(y, m, 14);
+  if (day < secondCycleDay) return new Date(y, m, secondCycleDay);
+  // Roll to next month, 14th
+  return new Date(y, m + 1, 14);
+}
+
 const VendorWallet = ({ vendorId }: VendorWalletProps) => {
-  const [balance, setBalance] = useState({ available: 0, pending: 0 });
-  const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
-  const [withdrawAmount, setWithdrawAmount] = useState("");
+  const [balance, setBalance] = useState({ available: 0, pending: 0, lifetime: 0 });
+  const [payouts, setPayouts] = useState<Payout[]>([]);
   const [mpesaNumber, setMpesaNumber] = useState("");
-  const [isWithdrawDialogOpen, setIsWithdrawDialogOpen] = useState(false);
-  const [payoutLastUpdated, setPayoutLastUpdated] = useState<string | null>(null);
+  const [editingMpesa, setEditingMpesa] = useState("");
+  const [isMethodDialogOpen, setIsMethodDialogOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
   const { toast } = useToast();
-  const [canWithdraw, setCanWithdraw] = useState(true);
+
+  const nextPayout = getNextPayoutDate();
+  const daysUntil = differenceInCalendarDays(nextPayout, new Date());
 
   useEffect(() => {
     fetchWalletData();
-    fetchWithdrawals();
-    fetchPayoutInfo();
+    fetchPayouts();
+    fetchPayoutMethod();
   }, [vendorId]);
 
   const fetchWalletData = async () => {
-    // Verify vendor authorization
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user || user.id !== vendorId) {
-        toast({
-          title: "Access Denied",
-          description: "Unauthorized access to wallet data.",
-          variant: "destructive"
-        });
-        return;
-      }
-    } catch (error) {
-      console.warn('VendorWallet auth check failed:', error);
-      return;
-    }
+      if (!user || user.id !== vendorId) return;
+    } catch { return; }
 
-    // Fetch all orders for this vendor with proper filtering
     const { data: orders, error } = await supabase
       .from('orders')
       .select(`*, order_items(*, products!inner(vendor_id))`)
       .eq('order_items.products.vendor_id', vendorId);
-    
+
     if (error) {
-      setBalance({ available: 0, pending: 0 });
+      setBalance({ available: 0, pending: 0, lifetime: 0 });
       return;
     }
-    
-    // Calculate available and pending balances
+
     let available = 0;
     let pending = 0;
-    const COMMISSION = 0.1; // 10% for free plan, adjust as needed
-    
+    let lifetime = 0;
+    const COMMISSION = 0.1;
+
     for (const order of orders || []) {
-      // Only count orders for this vendor
-      const vendorOrderItems = (order.order_items || []).filter((item: any) => item.products?.vendor_id === vendorId);
-      const total = vendorOrderItems.reduce((sum: number, item: any) => sum + (item.total_price || 0), 0);
-      
+      const items = (order.order_items || []).filter((it: any) => it.products?.vendor_id === vendorId);
+      const total = items.reduce((s: number, it: any) => s + (it.total_price || 0), 0);
+      const net = total * (1 - COMMISSION);
       if (order.status === 'completed') {
-        available += total * (1 - COMMISSION);
+        available += net;
+        lifetime += net;
       } else {
-        pending += total * (1 - COMMISSION);
+        pending += net;
       }
     }
-    
-    // Subtract already withdrawn amounts
-    const { data: withdrawnAmounts } = await supabase
+
+    const { data: paid } = await supabase
       .from('withdrawals')
       .select('amount')
       .eq('vendor_id', vendorId)
       .eq('status', 'completed');
-    
-    const totalWithdrawn = withdrawnAmounts?.reduce((sum, w) => sum + Number(w.amount), 0) || 0;
-    available = Math.max(0, available - totalWithdrawn);
-    
-    setBalance({ available, pending });
+    const paidOut = paid?.reduce((s, w) => s + Number(w.amount), 0) || 0;
+    available = Math.max(0, available - paidOut);
+
+    setBalance({ available, pending, lifetime });
   };
 
-  const fetchWithdrawals = async () => {
-    // Fetch real withdrawal history from withdrawals table
+  const fetchPayouts = async () => {
     const { data, error } = await supabase
       .from('withdrawals')
       .select('*')
       .eq('vendor_id', vendorId)
       .order('created_at', { ascending: false });
-    if (error) {
-      setWithdrawals([]);
-      return;
-    }
-    setWithdrawals(data || []);
+    if (!error) setPayouts(data || []);
   };
 
-  const fetchPayoutInfo = async () => {
-    // Verify vendor authorization
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user || user.id !== vendorId) {
-        return;
-      }
-    } catch (error) {
-      console.warn('VendorWallet auth check failed:', error);
-      return;
-    }
-
-    const { data, error } = await supabase
+  const fetchPayoutMethod = async () => {
+    const { data } = await supabase
       .from('profiles')
-      .select('preferences')
+      .select('preferences, phone_number')
       .eq('id', vendorId)
       .single();
-    
-    if (error || !data) return;
-    
-    let preferences: any = data.preferences;
-    if (typeof preferences === 'string') {
-      try { 
-        preferences = JSON.parse(preferences); 
-      } catch { 
-        preferences = {}; 
-      }
-    }
-    
-    const payout = (preferences as any)?.payout || {};
-    setMpesaNumber(payout.mpesa_number || '');
-    setPayoutLastUpdated(payout.last_updated || null);
-    
-    // Enforce 24hr rule
-    if (payout.last_updated) {
-      const last = new Date(payout.last_updated).getTime();
-      const now = Date.now();
-      setCanWithdraw(now - last > 24 * 60 * 60 * 1000);
-    } else {
-      setCanWithdraw(true);
-    }
+    let prefs: any = data?.preferences;
+    if (typeof prefs === 'string') { try { prefs = JSON.parse(prefs); } catch { prefs = {}; } }
+    const payout = prefs?.payout || {};
+    setMpesaNumber(payout.mpesa_number || data?.phone_number || '');
   };
 
-  const handleWithdraw = async () => {
-    const amount = parseFloat(withdrawAmount);
-    if (!amount || amount <= 0) {
-      toast({
-        title: "Invalid Amount",
-        description: "Please enter a valid withdrawal amount.",
-        variant: "destructive"
-      });
+  const savePayoutMethod = async () => {
+    if (!editingMpesa || editingMpesa.replace(/\D/g, '').length < 10) {
+      toast({ title: "Invalid number", description: "Enter a valid M-Pesa number.", variant: "destructive" });
       return;
     }
-    if (amount > balance.available) {
-      toast({
-        title: "Insufficient Balance",
-        description: "You don't have enough available balance for this withdrawal.",
-        variant: "destructive"
-      });
-      return;
-    }
-    if (!mpesaNumber || mpesaNumber.length < 10) {
-      toast({
-        title: "Invalid Payout Number",
-        description: "Please update your payout info in Settings.",
-        variant: "destructive"
-      });
-      return;
-    }
-    if (!canWithdraw) {
-      toast({
-        title: "Withdrawal Restricted",
-        description: "You can only withdraw 24 hours after updating your payout info.",
-        variant: "destructive"
-      });
-      return;
-    }
-    // Insert withdrawal into withdrawals table
-    const { error } = await supabase
-      .from('withdrawals')
-      .insert({
-        vendor_id: vendorId,
-        amount,
-        mpesa_number: mpesaNumber,
-        status: 'pending',
-        created_at: new Date().toISOString()
-      });
+    setSaving(true);
+    const { data } = await supabase.from('profiles').select('preferences').eq('id', vendorId).single();
+    let prefs: any = data?.preferences;
+    if (typeof prefs === 'string') { try { prefs = JSON.parse(prefs); } catch { prefs = {}; } }
+    prefs = prefs || {};
+    prefs.payout = { mpesa_number: editingMpesa, last_updated: new Date().toISOString() };
+    const { error } = await supabase.from('profiles').update({ preferences: prefs }).eq('id', vendorId);
+    setSaving(false);
     if (error) {
-      toast({
-        title: "Withdrawal Failed",
-        description: "Could not submit withdrawal request.",
-        variant: "destructive"
-      });
+      toast({ title: "Could not save", description: error.message, variant: "destructive" });
       return;
     }
-    fetchWithdrawals();
-    setWithdrawAmount("");
-    setIsWithdrawDialogOpen(false);
-    toast({
-      title: "Withdrawal Initiated",
-      description: `Your withdrawal of KES ${amount.toLocaleString()} has been submitted for processing.`,
-    });
+    setMpesaNumber(editingMpesa);
+    setIsMethodDialogOpen(false);
+    toast({ title: "Payout method updated", description: "Your future automatic payouts will go to this number." });
   };
 
   const getStatusBadge = (status: string) => {
     switch (status) {
-      case 'completed':
-        return <Badge className="bg-green-100 text-green-800">Completed</Badge>;
-      case 'pending':
-        return <Badge className="bg-yellow-100 text-yellow-800">Pending</Badge>;
-      case 'failed':
-        return <Badge className="bg-red-100 text-red-800">Failed</Badge>;
-      default:
-        return <Badge variant="secondary">{status}</Badge>;
+      case 'completed': return <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100">Paid</Badge>;
+      case 'pending':   return <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100">Processing</Badge>;
+      case 'failed':    return <Badge className="bg-red-100 text-red-700 hover:bg-red-100">Failed</Badge>;
+      default:          return <Badge variant="secondary">{status}</Badge>;
     }
   };
 
+  const maskedMpesa = mpesaNumber
+    ? mpesaNumber.replace(/^(\+?\d{3})\d+(\d{3})$/, '$1••••$2')
+    : '';
+
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold text-gray-900">Wallet</h1>
-      
-      {/* Balance Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Available Balance</CardTitle>
-            <Wallet className="h-4 w-4 text-green-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-green-600">
-              KES {balance.available.toLocaleString()}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Ready for withdrawal
-            </p>
-          </CardContent>
-        </Card>
-        
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pending Payout</CardTitle>
-            <Clock className="h-4 w-4 text-yellow-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-yellow-600">
-              KES {balance.pending.toLocaleString()}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Processing withdrawals
-            </p>
-          </CardContent>
-        </Card>
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900">Wallet</h1>
+          <p className="text-sm text-gray-500 mt-1">Automatic payouts on the 14th & 30th of every month.</p>
+        </div>
       </div>
 
-      {/* Withdraw Section */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Quick Withdrawal</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center justify-between">
+      {/* Hero: Next payout */}
+      <Card className="relative overflow-hidden border-0 shadow-lg bg-gradient-to-br from-orange-500 via-orange-500 to-rose-500 text-white">
+        <div className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
+        <div className="absolute -left-10 -bottom-16 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
+        <CardContent className="relative p-6 md:p-8">
+          <div className="grid md:grid-cols-2 gap-6 items-center">
             <div>
-              <p className="text-sm text-gray-600 mb-2">
-                Available for withdrawal: <span className="font-medium">KES {balance.available.toLocaleString()}</span>
-              </p>
-              <p className="text-xs text-gray-500">
-                Withdrawals are processed within 24 hours during business days.
-              </p>
+              <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-medium backdrop-blur">
+                <Sparkles className="h-3.5 w-3.5" /> Automatic payout
+              </div>
+              <div className="mt-4 text-white/80 text-sm">Available balance</div>
+              <div className="mt-1 text-4xl md:text-5xl font-bold tracking-tight">
+                KES {balance.available.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+              </div>
+              <div className="mt-2 text-sm text-white/80">
+                Pending clearance:{" "}
+                <span className="font-semibold text-white">
+                  KES {balance.pending.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                </span>
+              </div>
             </div>
-            <Dialog open={isWithdrawDialogOpen} onOpenChange={setIsWithdrawDialogOpen}>
-              <DialogTrigger asChild>
-                <Button className="flex items-center space-x-2" disabled={balance.available <= 0}>
-                  <Download className="h-4 w-4" />
-                  <span>Withdraw Funds</span>
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Withdraw Funds</DialogTitle>
-                  <DialogDescription className="sr-only">
-                    Withdraw your available funds to your M-Pesa account.
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="space-y-4">
-                  <div>
-                    <Label htmlFor="amount">Amount (KES)</Label>
-                    <Input
-                      id="amount"
-                      type="number"
-                      value={withdrawAmount}
-                      onChange={(e) => setWithdrawAmount(e.target.value)}
-                      placeholder="Enter amount"
-                      max={balance.available}
-                    />
+
+            <div className="rounded-2xl bg-white/10 backdrop-blur p-5 border border-white/20">
+              <div className="flex items-center gap-2 text-white/80 text-xs uppercase tracking-wide">
+                <CalendarClock className="h-4 w-4" /> Next payout
+              </div>
+              <div className="mt-2 text-2xl font-bold">
+                {format(nextPayout, "EEEE, MMM d")}
+              </div>
+              <div className="mt-1 text-sm text-white/85">
+                {daysUntil === 0 ? "Today" : daysUntil === 1 ? "Tomorrow" : `In ${daysUntil} days`}
+              </div>
+              <div className="mt-4 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-xs text-white/70">Sending to</div>
+                  <div className="text-sm font-medium truncate">
+                    {maskedMpesa || "Not set yet"}
                   </div>
-                  <div>
-                    <Label htmlFor="mpesa">M-Pesa Number</Label>
-                    <Input
-                      id="mpesa"
-                      value={mpesaNumber}
-                      readOnly
-                      placeholder="254712345678"
-                    />
-                  </div>
-                  {!canWithdraw && (
-                    <div className="text-xs text-red-600">You can only withdraw 24 hours after updating your payout info.</div>
-                  )}
-                  <Button onClick={handleWithdraw} className="w-full">
-                    Initiate Withdrawal
-                  </Button>
                 </div>
-              </DialogContent>
-            </Dialog>
+                <Dialog open={isMethodDialogOpen} onOpenChange={(o) => { setIsMethodDialogOpen(o); if (o) setEditingMpesa(mpesaNumber); }}>
+                  <DialogTrigger asChild>
+                    <Button size="sm" variant="secondary" className="bg-white text-orange-600 hover:bg-white/90">
+                      <Pencil className="h-3.5 w-3.5 mr-1.5" />
+                      {mpesaNumber ? "Change" : "Set up"}
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Payout method</DialogTitle>
+                      <DialogDescription>
+                        We'll send your earnings to this M-Pesa number on the 14th and 30th of every month.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-2">
+                      <Label htmlFor="mpesa">M-Pesa number</Label>
+                      <Input
+                        id="mpesa"
+                        inputMode="tel"
+                        value={editingMpesa}
+                        onChange={(e) => setEditingMpesa(e.target.value)}
+                        placeholder="e.g. 0712 345 678"
+                      />
+                      <p className="text-xs text-gray-500 flex items-center gap-1.5">
+                        <ShieldCheck className="h-3.5 w-3.5" />
+                        Only you and the MyPlug payouts team can see this number.
+                      </p>
+                    </div>
+                    <DialogFooter>
+                      <Button variant="ghost" onClick={() => setIsMethodDialogOpen(false)}>Cancel</Button>
+                      <Button onClick={savePayoutMethod} disabled={saving}>
+                        {saving ? "Saving…" : "Save"}
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              </div>
+            </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Withdrawal History */}
+      {/* Secondary stats */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-gray-600">Lifetime earnings</CardTitle>
+            <TrendingUp className="h-4 w-4 text-emerald-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">KES {balance.lifetime.toLocaleString(undefined, { maximumFractionDigits: 0 })}</div>
+            <p className="text-xs text-muted-foreground mt-1">After MyPlug fees</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-gray-600">Available balance</CardTitle>
+            <Wallet className="h-4 w-4 text-orange-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">KES {balance.available.toLocaleString(undefined, { maximumFractionDigits: 0 })}</div>
+            <p className="text-xs text-muted-foreground mt-1">Included in your next payout</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-gray-600">Pending clearance</CardTitle>
+            <CalendarClock className="h-4 w-4 text-amber-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">KES {balance.pending.toLocaleString(undefined, { maximumFractionDigits: 0 })}</div>
+            <p className="text-xs text-muted-foreground mt-1">From orders in progress</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Info banner */}
+      <div className="flex items-start gap-3 rounded-lg border border-orange-200 bg-orange-50 p-4">
+        <Info className="h-5 w-5 text-orange-600 mt-0.5 shrink-0" />
+        <div className="text-sm text-orange-900">
+          <div className="font-medium">You no longer need to request withdrawals.</div>
+          <p className="mt-0.5 text-orange-800/90">
+            MyPlug automatically pays out your cleared balance to your M-Pesa on the <strong>14th</strong> and{" "}
+            <strong>30th</strong> of every month. Just keep your payout number up to date.
+          </p>
+        </div>
+      </div>
+
+      {/* Payout history */}
       <Card>
         <CardHeader>
-          <CardTitle>Withdrawal History</CardTitle>
+          <CardTitle>Payout history</CardTitle>
         </CardHeader>
         <CardContent>
-          {withdrawals.length === 0 ? (
-            <div className="text-center py-8 text-gray-500">
-              No withdrawals yet.
+          {payouts.length === 0 ? (
+            <div className="text-center py-10 text-gray-500">
+              <CalendarClock className="mx-auto h-10 w-10 text-gray-300 mb-2" />
+              <p className="text-sm">No payouts yet.</p>
+              <p className="text-xs text-gray-400 mt-1">Your first automatic payout will appear here.</p>
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Amount</TableHead>
-                  <TableHead>M-Pesa Number</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Requested</TableHead>
-                  <TableHead>Processed</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {withdrawals.map((withdrawal) => (
-                  <TableRow key={withdrawal.id}>
-                    <TableCell className="font-medium">
-                      KES {withdrawal.amount.toLocaleString()}
-                    </TableCell>
-                    <TableCell>{withdrawal.mpesa_number}</TableCell>
-                    <TableCell>{getStatusBadge(withdrawal.status)}</TableCell>
-                    <TableCell>
-                      {format(new Date(withdrawal.created_at), 'MMM dd, yyyy HH:mm')}
-                    </TableCell>
-                    <TableCell>
-                      {withdrawal.processed_at 
-                        ? format(new Date(withdrawal.processed_at), 'MMM dd, yyyy HH:mm')
-                        : '-'
-                      }
-                    </TableCell>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Amount</TableHead>
+                    <TableHead>Sent to</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Processed</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {payouts.map((p) => (
+                    <TableRow key={p.id}>
+                      <TableCell>{format(new Date(p.created_at), 'MMM dd, yyyy')}</TableCell>
+                      <TableCell className="font-medium">KES {Number(p.amount).toLocaleString()}</TableCell>
+                      <TableCell className="text-sm text-gray-600">{p.mpesa_number}</TableCell>
+                      <TableCell>{getStatusBadge(p.status)}</TableCell>
+                      <TableCell className="text-sm text-gray-600">
+                        {p.processed_at ? format(new Date(p.processed_at), 'MMM dd, yyyy') : '—'}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           )}
         </CardContent>
       </Card>

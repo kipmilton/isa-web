@@ -3498,6 +3498,41 @@ export type Database = {
         }
         Relationships: []
       }
+      support_responses: {
+        Row: {
+          created_at: string | null
+          id: string
+          responder_id: string | null
+          response_text: string
+          support_ticket_id: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          responder_id?: string | null
+          response_text: string
+          support_ticket_id?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          responder_id?: string | null
+          response_text?: string
+          support_ticket_id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_responses_support_ticket_id_fkey"
+            columns: ["support_ticket_id"]
+            isOneToOne: false
+            referencedRelation: "support_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       support_tickets: {
         Row: {
           category: string

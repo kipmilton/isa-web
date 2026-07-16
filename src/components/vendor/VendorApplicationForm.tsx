@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -65,7 +65,46 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: VendorA
   });
   const [loading, setLoading] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [prefilled, setPrefilled] = useState<Record<string, boolean>>({});
   const { toast } = useToast();
+
+  // Prefill from profile so we don't ask the same data twice
+  useEffect(() => {
+    const loadProfile = async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('email, first_name, last_name, phone_number, brand_name, company, county, logo_url, business_type')
+          .eq('id', userId)
+          .single();
+        if (!profile) return;
+        setFormData(prev => ({
+          ...prev,
+          email: prev.email || profile.email || user?.email || '',
+          phone: prev.phone || profile.phone_number || '',
+          brandName: prev.brandName || profile.brand_name || '',
+          businessName: prev.businessName || profile.company || profile.brand_name || '',
+          businessType: prev.businessType || profile.business_type || '',
+          location: {
+            county: prev.location.county || profile.county || '',
+            constituency: prev.location.constituency,
+            ward: prev.location.ward,
+          },
+        }));
+        setPrefilled({
+          email: !!profile.email,
+          phone: !!profile.phone_number,
+          brandName: !!profile.brand_name,
+          county: !!profile.county,
+        });
+      } catch (e) {
+        console.warn('Prefill failed', e);
+      }
+    };
+    loadProfile();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
 
   const allowedTypes = ['image/jpeg', 'image/png', 'application/pdf'];
   const maxFileSize = 10 * 1024 * 1024; // 10MB
@@ -292,25 +331,32 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: VendorA
         }
       }
 
-      // Update profile with vendor application data
+      // Update profile with vendor application data.
+      // NOTE: Do NOT overwrite first_name / last_name here — those were captured
+      // at signup. Overwriting with a split of brandName destroys real names.
+      const profileUpdate: Record<string, any> = {
+        company: formData.businessName,
+        brand_name: formData.brandName,
+        business_type: formData.businessType === 'other' ? formData.otherBusinessType : formData.businessType,
+        phone_number: formData.phone,
+        county: formData.location.county,
+        constituency: null,
+        ward: null,
+        user_type: 'vendor',
+        status: 'pending',
+        location: formData.location.county,
+      };
+      if (logoUrl) profileUpdate.logo_url = logoUrl;
+
       const { error: profileError } = await supabase
         .from('profiles')
-        .update({
-          first_name: formData.brandName.split(' ')[0] || formData.brandName,
-          last_name: formData.brandName.split(' ').slice(1).join(' ') || '',
-          company: formData.businessName,
-          brand_name: formData.brandName,
-          logo_url: logoUrl,
-          business_type: formData.businessType === 'other' ? formData.otherBusinessType : formData.businessType,
-          phone_number: formData.phone,
-          county: formData.location.county,
-          constituency: null,
-          ward: null,
-          user_type: 'vendor',
-          status: 'pending',
-          location: formData.location.county
-        })
+        .update(profileUpdate)
         .eq('id', userId);
+
+      if (profileError) {
+        console.error('Profile update error:', profileError);
+        throw profileError;
+      }
 
       if (profileError) {
         console.error('Profile update error:', profileError);
@@ -622,10 +668,14 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: VendorA
 
             <div>
               <Label className="text-base font-semibold text-gray-900">Business Location *</Label>
+              {prefilled.county && (
+                <p className="text-xs text-gray-500 mt-1">Prefilled from your account. Update if it's changed.</p>
+              )}
               <div className="mt-2">
-                <LocationSelect 
+                <LocationSelect
                   onLocationChange={handleLocationChange}
                   required
+                  initialLocation={{ county: formData.location.county, constituency: '', ward: '' }}
                 />
               </div>
             </div>
