@@ -65,7 +65,46 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: VendorA
   });
   const [loading, setLoading] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [prefilled, setPrefilled] = useState<Record<string, boolean>>({});
   const { toast } = useToast();
+
+  // Prefill from profile so we don't ask the same data twice
+  useEffect(() => {
+    const loadProfile = async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('email, first_name, last_name, phone_number, brand_name, company, county, logo_url, business_type')
+          .eq('id', userId)
+          .single();
+        if (!profile) return;
+        setFormData(prev => ({
+          ...prev,
+          email: prev.email || profile.email || user?.email || '',
+          phone: prev.phone || profile.phone_number || '',
+          brandName: prev.brandName || profile.brand_name || '',
+          businessName: prev.businessName || profile.company || profile.brand_name || '',
+          businessType: prev.businessType || profile.business_type || '',
+          location: {
+            county: prev.location.county || profile.county || '',
+            constituency: prev.location.constituency,
+            ward: prev.location.ward,
+          },
+        }));
+        setPrefilled({
+          email: !!profile.email,
+          phone: !!profile.phone_number,
+          brandName: !!profile.brand_name,
+          county: !!profile.county,
+        });
+      } catch (e) {
+        console.warn('Prefill failed', e);
+      }
+    };
+    loadProfile();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
 
   const allowedTypes = ['image/jpeg', 'image/png', 'application/pdf'];
   const maxFileSize = 10 * 1024 * 1024; // 10MB
