@@ -668,10 +668,14 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: VendorA
 
             <div>
               <Label className="text-base font-semibold text-gray-900">Business Location *</Label>
+              {prefilled.county && (
+                <p className="text-xs text-gray-500 mt-1">Prefilled from your account. Update if it's changed.</p>
+              )}
               <div className="mt-2">
-                <LocationSelect 
+                <LocationSelect
                   onLocationChange={handleLocationChange}
                   required
+                  initialLocation={{ county: formData.location.county, constituency: '', ward: '' }}
                 />
               </div>
             </div>
