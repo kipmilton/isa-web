@@ -331,25 +331,32 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: VendorA
         }
       }
 
-      // Update profile with vendor application data
+      // Update profile with vendor application data.
+      // NOTE: Do NOT overwrite first_name / last_name here — those were captured
+      // at signup. Overwriting with a split of brandName destroys real names.
+      const profileUpdate: Record<string, any> = {
+        company: formData.businessName,
+        brand_name: formData.brandName,
+        business_type: formData.businessType === 'other' ? formData.otherBusinessType : formData.businessType,
+        phone_number: formData.phone,
+        county: formData.location.county,
+        constituency: null,
+        ward: null,
+        user_type: 'vendor',
+        status: 'pending',
+        location: formData.location.county,
+      };
+      if (logoUrl) profileUpdate.logo_url = logoUrl;
+
       const { error: profileError } = await supabase
         .from('profiles')
-        .update({
-          first_name: formData.brandName.split(' ')[0] || formData.brandName,
-          last_name: formData.brandName.split(' ').slice(1).join(' ') || '',
-          company: formData.businessName,
-          brand_name: formData.brandName,
-          logo_url: logoUrl,
-          business_type: formData.businessType === 'other' ? formData.otherBusinessType : formData.businessType,
-          phone_number: formData.phone,
-          county: formData.location.county,
-          constituency: null,
-          ward: null,
-          user_type: 'vendor',
-          status: 'pending',
-          location: formData.location.county
-        })
+        .update(profileUpdate)
         .eq('id', userId);
+
+      if (profileError) {
+        console.error('Profile update error:', profileError);
+        throw profileError;
+      }
 
       if (profileError) {
         console.error('Profile update error:', profileError);
