@@ -7,10 +7,19 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useConfetti } from "@/contexts/ConfettiContext";
 import { supabase } from "@/integrations/supabase/client";
 import LocationSelect from "@/components/auth/LocationSelect";
+import { 
+  saveFormCache,
+  getFormCache,
+  clearFormCache,
+  hasCachedDraft,
+  getCacheInfo,
+  OnboardingFormData
+} from "@/utils/onboardingCache";
 import { 
   User, 
   Building, 
@@ -22,7 +31,8 @@ import {
   ArrowRight,
   ChevronRight,
   AlertCircle,
-  MessageCircle
+  MessageCircle,
+  RefreshCw
 } from "lucide-react";
 import imageCompression from 'browser-image-compression';
 import { TurnstileComponent } from "@/components/ui/turnstile";
@@ -36,7 +46,8 @@ interface VendorApplicationFormProps {
 const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: VendorApplicationFormProps) => {
   const [currentStep, setCurrentStep] = useState(1);
   const { triggerConfetti } = useConfetti();
-  const [formData, setFormData] = useState({
+  const [showRestoreDialog, setShowRestoreDialog] = useState(false);
+  const [formData, setFormData] = useState<OnboardingFormData>({
     accountType: '',
     heardAboutUs: '',
     otherHeardAboutUs: '',
@@ -72,6 +83,11 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: VendorA
   useEffect(() => {
     const loadProfile = async () => {
       try {
+        // First, try to restore cached data
+        if (hasCachedDraft(userId)) {
+          setShowRestoreDialog(true);
+        }
+
         const { data: { user } } = await supabase.auth.getUser();
         const { data: profile } = await supabase
           .from('profiles')
@@ -105,6 +121,22 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: VendorA
     loadProfile();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
+
+  // Auto-save form data to cache
+  useEffect(() => {
+    const autoSave = async () => {
+      if (formData.businessName || formData.email || formData.phone) {
+        const dataToCache: OnboardingFormData = {
+          ...formData,
+          currentStep
+        };
+        await saveFormCache(userId, dataToCache);
+      }
+    };
+
+    const timer = setTimeout(autoSave, 2000); // Save 2 seconds after last change
+    return () => clearTimeout(timer);
+  }, [formData, currentStep, userId]);
 
   const allowedTypes = ['image/jpeg', 'image/png', 'application/pdf'];
   const maxFileSize = 10 * 1024 * 1024; // 10MB
@@ -419,6 +451,9 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: VendorA
         colors: ['#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7', '#DDA0DD', '#98D8C8', '#F7DC6F']
       });
 
+      // Clear cached data after successful submission
+      await clearFormCache();
+
       // Show success message with any upload warnings
       if (uploadWarnings.length > 0) {
         toast({
@@ -492,7 +527,6 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: VendorA
       case 1:
         return (
           <div className="space-y-6">
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
               <div className="flex items-start space-x-3">
                 <AlertCircle className="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" />
                 <div>
@@ -972,9 +1006,65 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: VendorA
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
+      {/* Restore Draft Dialog */}
+      <Dialog open={showRestoreDialog} onOpenChange={setShowRestoreDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Resume Your Application?</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-gray-700">
+              We found a saved draft of your vendor application. Would you like to continue where you left off?
+            </p>
+            {getCacheInfo().lastSaved && (
+              <p className="text-sm text-gray-600">
+                Last saved: {new Date(getCacheInfo().lastSaved!).toLocaleString()}
+              </p>
+            )}
+            <div className="flex gap-3 justify-end pt-4 border-t">
+              <Button
+                variant="outline"
+                onClick={async () => {
+                  await clearFormCache();
+                  setShowRestoreDialog(false);
+                }}
+              >
+                Start Fresh
+              </Button>
+              <Button
+                onClick={async () => {
+                  const cachedData = await getFormCache(userId);
+                  if (cachedData) {
+                    setFormData(cachedData);
+                    setCurrentStep(cachedData.currentStep || 1);
+                    toast({
+                      title: "Draft Restored",
+                      description: "Your previous progress has been restored."
+                    });
+                  }
+                  setShowRestoreDialog(false);
+                }}
+              >
+                <RefreshCw className="w-4 h-4 mr-2" />
+                Resume Draft
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {/* Progress Steps */}
-      <Card className="border-0 shadow-sm">
+      <Card className="border-0 shadow-sm bg-gradient-to-r from-blue-50 to-indigo-50">
         <CardContent className="p-6">
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-xl font-bold text-gray-900">Vendor Application</h2>
+            {hasCachedDraft(userId) && (
+              <div className="flex items-center gap-2 text-green-600 text-sm">
+                <CheckCircle className="w-4 h-4" />
+                <span>Auto-saving draft</span>
+              </div>
+            )}
+          </div>
           <div className="flex flex-col md:flex-row items-center justify-between space-y-4 md:space-y-0">
             {steps.map((step, index) => {
               const Icon = step.icon;
@@ -1022,14 +1112,18 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: VendorA
       </Card>
 
       {/* Form Content */}
-      <Card className="border-0 shadow-sm">
-        <CardHeader className="pb-4">
-          <CardTitle className="text-2xl font-bold text-gray-900">
-            Step {currentStep}: {steps[currentStep - 1]?.title}
-          </CardTitle>
-          <p className="text-gray-600 mt-2">
-            {steps[currentStep - 1]?.description}
-          </p>
+      <Card className="border-0 shadow-md">
+        <CardHeader className="pb-4 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-t-lg">
+          <div className="flex items-start justify-between">
+            <div>
+              <CardTitle className="text-2xl font-bold">
+                Step {currentStep}: {steps[currentStep - 1]?.title}
+              </CardTitle>
+              <p className="text-blue-100 mt-2 text-sm">
+                {steps[currentStep - 1]?.description}
+              </p>
+            </div>
+          </div>
         </CardHeader>
         <CardContent className="p-6">
           {renderStep()}

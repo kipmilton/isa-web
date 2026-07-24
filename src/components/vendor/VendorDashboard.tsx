@@ -16,6 +16,7 @@ import VendorProductImport from "./VendorProductImport";
 import VendorSettings from "./sections/VendorSettings";
 import VendorSupport from "./sections/VendorSupport";
 import VendorCommentInbox from "./sections/VendorCommentInbox";
+import VendorGuide from "./VendorGuide";
 import { TurnstileComponent } from "@/components/ui/turnstile";
 import { Button } from "@/components/ui/button";
 import { ProductService } from "@/services/productService";
@@ -230,6 +231,12 @@ const VendorDashboard = ({ user, onLogout }: VendorDashboardProps) => {
             <UpgradeButton />
             <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-6">Customer Support</h1>
             <VendorSupport vendorId={user.id} />
+          </div>
+        );
+      case "guide":
+        return (
+          <div>
+            <VendorGuide userId={user.id} />
           </div>
         );
       case "payments":

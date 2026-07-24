@@ -222,6 +222,74 @@ const VendorTraining = ({ userId, onComplete, onProgressChange }: VendorTraining
 
   return (
     <div className="max-w-4xl mx-auto space-y-4 sm:space-y-6 p-4 sm:p-6">
+      {/* Skip Training Dialog */}
+      <Dialog>
+        <DialogTrigger asChild>
+          <Card className="bg-gradient-to-r from-orange-50 to-amber-50 border-orange-200 cursor-pointer hover:border-orange-300 transition-colors">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="font-semibold text-orange-900">Skip Training (Optional)</p>
+                  <p className="text-sm text-orange-700 mt-1">Want to set up later? You can access training anytime from the Vendor Guide in your dashboard.</p>
+                </div>
+                <ArrowRight className="w-5 h-5 text-orange-600" />
+              </div>
+            </CardContent>
+          </Card>
+        </DialogTrigger>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Skip Training?</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-gray-700">
+              Training modules help you maximize your success as a vendor. While they're optional, we recommend completing them to learn best practices and features.
+            </p>
+            <p className="text-sm text-gray-600">
+              You can access all training materials anytime from the <strong>Vendor Guide</strong> section in your dashboard.
+            </p>
+            <div className="flex gap-3 justify-end pt-4 border-t">
+              <Button variant="outline">Go Back to Training</Button>
+              <Button
+                onClick={async () => {
+                  setLoading(true);
+                  try {
+                    await supabase
+                      .from('vendor_application_steps')
+                      .upsert({
+                        user_id: userId,
+                        step_name: 'training_skipped',
+                        is_completed: true,
+                        completed_at: new Date().toISOString()
+                      });
+
+                    toast({
+                      title: "Training Skipped",
+                      description: "You can access training materials later from the Vendor Guide."
+                    });
+
+                    onComplete();
+                  } catch (error) {
+                    console.error('Error skipping training:', error);
+                    toast({
+                      title: "Error",
+                      description: "Failed to skip training",
+                      variant: "destructive"
+                    });
+                  } finally {
+                    setLoading(false);
+                  }
+                }}
+                disabled={loading}
+                className="bg-orange-600 hover:bg-orange-700"
+              >
+                Skip Training
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {/* Header */}
       <Card className="bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-200">
         <CardHeader className="pb-4 sm:pb-6">
