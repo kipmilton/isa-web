@@ -3004,6 +3004,9 @@ export type Database = {
           location: string | null
           logo_url: string | null
           marketing_notifications: boolean | null
+          onboarding_completed: boolean | null
+          onboarding_completed_at: string | null
+          onboarding_step: number | null
           phone_number: string | null
           plan: string | null
           plan_expiry: string | null
@@ -3012,6 +3015,8 @@ export type Database = {
           role: string | null
           status: string | null
           tax_id: string | null
+          training_skipped: boolean | null
+          training_skipped_at: string | null
           updated_at: string | null
           user_type: string | null
           vendor_account_status:
@@ -3054,6 +3059,9 @@ export type Database = {
           location?: string | null
           logo_url?: string | null
           marketing_notifications?: boolean | null
+          onboarding_completed?: boolean | null
+          onboarding_completed_at?: string | null
+          onboarding_step?: number | null
           phone_number?: string | null
           plan?: string | null
           plan_expiry?: string | null
@@ -3062,6 +3070,8 @@ export type Database = {
           role?: string | null
           status?: string | null
           tax_id?: string | null
+          training_skipped?: boolean | null
+          training_skipped_at?: string | null
           updated_at?: string | null
           user_type?: string | null
           vendor_account_status?:
@@ -3104,6 +3114,9 @@ export type Database = {
           location?: string | null
           logo_url?: string | null
           marketing_notifications?: boolean | null
+          onboarding_completed?: boolean | null
+          onboarding_completed_at?: string | null
+          onboarding_step?: number | null
           phone_number?: string | null
           plan?: string | null
           plan_expiry?: string | null
@@ -3112,6 +3125,8 @@ export type Database = {
           role?: string | null
           status?: string | null
           tax_id?: string | null
+          training_skipped?: boolean | null
+          training_skipped_at?: string | null
           updated_at?: string | null
           user_type?: string | null
           vendor_account_status?:
@@ -3591,6 +3606,7 @@ export type Database = {
           content: string | null
           created_at: string
           description: string | null
+          duration_minutes: number | null
           id: string
           image_url: string | null
           is_active: boolean
@@ -3602,6 +3618,7 @@ export type Database = {
           content?: string | null
           created_at?: string
           description?: string | null
+          duration_minutes?: number | null
           id?: string
           image_url?: string | null
           is_active?: boolean
@@ -3613,6 +3630,7 @@ export type Database = {
           content?: string | null
           created_at?: string
           description?: string | null
+          duration_minutes?: number | null
           id?: string
           image_url?: string | null
           is_active?: boolean
