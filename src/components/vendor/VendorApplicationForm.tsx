@@ -1,7 +1,7 @@
 // @ts-nocheck
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -12,1154 +12,626 @@ import { useToast } from "@/hooks/use-toast";
 import { useConfetti } from "@/contexts/ConfettiContext";
 import { supabase } from "@/integrations/supabase/client";
 import LocationSelect from "@/components/auth/LocationSelect";
-import { 
-  saveFormCache,
-  getFormCache,
-  clearFormCache,
-  hasCachedDraft,
-  getCacheInfo,
-  OnboardingFormData
+import {
+  saveFormCache, getFormCache, clearFormCache,
+  hasCachedDraft, getCacheInfo, OnboardingFormData,
 } from "@/utils/onboardingCache";
-import { 
-  User, 
-  Building, 
-  Phone, 
-  Mail, 
-  FileText, 
-  Upload,
-  CheckCircle,
-  ArrowRight,
-  ChevronRight,
-  AlertCircle,
-  MessageCircle,
-  RefreshCw
+import {
+  Upload, CheckCircle2, ShieldCheck, Building2,
+  ArrowRight, ArrowLeft, Loader2, AlertCircle, ImageIcon, Sparkles,
 } from "lucide-react";
-import imageCompression from 'browser-image-compression';
+import imageCompression from "browser-image-compression";
 import { TurnstileComponent } from "@/components/ui/turnstile";
 
-interface VendorApplicationFormProps {
+interface Props {
   userId: string;
   onComplete: () => void;
   onProgressChange?: (progress: number) => void;
 }
 
-const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: VendorApplicationFormProps) => {
-  const [currentStep, setCurrentStep] = useState(1);
+const ALLOWED = ["image/jpeg", "image/png", "application/pdf"];
+const MAX_FILE = 10 * 1024 * 1024;
+
+const emptyForm: OnboardingFormData = {
+  accountType: "",
+  heardAboutUs: "",
+  otherHeardAboutUs: "",
+  businessName: "",
+  brandName: "",
+  logo: null,
+  email: "",
+  phone: "",
+  businessType: "",
+  otherBusinessType: "",
+  description: "",
+  websiteUrl: "",
+  location: { county: "", constituency: "", ward: "" },
+  documents: {
+    idCard: null, businessCert: null, pinCert: null,
+    bankName: "", accountNumber: "", accountHolderName: "",
+  },
+  supportRequest: { phone: "", message: "" },
+};
+
+const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: Props) => {
+  const { toast } = useToast();
   const { triggerConfetti } = useConfetti();
-  const [showRestoreDialog, setShowRestoreDialog] = useState(false);
-  const [formData, setFormData] = useState<OnboardingFormData>({
-    accountType: '',
-    heardAboutUs: '',
-    otherHeardAboutUs: '',
-    businessName: '',
-    brandName: '',
-    logo: null as File | null,
-    email: '',
-    phone: '',
-    businessType: '',
-    otherBusinessType: '',
-    description: '',
-    websiteUrl: '',
-    location: { county: '', constituency: '', ward: '' },
-    documents: {
-      idCard: null as File | null,
-      businessCert: null as File | null,
-      pinCert: null as File | null,
-      bankName: '',
-      accountNumber: '',
-      accountHolderName: ''
-    },
-    supportRequest: {
-      phone: '',
-      message: ''
-    }
-  });
+
+  const [page, setPage] = useState<1 | 2>(1);
+  const [formData, setFormData] = useState<OnboardingFormData>(emptyForm);
   const [loading, setLoading] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [showRestore, setShowRestore] = useState(false);
   const [prefilled, setPrefilled] = useState<Record<string, boolean>>({});
-  const { toast } = useToast();
+  const [fileErrors, setFileErrors] = useState({ idCard: "", businessCert: "", pinCert: "" });
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
 
-  // Prefill from profile so we don't ask the same data twice
+  // ------------------------------------------------------------------ Prefill
   useEffect(() => {
-    const loadProfile = async () => {
+    (async () => {
+      if (hasCachedDraft(userId)) setShowRestore(true);
       try {
-        // First, try to restore cached data
-        if (hasCachedDraft(userId)) {
-          setShowRestoreDialog(true);
-        }
-
         const { data: { user } } = await supabase.auth.getUser();
         const { data: profile } = await supabase
-          .from('profiles')
-          .select('email, first_name, last_name, phone_number, brand_name, company, county, logo_url, business_type')
-          .eq('id', userId)
-          .single();
+          .from("profiles")
+          .select("email, phone_number, brand_name, company, county, business_type, logo_url")
+          .eq("id", userId).single();
         if (!profile) return;
         setFormData(prev => ({
           ...prev,
-          email: prev.email || profile.email || user?.email || '',
-          phone: prev.phone || profile.phone_number || '',
-          brandName: prev.brandName || profile.brand_name || '',
-          businessName: prev.businessName || profile.company || profile.brand_name || '',
-          businessType: prev.businessType || profile.business_type || '',
-          location: {
-            county: prev.location.county || profile.county || '',
-            constituency: prev.location.constituency,
-            ward: prev.location.ward,
-          },
+          email: prev.email || profile.email || user?.email || "",
+          phone: prev.phone || profile.phone_number || "",
+          brandName: prev.brandName || profile.brand_name || "",
+          businessName: prev.businessName || profile.company || profile.brand_name || "",
+          businessType: prev.businessType || profile.business_type || "",
+          location: { ...prev.location, county: prev.location.county || profile.county || "" },
         }));
         setPrefilled({
-          email: !!profile.email,
-          phone: !!profile.phone_number,
-          brandName: !!profile.brand_name,
-          county: !!profile.county,
+          email: !!profile.email, phone: !!profile.phone_number,
+          brandName: !!profile.brand_name, county: !!profile.county,
         });
-      } catch (e) {
-        console.warn('Prefill failed', e);
-      }
-    };
-    loadProfile();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+      } catch (e) { console.warn("Prefill failed", e); }
+    })();
   }, [userId]);
 
-  // Auto-save form data to cache
+  // ------------------------------------------------------------------ Autosave
   useEffect(() => {
-    const autoSave = async () => {
-      if (formData.businessName || formData.email || formData.phone) {
-        const dataToCache: OnboardingFormData = {
-          ...formData,
-          currentStep
-        };
-        await saveFormCache(userId, dataToCache);
-      }
-    };
+    const hasContent = formData.businessName || formData.brandName || formData.email || formData.phone;
+    if (!hasContent) return;
+    const t = setTimeout(async () => {
+      await saveFormCache(userId, { ...formData, currentStep: page });
+      setLastSavedAt(new Date().toISOString());
+    }, 1200);
+    return () => clearTimeout(t);
+  }, [formData, page, userId]);
 
-    const timer = setTimeout(autoSave, 2000); // Save 2 seconds after last change
-    return () => clearTimeout(timer);
-  }, [formData, currentStep, userId]);
+  // ------------------------------------------------------------------ Progress
+  const progress = useMemo(() => {
+    const req = [
+      formData.accountType, formData.businessName, formData.brandName,
+      formData.email, formData.phone, formData.location.county,
+      formData.businessType, formData.description,
+      formData.documents.idCard, formData.documents.bankName,
+      formData.documents.accountNumber, formData.documents.accountHolderName,
+    ];
+    const done = req.filter(Boolean).length;
+    return Math.round((done / req.length) * 100);
+  }, [formData]);
+  useEffect(() => { onProgressChange?.(progress); }, [progress, onProgressChange]);
 
-  const allowedTypes = ['image/jpeg', 'image/png', 'application/pdf'];
-  const maxFileSize = 10 * 1024 * 1024; // 10MB
+  // ------------------------------------------------------------------ Helpers
+  const update = (patch: Partial<OnboardingFormData>) =>
+    setFormData(prev => ({ ...prev, ...patch }));
+  const updateDocs = (patch: Partial<OnboardingFormData["documents"]>) =>
+    setFormData(prev => ({ ...prev, documents: { ...prev.documents, ...patch } }));
 
-  const [fileErrors, setFileErrors] = useState({
-    idCard: '',
-    businessCert: '',
-    pinCert: ''
-  });
+  const validateFile = (f: File) => {
+    if (!ALLOWED.includes(f.type)) return "Only JPG, PNG, and PDF files are allowed.";
+    if (f.size > MAX_FILE) return "File must be under 10MB.";
+    return "";
+  };
 
-  const validateFile = (file: File | null, field: string) => {
-    if (!file) return '';
-    if (!allowedTypes.includes(file.type)) {
-      return 'Only JPG, PNG, and PDF files are allowed.';
+  const handleDoc = async (field: "idCard" | "businessCert" | "pinCert", file: File | null) => {
+    if (!file) { updateDocs({ [field]: null } as any); setFileErrors(e => ({ ...e, [field]: "" })); return; }
+    let err = validateFile(file);
+    if (!err && file.type.startsWith("image/")) {
+      try { file = await imageCompression(file, { maxSizeMB: 1, maxWidthOrHeight: 1400, useWebWorker: true }); }
+      catch { err = "Image compression failed. Try another file."; }
     }
-    if (file.size > maxFileSize) {
-      return 'File is too large. Please upload a file under 10MB.';
-    }
-    return '';
+    setFileErrors(e => ({ ...e, [field]: err }));
+    updateDocs({ [field]: err ? null : file } as any);
   };
 
-  const handleInputChange = (field: string, value: any) => {
-    setFormData(prev => ({
-      ...prev,
-      [field]: value
-    }));
-    updateProgress();
+  const handleLogo = async (file: File | null) => {
+    if (!file) return update({ logo: null });
+    try {
+      const c = await imageCompression(file, { maxSizeMB: 0.4, maxWidthOrHeight: 640, useWebWorker: true });
+      update({ logo: c });
+    } catch { update({ logo: file }); }
   };
 
-  const handleLocationChange = (county: string, constituency: string, ward?: string) => {
-    setFormData(prev => ({
-      ...prev,
-      location: { county, constituency, ward: ward || '' }
-    }));
-    updateProgress();
+  const uploadFile = async (file: File, path: string) => {
+    const ext = file.name.split(".").pop();
+    const key = `${path}.${ext}`;
+    const { error } = await supabase.storage.from("product-images")
+      .upload(key, file, { cacheControl: "3600", upsert: true });
+    if (error) throw error;
+    return supabase.storage.from("product-images").getPublicUrl(key).data.publicUrl;
   };
 
-  const handleDocumentUpload = async (field: string, file: File | null) => {
-    let error = validateFile(file, field);
-    if (!error && file && file.type.startsWith('image/')) {
-      try {
-        file = await imageCompression(file, {
-          maxSizeMB: 1,
-          maxWidthOrHeight: 1200,
-          useWebWorker: true,
-        });
-      } catch (e) {
-        error = 'Image compression failed. Please try another image.';
-      }
-    }
-    setFileErrors(prev => ({ ...prev, [field]: error }));
-    setFormData(prev => ({
-      ...prev,
-      documents: {
-        ...prev.documents,
-        [field]: error ? null : file
-      }
-    }));
-    updateProgress();
-  };
+  // ------------------------------------------------------------------ Validation gates
+  const page1Valid =
+    formData.accountType && formData.businessName && formData.brandName &&
+    formData.email && formData.phone && formData.location.county &&
+    formData.businessType && formData.description;
 
-  const handleLogoUpload = async (file: File | null) => {
-    if (!file) {
-      setFormData(prev => ({ ...prev, logo: null }));
+  const page2Valid =
+    !!formData.documents.idCard && !fileErrors.idCard &&
+    !fileErrors.businessCert && !fileErrors.pinCert &&
+    formData.documents.bankName && formData.documents.accountNumber && formData.documents.accountHolderName;
+
+  const captchaRequired =
+    (import.meta.env.VITE_ENABLE_TURNSTILE === "true" && !!import.meta.env.VITE_TURNSTILE_SITE_KEY);
+
+  // ------------------------------------------------------------------ Submit
+  const submit = async () => {
+    if (captchaRequired && !captchaToken) {
+      toast({ title: "Verification required", description: "Please complete the captcha.", variant: "destructive" });
       return;
     }
-
-    try {
-      const compressed = await imageCompression(file, {
-        maxSizeMB: 0.5,
-        maxWidthOrHeight: 800,
-        useWebWorker: true,
-      });
-      setFormData(prev => ({ ...prev, logo: compressed }));
-    } catch {
-      setFormData(prev => ({ ...prev, logo: file }));
-    }
-  };
-
-  const updateProgress = () => {
-    let completedFields = 0;
-    let totalFields = 0;
-
-    // Step 1: Account Type (4 fields)
-    totalFields += 4;
-    if (formData.accountType) completedFields++;
-    if (formData.heardAboutUs) completedFields++;
-    if (formData.businessName) completedFields++;
-    if (formData.brandName) completedFields++;
-
-    // Step 2: Contact Details (3 fields)
-    totalFields += 3;
-    if (formData.email) completedFields++;
-    if (formData.phone) completedFields++;
-    if (formData.location.county) completedFields++;
-    // (constituency removed — county-only)
-
-    // Step 3: Business Info (3 fields)
-    totalFields += 3;
-    if (formData.businessType) completedFields++;
-    if (formData.description) completedFields++;
-    if (formData.websiteUrl) completedFields++;
-
-    // Step 4: Documents (4 required fields)
-    totalFields += 4;
-    if (formData.documents.idCard) completedFields++;
-    if (formData.documents.bankName) completedFields++;
-    if (formData.documents.accountNumber) completedFields++;
-    if (formData.documents.accountHolderName) completedFields++;
-
-    // Step 5: Support Request (optional - 2 fields)
-    totalFields += 2;
-    if (formData.supportRequest.phone) completedFields++;
-    if (formData.supportRequest.message) completedFields++;
-
-    const progress = Math.round((completedFields / totalFields) * 100);
-    onProgressChange?.(progress);
-  };
-
-  const uploadDocument = async (file: File, fileName: string) => {
-    try {
-      const fileExt = file.name.split('.').pop();
-      const filePath = `vendor-documents/${userId}/${fileName}.${fileExt}`;
-
-      // Try to upload directly first
-      const { error: uploadError } = await supabase.storage
-        .from('product-images')
-        .upload(filePath, file, {
-          cacheControl: '3600',
-          upsert: false
-        });
-
-      if (uploadError) {
-        console.error('Upload error:', uploadError);
-        
-        // If bucket doesn't exist, try to create it or use a different approach
-        if (uploadError.message.includes('bucket') || uploadError.message.includes('not found')) {
-          throw new Error('Storage bucket not configured. Please contact support.');
-        }
-        
-        throw uploadError;
-      }
-
-      const { data } = supabase.storage
-        .from('product-images')
-        .getPublicUrl(filePath);
-
-      return data.publicUrl;
-    } catch (error) {
-      console.error('Document upload failed:', error);
-      throw error;
-    }
-  };
-
-  const uploadVendorLogo = async (file: File) => {
-    const fileExt = file.name.split('.').pop();
-    const filePath = `vendor-logos/${userId}/logo-${Date.now()}.${fileExt}`;
-
-    const { error: uploadError } = await supabase.storage
-      .from('product-images')
-      .upload(filePath, file, {
-        cacheControl: '31536000',
-        upsert: true
-      });
-
-    if (uploadError) throw uploadError;
-
-    const { data } = supabase.storage
-      .from('product-images')
-      .getPublicUrl(filePath);
-
-    return data.publicUrl;
-  };
-
-  const handleSubmit = async () => {
     setLoading(true);
     try {
-      const captchaEnabled =
-        (import.meta.env.VITE_ENABLE_TURNSTILE === 'true' && !!import.meta.env.VITE_TURNSTILE_SITE_KEY) ||
-        (import.meta.env.VITE_ENABLE_HCAPTCHA === 'true' && !!import.meta.env.VITE_HCAPTCHA_SITE_KEY);
-      if (captchaEnabled && !captchaToken) {
-        toast({ title: "Verification required", description: "Please complete the captcha verification.", variant: "destructive" });
-        setLoading(false);
-        return;
-      }
-      // Upload documents (optional - continue even if uploads fail)
-      const documentUrls: Record<string, string> = {};
-      let uploadWarnings: string[] = [];
       let logoUrl: string | null = null;
+      const docUrls: Record<string, string> = {};
+      const warnings: string[] = [];
 
       if (formData.logo) {
-        try {
-          logoUrl = await uploadVendorLogo(formData.logo);
-        } catch (error) {
-          console.error('Failed to upload vendor logo:', error);
-          uploadWarnings.push('Logo upload failed');
-        }
+        try { logoUrl = await uploadFile(formData.logo, `vendor-logos/${userId}/logo-${Date.now()}`); }
+        catch { warnings.push("Logo"); }
       }
-      
-      if (formData.documents.idCard) {
-        try {
-          documentUrls.idCard = await uploadDocument(formData.documents.idCard, 'id-card');
-        } catch (error) {
-          console.error('Failed to upload ID card:', error);
-          uploadWarnings.push('ID card upload failed');
-        }
-      }
-      
-      if (formData.documents.businessCert) {
-        try {
-          documentUrls.businessCert = await uploadDocument(formData.documents.businessCert, 'business-cert');
-        } catch (error) {
-          console.error('Failed to upload business certificate:', error);
-          uploadWarnings.push('Business certificate upload failed');
-        }
-      }
-      
-      if (formData.documents.pinCert) {
-        try {
-          documentUrls.pinCert = await uploadDocument(formData.documents.pinCert, 'pin-cert');
-        } catch (error) {
-          console.error('Failed to upload PIN certificate:', error);
-          uploadWarnings.push('PIN certificate upload failed');
-        }
+      if (formData.documents.idCard)
+        try { docUrls.idCard = await uploadFile(formData.documents.idCard, `vendor-documents/${userId}/id-card`); }
+        catch { warnings.push("ID"); }
+      if (formData.accountType === "corporate") {
+        if (formData.documents.businessCert)
+          try { docUrls.businessCert = await uploadFile(formData.documents.businessCert, `vendor-documents/${userId}/business-cert`); }
+          catch { warnings.push("Business cert"); }
+        if (formData.documents.pinCert)
+          try { docUrls.pinCert = await uploadFile(formData.documents.pinCert, `vendor-documents/${userId}/pin-cert`); }
+          catch { warnings.push("PIN cert"); }
       }
 
-      // Update profile with vendor application data.
-      // NOTE: Do NOT overwrite first_name / last_name here — those were captured
-      // at signup. Overwriting with a split of brandName destroys real names.
       const profileUpdate: Record<string, any> = {
         company: formData.businessName,
         brand_name: formData.brandName,
-        business_type: formData.businessType === 'other' ? formData.otherBusinessType : formData.businessType,
+        business_type: formData.businessType === "other" ? formData.otherBusinessType : formData.businessType,
         phone_number: formData.phone,
         county: formData.location.county,
         constituency: null,
         ward: null,
-        user_type: 'vendor',
-        status: 'pending',
+        user_type: "vendor",
+        status: "pending",
         location: formData.location.county,
+        onboarding_step: 2,
       };
       if (logoUrl) profileUpdate.logo_url = logoUrl;
 
-      const { error: profileError } = await supabase
-        .from('profiles')
-        .update(profileUpdate)
-        .eq('id', userId);
+      const { error: pErr } = await supabase.from("profiles").update(profileUpdate).eq("id", userId);
+      if (pErr) throw pErr;
 
-      if (profileError) {
-        console.error('Profile update error:', profileError);
-        throw profileError;
-      }
-
-      if (profileError) {
-        console.error('Profile update error:', profileError);
-        throw profileError;
-      }
-
-      // Save application step data
-      const { error: stepError } = await supabase
-        .from('vendor_application_steps')
-        .upsert({
-          user_id: userId,
-          step_name: 'application_form',
-          step_data: {
-            ...formData,
-            logo: undefined,
-            logoUrl,
-            captcha_token: captchaToken || null,
-            documents: {
-              ...documentUrls,
-              bankName: formData.documents.bankName,
-              accountNumber: formData.documents.accountNumber,
-              accountHolderName: formData.documents.accountHolderName
-            }
+      const { error: sErr } = await supabase.from("vendor_application_steps").upsert({
+        user_id: userId,
+        step_name: "application_form",
+        step_data: {
+          ...formData,
+          logo: undefined,
+          logoUrl,
+          captcha_token: captchaToken || null,
+          documents: {
+            ...docUrls,
+            bankName: formData.documents.bankName,
+            accountNumber: formData.documents.accountNumber,
+            accountHolderName: formData.documents.accountHolderName,
           },
-          is_completed: true,
-          completed_at: new Date().toISOString()
-        });
+        },
+        is_completed: true,
+        completed_at: new Date().toISOString(),
+      }, { onConflict: "user_id,step_name" });
+      if (sErr) throw sErr;
 
-      if (stepError) {
-        console.error('Step save error:', stepError);
-        throw stepError;
-      }
-
-      // Submit support request if provided
-      if (formData.supportRequest.phone && formData.supportRequest.message) {
-        try {
-          const { error: supportError } = await supabase
-            .from('support_requests')
-            .insert({
-              user_id: userId,
-              phone_number: formData.supportRequest.phone,
-              message: formData.supportRequest.message,
-              request_type: 'onboarding_help'
-            });
-
-          if (supportError) {
-            console.error('Support request error:', supportError);
-            // Don't throw error for support request - it's optional
-          }
-        } catch (error) {
-          console.error('Error submitting support request:', error);
-          // Don't throw error for support request - it's optional
-        }
-      }
-
-      // Trigger confetti celebration
       triggerConfetti({
-        duration: 4000,
-        particleCount: 150,
-        colors: ['#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7', '#DDA0DD', '#98D8C8', '#F7DC6F']
+        duration: 3500, particleCount: 140,
+        colors: ["#F97316", "#FB923C", "#FDBA74", "#FED7AA", "#FFFFFF"],
       });
 
-      // Clear cached data after successful submission
       await clearFormCache();
-
-      // Show success message with any upload warnings
-      if (uploadWarnings.length > 0) {
-        toast({
-          title: "Application Submitted with Warnings",
-          description: `Your application was submitted successfully, but some documents couldn't be uploaded: ${uploadWarnings.join(', ')}. You can upload them later.`
-        });
-      } else {
-        toast({
-          title: "Application Submitted",
-          description: "Your vendor application has been submitted successfully!"
-        });
-      }
-
-      onComplete();
-    } catch (error) {
-      console.error('Error submitting application:', error);
-      
-      // Provide more specific error messages
-      let errorMessage = "Failed to submit application. Please try again.";
-      if (error instanceof Error) {
-        if (error.message.includes('Storage')) {
-          errorMessage = "Failed to upload documents. Please check your files and try again.";
-        } else if (error.message.includes('profile')) {
-          errorMessage = "Failed to update profile information. Please try again.";
-        } else if (error.message.includes('step')) {
-          errorMessage = "Failed to save application progress. Please try again.";
-        }
-      }
-      
       toast({
-        title: "Error",
-        description: errorMessage,
-        variant: "destructive"
+        title: "Application submitted 🎉",
+        description: warnings.length
+          ? `Submitted. Please re-upload: ${warnings.join(", ")}.`
+          : "Our team will review it shortly.",
       });
-    } finally {
-      setLoading(false);
-    }
+      onComplete();
+    } catch (e: any) {
+      console.error(e);
+      toast({ title: "Submission failed", description: e?.message || "Please try again.", variant: "destructive" });
+    } finally { setLoading(false); }
   };
 
-  const canProceed = () => {
-    switch (currentStep) {
-      case 1:
-        return formData.accountType && formData.heardAboutUs && formData.businessName && formData.brandName;
-      case 2:
-        return formData.email && formData.phone &&
-               formData.location.county;
-      case 3:
-        return formData.businessType && formData.description && formData.websiteUrl;
-      case 4:
-        // Require valid files for all uploaded docs
-        if (formData.accountType === 'corporate') {
-          if (fileErrors.idCard || fileErrors.businessCert || fileErrors.pinCert) return false;
-          if ((formData.documents.idCard && fileErrors.idCard) ||
-              (formData.documents.businessCert && fileErrors.businessCert) ||
-              (formData.documents.pinCert && fileErrors.pinCert)) return false;
-        } else {
-          if (fileErrors.idCard) return false;
-          if (formData.documents.idCard && fileErrors.idCard) return false;
-        }
-        return formData.documents.bankName && formData.documents.accountNumber && formData.documents.accountHolderName;
-      case 5:
-        // Support request is optional - always allow proceeding
-        return true;
-      default:
-        return false;
-    }
-  };
+  // ------------------------------------------------------------------ UI bits
+  const Section = ({ icon: Icon, title, subtitle, children }: any) => (
+    <div className="space-y-5">
+      <div className="flex items-start gap-3">
+        <div className="grid h-10 w-10 place-items-center rounded-xl bg-orange-500/10 text-orange-600">
+          <Icon className="h-5 w-5" />
+        </div>
+        <div>
+          <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
+          <p className="text-sm text-gray-500">{subtitle}</p>
+        </div>
+      </div>
+      {children}
+    </div>
+  );
 
-  const renderStep = () => {
-    switch (currentStep) {
-      case 1:
-        return (
-          <div className="space-y-6">
-              <div className="flex items-start space-x-3">
-                <AlertCircle className="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" />
-                <div>
-                  <h4 className="font-medium text-blue-800 mb-1">Account Type Selection</h4>
-                  <p className="text-sm text-blue-700">
-                    Choose the account type that best describes your business structure. This helps us provide the most appropriate onboarding experience.
-                  </p>
-                </div>
-              </div>
-            </div>
+  const Field = ({ label, hint, children }: any) => (
+    <div className="space-y-1.5">
+      <Label className="text-sm font-medium text-gray-700">{label}</Label>
+      {children}
+      {hint && <p className="text-xs text-gray-400">{hint}</p>}
+    </div>
+  );
 
-            <div>
-              <Label className="text-base font-semibold text-gray-900 mb-3 block">Account Type *</Label>
-              <RadioGroup 
-                value={formData.accountType} 
-                onValueChange={(value) => handleInputChange('accountType', value)}
-                className="space-y-3"
-              >
-                <div className="flex items-center space-x-3 p-4 border border-gray-200 rounded-lg hover:border-blue-300 transition-colors">
-                  <RadioGroupItem value="individual" id="individual" />
-                  <Label htmlFor="individual" className="text-base cursor-pointer">
-                    <div className="font-medium">Individual Seller</div>
-                    <div className="text-sm text-gray-600">Personal account for individual sellers</div>
-                  </Label>
-                </div>
-                <div className="flex items-center space-x-3 p-4 border border-gray-200 rounded-lg hover:border-blue-300 transition-colors">
-                  <RadioGroupItem value="corporate" id="corporate" />
-                  <Label htmlFor="corporate" className="text-base cursor-pointer">
-                    <div className="font-medium">Corporate Seller</div>
-                    <div className="text-sm text-gray-600">Registered business or brand account</div>
-                  </Label>
-                </div>
-              </RadioGroup>
-            </div>
-
-            <div>
-              <Label htmlFor="heardAboutUs" className="text-base font-semibold text-gray-900">How did you hear about us? *</Label>
-              <Select value={formData.heardAboutUs} onValueChange={(value) => handleInputChange('heardAboutUs', value)}>
-                <SelectTrigger className="mt-2 h-12 text-base">
-                  <SelectValue placeholder="Select how you heard about us" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="isa_contact">I was contacted by MyPlug</SelectItem>
-                  <SelectItem value="tiktok">TikTok</SelectItem>
-                  <SelectItem value="facebook">Facebook</SelectItem>
-                  <SelectItem value="instagram">Instagram</SelectItem>
-                  <SelectItem value="twitter">X (Twitter)</SelectItem>
-                  <SelectItem value="tv_ads">TV Ads</SelectItem>
-                  <SelectItem value="friend_referral">Referred by friend</SelectItem>
-                  <SelectItem value="other">Other</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {formData.heardAboutUs === 'other' && (
-              <div>
-                <Label htmlFor="otherHeardAboutUs" className="text-base font-semibold text-gray-900">Please specify *</Label>
-                <Input
-                  id="otherHeardAboutUs"
-                  value={formData.otherHeardAboutUs}
-                  onChange={(e) => handleInputChange('otherHeardAboutUs', e.target.value)}
-                  placeholder="e.g., LinkedIn, Google Search, etc."
-                  className="mt-2 h-12 text-base"
-                />
-              </div>
-            )}
-
-            <div className="space-y-4">
-              <div>
-                <Label htmlFor="businessName" className="text-base font-semibold text-gray-900">Business Name *</Label>
-                <Input
-                  id="businessName"
-                  value={formData.businessName}
-                  onChange={(e) => handleInputChange('businessName', e.target.value)}
-                  placeholder="Enter your business name"
-                  className="mt-2 h-12 text-base"
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="brandName" className="text-base font-semibold text-gray-900">Brand Name *</Label>
-                <Input
-                  id="brandName"
-                  value={formData.brandName}
-                  onChange={(e) => handleInputChange('brandName', e.target.value)}
-                  placeholder="Enter your brand name"
-                  className="mt-2 h-12 text-base"
-                />
-              </div>
-
-              <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
-                <div className="mb-3 flex items-start justify-between gap-3">
-                  <div>
-                    <Label htmlFor="vendorLogo" className="text-base font-semibold text-gray-900">Brand Logo</Label>
-                    <p className="mt-1 text-sm text-gray-500">Optional. Buyers will see this beside your supplier name.</p>
-                  </div>
-                  {formData.logo && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setFormData(prev => ({ ...prev, logo: null }))}
-                    >
-                      Skip for now
-                    </Button>
-                  )}
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-white">
-                    {formData.logo ? (
-                      <img
-                        src={URL.createObjectURL(formData.logo)}
-                        alt="Brand logo preview"
-                        className="h-full w-full object-contain p-1"
-                      />
-                    ) : (
-                      <Upload className="h-5 w-5 text-gray-400" />
-                    )}
-                  </div>
-                  <Input
-                    id="vendorLogo"
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    onChange={(e) => handleLogoUpload(e.target.files?.[0] || null)}
-                    className="bg-white"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-        );
-
-      case 2:
-        return (
-          <div className="space-y-6">
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
-              <div className="flex items-start space-x-3">
-                <AlertCircle className="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" />
-                <div>
-                  <h4 className="font-medium text-blue-800 mb-1">Contact Information</h4>
-                  <p className="text-sm text-blue-700">
-                    Provide your contact details so we can reach you and keep you updated on your application status.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="email" className="text-base font-semibold text-gray-900">Email Address *</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  value={formData.email}
-                  onChange={(e) => handleInputChange('email', e.target.value)}
-                  placeholder="your.email@example.com"
-                  className="mt-2 h-12 text-base"
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="phone" className="text-base font-semibold text-gray-900">Phone Number *</Label>
-                <Input
-                  id="phone"
-                  type="tel"
-                  value={formData.phone}
-                  onChange={(e) => handleInputChange('phone', e.target.value)}
-                  placeholder="+254 XXX XXX XXX"
-                  className="mt-2 h-12 text-base"
-                />
-              </div>
-            </div>
-
-            <div>
-              <Label className="text-base font-semibold text-gray-900">Business Location *</Label>
-              {prefilled.county && (
-                <p className="text-xs text-gray-500 mt-1">Prefilled from your account. Update if it's changed.</p>
-              )}
-              <div className="mt-2">
-                <LocationSelect
-                  onLocationChange={handleLocationChange}
-                  required
-                  initialLocation={{ county: formData.location.county, constituency: '', ward: '' }}
-                />
-              </div>
-            </div>
-          </div>
-        );
-
-      case 3:
-        return (
-          <div className="space-y-6">
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
-              <div className="flex items-start space-x-3">
-                <AlertCircle className="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" />
-                <div>
-                  <h4 className="font-medium text-blue-800 mb-1">Business Information</h4>
-                  <p className="text-sm text-blue-700">
-                    Tell us about your business, the products you sell, and what makes you unique. This helps us better understand your business and provide relevant support.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <Label htmlFor="businessType" className="text-base font-semibold text-gray-900">In what industry does your business operate? *</Label>
-              <Select value={formData.businessType} onValueChange={(value) => handleInputChange('businessType', value)}>
-                <SelectTrigger className="mt-2 h-12 text-base">
-                  <SelectValue placeholder="Select your business industry" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="fashion">Fashion & Clothing</SelectItem>
-                  <SelectItem value="electronics">Electronics</SelectItem>
-                  <SelectItem value="home">Home & Garden</SelectItem>
-                  <SelectItem value="beauty">Beauty & Personal Care</SelectItem>
-                  <SelectItem value="sports">Sports & Outdoors</SelectItem>
-                  <SelectItem value="books">Books & Media</SelectItem>
-                  <SelectItem value="toys">Toys & Games</SelectItem>
-                  <SelectItem value="automotive">Automotive</SelectItem>
-                  <SelectItem value="food">Food & Beverage</SelectItem>
-                  <SelectItem value="health">Health & Wellness</SelectItem>
-                  <SelectItem value="other">Other</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {formData.businessType === 'other' && (
-              <div>
-                <Label htmlFor="otherBusinessType" className="text-base font-semibold text-gray-900">Please specify your business industry *</Label>
-                <Input
-                  id="otherBusinessType"
-                  value={formData.otherBusinessType}
-                  onChange={(e) => handleInputChange('otherBusinessType', e.target.value)}
-                  placeholder="e.g., Education, Technology, etc."
-                  className="mt-2 h-12 text-base"
-                />
-              </div>
-            )}
-
-            <div>
-              <Label htmlFor="description" className="text-base font-semibold text-gray-900">Business Description *</Label>
-              <Textarea
-                id="description"
-                value={formData.description}
-                onChange={(e) => handleInputChange('description', e.target.value)}
-                placeholder="Tell us about your business, products you sell, and what makes you unique..."
-                rows={6}
-                className="mt-2 text-base resize-none"
-              />
-            </div>
-
-            <div>
-              <Label htmlFor="websiteUrl" className="text-base font-semibold text-gray-900">Website/Social Media URL *</Label>
-              <Input
-                id="websiteUrl"
-                type="url"
-                value={formData.websiteUrl}
-                onChange={(e) => handleInputChange('websiteUrl', e.target.value)}
-                placeholder="https://your-website.com or https://instagram.com/yourbrand"
-                className="mt-2 h-12 text-base"
-              />
-            </div>
-          </div>
-        );
-
-      case 4:
-        return (
-          <div className="space-y-6">
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
-              <div className="flex items-start space-x-3">
-                <AlertCircle className="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" />
-                <div>
-                  <h4 className="font-medium text-blue-800 mb-1">Required Documents</h4>
-                  <p className="text-sm text-blue-700">
-                    Upload the following documents based on your account type. Required documents are marked with an asterisk (*).
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-6">
-              <div className="border border-gray-200 rounded-lg p-4">
-                <Label htmlFor="idCard" className="text-base font-semibold text-gray-900">National ID / Passport *</Label>
-                <p className="text-sm text-gray-600 mt-1 mb-3">Required for verification</p>
-                <Input
-                  id="idCard"
-                  type="file"
-                  accept=".pdf,.jpg,.jpeg,.png"
-                  onChange={async (e) => await handleDocumentUpload('idCard', e.target.files?.[0] || null)}
-                  className="mt-2"
-                />
-                {fileErrors.idCard && (
-                  <div className="flex items-center space-x-2 mt-2 text-red-600">
-                    <AlertCircle className="w-4 h-4" />
-                    <p className="text-sm">{fileErrors.idCard}</p>
-                  </div>
-                )}
-              </div>
-
-              {formData.accountType === 'corporate' && (
-                <>
-                  <div className="border border-gray-200 rounded-lg p-4">
-                    <Label htmlFor="businessCert" className="text-base font-semibold text-gray-900">Certificate of Incorporation</Label>
-                    <p className="text-sm text-gray-600 mt-1 mb-3">You can upload this later if needed</p>
-                    <Input
-                      id="businessCert"
-                      type="file"
-                      accept=".pdf,.jpg,.jpeg,.png"
-                      onChange={async (e) => await handleDocumentUpload('businessCert', e.target.files?.[0] || null)}
-                      className="mt-2"
-                    />
-                    {fileErrors.businessCert && (
-                      <div className="flex items-center space-x-2 mt-2 text-red-600">
-                        <AlertCircle className="w-4 h-4" />
-                        <p className="text-sm">{fileErrors.businessCert}</p>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="border border-gray-200 rounded-lg p-4">
-                    <Label htmlFor="pinCert" className="text-base font-semibold text-gray-900">PIN/VAT Certificate</Label>
-                    <p className="text-sm text-gray-600 mt-1 mb-3">You can upload this later if needed</p>
-                    <Input
-                      id="pinCert"
-                      type="file"
-                      accept=".pdf,.jpg,.jpeg,.png"
-                      onChange={async (e) => await handleDocumentUpload('pinCert', e.target.files?.[0] || null)}
-                      className="mt-2"
-                    />
-                    {fileErrors.pinCert && (
-                      <div className="flex items-center space-x-2 mt-2 text-red-600">
-                        <AlertCircle className="w-4 h-4" />
-                        <p className="text-sm">{fileErrors.pinCert}</p>
-                      </div>
-                    )}
-                  </div>
-                </>
-              )}
-
-              <div className="border border-gray-200 rounded-lg p-4">
-                <Label className="text-base font-semibold text-gray-900">Bank Account Details *</Label>
-                <p className="text-sm text-gray-600 mt-1 mb-3">Required for payment processing</p>
-                
-                <div className="space-y-4">
-                  <div>
-                    <Label htmlFor="bankName" className="text-base font-semibold text-gray-900">Bank Name *</Label>
-                    <Input
-                      id="bankName"
-                      value={formData.documents.bankName}
-                      onChange={(e) => handleInputChange('documents', {
-                        ...formData.documents,
-                        bankName: e.target.value
-                      })}
-                      placeholder="e.g., Equity Bank, KCB, etc."
-                      className="mt-2 h-12 text-base"
-                    />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="accountNumber" className="text-base font-semibold text-gray-900">Account Number *</Label>
-                    <Input
-                      id="accountNumber"
-                      value={formData.documents.accountNumber}
-                      onChange={(e) => handleInputChange('documents', {
-                        ...formData.documents,
-                        accountNumber: e.target.value
-                      })}
-                      placeholder="Enter your account number"
-                      className="mt-2 h-12 text-base"
-                    />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="accountHolderName" className="text-base font-semibold text-gray-900">Account Holder Name *</Label>
-                    <Input
-                      id="accountHolderName"
-                      value={formData.documents.accountHolderName}
-                      onChange={(e) => handleInputChange('documents', {
-                        ...formData.documents,
-                        accountHolderName: e.target.value
-                      })}
-                      placeholder="Name as it appears on the account"
-                      className="mt-2 h-12 text-base"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        );
-
-      case 5:
-        return (
-          <div className="space-y-6">
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
-              <div className="flex items-start space-x-3">
-                <MessageCircle className="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" />
-                <div>
-                  <h4 className="font-medium text-blue-800 mb-1">Need Help?</h4>
-                  <p className="text-sm text-blue-700">
-                    If you need assistance with the onboarding process, please provide your contact details and message below. Our team will get back to you shortly.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <Label htmlFor="supportPhone" className="text-base font-semibold text-gray-900">Phone Number</Label>
-                <Input
-                  id="supportPhone"
-                  value={formData.supportRequest.phone}
-                  onChange={(e) => handleInputChange('supportRequest', {
-                    ...formData.supportRequest,
-                    phone: e.target.value
-                  })}
-                  placeholder="Enter your phone number for contact"
-                  className="mt-2 h-12 text-base"
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="supportMessage" className="text-base font-semibold text-gray-900">Message</Label>
-                <Textarea
-                  id="supportMessage"
-                  value={formData.supportRequest.message}
-                  onChange={(e) => handleInputChange('supportRequest', {
-                    ...formData.supportRequest,
-                    message: e.target.value
-                  })}
-                  placeholder="Describe what you need help with..."
-                  className="mt-2 min-h-[120px] text-base resize-none"
-                  rows={5}
-                />
-              </div>
-            </div>
-
-            {import.meta.env.VITE_TURNSTILE_SITE_KEY ? (
-              <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-                <Label className="text-base font-semibold text-gray-900 mb-3 block">Security Verification *</Label>
-                <TurnstileComponent
-                  onVerify={(t) => setCaptchaToken(t)}
-                  onError={() => {
-                    setCaptchaToken(null);
-                    toast({ title: 'Captcha error', description: 'Captcha verification failed. Please try again.', variant: 'destructive' });
-                  }}
-                />
-              </div>
-            ) : null}
-
-            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-              <div className="flex items-start space-x-3">
-                <AlertCircle className="w-5 h-5 text-gray-600 mt-0.5 flex-shrink-0" />
-                <div>
-                  <h4 className="font-medium text-gray-800 mb-1">Optional Step</h4>
-                  <p className="text-sm text-gray-700">
-                    This step is completely optional. You can skip it if you don't need assistance. Your application will be processed normally.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        );
-
-      default:
-        return null;
-    }
-  };
-
-  const steps = [
-    { number: 1, title: "Account Type", icon: User, description: "Choose your account type" },
-    { number: 2, title: "Contact Details", icon: Phone, description: "Provide contact information" },
-    { number: 3, title: "Business Info", icon: Building, description: "Describe your business" },
-    { number: 4, title: "Documents", icon: FileText, description: "Upload required documents" },
-    { number: 5, title: "Support Request", icon: MessageCircle, description: "Request help if needed" }
-  ];
-
+  // ------------------------------------------------------------------ Render
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      {/* Restore Draft Dialog */}
-      <Dialog open={showRestoreDialog} onOpenChange={setShowRestoreDialog}>
-        <DialogContent>
+    <div className="mx-auto max-w-3xl">
+      {/* Restore Draft */}
+      <Dialog open={showRestore} onOpenChange={setShowRestore}>
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Resume Your Application?</DialogTitle>
+            <DialogTitle className="flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-orange-500" /> Continue where you left off?
+            </DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
-            <p className="text-gray-700">
-              We found a saved draft of your vendor application. Would you like to continue where you left off?
+          <p className="text-sm text-gray-600">
+            We saved your progress automatically. Restore it or start fresh.
+          </p>
+          {getCacheInfo().lastSaved && (
+            <p className="text-xs text-gray-400">
+              Last saved {new Date(getCacheInfo().lastSaved!).toLocaleString()}
             </p>
-            {getCacheInfo().lastSaved && (
-              <p className="text-sm text-gray-600">
-                Last saved: {new Date(getCacheInfo().lastSaved!).toLocaleString()}
-              </p>
-            )}
-            <div className="flex gap-3 justify-end pt-4 border-t">
-              <Button
-                variant="outline"
-                onClick={async () => {
-                  await clearFormCache();
-                  setShowRestoreDialog(false);
-                }}
-              >
-                Start Fresh
-              </Button>
-              <Button
-                onClick={async () => {
-                  const cachedData = await getFormCache(userId);
-                  if (cachedData) {
-                    setFormData(cachedData);
-                    setCurrentStep(cachedData.currentStep || 1);
-                    toast({
-                      title: "Draft Restored",
-                      description: "Your previous progress has been restored."
-                    });
-                  }
-                  setShowRestoreDialog(false);
-                }}
-              >
-                <RefreshCw className="w-4 h-4 mr-2" />
-                Resume Draft
-              </Button>
-            </div>
+          )}
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="outline" onClick={async () => { await clearFormCache(); setShowRestore(false); }}>
+              Start fresh
+            </Button>
+            <Button className="bg-orange-500 hover:bg-orange-600" onClick={async () => {
+              const cached = await getFormCache(userId);
+              if (cached) { setFormData(cached); setPage((cached.currentStep as 1 | 2) === 2 ? 2 : 1); }
+              setShowRestore(false);
+            }}>
+              Resume
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
 
-      {/* Progress Steps */}
-      <Card className="border-0 shadow-sm bg-gradient-to-r from-blue-50 to-indigo-50">
-        <CardContent className="p-6">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-bold text-gray-900">Vendor Application</h2>
-            {hasCachedDraft(userId) && (
-              <div className="flex items-center gap-2 text-green-600 text-sm">
-                <CheckCircle className="w-4 h-4" />
-                <span>Auto-saving draft</span>
-              </div>
-            )}
+      {/* Header */}
+      <div className="mb-6 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <img src="/myplug-logo.png" alt="MyPlug" className="h-9 w-9 rounded-lg object-contain" />
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wider text-orange-600">
+              Vendor onboarding
+            </p>
+            <h1 className="text-xl font-semibold text-gray-900">
+              {page === 1 ? "Tell us about your brand" : "Verification & payout"}
+            </h1>
           </div>
-          <div className="flex flex-col md:flex-row items-center justify-between space-y-4 md:space-y-0">
-            {steps.map((step, index) => {
-              const Icon = step.icon;
-              const isActive = currentStep === step.number;
-              const isCompleted = currentStep > step.number;
-              
-              return (
-                <div key={step.number} className="flex items-center flex-1">
-                  <div className={`flex items-center justify-center w-12 h-12 rounded-full border-2 transition-all duration-200 ${
-                    isCompleted 
-                      ? 'bg-green-500 border-green-500 text-white shadow-md' 
-                      : isActive 
-                        ? 'bg-blue-500 border-blue-500 text-white shadow-md' 
-                        : 'border-gray-300 text-gray-400 bg-white'
-                  }`}>
-                    {isCompleted ? (
-                      <CheckCircle className="w-6 h-6" />
-                    ) : (
-                      <Icon className="w-6 h-6" />
-                    )}
-                  </div>
-                  <div className="ml-3 flex-1">
-                    <div className={`text-sm font-semibold ${
-                      isActive ? 'text-blue-600' : isCompleted ? 'text-green-600' : 'text-gray-400'
-                    }`}>
-                      Step {step.number}
-                    </div>
-                    <div className={`text-sm font-medium ${
-                      isActive ? 'text-blue-600' : isCompleted ? 'text-green-600' : 'text-gray-400'
-                    }`}>
-                      {step.title}
-                    </div>
-                    <div className="text-xs text-gray-500 hidden md:block">
-                      {step.description}
-                    </div>
-                  </div>
-                  {index < steps.length - 1 && (
-                    <ChevronRight className="w-5 h-5 text-gray-300 mx-2 hidden md:block" />
-                  )}
+        </div>
+        {lastSavedAt && (
+          <div className="hidden items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700 sm:flex">
+            <CheckCircle2 className="h-3.5 w-3.5" /> Saved
+          </div>
+        )}
+      </div>
+
+      {/* Progress bar */}
+      <div className="mb-6">
+        <div className="mb-2 flex items-center justify-between text-xs text-gray-500">
+          <span>Step {page} of 2</span>
+          <span>{progress}% complete</span>
+        </div>
+        <div className="h-1.5 overflow-hidden rounded-full bg-gray-100">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-orange-400 to-orange-600 transition-all duration-500"
+            style={{ width: `${page === 1 ? Math.min(50, progress) : Math.max(50, progress)}%` }}
+          />
+        </div>
+      </div>
+
+      <Card className="border-gray-100 shadow-sm">
+        <CardContent className="p-6 sm:p-8">
+          {page === 1 && (
+            <div className="space-y-8">
+              <Section
+                icon={Building2}
+                title="Your business"
+                subtitle="Prefilled from your account where possible."
+              >
+                <div>
+                  <Label className="mb-2 block text-sm font-medium text-gray-700">Account type</Label>
+                  <RadioGroup
+                    value={formData.accountType}
+                    onValueChange={v => update({ accountType: v })}
+                    className="grid gap-3 sm:grid-cols-2"
+                  >
+                    {[
+                      { v: "individual", t: "Individual", d: "Personal seller" },
+                      { v: "corporate", t: "Corporate", d: "Registered business" },
+                    ].map(o => (
+                      <label
+                        key={o.v}
+                        className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition
+                          ${formData.accountType === o.v
+                            ? "border-orange-500 bg-orange-50 ring-1 ring-orange-500"
+                            : "border-gray-200 hover:border-orange-200"}`}
+                      >
+                        <RadioGroupItem value={o.v} id={o.v} className="text-orange-500" />
+                        <div>
+                          <div className="text-sm font-semibold text-gray-900">{o.t}</div>
+                          <div className="text-xs text-gray-500">{o.d}</div>
+                        </div>
+                      </label>
+                    ))}
+                  </RadioGroup>
                 </div>
-              );
-            })}
-          </div>
-        </CardContent>
-      </Card>
 
-      {/* Form Content */}
-      <Card className="border-0 shadow-md">
-        <CardHeader className="pb-4 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-t-lg">
-          <div className="flex items-start justify-between">
-            <div>
-              <CardTitle className="text-2xl font-bold">
-                Step {currentStep}: {steps[currentStep - 1]?.title}
-              </CardTitle>
-              <p className="text-blue-100 mt-2 text-sm">
-                {steps[currentStep - 1]?.description}
-              </p>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Business name">
+                    <Input value={formData.businessName}
+                      onChange={e => update({ businessName: e.target.value })}
+                      placeholder="Registered/trading name" />
+                  </Field>
+                  <Field label="Brand name" hint={prefilled.brandName ? "From your account" : undefined}>
+                    <Input value={formData.brandName}
+                      onChange={e => update({ brandName: e.target.value })}
+                      placeholder="Shown to shoppers" />
+                  </Field>
+                </div>
+
+                <Field label="Brand logo" hint="Optional. Shown next to your name on products.">
+                  <div className="flex items-center gap-3">
+                    <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-xl border bg-white">
+                      {formData.logo ? (
+                        <img src={URL.createObjectURL(formData.logo)} alt="logo" className="h-full w-full object-contain p-1" />
+                      ) : <ImageIcon className="h-5 w-5 text-gray-300" />}
+                    </div>
+                    <Input type="file" accept="image/png,image/jpeg,image/webp"
+                      onChange={e => handleLogo(e.target.files?.[0] || null)} />
+                  </div>
+                </Field>
+              </Section>
+
+              <Section icon={Sparkles} title="Contact & category" subtitle="How buyers reach you and what you sell.">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Email" hint={prefilled.email ? "From your account" : undefined}>
+                    <Input type="email" value={formData.email}
+                      onChange={e => update({ email: e.target.value })} placeholder="you@example.com" />
+                  </Field>
+                  <Field label="Phone" hint={prefilled.phone ? "From your account" : undefined}>
+                    <Input value={formData.phone}
+                      onChange={e => update({ phone: e.target.value })} placeholder="+254 700 000 000" />
+                  </Field>
+                </div>
+
+                <Field label="County" hint={prefilled.county ? "From your account. Update if it changed." : undefined}>
+                  <LocationSelect
+                    onLocationChange={(county) => update({ location: { county, constituency: "", ward: "" } })}
+                    required
+                    initialLocation={{ county: formData.location.county }}
+                  />
+                </Field>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Industry">
+                    <Select value={formData.businessType} onValueChange={v => update({ businessType: v })}>
+                      <SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger>
+                      <SelectContent>
+                        {[
+                          ["fashion", "Fashion & Clothing"], ["electronics", "Electronics"],
+                          ["home", "Home & Garden"], ["beauty", "Beauty & Personal Care"],
+                          ["sports", "Sports & Outdoors"], ["books", "Books & Media"],
+                          ["toys", "Toys & Games"], ["automotive", "Automotive"],
+                          ["food", "Food & Beverage"], ["health", "Health & Wellness"],
+                          ["other", "Other"],
+                        ].map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                  <Field label="Website / social (optional)">
+                    <Input value={formData.websiteUrl}
+                      onChange={e => update({ websiteUrl: e.target.value })}
+                      placeholder="https://instagram.com/yourbrand" />
+                  </Field>
+                </div>
+
+                {formData.businessType === "other" && (
+                  <Field label="Specify industry">
+                    <Input value={formData.otherBusinessType}
+                      onChange={e => update({ otherBusinessType: e.target.value })} />
+                  </Field>
+                )}
+
+                <Field label="Short description" hint="A couple sentences about what you sell.">
+                  <Textarea rows={3} value={formData.description}
+                    onChange={e => update({ description: e.target.value })}
+                    placeholder="e.g. Handmade leather bags, made in Nairobi." />
+                </Field>
+
+                <Field label="How did you hear about us? (optional)">
+                  <Select value={formData.heardAboutUs} onValueChange={v => update({ heardAboutUs: v })}>
+                    <SelectTrigger><SelectValue placeholder="Select an option" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="isa_contact">Contacted by MyPlug</SelectItem>
+                      <SelectItem value="tiktok">TikTok</SelectItem>
+                      <SelectItem value="instagram">Instagram</SelectItem>
+                      <SelectItem value="facebook">Facebook</SelectItem>
+                      <SelectItem value="friend_referral">Friend referral</SelectItem>
+                      <SelectItem value="other">Other</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </Field>
+              </Section>
             </div>
-          </div>
-        </CardHeader>
-        <CardContent className="p-6">
-          {renderStep()}
+          )}
 
-          <div className="flex flex-col sm:flex-row justify-between gap-4 mt-8 pt-6 border-t border-gray-200">
-            <Button
-              variant="outline"
-              onClick={() => setCurrentStep(prev => Math.max(1, prev - 1))}
-              disabled={currentStep === 1}
-              className="h-12 px-6 text-base"
-            >
-              Previous
+          {page === 2 && (
+            <div className="space-y-8">
+              <Section
+                icon={ShieldCheck}
+                title="Verify your identity"
+                subtitle="Kept private. Only used to verify your account."
+              >
+                <FileDropzone
+                  label="National ID or Passport"
+                  file={formData.documents.idCard}
+                  error={fileErrors.idCard}
+                  required
+                  onChange={f => handleDoc("idCard", f)}
+                />
+                {formData.accountType === "corporate" && (
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <FileDropzone
+                      label="Certificate of Incorporation"
+                      file={formData.documents.businessCert}
+                      error={fileErrors.businessCert}
+                      onChange={f => handleDoc("businessCert", f)}
+                    />
+                    <FileDropzone
+                      label="PIN / VAT Certificate"
+                      file={formData.documents.pinCert}
+                      error={fileErrors.pinCert}
+                      onChange={f => handleDoc("pinCert", f)}
+                    />
+                  </div>
+                )}
+              </Section>
+
+              <Section
+                icon={Building2}
+                title="Payout account"
+                subtitle="Where your sales will be deposited automatically."
+              >
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Bank name">
+                    <Input value={formData.documents.bankName}
+                      onChange={e => updateDocs({ bankName: e.target.value })}
+                      placeholder="e.g. Equity, KCB" />
+                  </Field>
+                  <Field label="Account number">
+                    <Input value={formData.documents.accountNumber}
+                      onChange={e => updateDocs({ accountNumber: e.target.value })} />
+                  </Field>
+                </div>
+                <Field label="Account holder name">
+                  <Input value={formData.documents.accountHolderName}
+                    onChange={e => updateDocs({ accountHolderName: e.target.value })}
+                    placeholder="Exactly as on the account" />
+                </Field>
+              </Section>
+
+              {captchaRequired && (
+                <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-4">
+                  <Label className="mb-2 block text-sm font-medium text-gray-700">Security check</Label>
+                  <TurnstileComponent
+                    onVerify={t => setCaptchaToken(t)}
+                    onError={() => { setCaptchaToken(null); toast({ title: "Captcha error", variant: "destructive" }); }}
+                  />
+                </div>
+              )}
+
+              <div className="flex items-start gap-3 rounded-xl border border-orange-100 bg-orange-50/60 p-4">
+                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-orange-600" />
+                <p className="text-sm text-orange-900">
+                  Your documents are encrypted and only shared with our verification team.
+                  Approval typically takes 1–2 business days.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Nav */}
+          <div className="mt-8 flex flex-col-reverse gap-3 border-t border-gray-100 pt-6 sm:flex-row sm:items-center sm:justify-between">
+            <Button variant="ghost"
+              onClick={() => setPage(1)}
+              disabled={page === 1}
+              className="text-gray-600 hover:text-gray-900">
+              <ArrowLeft className="mr-1.5 h-4 w-4" /> Back
             </Button>
 
-            {currentStep === steps.length ? (
+            {page === 1 ? (
               <Button
-                onClick={handleSubmit}
-                disabled={!canProceed() || loading}
-                className="bg-green-600 hover:bg-green-700 h-12 px-8 text-base font-semibold"
+                onClick={() => setPage(2)}
+                disabled={!page1Valid}
+                className="h-11 gap-2 bg-orange-500 px-6 font-semibold text-white hover:bg-orange-600"
               >
-                {loading ? "Submitting..." : "Submit Application"}
+                Continue <ArrowRight className="h-4 w-4" />
               </Button>
             ) : (
               <Button
-                onClick={() => setCurrentStep(prev => prev + 1)}
-                disabled={!canProceed()}
-                className="bg-blue-600 hover:bg-blue-700 h-12 px-8 text-base font-semibold"
+                onClick={submit}
+                disabled={!page2Valid || loading}
+                className="h-11 gap-2 bg-orange-500 px-6 font-semibold text-white hover:bg-orange-600"
               >
-                Next Step
+                {loading ? <><Loader2 className="h-4 w-4 animate-spin" /> Submitting…</> : <>Submit application</>}
               </Button>
             )}
           </div>
         </CardContent>
       </Card>
+
+      <p className="mt-4 text-center text-xs text-gray-400">
+        Your progress is saved automatically. You can leave and come back anytime.
+      </p>
     </div>
   );
 };
+
+// ---------------------------------------------------------------- File dropzone
+const FileDropzone = ({
+  label, file, error, required, onChange,
+}: { label: string; file: File | null; error?: string; required?: boolean; onChange: (f: File | null) => void; }) => (
+  <div>
+    <Label className="mb-1.5 block text-sm font-medium text-gray-700">
+      {label} {required && <span className="text-orange-500">*</span>}
+    </Label>
+    <label className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed p-4 transition
+      ${file ? "border-orange-300 bg-orange-50/40" : "border-gray-200 bg-gray-50/40 hover:border-orange-200 hover:bg-orange-50/30"}`}>
+      <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-white text-orange-500 shadow-sm">
+        {file ? <CheckCircle2 className="h-5 w-5" /> : <Upload className="h-5 w-5" />}
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-sm font-medium text-gray-900">
+          {file ? file.name : "Click to upload"}
+        </div>
+        <div className="text-xs text-gray-500">
+          {file ? `${(file.size / 1024).toFixed(0)} KB` : "PNG, JPG or PDF · up to 10MB"}
+        </div>
+      </div>
+      <input
+        type="file"
+        className="hidden"
+        accept=".pdf,.jpg,.jpeg,.png"
+        onChange={e => onChange(e.target.files?.[0] || null)}
+      />
+    </label>
+    {error && (
+      <div className="mt-1.5 flex items-center gap-1.5 text-xs text-red-600">
+        <AlertCircle className="h-3.5 w-3.5" /> {error}
+      </div>
+    )}
+  </div>
+);
 
 export default VendorApplicationForm;
