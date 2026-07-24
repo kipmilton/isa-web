@@ -86,114 +86,69 @@ const VendorOnboarding = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-white to-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-white flex items-center justify-center">
         <div className="text-center">
           <div className="w-8 h-8 border-4 border-orange-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p>Loading onboarding process...</p>
+          <p className="text-sm text-gray-500">Preparing your onboarding…</p>
         </div>
       </div>
     );
   }
 
-  const progressPercentage = applicationCompleted && trainingCompleted ? 100 : 
-                           applicationCompleted ? 50 + (trainingProgress / 2) : 
-                           currentStep === 'application' ? applicationProgress / 2 : 0;
+  const overallProgress = applicationCompleted && trainingCompleted ? 100 :
+    applicationCompleted ? 50 + Math.round(trainingProgress / 2) :
+    Math.round(applicationProgress / 2);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-white to-gray-50">
-      <div className="max-w-6xl mx-auto p-6">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
-            Welcome, founding vendor 🎉
-          </h1>
-          <p className="text-gray-600">
-            Complete these steps and become one of MyPlug's founding vendors on launch day.
-          </p>
+    <div className="min-h-screen bg-gradient-to-br from-orange-50/60 via-white to-white">
+      <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
+        {/* Step pills */}
+        <div className="mb-8 flex justify-center">
+          <div className="inline-flex items-center gap-2 rounded-full border border-gray-100 bg-white/80 p-1 shadow-sm backdrop-blur">
+            {[
+              { id: 'application', label: 'Application', done: applicationCompleted },
+              { id: 'training', label: 'Training', done: trainingCompleted },
+            ].map((s) => {
+              const active = currentStep === s.id;
+              return (
+                <div key={s.id} className={`flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium transition
+                  ${s.done ? 'bg-emerald-50 text-emerald-700'
+                    : active ? 'bg-orange-500 text-white shadow-sm'
+                    : 'text-gray-400'}`}>
+                  {s.done ? <CheckCircle className="h-3.5 w-3.5" />
+                    : s.id === 'application' ? <FileText className="h-3.5 w-3.5" />
+                    : <BookOpen className="h-3.5 w-3.5" />}
+                  {s.label}
+                </div>
+              );
+            })}
+          </div>
         </div>
-
-        {/* Progress Indicator */}
-        <Card className="mb-8">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center space-x-4">
-                <div className={`flex items-center justify-center w-10 h-10 rounded-full border-2 ${
-                  applicationCompleted 
-                    ? 'bg-green-500 border-green-500 text-white' 
-                    : currentStep === 'application'
-                      ? 'bg-blue-500 border-blue-500 text-white'
-                      : 'border-gray-300 text-gray-400'
-                }`}>
-                  {applicationCompleted ? (
-                    <CheckCircle className="w-5 h-5" />
-                  ) : (
-                    <FileText className="w-5 h-5" />
-                  )}
-                </div>
-                <div>
-                  <div className={`font-medium ${
-                    applicationCompleted ? 'text-green-600' : currentStep === 'application' ? 'text-blue-600' : 'text-gray-400'
-                  }`}>
-                    Step 1: Application Form
-                  </div>
-                  <div className="text-sm text-gray-500">
-                    {applicationCompleted ? 'Completed' : 'Business information and documents'}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center space-x-4">
-                <div className={`flex items-center justify-center w-10 h-10 rounded-full border-2 ${
-                  trainingCompleted 
-                    ? 'bg-green-500 border-green-500 text-white' 
-                    : currentStep === 'training'
-                      ? 'bg-blue-500 border-blue-500 text-white'
-                      : 'border-gray-300 text-gray-400'
-                }`}>
-                  {trainingCompleted ? (
-                    <CheckCircle className="w-5 h-5" />
-                  ) : (
-                    <BookOpen className="w-5 h-5" />
-                  )}
-                </div>
-                <div>
-                  <div className={`font-medium ${
-                    trainingCompleted ? 'text-green-600' : currentStep === 'training' ? 'text-blue-600' : 'text-gray-400'
-                  }`}>
-                    Step 2: Training Modules
-                  </div>
-                    <div className="text-sm text-gray-500">
-                      {trainingCompleted ? 'Completed' : 'Learn about selling on MyPlug'}
-                  </div>
-                </div>
-              </div>
-            </div>
-            <Progress value={progressPercentage} className="h-2" />
-            <div className="text-center mt-2 text-sm text-gray-500">
-              {progressPercentage}% Complete
-            </div>
-          </CardContent>
-        </Card>
 
         {/* Content */}
         {currentStep === 'application' && (
-          <VendorApplicationForm 
-            userId={userId!} 
+          <VendorApplicationForm
+            userId={userId!}
             onComplete={handleApplicationComplete}
-            onProgressChange={(progress) => setApplicationProgress(progress)}
+            onProgressChange={setApplicationProgress}
           />
         )}
 
         {currentStep === 'training' && (
-          <VendorTraining 
-            userId={userId!} 
+          <VendorTraining
+            userId={userId!}
             onComplete={handleTrainingComplete}
-            onProgressChange={(progress) => setTrainingProgress(progress)}
+            onProgressChange={setTrainingProgress}
           />
         )}
+
+        <p className="mt-10 text-center text-xs text-gray-400">
+          Overall progress · {overallProgress}%
+        </p>
       </div>
     </div>
   );
 };
 
 export default VendorOnboarding;
+
