@@ -242,21 +242,6 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
             setIsLoading(false);
             return;
           }
-          if (!vendorData.brandName.trim()) {
-            toast.error("Please provide your brand or company name");
-            setIsLoading(false);
-            return;
-          }
-          if (!vendorData.phoneNumber.trim()) {
-            toast.error("Please provide your phone number");
-            setIsLoading(false);
-            return;
-          }
-          if (!location.county) {
-            toast.error("Please select your county");
-            setIsLoading(false);
-            return;
-          }
         }
 
         // Send OTP for signup
