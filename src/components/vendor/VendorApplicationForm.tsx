@@ -95,13 +95,39 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: Props) 
   // ------------------------------------------------------------------ Prefill
   useEffect(() => {
     (async () => {
-      if (hasCachedDraft(userId)) setShowRestore(true);
+      const hasLocal = hasCachedDraft(userId);
+      if (hasLocal) setShowRestore(true);
       try {
         const { data: { user } } = await supabase.auth.getUser();
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("email, phone_number, brand_name, company, county, business_type, logo_url")
-          .eq("id", userId).single();
+        const [{ data: profile }, { data: draftRow }] = await Promise.all([
+          supabase
+            .from("profiles")
+            .select("email, phone_number, brand_name, company, county, business_type, logo_url")
+            .eq("id", userId).single(),
+          supabase
+            .from("vendor_application_steps")
+            .select("step_data, updated_at")
+            .eq("user_id", userId).eq("step_name", "draft").maybeSingle(),
+        ]);
+
+        // If no local cache, hydrate from server draft (cross-device continuity)
+        if (!hasLocal && draftRow?.step_data) {
+          const d: any = draftRow.step_data;
+          setFormData(prev => ({
+            ...prev,
+            ...d,
+            logo: null,
+            documents: {
+              ...prev.documents,
+              ...(d.documents || {}),
+              idCard: null, businessCert: null, pinCert: null,
+            },
+            location: { ...prev.location, ...(d.location || {}) },
+          }));
+          if (d.currentStep === 2) setPage(2);
+          if (draftRow.updated_at) setLastSavedAt(draftRow.updated_at);
+        }
+
         if (!profile) return;
         setFormData(prev => ({
           ...prev,
@@ -120,15 +146,26 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: Props) 
     })();
   }, [userId]);
 
-  // Debounced autosave — only writes once the user pauses typing / selecting.
+  // Debounced autosave — writes to local cache + server draft after typing settles.
   useEffect(() => {
     const hasContent = formData.businessName || formData.brandName || formData.email || formData.phone;
     if (!hasContent) return;
     const t = setTimeout(() => {
-      // fire-and-forget; no state updates that could disturb focus
-      saveFormCache(userId, { ...formData, currentStep: page })
-        .then(() => setLastSavedAt(new Date().toISOString()))
-        .catch(() => {});
+      // Local cache (includes files via IndexedDB)
+      saveFormCache(userId, { ...formData, currentStep: page }).catch(() => {});
+
+      // Server draft (text fields only — files remain local until submit)
+      const { logo, documents, ...rest } = formData;
+      const { idCard, businessCert, pinCert, ...docText } = (documents || {}) as any;
+      supabase.from("vendor_application_steps").upsert({
+        user_id: userId,
+        step_name: "draft",
+        step_data: { ...rest, documents: docText, currentStep: page },
+        is_completed: false,
+      }, { onConflict: "user_id,step_name" }).then(({ error }) => {
+        if (!error) setLastSavedAt(new Date().toISOString());
+        else console.warn("Draft save failed", error);
+      });
     }, 1500);
     return () => clearTimeout(t);
   }, [formData, page, userId]);
@@ -274,6 +311,8 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: Props) 
       });
 
       await clearFormCache();
+      await supabase.from("vendor_application_steps")
+        .delete().eq("user_id", userId).eq("step_name", "draft");
       toast({
         title: "Application submitted 🎉",
         description: warnings.length
