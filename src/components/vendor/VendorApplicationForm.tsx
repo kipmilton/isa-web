@@ -311,6 +311,8 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: Props) 
       });
 
       await clearFormCache();
+      await supabase.from("vendor_application_steps")
+        .delete().eq("user_id", userId).eq("step_name", "draft");
       toast({
         title: "Application submitted 🎉",
         description: warnings.length
