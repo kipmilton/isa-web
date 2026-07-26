@@ -29,6 +29,32 @@ interface Props {
   onProgressChange?: (progress: number) => void;
 }
 
+// Declared at module scope so their component identity is stable across
+// renders. Previously these lived inside VendorApplicationForm, which caused
+// every keystroke to remount inputs (losing focus & scroll position).
+const Section = ({ icon: Icon, title, subtitle, children }: any) => (
+  <div className="space-y-5">
+    <div className="flex items-start gap-3">
+      <div className="grid h-10 w-10 place-items-center rounded-xl bg-orange-500/10 text-orange-600">
+        <Icon className="h-5 w-5" />
+      </div>
+      <div>
+        <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
+        <p className="text-sm text-gray-500">{subtitle}</p>
+      </div>
+    </div>
+    {children}
+  </div>
+);
+
+const Field = ({ label, hint, children }: any) => (
+  <div className="space-y-1.5">
+    <Label className="text-sm font-medium text-gray-700">{label}</Label>
+    {children}
+    {hint && <p className="text-xs text-gray-400">{hint}</p>}
+  </div>
+);
+
 const ALLOWED = ["image/jpeg", "image/png", "application/pdf"];
 const MAX_FILE = 10 * 1024 * 1024;
 
@@ -94,16 +120,19 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: Props) 
     })();
   }, [userId]);
 
-  // ------------------------------------------------------------------ Autosave
+  // Debounced autosave — only writes once the user pauses typing / selecting.
   useEffect(() => {
     const hasContent = formData.businessName || formData.brandName || formData.email || formData.phone;
     if (!hasContent) return;
-    const t = setTimeout(async () => {
-      await saveFormCache(userId, { ...formData, currentStep: page });
-      setLastSavedAt(new Date().toISOString());
-    }, 1200);
+    const t = setTimeout(() => {
+      // fire-and-forget; no state updates that could disturb focus
+      saveFormCache(userId, { ...formData, currentStep: page })
+        .then(() => setLastSavedAt(new Date().toISOString()))
+        .catch(() => {});
+    }, 1500);
     return () => clearTimeout(t);
   }, [formData, page, userId]);
+
 
   // ------------------------------------------------------------------ Progress
   const progress = useMemo(() => {
@@ -258,31 +287,8 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: Props) 
     } finally { setLoading(false); }
   };
 
-  // ------------------------------------------------------------------ UI bits
-  const Section = ({ icon: Icon, title, subtitle, children }: any) => (
-    <div className="space-y-5">
-      <div className="flex items-start gap-3">
-        <div className="grid h-10 w-10 place-items-center rounded-xl bg-orange-500/10 text-orange-600">
-          <Icon className="h-5 w-5" />
-        </div>
-        <div>
-          <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
-          <p className="text-sm text-gray-500">{subtitle}</p>
-        </div>
-      </div>
-      {children}
-    </div>
-  );
-
-  const Field = ({ label, hint, children }: any) => (
-    <div className="space-y-1.5">
-      <Label className="text-sm font-medium text-gray-700">{label}</Label>
-      {children}
-      {hint && <p className="text-xs text-gray-400">{hint}</p>}
-    </div>
-  );
-
   // ------------------------------------------------------------------ Render
+
   return (
     <div className="mx-auto max-w-3xl">
       {/* Restore Draft */}
