@@ -965,30 +965,9 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
                           </div>
                         </div>
 
-                        <div>
-                          <Label htmlFor="vendorBrandName">Brand / Company Name</Label>
-                          <Input 
-                            id="vendorBrandName"
-                            required
-                            className="mt-1"
-                            value={vendorData.brandName}
-                            onChange={(e) => handleVendorInputChange('brandName', e.target.value)}
-                          />
-                        </div>
-
-                        <div>
-                          <Label htmlFor="vendorPhoneNumber">Phone Number</Label>
-                          <Input 
-                            id="vendorPhoneNumber"
-                            type="tel"
-                            required
-                            className="mt-1"
-                            value={vendorData.phoneNumber}
-                            onChange={(e) => handleVendorInputChange('phoneNumber', e.target.value)}
-                          />
-                        </div>
-
-                        <LocationSelect onLocationChange={handleLocationChange} required />
+                        <p className="text-xs text-gray-500">
+                          You'll add your brand, phone number, and county during onboarding.
+                        </p>
                       </>
                     )}
 
