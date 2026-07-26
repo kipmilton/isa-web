@@ -120,16 +120,19 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: Props) 
     })();
   }, [userId]);
 
-  // ------------------------------------------------------------------ Autosave
+  // Debounced autosave — only writes once the user pauses typing / selecting.
   useEffect(() => {
     const hasContent = formData.businessName || formData.brandName || formData.email || formData.phone;
     if (!hasContent) return;
-    const t = setTimeout(async () => {
-      await saveFormCache(userId, { ...formData, currentStep: page });
-      setLastSavedAt(new Date().toISOString());
-    }, 1200);
+    const t = setTimeout(() => {
+      // fire-and-forget; no state updates that could disturb focus
+      saveFormCache(userId, { ...formData, currentStep: page })
+        .then(() => setLastSavedAt(new Date().toISOString()))
+        .catch(() => {});
+    }, 1500);
     return () => clearTimeout(t);
   }, [formData, page, userId]);
+
 
   // ------------------------------------------------------------------ Progress
   const progress = useMemo(() => {
