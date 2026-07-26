@@ -284,31 +284,8 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: Props) 
     } finally { setLoading(false); }
   };
 
-  // ------------------------------------------------------------------ UI bits
-  const Section = ({ icon: Icon, title, subtitle, children }: any) => (
-    <div className="space-y-5">
-      <div className="flex items-start gap-3">
-        <div className="grid h-10 w-10 place-items-center rounded-xl bg-orange-500/10 text-orange-600">
-          <Icon className="h-5 w-5" />
-        </div>
-        <div>
-          <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
-          <p className="text-sm text-gray-500">{subtitle}</p>
-        </div>
-      </div>
-      {children}
-    </div>
-  );
-
-  const Field = ({ label, hint, children }: any) => (
-    <div className="space-y-1.5">
-      <Label className="text-sm font-medium text-gray-700">{label}</Label>
-      {children}
-      {hint && <p className="text-xs text-gray-400">{hint}</p>}
-    </div>
-  );
-
   // ------------------------------------------------------------------ Render
+
   return (
     <div className="mx-auto max-w-3xl">
       {/* Restore Draft */}
