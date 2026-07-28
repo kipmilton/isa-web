@@ -81,3 +81,12 @@ verify_jwt = false
 
 [functions.send-email]
 verify_jwt = false
+
+[functions.little-cab-webhook]
+verify_jwt = false
+
+[functions.little-cab-sync]
+verify_jwt = false
+
+[functions.little-cab-estimate]
+verify_jwt = false
