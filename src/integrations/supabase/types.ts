@@ -683,8 +683,11 @@ export type Database = {
           constituency: string
           county: string
           created_at: string | null
+          google_place_id: string | null
+          gps_accuracy_m: number | null
           id: string
           is_default: boolean | null
+          location_source: string | null
           updated_at: string | null
           user_id: string
           ward: string | null
@@ -696,8 +699,11 @@ export type Database = {
           constituency: string
           county: string
           created_at?: string | null
+          google_place_id?: string | null
+          gps_accuracy_m?: number | null
           id?: string
           is_default?: boolean | null
+          location_source?: string | null
           updated_at?: string | null
           user_id: string
           ward?: string | null
@@ -709,8 +715,11 @@ export type Database = {
           constituency?: string
           county?: string
           created_at?: string | null
+          google_place_id?: string | null
+          gps_accuracy_m?: number | null
           id?: string
           is_default?: boolean | null
+          location_source?: string | null
           updated_at?: string | null
           user_id?: string
           ward?: string | null
@@ -838,6 +847,101 @@ export type Database = {
         }
         Relationships: []
       }
+      deliveries: {
+        Row: {
+          cancellation_reason: string | null
+          completed_at: string | null
+          created_at: string
+          customer_id: string
+          dispatched_at: string | null
+          driver_name: string | null
+          driver_phone: string | null
+          driver_picture: string | null
+          driver_rating: string | null
+          dropoff_address: string | null
+          dropoff_lat: number | null
+          dropoff_lng: number | null
+          estimate_id: string | null
+          fee_kes: number | null
+          id: string
+          latest_response: Json | null
+          little_cab_trip_id: string | null
+          order_id: string
+          pickup_address: string | null
+          pickup_lat: number | null
+          pickup_lng: number | null
+          request_payload: Json | null
+          status: string
+          updated_at: string
+          vehicle_reg: string | null
+          vendor_id: string
+        }
+        Insert: {
+          cancellation_reason?: string | null
+          completed_at?: string | null
+          created_at?: string
+          customer_id: string
+          dispatched_at?: string | null
+          driver_name?: string | null
+          driver_phone?: string | null
+          driver_picture?: string | null
+          driver_rating?: string | null
+          dropoff_address?: string | null
+          dropoff_lat?: number | null
+          dropoff_lng?: number | null
+          estimate_id?: string | null
+          fee_kes?: number | null
+          id?: string
+          latest_response?: Json | null
+          little_cab_trip_id?: string | null
+          order_id: string
+          pickup_address?: string | null
+          pickup_lat?: number | null
+          pickup_lng?: number | null
+          request_payload?: Json | null
+          status?: string
+          updated_at?: string
+          vehicle_reg?: string | null
+          vendor_id: string
+        }
+        Update: {
+          cancellation_reason?: string | null
+          completed_at?: string | null
+          created_at?: string
+          customer_id?: string
+          dispatched_at?: string | null
+          driver_name?: string | null
+          driver_phone?: string | null
+          driver_picture?: string | null
+          driver_rating?: string | null
+          dropoff_address?: string | null
+          dropoff_lat?: number | null
+          dropoff_lng?: number | null
+          estimate_id?: string | null
+          fee_kes?: number | null
+          id?: string
+          latest_response?: Json | null
+          little_cab_trip_id?: string | null
+          order_id?: string
+          pickup_address?: string | null
+          pickup_lat?: number | null
+          pickup_lng?: number | null
+          request_payload?: Json | null
+          status?: string
+          updated_at?: string
+          vehicle_reg?: string | null
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deliveries_estimate_id_fkey"
+            columns: ["estimate_id"]
+            isOneToOne: false
+            referencedRelation: "delivery_estimates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       delivery_base_cost: {
         Row: {
           base_cost: number
@@ -948,6 +1052,98 @@ export type Database = {
             columns: ["to_county_id"]
             isOneToOne: false
             referencedRelation: "counties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      delivery_estimates: {
+        Row: {
+          cart_ref: string | null
+          created_at: string
+          currency: string
+          customer_id: string | null
+          dropoff_address: string | null
+          dropoff_lat: number
+          dropoff_lng: number
+          fee_kes: number
+          id: string
+          order_id: string | null
+          pickup_address: string | null
+          pickup_lat: number
+          pickup_lng: number
+          raw_response: Json | null
+          vendor_id: string | null
+        }
+        Insert: {
+          cart_ref?: string | null
+          created_at?: string
+          currency?: string
+          customer_id?: string | null
+          dropoff_address?: string | null
+          dropoff_lat: number
+          dropoff_lng: number
+          fee_kes: number
+          id?: string
+          order_id?: string | null
+          pickup_address?: string | null
+          pickup_lat: number
+          pickup_lng: number
+          raw_response?: Json | null
+          vendor_id?: string | null
+        }
+        Update: {
+          cart_ref?: string | null
+          created_at?: string
+          currency?: string
+          customer_id?: string | null
+          dropoff_address?: string | null
+          dropoff_lat?: number
+          dropoff_lng?: number
+          fee_kes?: number
+          id?: string
+          order_id?: string | null
+          pickup_address?: string | null
+          pickup_lat?: number
+          pickup_lng?: number
+          raw_response?: Json | null
+          vendor_id?: string | null
+        }
+        Relationships: []
+      }
+      delivery_events: {
+        Row: {
+          delivery_id: string | null
+          event_type: string
+          id: string
+          payload: Json | null
+          received_at: string
+          source: string
+          trip_id: string | null
+        }
+        Insert: {
+          delivery_id?: string | null
+          event_type: string
+          id?: string
+          payload?: Json | null
+          received_at?: string
+          source?: string
+          trip_id?: string | null
+        }
+        Update: {
+          delivery_id?: string | null
+          event_type?: string
+          id?: string
+          payload?: Json | null
+          received_at?: string
+          source?: string
+          trip_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "delivery_events_delivery_id_fkey"
+            columns: ["delivery_id"]
+            isOneToOne: false
+            referencedRelation: "deliveries"
             referencedColumns: ["id"]
           },
         ]
@@ -1095,6 +1291,44 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      delivery_status_history: {
+        Row: {
+          created_at: string
+          delivery_id: string
+          from_status: string | null
+          id: string
+          notes: string | null
+          source: string
+          to_status: string
+        }
+        Insert: {
+          created_at?: string
+          delivery_id: string
+          from_status?: string | null
+          id?: string
+          notes?: string | null
+          source?: string
+          to_status: string
+        }
+        Update: {
+          created_at?: string
+          delivery_id?: string
+          from_status?: string | null
+          id?: string
+          notes?: string | null
+          source?: string
+          to_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "delivery_status_history_delivery_id_fkey"
+            columns: ["delivery_id"]
+            isOneToOne: false
+            referencedRelation: "deliveries"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       delivery_status_updates: {
         Row: {
@@ -1594,6 +1828,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      little_cab_api_logs: {
+        Row: {
+          created_at: string
+          endpoint: string
+          error: string | null
+          http_status: number | null
+          id: string
+          latency_ms: number | null
+          method: string
+          request: Json | null
+          response: Json | null
+          retry_count: number
+        }
+        Insert: {
+          created_at?: string
+          endpoint: string
+          error?: string | null
+          http_status?: number | null
+          id?: string
+          latency_ms?: number | null
+          method: string
+          request?: Json | null
+          response?: Json | null
+          retry_count?: number
+        }
+        Update: {
+          created_at?: string
+          endpoint?: string
+          error?: string | null
+          http_status?: number | null
+          id?: string
+          latency_ms?: number | null
+          method?: string
+          request?: Json | null
+          response?: Json | null
+          retry_count?: number
+        }
+        Relationships: []
       }
       marketing_campaign_logs: {
         Row: {
@@ -4779,11 +5052,15 @@ export type Database = {
           contact_phone: string | null
           county: string | null
           created_at: string
+          google_place_id: string | null
+          gps_accuracy_m: number | null
           id: string
           is_active: boolean
           is_primary: boolean
           label: string
+          last_updated_at: string | null
           latitude: number | null
+          location_source: string | null
           longitude: number | null
           notes: string | null
           updated_at: string
@@ -4797,11 +5074,15 @@ export type Database = {
           contact_phone?: string | null
           county?: string | null
           created_at?: string
+          google_place_id?: string | null
+          gps_accuracy_m?: number | null
           id?: string
           is_active?: boolean
           is_primary?: boolean
           label?: string
+          last_updated_at?: string | null
           latitude?: number | null
+          location_source?: string | null
           longitude?: number | null
           notes?: string | null
           updated_at?: string
@@ -4815,11 +5096,15 @@ export type Database = {
           contact_phone?: string | null
           county?: string | null
           created_at?: string
+          google_place_id?: string | null
+          gps_accuracy_m?: number | null
           id?: string
           is_active?: boolean
           is_primary?: boolean
           label?: string
+          last_updated_at?: string | null
           latitude?: number | null
+          location_source?: string | null
           longitude?: number | null
           notes?: string | null
           updated_at?: string
@@ -5460,6 +5745,10 @@ export type Database = {
       }
       toggle_admin_suspension: {
         Args: { _suspend: boolean; _suspended_by: string; _user_id: string }
+        Returns: boolean
+      }
+      vendor_has_pickup_location: {
+        Args: { _vendor_id: string }
         Returns: boolean
       }
     }
