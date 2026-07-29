@@ -17,6 +17,8 @@ import VendorSettings from "./sections/VendorSettings";
 import VendorSupport from "./sections/VendorSupport";
 import VendorCommentInbox from "./sections/VendorCommentInbox";
 import VendorGuide from "./VendorGuide";
+import VendorPickupLocation from "./sections/VendorPickupLocation";
+import PickupLocationGate from "./PickupLocationGate";
 import { TurnstileComponent } from "@/components/ui/turnstile";
 import { Button } from "@/components/ui/button";
 import { ProductService } from "@/services/productService";
@@ -203,12 +205,20 @@ const VendorDashboard = ({ user, onLogout }: VendorDashboardProps) => {
             <VendorHome vendorId={user.id} plan={plan} planExpiry={planExpiry} productCount={productCount} onUpgrade={handleUpgradeClick} />
           </div>
         );
+      case "pickup":
+        return (
+          <div>
+            <VendorPickupLocation vendorId={user.id} />
+          </div>
+        );
       case "products":
         return (
           <div>
             <UpgradeButton />
             <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-6">My Products</h1>
-            <VendorProductManagement user={user} />
+            <PickupLocationGate vendorId={user.id} onGoToPickup={() => setActiveSection('pickup')}>
+              <VendorProductManagement user={user} />
+            </PickupLocationGate>
           </div>
         );
       case "orders":
@@ -222,7 +232,9 @@ const VendorDashboard = ({ user, onLogout }: VendorDashboardProps) => {
         return (
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-6">Add Product</h1>
-            <VendorProductManagement user={user} isFullPage={true} />
+            <PickupLocationGate vendorId={user.id} onGoToPickup={() => setActiveSection('pickup')}>
+              <VendorProductManagement user={user} isFullPage={true} />
+            </PickupLocationGate>
           </div>
         );
       case "support":
@@ -270,11 +282,13 @@ const VendorDashboard = ({ user, onLogout }: VendorDashboardProps) => {
         );
       case "import":
         return (
-          <VendorProductImport
-            vendorId={user.id}
-            onComplete={() => { setActiveSection('products'); fetchPlanAndProducts(); }}
-            onCancel={() => setActiveSection('products')}
-          />
+          <PickupLocationGate vendorId={user.id} onGoToPickup={() => setActiveSection('pickup')}>
+            <VendorProductImport
+              vendorId={user.id}
+              onComplete={() => { setActiveSection('products'); fetchPlanAndProducts(); }}
+              onCancel={() => setActiveSection('products')}
+            />
+          </PickupLocationGate>
         );
       case "settings-account":
         return (
