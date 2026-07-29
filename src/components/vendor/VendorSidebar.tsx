@@ -18,7 +18,8 @@ import {
   Building,
   MessageCircle,
   Upload,
-  BookOpen
+  BookOpen,
+  MapPin
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -37,6 +38,7 @@ const VendorSidebar = ({ activeSection, onSectionChange, onLogout, userName, isM
 
   const menuItems = [
     { id: 'home', label: 'Home', icon: Home },
+    { id: 'pickup', label: 'Pickup Location', icon: MapPin },
     { id: 'products', label: 'Products', icon: Package },
     { id: 'import', label: 'Import Products', icon: Upload },
     { id: 'orders', label: 'Orders', icon: ShoppingCart },
