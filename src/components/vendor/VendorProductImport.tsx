@@ -32,6 +32,10 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
   const [step, setStep] = useState<'import' | 'preview' | 'edit'>('import');
   const [importMethod, setImportMethod] = useState<'csv' | 'excel' | 'api'>('csv');
   const [apiUrl, setApiUrl] = useState('');
+  const [productSource, setProductSource] = useState<'standard' | 'woocommerce'>('standard');
+  const [wooStoreUrl, setWooStoreUrl] = useState('');
+  const [wooConsumerKey, setWooConsumerKey] = useState('');
+  const [wooConsumerSecret, setWooConsumerSecret] = useState('');
   const [loading, setLoading] = useState(false);
   const [sessionId] = useState(ProductImportService.generateSessionId());
   const [importedProducts, setImportedProducts] = useState<ImportedProduct[]>([]);
@@ -115,6 +119,38 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
     } catch (error: any) {
       toast({ title: "Import failed", description: error.message, variant: "destructive" });
     } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleWooCommerceImport = async () => {
+    if (!wooStoreUrl.trim()) {
+      toast({ title: "Error", description: "Please enter the WooCommerce store URL", variant: "destructive" });
+      return;
+    }
+    if (!wooConsumerKey.trim() || !wooConsumerSecret.trim()) {
+      toast({ title: "Error", description: "Please enter the consumer key and consumer secret", variant: "destructive" });
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const products = await ProductImportService.importFromWooCommerce(
+        vendorId,
+        {
+          storeUrl: wooStoreUrl,
+          consumerKey: wooConsumerKey,
+          consumerSecret: wooConsumerSecret,
+        },
+        sessionId
+      );
+      setImportedProducts(products);
+      setStep('preview');
+      toast({ title: "Imported", description: `${products.length} WooCommerce products loaded.` });
+    } catch (error: any) {
+      toast({ title: "Import failed", description: error.message, variant: "destructive" });
+    } finally {
+      setWooConsumerSecret('');
       setLoading(false);
     }
   };
@@ -297,17 +333,71 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
           <TabsContent value="api">
             <Card>
               <CardContent className="pt-6 space-y-4">
-                <p className="text-sm text-muted-foreground">
-                  Public REST endpoint returning JSON. Array, or object with <code>products</code>/<code>data</code>/<code>items</code>.
-                </p>
-                <div className="flex gap-2">
-                  <Input placeholder="https://api.example.com/products" value={apiUrl}
-                    onChange={(e) => setApiUrl(e.target.value)} className="flex-1" />
-                  <Button onClick={handleApiImport} disabled={loading}>
-                    {loading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Globe className="w-4 h-4 mr-2" />}
-                    Fetch
-                  </Button>
+                <div>
+                  <Label>Product Source</Label>
+                  <Select value={productSource} onValueChange={(v: any) => setProductSource(v)}>
+                    <SelectTrigger className="mt-1">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="standard">Standard Website</SelectItem>
+                      <SelectItem value="woocommerce">WooCommerce / WordPress</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
+
+                {productSource === 'standard' ? (
+                  <>
+                    <p className="text-sm text-muted-foreground">
+                      Public REST endpoint returning JSON. Array, or object with <code>products</code>/<code>data</code>/<code>items</code>.
+                    </p>
+                    <div className="flex gap-2">
+                      <Input placeholder="https://api.example.com/products" value={apiUrl}
+                        onChange={(e) => setApiUrl(e.target.value)} className="flex-1" />
+                      <Button onClick={handleApiImport} disabled={loading}>
+                        {loading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Globe className="w-4 h-4 mr-2" />}
+                        Fetch
+                      </Button>
+                    </div>
+                  </>
+                ) : (
+                  <div className="space-y-4">
+                    <div>
+                      <Label>Store URL</Label>
+                      <Input
+                        placeholder="https://example.com"
+                        value={wooStoreUrl}
+                        onChange={(e) => setWooStoreUrl(e.target.value)}
+                        className="mt-1"
+                      />
+                    </div>
+                    <div>
+                      <Label>Consumer Key</Label>
+                      <Input
+                        placeholder="ck_..."
+                        value={wooConsumerKey}
+                        onChange={(e) => setWooConsumerKey(e.target.value)}
+                        className="mt-1"
+                        autoComplete="off"
+                      />
+                    </div>
+                    <div>
+                      <Label>Consumer Secret</Label>
+                      <Input
+                        type="password"
+                        placeholder="cs_..."
+                        value={wooConsumerSecret}
+                        onChange={(e) => setWooConsumerSecret(e.target.value)}
+                        className="mt-1"
+                        autoComplete="off"
+                      />
+                    </div>
+                    <Button onClick={handleWooCommerceImport} disabled={loading}>
+                      {loading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Globe className="w-4 h-4 mr-2" />}
+                      Fetch Products
+                    </Button>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>

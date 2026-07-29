@@ -225,6 +225,35 @@ export class ProductImportService {
     return this.importFromJSON(vendorId, items, sessionId);
   }
 
+  static async importFromWooCommerce(
+    vendorId: string,
+    credentials: { storeUrl: string; consumerKey: string; consumerSecret: string },
+    sessionId: string
+  ) {
+    const { data, error } = await supabase.functions.invoke('woocommerce-import', {
+      body: {
+        storeUrl: credentials.storeUrl,
+        consumerKey: credentials.consumerKey,
+        consumerSecret: credentials.consumerSecret,
+      },
+    });
+
+    if (error) {
+      throw new Error(error.message || 'Could not connect to that WooCommerce store.');
+    }
+
+    if (data?.error) {
+      throw new Error(data.error);
+    }
+
+    const products = data?.products || [];
+    if (!Array.isArray(products) || products.length === 0) {
+      throw new Error('No products were found in that WooCommerce store.');
+    }
+
+    return this.bulkInsert(vendorId, sessionId, 'woocommerce', products);
+  }
+
   static async getImportedProducts(vendorId: string, sessionId: string): Promise<ImportedProduct[]> {
     const { data, error } = await supabase
       .from('imported_products')
