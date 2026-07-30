@@ -47,10 +47,14 @@ Deno.serve(async (req) => {
     if (!delivery) return new Response("ok", { status: 200 });
 
     if (nextStatus && nextStatus !== delivery.status) {
+      const driver = payload?.driver ?? payload?.Driver ?? {};
       const patch: Record<string, unknown> = {
         status: nextStatus,
         latest_response: payload,
       };
+      if (driver?.name ?? driver?.Name) patch.driver_name = driver.name ?? driver.Name;
+      if (driver?.phone ?? driver?.Phone) patch.driver_phone = driver.phone ?? driver.Phone;
+      if (driver?.picture ?? driver?.Picture) patch.driver_picture = driver.picture ?? driver.Picture;
       if (nextStatus === "delivered" || nextStatus === "delivery_cancelled") {
         patch.completed_at = new Date().toISOString();
       }
