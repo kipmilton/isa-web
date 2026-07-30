@@ -95,7 +95,7 @@ const VendorOrders = ({ vendorId }: VendorOrdersProps) => {
       if (orderIds.length) {
         const { data: deliveries } = await supabase
           .from('deliveries')
-          .select('order_id,status,driver_name,driver_phone,vehicle_reg')
+          .select('order_id,status,driver_name,driver_phone')
           .in('order_id', orderIds);
         setDeliveryByOrder(Object.fromEntries((deliveries ?? []).map((d: any) => [d.order_id, d])));
       }
