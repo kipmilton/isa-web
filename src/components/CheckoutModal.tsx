@@ -457,22 +457,50 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 <div className="space-y-4">
                   <div>
                     <Label>Delivery Location</Label>
-                    <div className="mt-2">
-                      <LocationSelect onLocationChange={handleLocationChange} required />
+                    {savedAddresses.length > 0 && (
+                      <div className="mt-2 space-y-2">
+                        {savedAddresses.map(a => (
+                          <button
+                            key={a.id}
+                            type="button"
+                            onClick={() => selectSavedAddress(a)}
+                            className={`w-full text-left rounded-lg border p-3 transition ${selectedAddressId === a.id ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/50'}`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-medium text-sm">{a.address_label || 'Address'}</span>
+                              {a.is_default && <span className="text-xs text-muted-foreground">Default</span>}
+                            </div>
+                            <p className="text-xs text-muted-foreground truncate">{a.address}</p>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <Button type="button" variant="outline" size="sm" onClick={() => { setShowPicker(true); setSelectedAddressId(null); }}>
+                        {savedAddresses.length ? 'Use another location' : 'Choose delivery location'}
+                      </Button>
                     </div>
-                    <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                      Confirm your delivery location for accurate cost calculation
-                    </p>
+                    {showPicker && (
+                      <div className="mt-3">
+                        <GoogleLocationPicker value={pickedLocation} onChange={handlePicked} heightClass="h-60" />
+                        {pickedLocation && (
+                          <label className="flex items-center gap-2 mt-2 text-sm text-muted-foreground">
+                            <input type="checkbox" checked={saveNewAddress} onChange={e => setSaveNewAddress(e.target.checked)} className="w-4 h-4" />
+                            Save this address for next time
+                          </label>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <div>
-                    <Label htmlFor="deliveryAddress">Detailed Delivery Address</Label>
+                    <Label htmlFor="deliveryAddress">Delivery Address Details</Label>
                     <Textarea
                       id="deliveryAddress"
                       value={deliveryAddress}
                       onChange={(e) => setDeliveryAddress(e.target.value)}
-                      placeholder="Please provide detailed delivery address (e.g., 3KM off Limuru Road, near Shell Petrol Station, blue gate house)"
-                      className="bg-white dark:bg-slate-700 border-gray-300 dark:border-slate-600 min-h-[100px]"
+                      placeholder="Landmark, gate colour, floor or any detail that helps the rider find you"
+                      className="bg-white dark:bg-slate-700 border-gray-300 dark:border-slate-600 min-h-[80px]"
                       required
                     />
                   </div>
@@ -504,37 +532,23 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   </div>
                 </div>
 
-                {/* Delivery Time Estimate */}
-                {deliveryLocation.county && (
-                  <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
-                    <div className="flex items-center gap-2">
-                      <Truck className="w-5 h-5 text-blue-600" />
-                      <span className="font-medium text-blue-700 dark:text-blue-300">
-                        ⏱️ {deliveryTimeMessage || (
-                          ['Nairobi', 'Kiambu', 'Machakos', 'Kajiado'].includes(deliveryLocation.county)
-                            ? 'Delivery within 24 hours'
-                            : 'Delivery within 72 hours depending on your location'
-                        )}
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                {/* Delivery Cost Display - Simplified */}
+                {/* Delivery Cost from Little Cab */}
                 <div className="mt-4 p-4 bg-secondary/30 rounded-lg border">
                   <h4 className="font-semibold text-foreground mb-3 flex items-center gap-2">
                     📦 Delivery Cost
                   </h4>
-                  
-                  {deliveryCostLoading ? (
+
+                  {estimateLoading ? (
                     <div className="text-center py-4">
-                      <p className="text-sm text-muted-foreground">Calculating delivery costs...</p>
+                      <p className="text-sm text-muted-foreground">Getting your delivery fee…</p>
                     </div>
-                  ) : deliveryLocation.county ? (
+                  ) : pickedLocation ? (
                     <div className="flex justify-between items-center gap-4">
                       <div>
-                        <p className="font-medium text-foreground text-sm">Temporary payment test fee</p>
-                        <p className="text-xs text-muted-foreground">Normal delivery rates are bypassed for checkout testing.</p>
+                        <p className="font-medium text-foreground text-sm">Little Cab delivery</p>
+                        <p className="text-xs text-muted-foreground">
+                          {estimateError || estimate?.etaMessage || 'Door-to-door delivery by our courier partner.'}
+                        </p>
                       </div>
                       <span className="font-bold text-primary text-lg">
                         KSh {deliveryFee.toLocaleString()}
@@ -542,10 +556,11 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     </div>
                   ) : (
                     <div className="text-sm text-muted-foreground text-center py-3">
-                      Select a delivery location to calculate costs
+                      Select a delivery location to calculate the fee
                     </div>
                   )}
                 </div>
+
               </div>
               <Separator />
               <div>
