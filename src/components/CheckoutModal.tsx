@@ -264,6 +264,29 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
   };
 
   const createOrder = async (transactionId?: string) => {
+    let addressId = selectedAddressId;
+    if (!addressId && saveNewAddress && pickedLocation && user?.id) {
+      try {
+        const saved = await CustomerAddressService.create({
+          user_id: user.id,
+          address_label: 'Home',
+          address: pickedLocation.address,
+          county: pickedLocation.county ?? null,
+          constituency: pickedLocation.constituency ?? null,
+          ward: pickedLocation.ward ?? null,
+          latitude: pickedLocation.latitude,
+          longitude: pickedLocation.longitude,
+          google_place_id: pickedLocation.placeId ?? null,
+          gps_accuracy_m: pickedLocation.accuracy ?? null,
+          location_source: pickedLocation.source,
+          additional_info: deliveryAddress || null,
+          is_default: savedAddresses.length === 0,
+        });
+        addressId = saved.id;
+      } catch (e) {
+        console.error('Could not save delivery address:', e);
+      }
+    }
     return OrderService.createOrder(user.id, {
         items: cartItems.map(item => ({ 
           product_id: item.product_id, 
@@ -295,7 +318,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
         delivery_location_lng: pickedLocation?.longitude ?? null,
         delivery_location_address: pickedLocation?.address ?? deliveryAddress,
         delivery_estimate_id: estimate?.id ?? null,
-        customer_address_id: selectedAddressId,
+        customer_address_id: addressId,
         delivery_fee: deliveryFee,
         is_gift: isGift,
         transaction_id: transactionId,
