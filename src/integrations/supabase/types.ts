@@ -2432,8 +2432,10 @@ export type Database = {
           created_at: string | null
           currency: string | null
           customer_additional_requests: string | null
+          customer_address_id: string | null
           customer_email: string
           customer_phone: string | null
+          delivery_estimate_id: string | null
           delivery_fee: number | null
           delivery_location_address: string | null
           delivery_location_lat: number | null
@@ -2466,6 +2468,8 @@ export type Database = {
           total_amount: number
           updated_at: string | null
           user_id: string
+          vendor_accepted_at: string | null
+          vendor_rejection_reason: string | null
         }
         Insert: {
           actual_delivery_date?: string | null
@@ -2474,8 +2478,10 @@ export type Database = {
           created_at?: string | null
           currency?: string | null
           customer_additional_requests?: string | null
+          customer_address_id?: string | null
           customer_email: string
           customer_phone?: string | null
+          delivery_estimate_id?: string | null
           delivery_fee?: number | null
           delivery_location_address?: string | null
           delivery_location_lat?: number | null
@@ -2508,6 +2514,8 @@ export type Database = {
           total_amount: number
           updated_at?: string | null
           user_id: string
+          vendor_accepted_at?: string | null
+          vendor_rejection_reason?: string | null
         }
         Update: {
           actual_delivery_date?: string | null
@@ -2516,8 +2524,10 @@ export type Database = {
           created_at?: string | null
           currency?: string | null
           customer_additional_requests?: string | null
+          customer_address_id?: string | null
           customer_email?: string
           customer_phone?: string | null
+          delivery_estimate_id?: string | null
           delivery_fee?: number | null
           delivery_location_address?: string | null
           delivery_location_lat?: number | null
@@ -2550,6 +2560,8 @@ export type Database = {
           total_amount?: number
           updated_at?: string | null
           user_id?: string
+          vendor_accepted_at?: string | null
+          vendor_rejection_reason?: string | null
         }
         Relationships: [
           {
