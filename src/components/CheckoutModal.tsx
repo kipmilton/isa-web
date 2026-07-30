@@ -11,7 +11,9 @@ import { OrderService } from '@/services/orderService';
 import { NotificationService } from '@/services/notificationService';
 import { DeliveryCostService, DeliveryCostCalculation } from '@/services/deliveryCostService';
 import PesaPalPayment from '@/components/payments/PesaPalPayment';
-import LocationSelect from '@/components/auth/LocationSelect';
+import GoogleLocationPicker, { PickedLocation } from '@/components/location/GoogleLocationPicker';
+import { CustomerAddressService, CustomerAddress } from '@/services/customerAddressService';
+import { fetchDeliveryEstimate, resolveVendorPickup } from '@/services/delivery/estimate';
 import { CartItemWithProduct } from '@/types/order';
 import { useUISound } from '@/contexts/SoundContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -54,6 +56,14 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const [isGift, setIsGift] = useState(false);
   const [paymentErrorMessage, setPaymentErrorMessage] = useState('');
   const [deliveryLocation, setDeliveryLocation] = useState({ county: '', constituency: '', ward: '' });
+  const [savedAddresses, setSavedAddresses] = useState<CustomerAddress[]>([]);
+  const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
+  const [pickedLocation, setPickedLocation] = useState<PickedLocation | null>(null);
+  const [showPicker, setShowPicker] = useState(false);
+  const [saveNewAddress, setSaveNewAddress] = useState(true);
+  const [estimate, setEstimate] = useState<{ id?: string; fee: number; etaMessage?: string } | null>(null);
+  const [estimateLoading, setEstimateLoading] = useState(false);
+  const [estimateError, setEstimateError] = useState('');
   const [deliveryCosts, setDeliveryCosts] = useState<DeliveryCostCalculation[]>([]);
   const [vendorDeliveryGroups, setVendorDeliveryGroups] = useState<Array<{
     vendorId: string;
@@ -70,7 +80,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const navigate = useNavigate();
 
   const subtotal = cartItems.reduce((sum, item) => sum + (item.product.price * item.quantity), 0);
-  const deliveryFee = TEST_DELIVERY_FEE_KES;
+  const deliveryFee = estimate?.fee ?? TEST_DELIVERY_FEE_KES;
   const totalAmount = subtotal + deliveryFee;
 
   const formatPrice = (price: number) => {
@@ -91,10 +101,81 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
   }, [user]);
 
   useEffect(() => {
-    if (deliveryLocation.county && cartItems.length > 0) {
-      calculateDeliveryCosts();
+    if (!user?.id) return;
+    (async () => {
+      try {
+        const list = await CustomerAddressService.list(user.id);
+        setSavedAddresses(list);
+        const def = list.find(a => a.is_default) ?? list[0];
+        if (def) selectSavedAddress(def);
+        else setShowPicker(true);
+      } catch (e) {
+        console.error('Error loading addresses:', e);
+        setShowPicker(true);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
+
+  // Debounced Little Cab estimate whenever the drop-off location changes.
+  useEffect(() => {
+    if (!pickedLocation || cartItems.length === 0) return;
+    let cancelled = false;
+    setEstimateLoading(true);
+    setEstimateError('');
+    const t = setTimeout(async () => {
+      try {
+        const pickup = await resolveVendorPickup(cartItems.map(i => i.product_id));
+        if (!pickup) {
+          if (!cancelled) {
+            setEstimate(null);
+            setEstimateError('This vendor has not set a pickup location yet. Delivery cost will be confirmed by support.');
+          }
+          return;
+        }
+        const res = await fetchDeliveryEstimate({
+          pickup: { lat: pickup.lat, lng: pickup.lng, address: pickup.address },
+          dropoff: { lat: pickedLocation.latitude, lng: pickedLocation.longitude, address: pickedLocation.address },
+          vendorId: pickup.vendorId,
+        });
+        if (!cancelled) setEstimate({ id: res.estimateId, fee: res.fee, etaMessage: res.etaMessage });
+      } catch (e: any) {
+        if (!cancelled) {
+          setEstimate(null);
+          setEstimateError('Could not fetch the delivery fee. Please try again.');
+        }
+      } finally {
+        if (!cancelled) setEstimateLoading(false);
+      }
+    }, 500);
+    return () => { cancelled = true; clearTimeout(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pickedLocation?.latitude, pickedLocation?.longitude, cartItems.length]);
+
+  const selectSavedAddress = (a: CustomerAddress) => {
+    setSelectedAddressId(a.id);
+    setShowPicker(false);
+    setDeliveryAddress(a.address || '');
+    setDeliveryLocation({ county: a.county || '', constituency: a.constituency || '', ward: a.ward || '' });
+    if (a.latitude && a.longitude) {
+      setPickedLocation({
+        address: a.address || '',
+        latitude: Number(a.latitude),
+        longitude: Number(a.longitude),
+        source: (a.location_source as any) || 'MANUAL',
+        county: a.county || undefined,
+        constituency: a.constituency || undefined,
+        ward: a.ward || undefined,
+      });
     }
-  }, [deliveryLocation, cartItems]);
+  };
+
+  const handlePicked = (loc: PickedLocation) => {
+    setSelectedAddressId(null);
+    setPickedLocation(loc);
+    setDeliveryAddress(loc.address);
+    setDeliveryLocation({ county: loc.county || '', constituency: loc.constituency || '', ward: loc.ward || '' });
+  };
 
   const fetchCustomerLocation = async () => {
     try {
@@ -165,8 +246,12 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
         toast({ title: 'Missing Information', description: 'Please provide your email and phone number.', variant: 'destructive' });
         return;
       }
-      if (!deliveryAddress.trim()) {
-        toast({ title: 'Missing Information', description: 'Please enter your delivery address.', variant: 'destructive' });
+      if (!pickedLocation) {
+        toast({ title: 'Missing Delivery Location', description: 'Choose a saved address or pick your delivery location on the map.', variant: 'destructive' });
+        return;
+      }
+      if (estimateLoading) {
+        toast({ title: 'Calculating delivery', description: 'Hold on while we confirm your delivery fee.' });
         return;
       }
       setPaymentErrorMessage('');
@@ -206,9 +291,11 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
         notes: `MyPlug Delivery${contactInfo.whatsapp ? ' - WhatsApp: ' + contactInfo.whatsapp : ''}\nDelivery Address: ${deliveryAddress}\n${isGift ? 'This is a gift order' : ''}\n${notes}`,
         payment_method: 'pesapal',
         delivery_type: 'delivery',
-        delivery_location_lat: null,
-        delivery_location_lng: null,
-        delivery_location_address: deliveryAddress,
+        delivery_location_lat: pickedLocation?.latitude ?? null,
+        delivery_location_lng: pickedLocation?.longitude ?? null,
+        delivery_location_address: pickedLocation?.address ?? deliveryAddress,
+        delivery_estimate_id: estimate?.id ?? null,
+        customer_address_id: selectedAddressId,
         delivery_fee: deliveryFee,
         is_gift: isGift,
         transaction_id: transactionId,
