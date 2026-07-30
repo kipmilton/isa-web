@@ -8,6 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import AddressBook from "@/components/customer/AddressBook";
 import { 
   User, 
   Settings, 
@@ -254,6 +255,8 @@ const Profile = () => {
 
   const renderContent = () => {
     switch (activeTab) {
+      case 'addresses':
+        return <AddressBook userId={user?.id} />;
       case 'profile':
         return (
           <Card>
@@ -745,6 +748,10 @@ const Profile = () => {
           </TabsContent>
           
           <TabsContent value="settings">
+            {renderContent()}
+          </TabsContent>
+
+          <TabsContent value="addresses">
             {renderContent()}
           </TabsContent>
         </Tabs>

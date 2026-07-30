@@ -29,6 +29,8 @@ const VendorOrders = ({ vendorId }: VendorOrdersProps) => {
   const [confirmAcceptOpen, setConfirmAcceptOpen] = useState(false);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [vendorPickupLocation, setVendorPickupLocation] = useState<{ county?: string; constituency?: string; ward?: string }>({});
+  const [dispatchingId, setDispatchingId] = useState<string | null>(null);
+  const [deliveryByOrder, setDeliveryByOrder] = useState<Record<string, any>>({});
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -88,6 +90,15 @@ const VendorOrders = ({ vendorId }: VendorOrdersProps) => {
     try {
       const vendorOrders = await OrderService.getVendorOrders(vendorId);
       setOrders(vendorOrders);
+
+      const orderIds = vendorOrders.map(o => o.id);
+      if (orderIds.length) {
+        const { data: deliveries } = await supabase
+          .from('deliveries')
+          .select('order_id,status,driver_name,driver_phone')
+          .in('order_id', orderIds);
+        setDeliveryByOrder(Object.fromEntries((deliveries ?? []).map((d: any) => [d.order_id, d])));
+      }
     } catch (error) {
       console.error('Error fetching orders:', error);
     } finally {
@@ -114,6 +125,51 @@ const VendorOrders = ({ vendorId }: VendorOrdersProps) => {
   const handleAcceptOrder = (orderId: string) => {
     setSelectedOrderId(orderId);
     setConfirmAcceptOpen(true);
+  };
+
+  // Vendor accepts a paid order -> starts preparing it.
+  const acceptForPreparation = async (orderId: string) => {
+    try {
+      await supabase
+        .from('orders')
+        .update({ status: 'preparing', vendor_accepted_at: new Date().toISOString() })
+        .eq('id', orderId);
+      toast({ title: 'Order accepted', description: 'Prepare the package, then tap "Ready for Pickup".' });
+      await fetchOrders();
+    } catch (e: any) {
+      toast({ title: 'Error', description: e?.message ?? 'Could not accept order', variant: 'destructive' });
+    }
+  };
+
+  const rejectOrder = async (orderId: string) => {
+    const reason = window.prompt('Why are you rejecting this order?') ?? '';
+    if (!reason.trim()) return;
+    try {
+      await supabase
+        .from('orders')
+        .update({ status: 'vendor_rejected', vendor_rejection_reason: reason })
+        .eq('id', orderId);
+      toast({ title: 'Order rejected', description: 'Our team will follow up with the customer.' });
+      await fetchOrders();
+    } catch (e: any) {
+      toast({ title: 'Error', description: e?.message ?? 'Could not reject order', variant: 'destructive' });
+    }
+  };
+
+  // The only action that books the Little Cab rider.
+  const markReadyForPickup = async (orderId: string) => {
+    setDispatchingId(orderId);
+    try {
+      const { data, error } = await supabase.functions.invoke('little-cab-book', { body: { orderId } });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      toast({ title: 'Rider requested', description: 'Little Cab is assigning a rider for this order.' });
+      await fetchOrders();
+    } catch (e: any) {
+      toast({ title: 'Dispatch failed', description: e?.message ?? 'Could not request a rider', variant: 'destructive' });
+    } finally {
+      setDispatchingId(null);
+    }
   };
 
   const confirmAcceptAndPackage = async () => {
@@ -173,6 +229,19 @@ const VendorOrders = ({ vendorId }: VendorOrdersProps) => {
         return <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">Pending</Badge>;
       case 'processing':
         return <Badge variant="secondary" className="bg-blue-100 text-blue-800">Processing</Badge>;
+      case 'awaiting_vendor_acceptance':
+        return <Badge variant="secondary" className="bg-amber-100 text-amber-800">Awaiting Acceptance</Badge>;
+      case 'preparing':
+        return <Badge variant="secondary" className="bg-indigo-100 text-indigo-800">Preparing</Badge>;
+      case 'ready_for_pickup':
+        return <Badge variant="secondary" className="bg-teal-100 text-teal-800">Ready for Pickup</Badge>;
+      case 'dispatched':
+      case 'driver_assigned':
+        return <Badge variant="secondary" className="bg-cyan-100 text-cyan-800">Driver Assigned</Badge>;
+      case 'in_transit':
+        return <Badge variant="secondary" className="bg-purple-100 text-purple-800">In Transit</Badge>;
+      case 'vendor_rejected':
+        return <Badge variant="secondary" className="bg-red-100 text-red-800">Rejected</Badge>;
       case 'out_for_delivery':
         return <Badge variant="secondary" className="bg-purple-100 text-purple-800">Out for Delivery</Badge>;
       case 'delivered':
@@ -184,8 +253,8 @@ const VendorOrders = ({ vendorId }: VendorOrdersProps) => {
     }
   };
 
-  const pendingOrders = orders.filter(order => order.status === 'pending');
-  const processingOrders = orders.filter(order => order.status === 'processing');
+  const pendingOrders = orders.filter(order => ['pending', 'awaiting_vendor_acceptance'].includes(order.status));
+  const processingOrders = orders.filter(order => ['processing', 'preparing', 'ready_for_pickup'].includes(order.status));
   const completedOrders = orders.filter(order => ['delivered', 'out_for_delivery'].includes(order.status));
 
   if (loading) {
@@ -260,6 +329,10 @@ const VendorOrders = ({ vendorId }: VendorOrdersProps) => {
                 <SelectItem value="all">All Statuses</SelectItem>
                 <SelectItem value="pending">Pending</SelectItem>
                 <SelectItem value="processing">Processing</SelectItem>
+                <SelectItem value="awaiting_vendor_acceptance">Awaiting Acceptance</SelectItem>
+                <SelectItem value="preparing">Preparing</SelectItem>
+                <SelectItem value="ready_for_pickup">Ready for Pickup</SelectItem>
+                <SelectItem value="in_transit">In Transit</SelectItem>
                 <SelectItem value="out_for_delivery">Out for Delivery</SelectItem>
                 <SelectItem value="delivered">Delivered</SelectItem>
               </SelectContent>
@@ -319,15 +392,37 @@ const VendorOrders = ({ vendorId }: VendorOrdersProps) => {
                             <Download className="w-3 h-3 mr-1" />
                             PDF
                           </Button>
-                          {order.status === 'processing' && (
+                          {['awaiting_vendor_acceptance', 'paid', 'processing'].includes(order.status) && (
+                            <>
+                              <Button
+                                size="sm"
+                                className="bg-green-600 hover:bg-green-700"
+                                onClick={() => acceptForPreparation(order.id)}
+                              >
+                                <CheckCircle className="w-3 h-3 mr-1" />
+                                Accept
+                              </Button>
+                              <Button size="sm" variant="outline" onClick={() => rejectOrder(order.id)}>
+                                Reject
+                              </Button>
+                            </>
+                          )}
+                          {order.status === 'preparing' && (
                             <Button
                               size="sm"
-                              className="bg-green-600 hover:bg-green-700"
-                              onClick={() => handleAcceptOrder(order.id)}
+                              className="bg-primary"
+                              disabled={dispatchingId === order.id}
+                              onClick={() => markReadyForPickup(order.id)}
                             >
-                              <CheckCircle className="w-3 h-3 mr-1" />
-                              Accept & Package
+                              <Truck className="w-3 h-3 mr-1" />
+                              {dispatchingId === order.id ? 'Requesting rider…' : 'Ready for Pickup'}
                             </Button>
+                          )}
+                          {deliveryByOrder[order.id] && (
+                            <Badge variant="outline" className="self-center">
+                              {String(deliveryByOrder[order.id].status).replace(/_/g, ' ')}
+                              {deliveryByOrder[order.id].driver_name ? ` · ${deliveryByOrder[order.id].driver_name}` : ''}
+                            </Badge>
                           )}
                         </div>
                       </TableCell>

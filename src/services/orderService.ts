@@ -16,6 +16,11 @@ export class OrderService {
 
       const paymentMethod = orderData.payment_method || 'pesapal';
       const paymentStatus = orderData.payment_status || 'pending';
+      // Paid orders go straight to the vendor for acceptance; Little Cab is only
+      // booked later when the vendor marks the order "Ready for Pickup".
+      const initialStatus = ['paid', 'completed'].includes(paymentStatus)
+        ? 'awaiting_vendor_acceptance'
+        : 'pending';
 
       // Create the order in the database
       const { data: order, error: orderError } = await supabase
@@ -23,7 +28,7 @@ export class OrderService {
         .insert({
           user_id: userId,
           order_number: generatedOrderNumber,
-          status: 'pending',
+          status: initialStatus,
           payment_status: paymentStatus,
           total_amount: orderData.total_amount || 0,
           subtotal: orderData.subtotal || 0,
@@ -35,11 +40,16 @@ export class OrderService {
           payment_method: paymentMethod,
           delivery_type: orderData.delivery_type,
           delivery_location_address: orderData.delivery_location_address,
+          delivery_location_lat: orderData.delivery_location_lat ?? null,
+          delivery_location_lng: orderData.delivery_location_lng ?? null,
+          delivery_estimate_id: orderData.delivery_estimate_id ?? null,
+          customer_address_id: orderData.customer_address_id ?? null,
           is_gift: orderData.is_gift || false,
           notes: orderData.notes
         })
         .select()
         .single();
+
 
       if (orderError) {
         console.error('Error creating order:', orderError);

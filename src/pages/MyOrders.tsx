@@ -23,6 +23,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { OrderWithDetails, OrderItem } from '@/types/order';
+import DeliveryTracker from '@/components/delivery/DeliveryTracker';
 import { format } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import TrackingCodeDisplay from '@/components/TrackingCodeDisplay';
@@ -356,6 +357,8 @@ const MyOrders = () => {
                         </div>
                       ))}
                     </div>
+
+                    <DeliveryTracker orderId={order.id} />
 
                     <div className="mt-4 pt-4 border-t">
                       {/* Return Window Countdown */}
