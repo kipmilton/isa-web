@@ -679,15 +679,18 @@ export type Database = {
       customer_addresses: {
         Row: {
           additional_info: string | null
+          address: string | null
           address_label: string
-          constituency: string
+          constituency: string | null
           county: string
           created_at: string | null
           google_place_id: string | null
           gps_accuracy_m: number | null
           id: string
           is_default: boolean | null
+          latitude: number | null
           location_source: string | null
+          longitude: number | null
           updated_at: string | null
           user_id: string
           ward: string | null
@@ -695,15 +698,18 @@ export type Database = {
         }
         Insert: {
           additional_info?: string | null
+          address?: string | null
           address_label?: string
-          constituency: string
+          constituency?: string | null
           county: string
           created_at?: string | null
           google_place_id?: string | null
           gps_accuracy_m?: number | null
           id?: string
           is_default?: boolean | null
+          latitude?: number | null
           location_source?: string | null
+          longitude?: number | null
           updated_at?: string | null
           user_id: string
           ward?: string | null
@@ -711,15 +717,18 @@ export type Database = {
         }
         Update: {
           additional_info?: string | null
+          address?: string | null
           address_label?: string
-          constituency?: string
+          constituency?: string | null
           county?: string
           created_at?: string | null
           google_place_id?: string | null
           gps_accuracy_m?: number | null
           id?: string
           is_default?: boolean | null
+          latitude?: number | null
           location_source?: string | null
+          longitude?: number | null
           updated_at?: string | null
           user_id?: string
           ward?: string | null
