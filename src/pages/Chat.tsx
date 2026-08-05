@@ -647,7 +647,7 @@ const Chat = () => {
 
   return (
     <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-background overflow-hidden">
+      <div className="min-h-[var(--app-height,100dvh)] flex w-full bg-background overflow-hidden">
         <Sidebar className="border-r border-border">
           <SidebarHeader className="p-3 md:p-4 border-b border-border">
             <div className="flex items-center space-x-2">
@@ -753,7 +753,7 @@ const Chat = () => {
         </Sidebar>
 
         <SidebarInset className="flex-1 overflow-hidden">
-          <div className="flex flex-col h-screen max-w-full">
+          <div className="flex flex-col h-[var(--app-height,100dvh)] max-w-full">
             {/* Header */}
             <div className="flex items-center justify-between p-3 md:p-4 border-b border-border bg-card">
               <div className="flex items-center space-x-2 md:space-x-3 min-w-0 flex-1">
@@ -889,7 +889,7 @@ const Chat = () => {
           </ScrollArea>
 
             {/* Input Area */}
-            <div className="p-3 md:p-4 border-t border-border bg-card">
+            <div className="p-3 md:p-4 border-t border-border bg-card pb-[max(0.75rem,env(safe-area-inset-bottom))]">
               <div className="max-w-4xl mx-auto">
                 <div className="flex space-x-2 md:space-x-3">
                   <Input

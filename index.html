@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, interactive-widget=resizes-content" />
     
     <!-- Primary Meta Tags -->
     <title>MyPlug - Shop Through Chat Kenya | Ask MyPlug to Buy Online</title>
@@ -57,8 +57,32 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="MyPlug" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="theme-color" content="#f97316" />
-    <meta name="msapplication-TileColor" content="#f97316" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="msapplication-TileColor" content="#ffffff" />
+
+    <style>
+      html,
+      body,
+      #root {
+        min-height: 100%;
+        background: #ffffff;
+      }
+
+      #app-boot-screen {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: grid;
+        place-items: center;
+        background: #ffffff;
+      }
+
+      #app-boot-screen img {
+        width: min(38vw, 148px);
+        height: min(38vw, 148px);
+        object-fit: contain;
+      }
+    </style>
     
     <!-- Preconnect for performance -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -144,6 +168,9 @@
     height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <!-- End Google Tag Manager (noscript) -->
     <div id="root">
+      <div id="app-boot-screen" aria-label="MyPlug loading">
+        <img src="/myplug-loading.png" alt="MyPlug" />
+      </div>
       <!-- SSR fallback for crawlers (replaced by React on mount) -->
       <main style="max-width:960px;margin:0 auto;padding:24px;font-family:system-ui,sans-serif;position:absolute;left:-9999px;opacity:0;pointer-events:none">
         <h1 style="font-size:2.5rem;font-weight:700;color:#111;margin-bottom:16px">Shop Smarter, Through Chat — MyPlug Kenya</h1>

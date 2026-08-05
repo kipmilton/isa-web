@@ -30,7 +30,6 @@ import SupportTicketDialog from "@/components/support/SupportTicketDialog";
 import useSEO from "@/hooks/useSEO";
 import { PAGE_SEO } from "@/utils/seo/seoConfig";
 import { generateItemListSchema } from "@/utils/seo/schemaMarkup";
-import safeStorage from "@/lib/safeStorage";
 
 const categories = ["All", "Electronics", "Fashion", "Home", "Beauty", "Sports", "Books"];
 const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.myplugshopke.app";
@@ -58,7 +57,6 @@ const ShopDashboard = () => {
   const [productReviews, setProductReviews] = useState<any[]>([]);
   const { toast } = useToast();
   const [showAuth, setShowAuth] = useState(false);
-  const [showAskIsaDialog, setShowAskIsaDialog] = useState(false);
   const [showAccountSetup, setShowAccountSetup] = useState(false);
   const [userProfile, setUserProfile] = useState<any>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -109,19 +107,6 @@ const ShopDashboard = () => {
     }, 60000); // 60 seconds
 
     return () => clearTimeout(timer);
-  }, []);
-
-  // Show Ask MyPlug AI dialog only once per user/browser
-  useEffect(() => {
-    try {
-      const hasSeen = safeStorage.getItem('myplug_seen_ask_myplug') === 'true';
-      if (!hasSeen) {
-        setShowAskIsaDialog(true);
-        safeStorage.setItem('myplug_seen_ask_myplug', 'true');
-      }
-    } catch (e) {
-      // ignore storage errors
-    }
   }, []);
 
   useEffect(() => {
@@ -1560,33 +1545,6 @@ const ShopDashboard = () => {
               </Button>
               <Button onClick={handleConfirmAddToCart}>
                 Add to Cart
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Ask MyPlug Welcome Dialog */}
-      <Dialog open={showAskIsaDialog} onOpenChange={setShowAskIsaDialog}>
-        <DialogContent className="w-[min(95vw,440px)] max-w-md text-center">
-          <DialogHeader>
-            <DialogTitle className="sr-only">Ask MyPlug Chatbot Introduction</DialogTitle>
-            <DialogDescription className="sr-only">
-              Learn about the Ask MyPlug chatbot and choose to proceed to shopping or try the chat feature.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col items-center gap-4 p-2">
-            <img src="/MyPlug.png" alt="MyPlug Logo" className="h-16 w-16 mb-2 rounded-full bg-white p-2" />
-            <h2 className="text-2xl font-bold mb-2">Welcome to MyPlug Shopping!</h2>
-            <p className="text-gray-700 mb-4">
-              Did you know? You can get instant product recommendations, compare prices, and ask for shopping advice using our <span className="font-semibold text-orange-600">Ask MyPlug</span> chatbot.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-3 w-full justify-center">
-              <Button className="w-full sm:w-auto bg-orange-500 hover:bg-orange-600" onClick={() => setShowAskIsaDialog(false)}>
-                Proceed to Shopping
-              </Button>
-              <Button className="w-full sm:w-auto" variant="outline" onClick={() => { setShowAskIsaDialog(false); if (user) { navigate('/chat'); } else { window.location.href = '/chat'; } }}>
-                Try MyPlug Chat
               </Button>
             </div>
           </div>
