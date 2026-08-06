@@ -18,6 +18,7 @@ import VendorSupport from "./sections/VendorSupport";
 import VendorCommentInbox from "./sections/VendorCommentInbox";
 import VendorGuide from "./VendorGuide";
 import VendorPickupLocation from "./sections/VendorPickupLocation";
+import VendorAgreement from "./sections/VendorAgreement";
 import PickupLocationGate from "./PickupLocationGate";
 import { TurnstileComponent } from "@/components/ui/turnstile";
 import { Button } from "@/components/ui/button";
@@ -251,6 +252,8 @@ const VendorDashboard = ({ user, onLogout }: VendorDashboardProps) => {
             <VendorGuide userId={user.id} />
           </div>
         );
+      case "agreement":
+        return <VendorAgreement userId={user.id} email={user.email} />;
       case "payments":
         return (
           <div>

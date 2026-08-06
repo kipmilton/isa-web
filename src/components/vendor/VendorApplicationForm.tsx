@@ -22,6 +22,8 @@ import {
 } from "lucide-react";
 import imageCompression from "browser-image-compression";
 import { TurnstileComponent } from "@/components/ui/turnstile";
+import VendorAgreementSignDialog from "@/components/legal/VendorAgreementSignDialog";
+import { needsAcceptance } from "@/services/legalDocumentService";
 
 interface Props {
   userId: string;
@@ -91,6 +93,9 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: Props) 
   const [prefilled, setPrefilled] = useState<Record<string, boolean>>({});
   const [fileErrors, setFileErrors] = useState({ idCard: "", businessCert: "", pinCert: "" });
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
+  const [signOpen, setSignOpen] = useState(false);
+  const [checkingAgreement, setCheckingAgreement] = useState(false);
+
 
   // ------------------------------------------------------------------ Prefill
   useEffect(() => {
@@ -239,12 +244,30 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: Props) 
   const captchaRequired =
     (import.meta.env.VITE_ENABLE_TURNSTILE === "true" && !!import.meta.env.VITE_TURNSTILE_SITE_KEY);
 
+  // -------------------------------------------------- Vendor Agreement gate
+  // Vendors must review and e-sign the latest Vendor Agreement before the
+  // application is submitted.
+  const handleSubmitClick = async () => {
+    if (captchaRequired && !captchaToken) {
+      toast({ title: "Verification required", description: "Please complete the captcha.", variant: "destructive" });
+      return;
+    }
+    setCheckingAgreement(true);
+    try {
+      const { required } = await needsAcceptance(userId, "vendor_agreement");
+      if (required) { setSignOpen(true); return; }
+    } catch (e) { console.warn("Agreement check failed", e); }
+    finally { setCheckingAgreement(false); }
+    submit();
+  };
+
   // ------------------------------------------------------------------ Submit
   const submit = async () => {
     if (captchaRequired && !captchaToken) {
       toast({ title: "Verification required", description: "Please complete the captcha.", variant: "destructive" });
       return;
     }
+
     setLoading(true);
     try {
       let logoUrl: string | null = null;
@@ -625,16 +648,28 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: Props) 
               </Button>
             ) : (
               <Button
-                onClick={submit}
-                disabled={!page2Valid || loading}
+                onClick={handleSubmitClick}
+                disabled={!page2Valid || loading || checkingAgreement}
                 className="h-11 gap-2 bg-orange-500 px-6 font-semibold text-white hover:bg-orange-600"
               >
-                {loading ? <><Loader2 className="h-4 w-4 animate-spin" /> Submitting…</> : <>Submit application</>}
+                {loading || checkingAgreement
+                  ? <><Loader2 className="h-4 w-4 animate-spin" /> {loading ? 'Submitting…' : 'Please wait…'}</>
+                  : <>Review agreement &amp; submit</>}
               </Button>
             )}
           </div>
         </CardContent>
       </Card>
+
+      <VendorAgreementSignDialog
+        open={signOpen}
+        onOpenChange={setSignOpen}
+        userId={userId}
+        email={formData.email}
+        fullNameHint={`${formData.firstName || ''} ${formData.lastName || ''}`.trim()}
+        onSigned={() => { setSignOpen(false); submit(); }}
+      />
+
 
       <p className="mt-4 text-center text-xs text-gray-400">
         Your progress is saved automatically. You can leave and come back anytime.

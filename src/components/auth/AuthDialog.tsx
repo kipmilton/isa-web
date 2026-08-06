@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +15,9 @@ import { Eye, EyeOff, Mail, AlertTriangle } from 'lucide-react';
 import { TurnstileComponent, TurnstileRef } from "@/components/ui/turnstile";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import PrivacyPolicy from "./PrivacyPolicy";
+import LegalDocumentDialog from "@/components/legal/LegalDocumentDialog";
+import { PENDING_LEGAL_KEY } from "@/components/legal/LegalConsentGate";
+import { getActiveDocument } from "@/services/legalDocumentService";
 import { loginRateLimiter } from "@/lib/rateLimiter";
 import { PasswordStrengthChecklist } from "./PasswordStrengthChecklist";
 import { clearPreviousLocation } from "@/lib/navigationHistory";
@@ -32,9 +35,25 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
   const [acceptedTermsAndPrivacy, setAcceptedTermsAndPrivacy] = useState(false);
   const [showTermsDialog, setShowTermsDialog] = useState(false);
   const [showPrivacyDialog, setShowPrivacyDialog] = useState(false);
+  // Admin-uploaded legal PDFs (take precedence over the built-in copy)
+  const [legalPdfs, setLegalPdfs] = useState<{ terms?: any; privacy?: any }>({});
+  const [pdfViewer, setPdfViewer] = useState<'terms' | 'privacy' | null>(null);
   const [userType, setUserType] = useState<'customer' | 'vendor' | null>(null);
   const { setIsVendor, setVendorStatus } = useVendor();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!open) return;
+    (async () => {
+      const [terms, privacy] = await Promise.all([
+        getActiveDocument('terms'),
+        getActiveDocument('privacy'),
+      ]);
+      setLegalPdfs({ terms, privacy });
+    })();
+  }, [open]);
+
+
 
   const [signUpData, setSignUpData] = useState({
     email: "",
@@ -1016,14 +1035,20 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
                       <Checkbox 
                         id="termsAndPrivacy" 
                         checked={acceptedTermsAndPrivacy} 
-                        onCheckedChange={(checked) => setAcceptedTermsAndPrivacy(checked as boolean)}
+                        onCheckedChange={(checked) => {
+                          setAcceptedTermsAndPrivacy(checked as boolean);
+                          try {
+                            if (checked) localStorage.setItem(PENDING_LEGAL_KEY, 'true');
+                            else localStorage.removeItem(PENDING_LEGAL_KEY);
+                          } catch { /* ignore */ }
+                        }}
                       />
                       <div className="text-sm">
                         <label htmlFor="termsAndPrivacy" className="text-gray-700">
                           I agree to the{" "}
                           <button 
                             type="button"
-                            onClick={() => setShowTermsDialog(true)}
+                            onClick={() => legalPdfs.terms ? setPdfViewer('terms') : setShowTermsDialog(true)}
                             className="text-blue-600 hover:underline"
                           >
                             Terms & Conditions
@@ -1031,7 +1056,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
                           {" "}and{" "}
                           <button 
                             type="button"
-                            onClick={() => setShowPrivacyDialog(true)}
+                            onClick={() => legalPdfs.privacy ? setPdfViewer('privacy') : setShowPrivacyDialog(true)}
                             className="text-blue-600 hover:underline"
                           >
                             Privacy Policy
@@ -1144,6 +1169,15 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
           </div>
         </ScrollArea>
       </DialogContent>
+
+      {/* Admin-uploaded legal PDFs — stacks above the signup dialog */}
+      <LegalDocumentDialog
+        open={!!pdfViewer}
+        onOpenChange={(o) => { if (!o) setPdfViewer(null); }}
+        docType={pdfViewer || 'terms'}
+      />
+
+
 
       {/* Terms and Conditions Dialog */}
     <Dialog open={showTermsDialog} onOpenChange={setShowTermsDialog}>

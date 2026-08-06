@@ -19,7 +19,8 @@ import {
   MessageCircle,
   Upload,
   BookOpen,
-  MapPin
+  MapPin,
+  FileSignature
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -44,6 +45,7 @@ const VendorSidebar = ({ activeSection, onSectionChange, onLogout, userName, isM
     { id: 'orders', label: 'Orders', icon: ShoppingCart },
     { id: 'store', label: 'My Store', icon: Store },
     { id: 'guide', label: 'Vendor Guide', icon: BookOpen },
+    { id: 'agreement', label: 'Vendor Agreement', icon: FileSignature },
     { id: 'support', label: 'Customer Support', icon: MessageCircle },
     { id: 'payments', label: 'Payments', icon: CreditCard },
     { id: 'reviews', label: 'Customer Reviews', icon: Star },

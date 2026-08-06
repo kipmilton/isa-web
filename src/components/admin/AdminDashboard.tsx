@@ -33,6 +33,7 @@ import VendorManagerDashboard from "./sections/VendorManagerDashboard";
 import MarketingManagerDashboard from "./sections/MarketingManagerDashboard";
 import AdminTeamPerformance from "./sections/AdminTeamPerformance";
 import AdminCommentModeration from "./sections/AdminCommentModeration";
+import AdminLegalDocuments from "./sections/AdminLegalDocuments";
 import PasswordResetDialog from "./PasswordResetDialog";
 
 interface AdminDashboardProps {
@@ -119,6 +120,8 @@ const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminD
         return <AdminManagement currentUserId={user.id} />;
       case "vendor_guidelines":
         return <VendorGuidelines />;
+      case "legal_documents":
+        return <AdminLegalDocuments />;
       case "moderation":
         return <AdminModeration />;
       case "categories":
