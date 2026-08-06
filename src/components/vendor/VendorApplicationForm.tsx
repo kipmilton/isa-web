@@ -648,16 +648,28 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: Props) 
               </Button>
             ) : (
               <Button
-                onClick={submit}
-                disabled={!page2Valid || loading}
+                onClick={handleSubmitClick}
+                disabled={!page2Valid || loading || checkingAgreement}
                 className="h-11 gap-2 bg-orange-500 px-6 font-semibold text-white hover:bg-orange-600"
               >
-                {loading ? <><Loader2 className="h-4 w-4 animate-spin" /> Submitting…</> : <>Submit application</>}
+                {loading || checkingAgreement
+                  ? <><Loader2 className="h-4 w-4 animate-spin" /> {loading ? 'Submitting…' : 'Please wait…'}</>
+                  : <>Review agreement &amp; submit</>}
               </Button>
             )}
           </div>
         </CardContent>
       </Card>
+
+      <VendorAgreementSignDialog
+        open={signOpen}
+        onOpenChange={setSignOpen}
+        userId={userId}
+        email={formData.email}
+        fullNameHint={`${formData.firstName || ''} ${formData.lastName || ''}`.trim()}
+        onSigned={() => { setSignOpen(false); submit(); }}
+      />
+
 
       <p className="mt-4 text-center text-xs text-gray-400">
         Your progress is saved automatically. You can leave and come back anytime.
