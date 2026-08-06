@@ -1174,7 +1174,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
       <LegalDocumentDialog
         open={!!pdfViewer}
         onOpenChange={(o) => { if (!o) setPdfViewer(null); }}
-        document={pdfViewer ? legalPdfs[pdfViewer] : null}
+        docType={pdfViewer || 'terms'}
       />
 
 
