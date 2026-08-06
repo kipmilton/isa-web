@@ -1170,6 +1170,15 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
         </ScrollArea>
       </DialogContent>
 
+      {/* Admin-uploaded legal PDFs — stacks above the signup dialog */}
+      <LegalDocumentDialog
+        open={!!pdfViewer}
+        onOpenChange={(o) => { if (!o) setPdfViewer(null); }}
+        document={pdfViewer ? legalPdfs[pdfViewer] : null}
+      />
+
+
+
       {/* Terms and Conditions Dialog */}
     <Dialog open={showTermsDialog} onOpenChange={setShowTermsDialog}>
       <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
