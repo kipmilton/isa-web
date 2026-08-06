@@ -1035,14 +1035,20 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
                       <Checkbox 
                         id="termsAndPrivacy" 
                         checked={acceptedTermsAndPrivacy} 
-                        onCheckedChange={(checked) => setAcceptedTermsAndPrivacy(checked as boolean)}
+                        onCheckedChange={(checked) => {
+                          setAcceptedTermsAndPrivacy(checked as boolean);
+                          try {
+                            if (checked) localStorage.setItem(PENDING_LEGAL_KEY, 'true');
+                            else localStorage.removeItem(PENDING_LEGAL_KEY);
+                          } catch { /* ignore */ }
+                        }}
                       />
                       <div className="text-sm">
                         <label htmlFor="termsAndPrivacy" className="text-gray-700">
                           I agree to the{" "}
                           <button 
                             type="button"
-                            onClick={() => setShowTermsDialog(true)}
+                            onClick={() => legalPdfs.terms ? setPdfViewer('terms') : setShowTermsDialog(true)}
                             className="text-blue-600 hover:underline"
                           >
                             Terms & Conditions
@@ -1050,7 +1056,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
                           {" "}and{" "}
                           <button 
                             type="button"
-                            onClick={() => setShowPrivacyDialog(true)}
+                            onClick={() => legalPdfs.privacy ? setPdfViewer('privacy') : setShowPrivacyDialog(true)}
                             className="text-blue-600 hover:underline"
                           >
                             Privacy Policy
