@@ -42,6 +42,7 @@ const VendorAgreementSignDialog = ({ open, onOpenChange, userId, email, fullName
 
   useEffect(() => {
     if (!open) return;
+    if (fullNameHint) setLegalName((prev) => prev || fullNameHint);
     let cancelled = false;
     (async () => {
       setLoading(true);
