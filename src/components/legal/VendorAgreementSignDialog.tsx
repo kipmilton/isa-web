@@ -18,6 +18,8 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   userId: string;
   email?: string | null;
+  /** Optional prefill for the typed legal name. */
+  fullNameHint?: string;
   /** Called after the signed copy has been generated and stored. */
   onSigned: (signedPath: string) => void;
 }
@@ -26,7 +28,7 @@ interface Props {
  * Vendor Agreement signing flow: open the PDF, confirm it was reviewed, type a
  * full legal name, tick acceptance, then generate a signed PDF copy.
  */
-const VendorAgreementSignDialog = ({ open, onOpenChange, userId, email, onSigned }: Props) => {
+const VendorAgreementSignDialog = ({ open, onOpenChange, userId, email, fullNameHint, onSigned }: Props) => {
   const [doc, setDoc] = useState<LegalDocument | null>(null);
   const [url, setUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);

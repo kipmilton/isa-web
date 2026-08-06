@@ -82,6 +82,7 @@ const App = () => {
                 <LocationTracker />
                 <GATracker />
                 <PolicyModalProvider>
+                  <LegalConsentGate />
                   <Routes>
                       <Route path="/" element={<Index />} />
                       <Route path="/vendors" element={<Vendors />} />
