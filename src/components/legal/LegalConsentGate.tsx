@@ -92,7 +92,7 @@ const LegalConsentGate = () => {
   return (
     <>
       <Dialog open onOpenChange={() => { /* must be acknowledged */ }}>
-        <DialogContent className="max-w-md" hideClose>
+        <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ShieldCheck className="h-5 w-5 text-orange-500" />
