@@ -1838,6 +1838,101 @@ export type Database = {
           },
         ]
       }
+      legal_acceptances: {
+        Row: {
+          accepted_at: string
+          created_at: string
+          doc_type: string
+          document_id: string | null
+          full_legal_name: string | null
+          id: string
+          ip_address: string | null
+          signed_pdf_path: string | null
+          updated_at: string
+          user_agent: string | null
+          user_id: string
+          version: string | null
+        }
+        Insert: {
+          accepted_at?: string
+          created_at?: string
+          doc_type: string
+          document_id?: string | null
+          full_legal_name?: string | null
+          id?: string
+          ip_address?: string | null
+          signed_pdf_path?: string | null
+          updated_at?: string
+          user_agent?: string | null
+          user_id: string
+          version?: string | null
+        }
+        Update: {
+          accepted_at?: string
+          created_at?: string
+          doc_type?: string
+          document_id?: string | null
+          full_legal_name?: string | null
+          id?: string
+          ip_address?: string | null
+          signed_pdf_path?: string | null
+          updated_at?: string
+          user_agent?: string | null
+          user_id?: string
+          version?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "legal_acceptances_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "legal_documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      legal_documents: {
+        Row: {
+          created_at: string
+          doc_type: string
+          file_path: string
+          file_url: string | null
+          id: string
+          is_active: boolean
+          published_at: string
+          title: string
+          updated_at: string
+          uploaded_by: string | null
+          version: string
+        }
+        Insert: {
+          created_at?: string
+          doc_type: string
+          file_path: string
+          file_url?: string | null
+          id?: string
+          is_active?: boolean
+          published_at?: string
+          title: string
+          updated_at?: string
+          uploaded_by?: string | null
+          version: string
+        }
+        Update: {
+          created_at?: string
+          doc_type?: string
+          file_path?: string
+          file_url?: string | null
+          id?: string
+          is_active?: boolean
+          published_at?: string
+          title?: string
+          updated_at?: string
+          uploaded_by?: string | null
+          version?: string
+        }
+        Relationships: []
+      }
       little_cab_api_logs: {
         Row: {
           created_at: string
