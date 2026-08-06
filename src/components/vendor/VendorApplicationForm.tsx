@@ -22,6 +22,8 @@ import {
 } from "lucide-react";
 import imageCompression from "browser-image-compression";
 import { TurnstileComponent } from "@/components/ui/turnstile";
+import VendorAgreementSignDialog from "@/components/legal/VendorAgreementSignDialog";
+import { needsAcceptance } from "@/services/legalDocumentService";
 
 interface Props {
   userId: string;
@@ -91,6 +93,9 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: Props) 
   const [prefilled, setPrefilled] = useState<Record<string, boolean>>({});
   const [fileErrors, setFileErrors] = useState({ idCard: "", businessCert: "", pinCert: "" });
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
+  const [signOpen, setSignOpen] = useState(false);
+  const [checkingAgreement, setCheckingAgreement] = useState(false);
+
 
   // ------------------------------------------------------------------ Prefill
   useEffect(() => {
