@@ -42,6 +42,19 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
   const { setIsVendor, setVendorStatus } = useVendor();
   const navigate = useNavigate();
 
+  useEffect(() => {
+    if (!open) return;
+    (async () => {
+      const [terms, privacy] = await Promise.all([
+        getActiveDocument('terms'),
+        getActiveDocument('privacy'),
+      ]);
+      setLegalPdfs({ terms, privacy });
+    })();
+  }, [open]);
+
+
+
   const [signUpData, setSignUpData] = useState({
     email: "",
     password: "",
