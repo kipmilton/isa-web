@@ -76,6 +76,7 @@ export function AdminSidebar({ activeSection, onSectionChange, onLogout, userNam
     { id: 'tickets', label: 'Support Tickets', icon: Ticket },
     { id: 'admin_management', label: 'Admin Management', icon: UserCog },
     { id: 'vendor_guidelines', label: 'Vendor Guidelines', icon: FileText },
+    { id: 'legal_documents', label: 'Legal Documents', icon: FileText },
     { id: 'moderation', label: 'Chat Moderation', icon: Shield },
     { id: 'ai_settings', label: 'AI Settings', icon: Brain },
     { id: 'team_performance', label: 'Team Performance', icon: TrendingUp },
