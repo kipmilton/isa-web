@@ -15,6 +15,7 @@ import { useAuthModal } from "@/contexts/AuthModalContext";
 import { UserProfileProvider } from "@/contexts/UserProfileContext";
 import Index from "./pages/Index";
 import { PolicyModalProvider } from '@/contexts/PolicyModalContext';
+import LegalConsentGate from '@/components/legal/LegalConsentGate';
 import Vendors from "./pages/Vendors";
 import Chat from "./pages/Chat";
 import Gift from "./pages/Gift";
