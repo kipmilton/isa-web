@@ -244,12 +244,30 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: Props) 
   const captchaRequired =
     (import.meta.env.VITE_ENABLE_TURNSTILE === "true" && !!import.meta.env.VITE_TURNSTILE_SITE_KEY);
 
+  // -------------------------------------------------- Vendor Agreement gate
+  // Vendors must review and e-sign the latest Vendor Agreement before the
+  // application is submitted.
+  const handleSubmitClick = async () => {
+    if (captchaRequired && !captchaToken) {
+      toast({ title: "Verification required", description: "Please complete the captcha.", variant: "destructive" });
+      return;
+    }
+    setCheckingAgreement(true);
+    try {
+      const { required } = await needsAcceptance(userId, "vendor_agreement");
+      if (required) { setSignOpen(true); return; }
+    } catch (e) { console.warn("Agreement check failed", e); }
+    finally { setCheckingAgreement(false); }
+    submit();
+  };
+
   // ------------------------------------------------------------------ Submit
   const submit = async () => {
     if (captchaRequired && !captchaToken) {
       toast({ title: "Verification required", description: "Please complete the captcha.", variant: "destructive" });
       return;
     }
+
     setLoading(true);
     try {
       let logoUrl: string | null = null;
