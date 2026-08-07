@@ -1,5 +1,5 @@
 // Vendor Pickup Location — single primary pickup point that gates product
-// uploads. Uses the reusable GoogleLocationPicker. Saves lat/lng/address plus
+// uploads. Uses the reusable GeoapifyLocationPicker. Saves lat/lng/address plus
 // Google Place ID, accuracy, and source into vendor_pickup_locations.
 
 import { useEffect, useState } from "react";
@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import GoogleLocationPicker, { PickedLocation } from "@/components/location/GoogleLocationPicker";
+import GeoapifyLocationPicker, { PickedLocation } from "@/components/location/GeoapifyLocationPicker";
 import { VendorPickupService, VendorPickupLocation as PickupRow } from "@/services/vendorPickupService";
 
 interface Props {
@@ -154,7 +154,7 @@ const VendorPickupLocation = ({ vendorId }: Props) => {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <GoogleLocationPicker
+            <GeoapifyLocationPicker
               value={picked ?? (current ? {
                 address: current.address,
                 latitude: current.latitude ?? undefined,

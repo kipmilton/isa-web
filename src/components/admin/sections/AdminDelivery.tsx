@@ -121,8 +121,8 @@ const AdminDelivery = () => {
     if (!editing?.address) return;
     setGeoLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke("places-geocode", {
-        body: { address: editing.address },
+      const { data, error } = await supabase.functions.invoke("geoapify-proxy", {
+        body: { action: "search", address: editing.address },
       });
       if (error) throw error;
       setEditing((prev) =>

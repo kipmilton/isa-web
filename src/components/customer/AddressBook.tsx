@@ -1,4 +1,4 @@
-// Customer delivery address book. Uses the shared GoogleLocationPicker so every
+// Customer delivery address book. Uses the shared GeoapifyLocationPicker so every
 // saved address carries precise coordinates for Little Cab dispatch.
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { MapPin, Plus, Star, Trash2, Pencil, Loader2 } from "lucide-react";
-import GoogleLocationPicker, { PickedLocation } from "@/components/location/GoogleLocationPicker";
+import GeoapifyLocationPicker, { PickedLocation } from "@/components/location/GeoapifyLocationPicker";
 import { CustomerAddressService, CustomerAddress } from "@/services/customerAddressService";
 import { useToast } from "@/hooks/use-toast";
 
@@ -198,7 +198,7 @@ const AddressBook = ({ userId }: Props) => {
             </div>
             <div>
               <Label>Location</Label>
-              <GoogleLocationPicker value={picked} onChange={setPicked} className="mt-2" />
+              <GeoapifyLocationPicker value={picked} onChange={setPicked} className="mt-2" />
             </div>
             <div>
               <Label htmlFor="extra">Delivery notes (optional)</Label>
