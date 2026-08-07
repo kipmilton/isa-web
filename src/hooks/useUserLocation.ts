@@ -1,6 +1,6 @@
 // Tries browser geolocation first, falls back to stored profile location.
-// Reverse-geocoding goes through the `places-geocode` edge function so the
-// Google Maps API key stays server-side.
+// Reverse-geocoding goes through the `geoapify-proxy` edge function so the
+// Geoapify API key stays server-side.
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -52,8 +52,8 @@ export function useUserLocation() {
         if (coords) {
           let parsed: Partial<UserLocation> = {};
           try {
-            const { data } = await supabase.functions.invoke("places-geocode", {
-              body: { latitude: coords.latitude, longitude: coords.longitude },
+            const { data } = await supabase.functions.invoke("geoapify-proxy", {
+              body: { action: "reverse", latitude: coords.latitude, longitude: coords.longitude },
             });
             parsed = data ?? {};
           } catch {

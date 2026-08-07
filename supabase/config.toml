@@ -90,3 +90,6 @@ verify_jwt = false
 
 [functions.little-cab-estimate]
 verify_jwt = false
+
+[functions.geoapify-proxy]
+verify_jwt = false

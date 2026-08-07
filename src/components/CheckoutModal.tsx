@@ -11,7 +11,7 @@ import { OrderService } from '@/services/orderService';
 import { NotificationService } from '@/services/notificationService';
 import { DeliveryCostService, DeliveryCostCalculation } from '@/services/deliveryCostService';
 import PesaPalPayment from '@/components/payments/PesaPalPayment';
-import GoogleLocationPicker, { PickedLocation } from '@/components/location/GoogleLocationPicker';
+import GeoapifyLocationPicker, { PickedLocation } from '@/components/location/GeoapifyLocationPicker';
 import { CustomerAddressService, CustomerAddress } from '@/services/customerAddressService';
 import { fetchDeliveryEstimate, resolveVendorPickup } from '@/services/delivery/estimate';
 import { CartItemWithProduct } from '@/types/order';
@@ -505,7 +505,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     </div>
                     {showPicker && (
                       <div className="mt-3">
-                        <GoogleLocationPicker value={pickedLocation} onChange={handlePicked} heightClass="h-60" />
+                        <GeoapifyLocationPicker value={pickedLocation} onChange={handlePicked} heightClass="h-60" />
                         {pickedLocation && (
                           <label className="flex items-center gap-2 mt-2 text-sm text-muted-foreground">
                             <input type="checkbox" checked={saveNewAddress} onChange={e => setSaveNewAddress(e.target.checked)} className="w-4 h-4" />
