@@ -67,7 +67,11 @@ const LegalDocumentDialog = ({ open, onOpenChange, docType, fallback }: Props) =
               <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Loading document…
             </div>
           ) : url ? (
-            <iframe src={url} title={title} className="h-full w-full" />
+            <iframe
+              src={`${url}#toolbar=1&navpanes=0&scrollbar=1&view=FitH`}
+              title={title}
+              className="h-full w-full"
+            />
           ) : (
             <div className="h-full overflow-y-auto p-6 text-sm leading-relaxed">
               {fallback || (
