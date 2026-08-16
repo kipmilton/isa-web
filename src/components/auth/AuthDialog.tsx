@@ -136,7 +136,17 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
     setSignInData(prev => ({ ...prev, [field]: value }));
   };
 
+  const ensureLegalAccepted = () => {
+    if (acceptedTermsAndPrivacy) {
+      try { localStorage.setItem(PENDING_LEGAL_KEY, 'true'); } catch { /* ignore */ }
+      return true;
+    }
+    toast.error('Please accept the Terms & Conditions and Privacy Policy to continue');
+    return false;
+  };
+
   const handleGoogleSignIn = async () => {
+    if (!ensureLegalAccepted()) return;
     setIsLoading(true);
     try {
       const { data, error } = await supabase.auth.signInWithOAuth({
@@ -158,6 +168,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
   };
 
   const handleAppleSignIn = async () => {
+    if (!ensureLegalAccepted()) return;
     setIsLoading(true);
     try {
       const { error } = await supabase.auth.signInWithOAuth({
@@ -804,7 +815,38 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
                           <span className="bg-white px-2 text-gray-500">Or continue with</span>
                         </div>
                       </div>
-                      
+
+                      <div className="flex items-start space-x-2">
+                        <Checkbox
+                          id="socialTermsAndPrivacy"
+                          checked={acceptedTermsAndPrivacy}
+                          onCheckedChange={(checked) => {
+                            setAcceptedTermsAndPrivacy(checked as boolean);
+                            try {
+                              if (checked) localStorage.setItem(PENDING_LEGAL_KEY, 'true');
+                              else localStorage.removeItem(PENDING_LEGAL_KEY);
+                            } catch { /* ignore */ }
+                          }}
+                        />
+                        <label htmlFor="socialTermsAndPrivacy" className="text-xs text-gray-600">
+                          To continue with Google or Apple, I agree to the{' '}
+                          <button
+                            type="button"
+                            onClick={() => legalPdfs.terms ? setPdfViewer('terms') : setShowTermsDialog(true)}
+                            className="text-blue-600 hover:underline"
+                          >
+                            Terms & Conditions
+                          </button>{' '}and{' '}
+                          <button
+                            type="button"
+                            onClick={() => legalPdfs.privacy ? setPdfViewer('privacy') : setShowPrivacyDialog(true)}
+                            className="text-blue-600 hover:underline"
+                          >
+                            Privacy Policy
+                          </button>
+                        </label>
+                      </div>
+
                       <Button 
                         type="button"
                         onClick={handleGoogleSignIn}
