@@ -286,13 +286,13 @@ export async function listSignedVendorAgreements() {
   if (ids.length) {
     const { data: profs } = await supabase
       .from('profiles')
-      .select('id, email, brand_name, business_name, full_name')
+      .select('id, email, brand_name')
       .in('id', ids);
     for (const p of profs || []) profiles[(p as any).id] = p;
   }
   return rows.map((r: any) => ({
     ...r,
-    brand: profiles[r.user_id]?.brand_name || profiles[r.user_id]?.business_name || profiles[r.user_id]?.full_name || '—',
+    brand: profiles[r.user_id]?.brand_name || r.full_legal_name || '—',
     email: profiles[r.user_id]?.email || '—',
   }));
 }
