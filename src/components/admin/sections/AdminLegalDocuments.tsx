@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import { Loader2, Upload, FileText, ExternalLink } from 'lucide-react';
+import { Loader2, Upload, FileText, ExternalLink, Download } from 'lucide-react';
 import {
   listDocuments,
   uploadDocument,
@@ -16,6 +16,8 @@ import {
   getDocumentUrl,
   formatAcceptedOn,
   LEGAL_DOC_LABELS,
+  listSignedVendorAgreements,
+  getSignedAgreementUrl,
 } from '@/services/legalDocumentService';
 
 const AdminLegalDocuments = () => {
@@ -27,6 +29,8 @@ const AdminLegalDocuments = () => {
   const [version, setVersion] = useState('');
   const [title, setTitle] = useState('');
   const [file, setFile] = useState<File | null>(null);
+  const [signed, setSigned] = useState<any[]>([]);
+  const [signedLoading, setSignedLoading] = useState(true);
 
   const load = async () => {
     setLoading(true);
@@ -35,7 +39,20 @@ const AdminLegalDocuments = () => {
     finally { setLoading(false); }
   };
 
-  useEffect(() => { load(); }, []);
+  const loadSigned = async () => {
+    setSignedLoading(true);
+    try { setSigned(await listSignedVendorAgreements()); }
+    catch (e: any) { toast({ title: 'Could not load signed agreements', description: e.message, variant: 'destructive' }); }
+    finally { setSignedLoading(false); }
+  };
+
+  const downloadSigned = async (path: string) => {
+    const url = await getSignedAgreementUrl(path);
+    if (url) window.open(url, '_blank', 'noopener');
+    else toast({ title: 'Could not open the signed agreement', variant: 'destructive' });
+  };
+
+  useEffect(() => { load(); loadSigned(); }, []);
 
   const handleUpload = async () => {
     if (!file || !version.trim() || !title.trim()) {
