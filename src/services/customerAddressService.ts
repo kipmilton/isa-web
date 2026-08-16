@@ -15,7 +15,7 @@ export interface CustomerAddress {
   longitude?: number | null;
   google_place_id?: string | null;
   gps_accuracy_m?: number | null;
-  location_source?: "GPS" | "GOOGLE" | "MANUAL" | null;
+  location_source?: "GPS" | "GOOGLE" | "GEOAPIFY" | "MANUAL" | null;
   is_default?: boolean | null;
   created_at?: string;
   updated_at?: string;
