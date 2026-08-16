@@ -270,3 +270,29 @@ export function formatAcceptedOn(iso?: string | null) {
     timeStyle: 'short',
   });
 }
+
+/** Admin: every signed vendor agreement with the vendor's brand and email. */
+export async function listSignedVendorAgreements() {
+  const { data, error } = await supabase
+    .from('legal_acceptances')
+    .select('id, user_id, version, accepted_at, full_legal_name, signed_pdf_path')
+    .eq('doc_type', 'vendor_agreement')
+    .not('signed_pdf_path', 'is', null)
+    .order('accepted_at', { ascending: false });
+  if (error) throw error;
+  const rows = data || [];
+  const ids = [...new Set(rows.map((r: any) => r.user_id))];
+  let profiles: Record<string, any> = {};
+  if (ids.length) {
+    const { data: profs } = await supabase
+      .from('profiles')
+      .select('id, email, brand_name, business_name, full_name')
+      .in('id', ids);
+    for (const p of profs || []) profiles[(p as any).id] = p;
+  }
+  return rows.map((r: any) => ({
+    ...r,
+    brand: profiles[r.user_id]?.brand_name || profiles[r.user_id]?.business_name || profiles[r.user_id]?.full_name || '—',
+    email: profiles[r.user_id]?.email || '—',
+  }));
+}
