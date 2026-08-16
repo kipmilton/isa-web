@@ -151,6 +151,38 @@ const AdminLegalDocuments = () => {
           )}
         </CardContent>
       </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Signed vendor agreements</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {signedLoading ? (
+            <div className="flex items-center gap-2 text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</div>
+          ) : signed.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No vendor has signed the agreement yet.</p>
+          ) : (
+            <div className="divide-y">
+              {signed.map((s) => (
+                <div key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div>
+                    <div className="flex items-center gap-2 font-medium">
+                      {s.brand}
+                      {s.version && <Badge variant="outline">v{s.version}</Badge>}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {s.email} · signed as {s.full_legal_name || '—'} · {formatAcceptedOn(s.accepted_at)}
+                    </p>
+                  </div>
+                  <Button variant="outline" size="sm" onClick={() => downloadSigned(s.signed_pdf_path)}>
+                    <Download className="mr-1.5 h-4 w-4" /> Download
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 };
