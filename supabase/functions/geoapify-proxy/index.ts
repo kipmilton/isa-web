@@ -11,8 +11,9 @@ const KEY = Deno.env.get("GEOAPIFY_API_KEY");
 
 function normalize(props: any) {
   if (!props) return null;
-  const county = (props.county || props.state || "").replace(/ County$/i, "") || undefined;
-  const constituency = props.city || props.district || props.municipality || undefined;
+  // Kenya: Geoapify maps county -> sub-county/constituency, state -> county.
+  const county = (props.state || props.county || "").replace(/ (County|Area)$/i, "") || undefined;
+  const constituency = props.county || props.city || props.district || props.municipality || undefined;
   const ward = props.suburb || props.neighbourhood || props.quarter || props.district || undefined;
   return {
     formatted: props.formatted ?? null,
