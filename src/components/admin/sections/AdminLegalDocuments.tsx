@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import { Loader2, Upload, FileText, ExternalLink } from 'lucide-react';
+import { Loader2, Upload, FileText, ExternalLink, Download } from 'lucide-react';
 import {
   listDocuments,
   uploadDocument,
@@ -16,6 +16,8 @@ import {
   getDocumentUrl,
   formatAcceptedOn,
   LEGAL_DOC_LABELS,
+  listSignedVendorAgreements,
+  getSignedAgreementUrl,
 } from '@/services/legalDocumentService';
 
 const AdminLegalDocuments = () => {
@@ -27,6 +29,8 @@ const AdminLegalDocuments = () => {
   const [version, setVersion] = useState('');
   const [title, setTitle] = useState('');
   const [file, setFile] = useState<File | null>(null);
+  const [signed, setSigned] = useState<any[]>([]);
+  const [signedLoading, setSignedLoading] = useState(true);
 
   const load = async () => {
     setLoading(true);
@@ -35,7 +39,20 @@ const AdminLegalDocuments = () => {
     finally { setLoading(false); }
   };
 
-  useEffect(() => { load(); }, []);
+  const loadSigned = async () => {
+    setSignedLoading(true);
+    try { setSigned(await listSignedVendorAgreements()); }
+    catch (e: any) { toast({ title: 'Could not load signed agreements', description: e.message, variant: 'destructive' }); }
+    finally { setSignedLoading(false); }
+  };
+
+  const downloadSigned = async (path: string) => {
+    const url = await getSignedAgreementUrl(path);
+    if (url) window.open(url, '_blank', 'noopener');
+    else toast({ title: 'Could not open the signed agreement', variant: 'destructive' });
+  };
+
+  useEffect(() => { load(); loadSigned(); }, []);
 
   const handleUpload = async () => {
     if (!file || !version.trim() || !title.trim()) {
@@ -145,6 +162,38 @@ const AdminLegalDocuments = () => {
                       </Button>
                     )}
                   </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Signed vendor agreements</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {signedLoading ? (
+            <div className="flex items-center gap-2 text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</div>
+          ) : signed.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No vendor has signed the agreement yet.</p>
+          ) : (
+            <div className="divide-y">
+              {signed.map((s) => (
+                <div key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div>
+                    <div className="flex items-center gap-2 font-medium">
+                      {s.brand}
+                      {s.version && <Badge variant="outline">v{s.version}</Badge>}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {s.email} · signed as {s.full_legal_name || '—'} · {formatAcceptedOn(s.accepted_at)}
+                    </p>
+                  </div>
+                  <Button variant="outline" size="sm" onClick={() => downloadSigned(s.signed_pdf_path)}>
+                    <Download className="mr-1.5 h-4 w-4" /> Download
+                  </Button>
                 </div>
               ))}
             </div>
