@@ -27,25 +27,35 @@ const Earth = () => {
         return;
       }
 
-      // Check admin roles with suspension check
-      const { data: roleData, error: roleError } = await supabase
+      // Check admin roles — fetch all active roles for this user
+      // (a user may have multiple rows, e.g. main_admin + cto)
+      const { data: rolesData, error: roleError } = await supabase
         .from('admin_roles')
         .select('*')
         .eq('user_id', user.id)
-        .eq('is_active', true)
-        .single();
+        .eq('is_active', true);
 
-      if (roleError || !roleData) {
+      if (roleError || !rolesData || rolesData.length === 0) {
         navigate('/');
         return;
       }
 
-      // Check if suspended
-      if (roleData.is_suspended) {
+      // Prefer executive roles: cto > ceo > main_admin > others
+      const ROLE_PRIORITY = ['cto', 'ceo', 'main_admin'];
+      const activeRoles = rolesData.filter(r => !r.is_suspended);
+      const suspendedOnly = rolesData.every(r => r.is_suspended);
+
+      if (suspendedOnly) {
         setIsSuspended(true);
         setLoading(false);
         return;
       }
+
+      // Pick best role by priority
+      let roleData = activeRoles.find(r => r.role === 'cto')
+        || activeRoles.find(r => r.role === 'ceo')
+        || activeRoles.find(r => r.role === 'main_admin')
+        || activeRoles[0];
 
       // Check if must reset password
       if (roleData.must_reset_password) {

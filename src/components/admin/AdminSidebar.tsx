@@ -30,7 +30,8 @@ import {
   Crown,
   BarChart3,
   Brain,
-  Clock
+  Clock,
+  Users2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -49,11 +50,13 @@ export function AdminSidebar({ activeSection, onSectionChange, onLogout, userNam
 
   const menuItems = [
     { id: 'home', label: 'Overview', icon: Home },
-    { id: 'marketing_manager', label: 'Marketing Manager', icon: BarChart3 },
+    { id: 'employees', label: 'Employees', icon: Users2 },
+    { id: 'team_performance', label: 'Team Performance', icon: TrendingUp },
     { id: 'waitlist', label: 'Waitlist', icon: Clock },
     { id: 'customer-support', label: 'Customer Support', icon: MessageCircle },
     { id: 'style-quiz', label: 'Style Quiz', icon: Star },
     { id: 'trending-posts', label: 'Trending Posts', icon: TrendingUp },
+    { id: 'marketing_manager', label: 'Marketing Manager', icon: BarChart3 },
     { id: 'vendor_manager', label: 'Vendor Manager', icon: UserCheck },
     { id: 'users', label: 'Users', icon: Users },
     { id: 'vendors', label: 'Vendors', icon: Store },
@@ -79,7 +82,6 @@ export function AdminSidebar({ activeSection, onSectionChange, onLogout, userNam
     { id: 'legal_documents', label: 'Legal Documents', icon: FileText },
     { id: 'moderation', label: 'Chat Moderation', icon: Shield },
     { id: 'ai_settings', label: 'AI Settings', icon: Brain },
-    { id: 'team_performance', label: 'Team Performance', icon: TrendingUp },
     { id: 'comment_moderation', label: 'Comment Moderation', icon: MessageSquare },
     { id: 'settings', label: 'Settings', icon: Settings },
   ];
@@ -106,7 +108,10 @@ export function AdminSidebar({ activeSection, onSectionChange, onLogout, userNam
               <p className="text-sm text-gray-600 truncate">{userName}</p>
               {userRole && (
                 <p className="text-xs text-gray-500 capitalize">
-                  {userRole.replace('_', ' ')}
+                  {userRole === 'ceo' ? 'CEO & Co-Founder'
+                    : userRole === 'cto' ? 'CTO & Co-Founder'
+                    : userRole === 'main_admin' ? 'Main Admin'
+                    : userRole.replace(/_/g, ' ')}
                 </p>
               )}
             </div>

@@ -226,9 +226,16 @@ const AdminManagement = ({ currentUserId }: { currentUserId: string }) => {
                     <SelectValue placeholder="Select a role" />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="ceo">CEO – Chief Executive Officer</SelectItem>
+                    <SelectItem value="cto">CTO – Chief Technology Officer</SelectItem>
+                    <SelectItem value="main_admin">Main Admin</SelectItem>
+                    <SelectItem value="vendor_manager">Vendor Manager</SelectItem>
+                    <SelectItem value="digital_marketing_manager">Social Media / Marketing Manager</SelectItem>
                     <SelectItem value="vendor_admin">Vendor Admin</SelectItem>
                     <SelectItem value="customer_service_admin">Customer Service Admin</SelectItem>
                     <SelectItem value="order_admin">Order Admin</SelectItem>
+                    <SelectItem value="vendor_approver">Vendor Approver</SelectItem>
+                    <SelectItem value="product_approver">Product Approver</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
