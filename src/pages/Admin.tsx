@@ -16,34 +16,38 @@ const Admin = () => {
 
   const checkUser = async () => {
     try {
-      const { data: { user }, error } = await supabase.auth.getUser();
-      
-      if (error || !user) {
+      const { data: { session } } = await supabase.auth.getSession();
+      const authUser = session?.user;
+
+      if (!authUser) {
         navigate('/');
         return;
       }
 
-      // Check admin_roles table for admin access - query all then filter client-side to avoid RLS issues
-      const { data: adminRoles, error: adminError } = await supabase
-        .from('admin_roles')
-        .select('*')
-        .eq('user_id', user.id);
+      // Employee directory is the source of truth for admin access.
+      const [{ data: effectiveRole }, { data: employee }, { data: adminRows }] = await Promise.all([
+        supabase.rpc('get_effective_admin_role', { _user_id: authUser.id }),
+        supabase
+          .from('employees')
+          .select('employee_id, employee_role, job_title, department, status, first_name, last_name')
+          .eq('user_id', authUser.id)
+          .maybeSingle(),
+        supabase.from('admin_roles').select('*').eq('user_id', authUser.id),
+      ]);
 
-      console.log('Admin roles query result:', { adminRoles, adminError });
-
-      // Filter results client-side to avoid RLS policy issues
-      const adminRole = adminRoles?.find(role => 
-        role.is_active === true && 
-        role.is_suspended === false
+      const adminRow = (adminRows || []).find(
+        (r: any) => r.is_active === true && r.is_suspended !== true
       );
 
-      if (adminError || !adminRole) {
-        // Fallback: check profiles
+      const role = effectiveRole || adminRow?.role || null;
+
+      if (!role) {
+        // Last-resort fallback for legacy admin profiles
         const { data: profile } = await supabase
           .from('profiles')
           .select('user_type')
-          .eq('id', user.id)
-          .single();
+          .eq('id', authUser.id)
+          .maybeSingle();
 
         if (profile?.user_type !== 'admin') {
           navigate('/');
@@ -51,14 +55,20 @@ const Admin = () => {
         }
       }
 
+      const displayName =
+        [employee?.first_name, employee?.last_name].filter(Boolean).join(' ') ||
+        authUser.email?.split('@')[0] ||
+        'Admin';
+
       setUser({
-        id: user.id,
-        email: user.email,
-        name: user.email?.split('@')[0] || 'Admin',
-        adminRole: adminRole || { role: 'main_admin' }
+        id: authUser.id,
+        email: authUser.email,
+        name: displayName,
+        employee,
+        adminRole: { ...(adminRow || {}), role: role || 'main_admin' },
       });
     } catch (error) {
-      console.error('Error checking user:', error);
+      console.error('Error checking admin access:', error);
       navigate('/');
     } finally {
       setLoading(false);
@@ -72,10 +82,10 @@ const Admin = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="flex items-center space-x-2">
-          <Loader2 className="w-8 h-8 animate-spin" />
-          <span>Loading...</span>
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+        <div className="flex items-center space-x-2 text-slate-600">
+          <Loader2 className="w-6 h-6 animate-spin" />
+          <span className="text-sm">Loading your workspace…</span>
         </div>
       </div>
     );
@@ -86,8 +96,8 @@ const Admin = () => {
   }
 
   return (
-    <AdminDashboard 
-      user={user} 
+    <AdminDashboard
+      user={user}
       onLogout={handleLogout}
       adminRole={user.adminRole}
       mustResetPassword={user.adminRole?.must_reset_password}
