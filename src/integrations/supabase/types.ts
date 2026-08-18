@@ -5600,7 +5600,13 @@ export type Database = {
           created_at: string | null
           id: string
           mpesa_number: string
+          paid_at: string | null
           processed_at: string | null
+          reason: string | null
+          request_type: string
+          review_notes: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
           status: string
           updated_at: string | null
           vendor_id: string
@@ -5610,7 +5616,13 @@ export type Database = {
           created_at?: string | null
           id?: string
           mpesa_number: string
+          paid_at?: string | null
           processed_at?: string | null
+          reason?: string | null
+          request_type?: string
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           status?: string
           updated_at?: string | null
           vendor_id: string
@@ -5620,7 +5632,13 @@ export type Database = {
           created_at?: string | null
           id?: string
           mpesa_number?: string
+          paid_at?: string | null
           processed_at?: string | null
+          reason?: string | null
+          request_type?: string
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           status?: string
           updated_at?: string | null
           vendor_id?: string
@@ -5720,6 +5738,7 @@ export type Database = {
         Args: { v_vendor_id: string }
         Returns: boolean
       }
+      admin_capable_role: { Args: { _role: string }; Returns: boolean }
       admin_reactivate_vendor: {
         Args: { v_vendor_id: string }
         Returns: boolean
@@ -5820,6 +5839,7 @@ export type Database = {
         }[]
       }
       get_current_user_role: { Args: never; Returns: string }
+      get_effective_admin_role: { Args: { _user_id?: string }; Returns: string }
       get_return_counts: {
         Args: never
         Returns: {
