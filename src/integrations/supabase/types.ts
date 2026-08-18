@@ -1578,6 +1578,47 @@ export type Database = {
           },
         ]
       }
+      employee_audit_log: {
+        Row: {
+          action: string
+          changed_by: string | null
+          created_at: string
+          employee_id: string
+          id: string
+          new_values: Json | null
+          notes: string | null
+          old_values: Json | null
+        }
+        Insert: {
+          action: string
+          changed_by?: string | null
+          created_at?: string
+          employee_id: string
+          id?: string
+          new_values?: Json | null
+          notes?: string | null
+          old_values?: Json | null
+        }
+        Update: {
+          action?: string
+          changed_by?: string | null
+          created_at?: string
+          employee_id?: string
+          id?: string
+          new_values?: Json | null
+          notes?: string | null
+          old_values?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_audit_log_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       employee_targets_config: {
         Row: {
           created_at: string
@@ -1604,6 +1645,77 @@ export type Database = {
           target_value?: number
         }
         Relationships: []
+      }
+      employees: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          department: string | null
+          employee_id: string
+          employee_role: string
+          employment_type: string
+          end_date: string | null
+          first_name: string | null
+          id: string
+          job_title: string | null
+          last_name: string | null
+          manager_id: string | null
+          notes: string | null
+          phone: string | null
+          start_date: string | null
+          status: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          department?: string | null
+          employee_id: string
+          employee_role: string
+          employment_type?: string
+          end_date?: string | null
+          first_name?: string | null
+          id?: string
+          job_title?: string | null
+          last_name?: string | null
+          manager_id?: string | null
+          notes?: string | null
+          phone?: string | null
+          start_date?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          department?: string | null
+          employee_id?: string
+          employee_role?: string
+          employment_type?: string
+          end_date?: string | null
+          first_name?: string | null
+          id?: string
+          job_title?: string | null
+          last_name?: string | null
+          manager_id?: string | null
+          notes?: string | null
+          phone?: string | null
+          start_date?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employees_manager_id_fkey"
+            columns: ["manager_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       enterprise_contact_requests: {
         Row: {
@@ -5638,6 +5750,7 @@ export type Database = {
         Args: { lat1: number; lat2: number; lng1: number; lng2: number }
         Returns: number
       }
+      can_manage_employees: { Args: { _user_id?: string }; Returns: boolean }
       check_admin_access: {
         Args: { _required_role?: string; _user_id: string }
         Returns: boolean
@@ -5661,6 +5774,7 @@ export type Database = {
         Args: { _created_by: string; _email: string; _role: string }
         Returns: Json
       }
+      create_ceo_employee_record: { Args: never; Returns: string }
       debug_admin_roles: {
         Args: { user_uuid: string }
         Returns: {
@@ -5685,6 +5799,7 @@ export type Database = {
       disable_customer_premium: { Args: never; Returns: undefined }
       enable_customer_premium: { Args: never; Returns: undefined }
       generate_completion_code: { Args: never; Returns: string }
+      generate_employee_id: { Args: never; Returns: string }
       generate_order_number: { Args: never; Returns: string }
       generate_product_sku: {
         Args: {
@@ -5774,6 +5889,8 @@ export type Database = {
       is_admin_for_chat: { Args: { _uid?: string }; Returns: boolean }
       is_admin_for_reviews: { Args: never; Returns: boolean }
       is_admin_user: { Args: { _user_id?: string }; Returns: boolean }
+      is_ceo: { Args: { _user_id?: string }; Returns: boolean }
+      is_cto: { Args: { _user_id?: string }; Returns: boolean }
       is_main_admin: { Args: { _user_id?: string }; Returns: boolean }
       is_main_admin_for_roles: { Args: never; Returns: boolean }
       is_user_suspended: { Args: { user_uuid: string }; Returns: boolean }
@@ -5858,6 +5975,41 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      rpc_create_employee: {
+        Args: {
+          p_department?: string
+          p_employee_role: string
+          p_employment_type?: string
+          p_end_date?: string
+          p_first_name?: string
+          p_job_title?: string
+          p_last_name?: string
+          p_notes?: string
+          p_phone?: string
+          p_start_date?: string
+          p_status?: string
+          p_user_id?: string
+        }
+        Returns: Json
+      }
+      rpc_update_employee_info: {
+        Args: {
+          p_department?: string
+          p_employee_id: string
+          p_employment_type?: string
+          p_first_name?: string
+          p_job_title?: string
+          p_last_name?: string
+          p_manager_id?: string
+          p_notes?: string
+          p_phone?: string
+        }
+        Returns: Json
+      }
+      rpc_update_employee_status: {
+        Args: { p_employee_id: string; p_notes?: string; p_status: string }
+        Returns: Json
       }
       toggle_admin_suspension: {
         Args: { _suspend: boolean; _suspended_by: string; _user_id: string }
