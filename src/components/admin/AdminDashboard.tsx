@@ -267,11 +267,8 @@ const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminD
                             setPreviewRole(r.value);
                             setShowRolePicker(false);
                             // Jump to the default section for this role
-                            setActiveSection(
-                              r.value === 'vendor_manager' ? 'vendor_manager'
-                              : r.value === 'digital_marketing_manager' ? 'marketing_manager'
-                              : 'home'
-                            );
+                            setActiveSection(defaultSectionFor(r.value));
+
                           }}
                           className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 transition-colors ${
                             previewRole === r.value ? 'bg-amber-50 text-amber-800 font-medium' : 'text-gray-700'
