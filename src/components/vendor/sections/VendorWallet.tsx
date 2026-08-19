@@ -163,14 +163,56 @@ const VendorWallet = ({ vendorId }: VendorWalletProps) => {
     toast({ title: "Payout method updated", description: "Your future automatic payouts will go to this number." });
   };
 
+  const submitEarlyRequest = async () => {
+    const amount = Number(requestAmount);
+    if (!mpesaNumber) {
+      toast({ title: "Add a payout number", description: "Set up your M-Pesa number first.", variant: "destructive" });
+      return;
+    }
+    if (!amount || amount <= 0) {
+      toast({ title: "Enter an amount", description: "Amount must be greater than zero.", variant: "destructive" });
+      return;
+    }
+    if (amount > balance.available) {
+      toast({ title: "Amount too high", description: "You can't request more than your available balance.", variant: "destructive" });
+      return;
+    }
+
+    setRequesting(true);
+    const { error } = await supabase.from('withdrawals').insert({
+      vendor_id: vendorId,
+      amount,
+      mpesa_number: mpesaNumber,
+      status: 'pending',
+      request_type: 'early',
+      reason: requestReason || null,
+    });
+    setRequesting(false);
+
+    if (error) {
+      toast({ title: "Request failed", description: error.message, variant: "destructive" });
+      return;
+    }
+
+    setIsRequestOpen(false);
+    setRequestAmount("");
+    setRequestReason("");
+    toast({ title: "Request submitted", description: "Our finance team will review it shortly." });
+    fetchPayouts();
+    fetchWalletData();
+  };
+
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'completed': return <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100">Paid</Badge>;
-      case 'pending':   return <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100">Processing</Badge>;
+      case 'approved':  return <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100">Approved</Badge>;
+      case 'pending':   return <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100">Under review</Badge>;
+      case 'rejected':  return <Badge className="bg-red-100 text-red-700 hover:bg-red-100">Rejected</Badge>;
       case 'failed':    return <Badge className="bg-red-100 text-red-700 hover:bg-red-100">Failed</Badge>;
       default:          return <Badge variant="secondary">{status}</Badge>;
     }
   };
+
 
   const maskedMpesa = mpesaNumber
     ? mpesaNumber.replace(/^(\+?\d{3})\d+(\d{3})$/, '$1••••$2')
