@@ -94,14 +94,23 @@ const VendorWallet = ({ vendorId }: VendorWalletProps) => {
 
     const { data: paid } = await supabase
       .from('withdrawals')
-      .select('amount')
+      .select('amount, status')
       .eq('vendor_id', vendorId)
-      .eq('status', 'completed');
-    const paidOut = paid?.reduce((s, w) => s + Number(w.amount), 0) || 0;
-    available = Math.max(0, available - paidOut);
+      .in('status', ['completed', 'pending', 'approved']);
+
+    const paidOut = (paid || [])
+      .filter((w: any) => w.status === 'completed')
+      .reduce((s: number, w: any) => s + Number(w.amount), 0);
+    const reserved = (paid || [])
+      .filter((w: any) => w.status !== 'completed')
+      .reduce((s: number, w: any) => s + Number(w.amount), 0);
+
+    available = Math.max(0, available - paidOut - reserved);
 
     setBalance({ available, pending, lifetime });
+    setReservedAmount(reserved);
   };
+
 
   const fetchPayouts = async () => {
     const { data, error } = await supabase
