@@ -203,7 +203,7 @@ const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminD
           window.location.reload();
         }}
       />
-      <div className="flex h-screen bg-gray-50">
+      <div className="flex h-screen bg-slate-50">
         <AdminSidebar
           activeSection={activeSection}
           onSectionChange={setActiveSection}
@@ -213,9 +213,11 @@ const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminD
             : (user?.name || 'Admin')
           }
           userRole={effectiveRole}
+          employeeId={user?.employee?.employee_id}
           canAccessSection={canAccessSection}
         />
         <main className="flex-1 overflow-y-auto flex flex-col">
+
 
           {/* ── Preview Mode Banner ── only shown to main_admin/CTO */}
           {isSuperAdmin && (
