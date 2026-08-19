@@ -90,9 +90,23 @@ const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminD
 
 
   const renderContent = () => {
+    if (!canAccessSection(activeSection)) {
+      return (
+        <div className="max-w-md mx-auto text-center py-24">
+          <h2 className="text-lg font-semibold text-slate-900">Restricted section</h2>
+          <p className="mt-2 text-sm text-slate-500">
+            Your role ({roleLabel(effectiveRole)}) doesn't have access to this area.
+          </p>
+        </div>
+      );
+    }
+
     switch (activeSection) {
       case "home":
         return <AdminHome />;
+      case "withdrawal_requests":
+        return <AdminWithdrawalRequests currentUserId={user.id} role={effectiveRole} />;
+
       case "employees":
         return <EmployeeManagement currentUserId={user.id} adminRole={adminRole} />;
       case "users":
