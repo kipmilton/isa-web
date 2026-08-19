@@ -43,12 +43,20 @@ function getNextPayoutDate(from: Date = new Date()): Date {
 
 const VendorWallet = ({ vendorId }: VendorWalletProps) => {
   const [balance, setBalance] = useState({ available: 0, pending: 0, lifetime: 0 });
+  const [reservedAmount, setReservedAmount] = useState(0);
   const [payouts, setPayouts] = useState<Payout[]>([]);
   const [mpesaNumber, setMpesaNumber] = useState("");
   const [editingMpesa, setEditingMpesa] = useState("");
   const [isMethodDialogOpen, setIsMethodDialogOpen] = useState(false);
+  const [isRequestOpen, setIsRequestOpen] = useState(false);
+  const [requestAmount, setRequestAmount] = useState("");
+  const [requestReason, setRequestReason] = useState("");
+  const [requesting, setRequesting] = useState(false);
   const [saving, setSaving] = useState(false);
   const { toast } = useToast();
+
+  const pendingRequest = payouts.find((p: any) => p.status === 'pending' || p.status === 'approved');
+
 
   const nextPayout = getNextPayoutDate();
   const daysUntil = differenceInCalendarDays(nextPayout, new Date());
