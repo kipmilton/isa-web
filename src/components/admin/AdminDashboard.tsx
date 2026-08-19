@@ -36,13 +36,22 @@ import AdminTeamPerformance from "./sections/AdminTeamPerformance";
 import AdminCommentModeration from "./sections/AdminCommentModeration";
 import AdminLegalDocuments from "./sections/AdminLegalDocuments";
 import EmployeeManagement from "./sections/EmployeeManagement";
+import AdminWithdrawalRequests from "./sections/AdminWithdrawalRequests";
 import PasswordResetDialog from "./PasswordResetDialog";
+import {
+  canRoleAccess,
+  defaultSectionForRole as defaultSectionFor,
+  roleLabel,
+  FULL_ACCESS_ROLES,
+} from "@/lib/adminPermissions";
+
 interface AdminDashboardProps {
   user: any;
   onLogout: () => void;
   mustResetPassword?: boolean;
   adminRole?: any;
 }
+
 
 const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminDashboardProps) => {
   const isSuperAdmin = adminRole?.role === 'main_admin' || adminRole?.role === 'cto';
