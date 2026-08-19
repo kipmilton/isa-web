@@ -43,12 +43,20 @@ function getNextPayoutDate(from: Date = new Date()): Date {
 
 const VendorWallet = ({ vendorId }: VendorWalletProps) => {
   const [balance, setBalance] = useState({ available: 0, pending: 0, lifetime: 0 });
+  const [reservedAmount, setReservedAmount] = useState(0);
   const [payouts, setPayouts] = useState<Payout[]>([]);
   const [mpesaNumber, setMpesaNumber] = useState("");
   const [editingMpesa, setEditingMpesa] = useState("");
   const [isMethodDialogOpen, setIsMethodDialogOpen] = useState(false);
+  const [isRequestOpen, setIsRequestOpen] = useState(false);
+  const [requestAmount, setRequestAmount] = useState("");
+  const [requestReason, setRequestReason] = useState("");
+  const [requesting, setRequesting] = useState(false);
   const [saving, setSaving] = useState(false);
   const { toast } = useToast();
+
+  const pendingRequest = payouts.find((p: any) => p.status === 'pending' || p.status === 'approved');
+
 
   const nextPayout = getNextPayoutDate();
   const daysUntil = differenceInCalendarDays(nextPayout, new Date());
@@ -94,14 +102,23 @@ const VendorWallet = ({ vendorId }: VendorWalletProps) => {
 
     const { data: paid } = await supabase
       .from('withdrawals')
-      .select('amount')
+      .select('amount, status')
       .eq('vendor_id', vendorId)
-      .eq('status', 'completed');
-    const paidOut = paid?.reduce((s, w) => s + Number(w.amount), 0) || 0;
-    available = Math.max(0, available - paidOut);
+      .in('status', ['completed', 'pending', 'approved']);
+
+    const paidOut = (paid || [])
+      .filter((w: any) => w.status === 'completed')
+      .reduce((s: number, w: any) => s + Number(w.amount), 0);
+    const reserved = (paid || [])
+      .filter((w: any) => w.status !== 'completed')
+      .reduce((s: number, w: any) => s + Number(w.amount), 0);
+
+    available = Math.max(0, available - paidOut - reserved);
 
     setBalance({ available, pending, lifetime });
+    setReservedAmount(reserved);
   };
+
 
   const fetchPayouts = async () => {
     const { data, error } = await supabase
@@ -146,14 +163,56 @@ const VendorWallet = ({ vendorId }: VendorWalletProps) => {
     toast({ title: "Payout method updated", description: "Your future automatic payouts will go to this number." });
   };
 
+  const submitEarlyRequest = async () => {
+    const amount = Number(requestAmount);
+    if (!mpesaNumber) {
+      toast({ title: "Add a payout number", description: "Set up your M-Pesa number first.", variant: "destructive" });
+      return;
+    }
+    if (!amount || amount <= 0) {
+      toast({ title: "Enter an amount", description: "Amount must be greater than zero.", variant: "destructive" });
+      return;
+    }
+    if (amount > balance.available) {
+      toast({ title: "Amount too high", description: "You can't request more than your available balance.", variant: "destructive" });
+      return;
+    }
+
+    setRequesting(true);
+    const { error } = await supabase.from('withdrawals').insert({
+      vendor_id: vendorId,
+      amount,
+      mpesa_number: mpesaNumber,
+      status: 'pending',
+      request_type: 'early',
+      reason: requestReason || null,
+    });
+    setRequesting(false);
+
+    if (error) {
+      toast({ title: "Request failed", description: error.message, variant: "destructive" });
+      return;
+    }
+
+    setIsRequestOpen(false);
+    setRequestAmount("");
+    setRequestReason("");
+    toast({ title: "Request submitted", description: "Our finance team will review it shortly." });
+    fetchPayouts();
+    fetchWalletData();
+  };
+
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'completed': return <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100">Paid</Badge>;
-      case 'pending':   return <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100">Processing</Badge>;
+      case 'approved':  return <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100">Approved</Badge>;
+      case 'pending':   return <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100">Under review</Badge>;
+      case 'rejected':  return <Badge className="bg-red-100 text-red-700 hover:bg-red-100">Rejected</Badge>;
       case 'failed':    return <Badge className="bg-red-100 text-red-700 hover:bg-red-100">Failed</Badge>;
       default:          return <Badge variant="secondary">{status}</Badge>;
     }
   };
+
 
   const maskedMpesa = mpesaNumber
     ? mpesaNumber.replace(/^(\+?\d{3})\d+(\d{3})$/, '$1••••$2')

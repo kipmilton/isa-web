@@ -36,7 +36,15 @@ import AdminTeamPerformance from "./sections/AdminTeamPerformance";
 import AdminCommentModeration from "./sections/AdminCommentModeration";
 import AdminLegalDocuments from "./sections/AdminLegalDocuments";
 import EmployeeManagement from "./sections/EmployeeManagement";
+import AdminWithdrawalRequests from "./sections/AdminWithdrawalRequests";
 import PasswordResetDialog from "./PasswordResetDialog";
+import {
+  canRoleAccess,
+  defaultSectionForRole as defaultSectionFor,
+  roleLabel,
+  FULL_ACCESS_ROLES,
+} from "@/lib/adminPermissions";
+
 interface AdminDashboardProps {
   user: any;
   onLogout: () => void;
@@ -44,8 +52,10 @@ interface AdminDashboardProps {
   adminRole?: any;
 }
 
+
 const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminDashboardProps) => {
-  const isSuperAdmin = adminRole?.role === 'main_admin' || adminRole?.role === 'cto';
+  const realRole = adminRole?.role;
+  const isSuperAdmin = FULL_ACCESS_ROLES.includes(realRole);
 
   // Preview mode — lets main_admin/CTO simulate any role's view
   // purely cosmetic: no real permissions are changed
@@ -53,67 +63,50 @@ const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminD
   const [showRolePicker, setShowRolePicker] = useState(false);
 
   // Effective role: use preview override when active, otherwise real role
-  const effectiveRole = previewRole ?? adminRole?.role;
+  const effectiveRole = previewRole ?? realRole;
 
-  const defaultSectionForRole = () => {
-    const role = effectiveRole;
-    if (role === 'vendor_manager') return 'vendor_manager';
-    if (role === 'digital_marketing_manager') return 'marketing_manager';
-    if (role === 'vendor_admin') return 'vendors';
-    if (role === 'customer_service_admin') return 'customer_support';
-    if (role === 'order_admin') return 'orders';
-    return 'home';
-  };
-
-  const [activeSection, setActiveSection] = useState(defaultSectionForRole());
+  const [activeSection, setActiveSection] = useState(() => defaultSectionFor(realRole));
 
   const exitPreview = () => {
     setPreviewRole(null);
     setShowRolePicker(false);
-    // Reset to default landing section for the real role
-    const realDefault = adminRole?.role === 'vendor_manager' ? 'vendor_manager'
-      : adminRole?.role === 'digital_marketing_manager' ? 'marketing_manager'
-      : 'home';
-    setActiveSection(realDefault);
+    setActiveSection(defaultSectionFor(realRole));
   };
 
   const PREVIEWABLE_ROLES = [
     { value: 'ceo',                       label: 'CEO & Co-Founder' },
+    { value: 'product_manager',           label: 'Product Manager' },
     { value: 'vendor_manager',            label: 'Vendor Manager' },
     { value: 'digital_marketing_manager', label: 'Social Media Manager' },
     { value: 'vendor_admin',              label: 'Vendor Admin' },
     { value: 'customer_service_admin',    label: 'Customer Service Admin' },
-    { value: 'order_admin',              label: 'Order Admin' },
+    { value: 'order_admin',               label: 'Order Admin' },
   ];
 
   const [showPasswordReset, setShowPasswordReset] = useState(mustResetPassword || false);
 
   // Filter sections based on role (uses effectiveRole so preview mode works)
-  const canAccessSection = (section: string) => {
-    // main_admin and cto always have full access (unless previewing)
-    if (!previewRole && (adminRole?.role === 'main_admin' || adminRole?.role === 'cto')) return true;
+  const canAccessSection = (section: string) => canRoleAccess(effectiveRole, section);
 
-    const rolePermissions: Record<string, string[]> = {
-      // Executive roles (CEO/CTO see overview data)
-      'ceo': [
-        'home', 'employees', 'team_performance', 'orders', 'payments', 'vendors', 'users',
-        'subscriptions', 'loyalty', 'waitlist', 'settings',
-      ],
-      // Operational roles (no overview access, landing is their primary work screen)
-      'vendor_admin': ['vendors', 'products', 'tickets', 'vendor_guidelines', 'sku_search', 'orders', 'returns', 'training', 'settings'],
-      'customer_service_admin': ['vendors', 'tickets', 'customer_support', 'returns', 'moderation'],
-      'order_admin': ['orders', 'products', 'returns', 'sku_search', 'moderation'],
-      'vendor_manager': ['vendors', 'products', 'tickets', 'vendor_guidelines', 'sku_search', 'orders', 'returns', 'training', 'settings', 'vendor_manager', 'product_approvals', 'waitlist'],
-      'digital_marketing_manager': ['marketing_manager', 'waitlist', 'style-quiz', 'customer-support', 'trending-posts', 'settings'],
-    };
-
-    return rolePermissions[effectiveRole]?.includes(section) || false;
-  };
 
   const renderContent = () => {
+    if (!canAccessSection(activeSection)) {
+      return (
+        <div className="max-w-md mx-auto text-center py-24">
+          <h2 className="text-lg font-semibold text-slate-900">Restricted section</h2>
+          <p className="mt-2 text-sm text-slate-500">
+            Your role ({roleLabel(effectiveRole)}) doesn't have access to this area.
+          </p>
+        </div>
+      );
+    }
+
     switch (activeSection) {
       case "home":
         return <AdminHome />;
+      case "withdrawal_requests":
+        return <AdminWithdrawalRequests currentUserId={user.id} role={effectiveRole} />;
+
       case "employees":
         return <EmployeeManagement currentUserId={user.id} adminRole={adminRole} />;
       case "users":
@@ -210,7 +203,7 @@ const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminD
           window.location.reload();
         }}
       />
-      <div className="flex h-screen bg-gray-50">
+      <div className="flex h-screen bg-slate-50">
         <AdminSidebar
           activeSection={activeSection}
           onSectionChange={setActiveSection}
@@ -220,9 +213,11 @@ const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminD
             : (user?.name || 'Admin')
           }
           userRole={effectiveRole}
+          employeeId={user?.employee?.employee_id}
           canAccessSection={canAccessSection}
         />
         <main className="flex-1 overflow-y-auto flex flex-col">
+
 
           {/* ── Preview Mode Banner ── only shown to main_admin/CTO */}
           {isSuperAdmin && (
@@ -272,11 +267,8 @@ const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminD
                             setPreviewRole(r.value);
                             setShowRolePicker(false);
                             // Jump to the default section for this role
-                            setActiveSection(
-                              r.value === 'vendor_manager' ? 'vendor_manager'
-                              : r.value === 'digital_marketing_manager' ? 'marketing_manager'
-                              : 'home'
-                            );
+                            setActiveSection(defaultSectionFor(r.value));
+
                           }}
                           className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 transition-colors ${
                             previewRole === r.value ? 'bg-amber-50 text-amber-800 font-medium' : 'text-gray-700'
