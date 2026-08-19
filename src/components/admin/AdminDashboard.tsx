@@ -54,7 +54,8 @@ interface AdminDashboardProps {
 
 
 const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminDashboardProps) => {
-  const isSuperAdmin = adminRole?.role === 'main_admin' || adminRole?.role === 'cto';
+  const realRole = adminRole?.role;
+  const isSuperAdmin = FULL_ACCESS_ROLES.includes(realRole);
 
   // Preview mode — lets main_admin/CTO simulate any role's view
   // purely cosmetic: no real permissions are changed
@@ -62,62 +63,31 @@ const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminD
   const [showRolePicker, setShowRolePicker] = useState(false);
 
   // Effective role: use preview override when active, otherwise real role
-  const effectiveRole = previewRole ?? adminRole?.role;
+  const effectiveRole = previewRole ?? realRole;
 
-  const defaultSectionForRole = () => {
-    const role = effectiveRole;
-    if (role === 'vendor_manager') return 'vendor_manager';
-    if (role === 'digital_marketing_manager') return 'marketing_manager';
-    if (role === 'vendor_admin') return 'vendors';
-    if (role === 'customer_service_admin') return 'customer_support';
-    if (role === 'order_admin') return 'orders';
-    return 'home';
-  };
-
-  const [activeSection, setActiveSection] = useState(defaultSectionForRole());
+  const [activeSection, setActiveSection] = useState(() => defaultSectionFor(realRole));
 
   const exitPreview = () => {
     setPreviewRole(null);
     setShowRolePicker(false);
-    // Reset to default landing section for the real role
-    const realDefault = adminRole?.role === 'vendor_manager' ? 'vendor_manager'
-      : adminRole?.role === 'digital_marketing_manager' ? 'marketing_manager'
-      : 'home';
-    setActiveSection(realDefault);
+    setActiveSection(defaultSectionFor(realRole));
   };
 
   const PREVIEWABLE_ROLES = [
     { value: 'ceo',                       label: 'CEO & Co-Founder' },
+    { value: 'product_manager',           label: 'Product Manager' },
     { value: 'vendor_manager',            label: 'Vendor Manager' },
     { value: 'digital_marketing_manager', label: 'Social Media Manager' },
     { value: 'vendor_admin',              label: 'Vendor Admin' },
     { value: 'customer_service_admin',    label: 'Customer Service Admin' },
-    { value: 'order_admin',              label: 'Order Admin' },
+    { value: 'order_admin',               label: 'Order Admin' },
   ];
 
   const [showPasswordReset, setShowPasswordReset] = useState(mustResetPassword || false);
 
   // Filter sections based on role (uses effectiveRole so preview mode works)
-  const canAccessSection = (section: string) => {
-    // main_admin and cto always have full access (unless previewing)
-    if (!previewRole && (adminRole?.role === 'main_admin' || adminRole?.role === 'cto')) return true;
+  const canAccessSection = (section: string) => canRoleAccess(effectiveRole, section);
 
-    const rolePermissions: Record<string, string[]> = {
-      // Executive roles (CEO/CTO see overview data)
-      'ceo': [
-        'home', 'employees', 'team_performance', 'orders', 'payments', 'vendors', 'users',
-        'subscriptions', 'loyalty', 'waitlist', 'settings',
-      ],
-      // Operational roles (no overview access, landing is their primary work screen)
-      'vendor_admin': ['vendors', 'products', 'tickets', 'vendor_guidelines', 'sku_search', 'orders', 'returns', 'training', 'settings'],
-      'customer_service_admin': ['vendors', 'tickets', 'customer_support', 'returns', 'moderation'],
-      'order_admin': ['orders', 'products', 'returns', 'sku_search', 'moderation'],
-      'vendor_manager': ['vendors', 'products', 'tickets', 'vendor_guidelines', 'sku_search', 'orders', 'returns', 'training', 'settings', 'vendor_manager', 'product_approvals', 'waitlist'],
-      'digital_marketing_manager': ['marketing_manager', 'waitlist', 'style-quiz', 'customer-support', 'trending-posts', 'settings'],
-    };
-
-    return rolePermissions[effectiveRole]?.includes(section) || false;
-  };
 
   const renderContent = () => {
     switch (activeSection) {
