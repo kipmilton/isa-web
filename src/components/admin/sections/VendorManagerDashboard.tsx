@@ -188,8 +188,28 @@ export default function VendorManagerDashboard({ userId, adminView = false }: Pr
         >
           <div className="md:col-span-2">
             <h3 className="font-semibold mb-1">Log a vendor interaction</h3>
-            <p className="text-sm text-gray-500">Saved under your account for Month {month}.</p>
+            <p className="text-sm text-gray-500">
+              Saved under your account for Month {month === "all" ? formMonth : month}.
+            </p>
           </div>
+          {month === "all" && (
+            <div className="space-y-1 md:col-span-2">
+              <Label>Log into month</Label>
+              <Select
+                value={String(formMonth)}
+                onValueChange={(v) => setFormMonth(Number(v) as 1 | 2 | 3)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="1">Month 1</SelectItem>
+                  <SelectItem value="2">Month 2</SelectItem>
+                  <SelectItem value="3">Month 3</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           <div className="space-y-1">
             <Label>Brand name</Label>
             <Input
