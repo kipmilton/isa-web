@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
-import { Wallet, CalendarClock, Sparkles, ShieldCheck, Pencil, Info, TrendingUp } from "lucide-react";
+import { Wallet, CalendarClock, Sparkles, ShieldCheck, Pencil, Info, TrendingUp, Zap } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format, differenceInCalendarDays } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
