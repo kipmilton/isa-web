@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/select";
 import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import MonthSwitcher from "@/components/employee/MonthSwitcher";
+import MonthSwitcher, { MonthValue } from "@/components/employee/MonthSwitcher";
 import KpiCard from "@/components/employee/KpiCard";
 
 const CATEGORIES = [
