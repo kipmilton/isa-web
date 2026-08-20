@@ -255,12 +255,14 @@ const VendorDashboard = ({ user, onLogout }: VendorDashboardProps) => {
       case "agreement":
         return <VendorAgreement userId={user.id} email={user.email} />;
       case "payments":
+        // Payments were merged into Wallet — keep the route working for old links.
         return (
           <div>
             <UpgradeButton />
-            <VendorPayments vendorId={user.id} />
+            <VendorWallet vendorId={user.id} />
           </div>
         );
+
       case "reviews":
         return (
           <div className="space-y-6">
