@@ -90,19 +90,24 @@ export default function VendorManagerDashboard({ userId, adminView = false }: Pr
     setLogs(data || []);
   };
 
+  const target = (key: string) =>
+    month === "all"
+      ? [1, 2, 3].reduce((s, m) => s + (targets[`${m}_${key}`] || 0), 0)
+      : targets[`${month}_${key}`] || 0;
+
   const kpis = useMemo(() => {
     const onboarded = logs.filter((l) => l.status === "onboarded").length;
     const accepted = logs.filter((l) => l.status === "accepted").length;
     const refused = logs.filter((l) => l.status === "refused").length;
     const outreach = logs.reduce((s, l) => s + (l.outreach_count || 0), 0);
-    const onboardTarget = targets[`${month}_onboarded`] || 0;
+    const onboardTarget = target("onboarded");
     return {
       logged: logs.length,
       onboarded,
       onboardTarget,
       remaining: Math.max(0, onboardTarget - onboarded),
       outreach,
-      outreachTarget: targets[`${month}_outreach`] || 0,
+      outreachTarget: target("outreach"),
       accepted,
       refused,
     };
@@ -117,7 +122,7 @@ export default function VendorManagerDashboard({ userId, adminView = false }: Pr
     setSaving(true);
     const { error } = await (supabase as any).from("vendor_manager_logs").insert({
       user_id: userId,
-      month,
+      month: month === "all" ? formMonth : month,
       ...form,
       outreach_count: Number(form.outreach_count) || 0,
     });
