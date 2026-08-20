@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/select";
 import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import MonthSwitcher from "@/components/employee/MonthSwitcher";
+import MonthSwitcher, { MonthValue } from "@/components/employee/MonthSwitcher";
 import KpiCard from "@/components/employee/KpiCard";
 
 const CATEGORIES = [
@@ -41,7 +41,8 @@ interface Props {
 }
 
 export default function VendorManagerDashboard({ userId, adminView = false }: Props) {
-  const [month, setMonth] = useState<1 | 2 | 3>(1);
+  const [month, setMonth] = useState<MonthValue>("all");
+  const [formMonth, setFormMonth] = useState<1 | 2 | 3>(1);
   const [targets, setTargets] = useState<Record<string, number>>({});
   const [logs, setLogs] = useState<any[]>([]);
   const [form, setForm] = useState({
@@ -78,8 +79,8 @@ export default function VendorManagerDashboard({ userId, adminView = false }: Pr
     let q = (supabase as any)
       .from("vendor_manager_logs")
       .select("*")
-      .eq("month", month)
       .order("created_at", { ascending: false });
+    if (month !== "all") q = q.eq("month", month);
     if (!adminView) q = q.eq("user_id", userId);
     const { data, error } = await q;
     if (error) {
@@ -89,19 +90,24 @@ export default function VendorManagerDashboard({ userId, adminView = false }: Pr
     setLogs(data || []);
   };
 
+  const target = (key: string) =>
+    month === "all"
+      ? [1, 2, 3].reduce((s, m) => s + (targets[`${m}_${key}`] || 0), 0)
+      : targets[`${month}_${key}`] || 0;
+
   const kpis = useMemo(() => {
     const onboarded = logs.filter((l) => l.status === "onboarded").length;
     const accepted = logs.filter((l) => l.status === "accepted").length;
     const refused = logs.filter((l) => l.status === "refused").length;
     const outreach = logs.reduce((s, l) => s + (l.outreach_count || 0), 0);
-    const onboardTarget = targets[`${month}_onboarded`] || 0;
+    const onboardTarget = target("onboarded");
     return {
       logged: logs.length,
       onboarded,
       onboardTarget,
       remaining: Math.max(0, onboardTarget - onboarded),
       outreach,
-      outreachTarget: targets[`${month}_outreach`] || 0,
+      outreachTarget: target("outreach"),
       accepted,
       refused,
     };
@@ -116,7 +122,7 @@ export default function VendorManagerDashboard({ userId, adminView = false }: Pr
     setSaving(true);
     const { error } = await (supabase as any).from("vendor_manager_logs").insert({
       user_id: userId,
-      month,
+      month: month === "all" ? formMonth : month,
       ...form,
       outreach_count: Number(form.outreach_count) || 0,
     });
@@ -182,8 +188,28 @@ export default function VendorManagerDashboard({ userId, adminView = false }: Pr
         >
           <div className="md:col-span-2">
             <h3 className="font-semibold mb-1">Log a vendor interaction</h3>
-            <p className="text-sm text-gray-500">Saved under your account for Month {month}.</p>
+            <p className="text-sm text-gray-500">
+              Saved under your account for Month {month === "all" ? formMonth : month}.
+            </p>
           </div>
+          {month === "all" && (
+            <div className="space-y-1 md:col-span-2">
+              <Label>Log into month</Label>
+              <Select
+                value={String(formMonth)}
+                onValueChange={(v) => setFormMonth(Number(v) as 1 | 2 | 3)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="1">Month 1</SelectItem>
+                  <SelectItem value="2">Month 2</SelectItem>
+                  <SelectItem value="3">Month 3</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           <div className="space-y-1">
             <Label>Brand name</Label>
             <Input
