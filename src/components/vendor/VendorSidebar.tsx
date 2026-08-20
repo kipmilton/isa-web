@@ -39,19 +39,19 @@ const VendorSidebar = ({ activeSection, onSectionChange, onLogout, userName, isM
 
   const menuItems = [
     { id: 'home', label: 'Home', icon: Home },
-    { id: 'pickup', label: 'Pickup Location', icon: MapPin },
     { id: 'products', label: 'Products', icon: Package },
     { id: 'import', label: 'Import Products', icon: Upload },
     { id: 'orders', label: 'Orders', icon: ShoppingCart },
     { id: 'store', label: 'My Store', icon: Store },
+    { id: 'pickup', label: 'Pickup Location', icon: MapPin },
     { id: 'guide', label: 'Vendor Guide', icon: BookOpen },
     { id: 'agreement', label: 'Vendor Agreement', icon: FileSignature },
     { id: 'support', label: 'Customer Support', icon: MessageCircle },
-    { id: 'payments', label: 'Payments', icon: CreditCard },
     { id: 'reviews', label: 'Customer Reviews', icon: Star },
     { id: 'wallet', label: 'Wallet', icon: Wallet },
     { id: 'subscription', label: 'Subscription', icon: Crown },
   ];
+
 
   const settingsSubItems = [
     { id: 'settings-account', label: 'Account', icon: User },

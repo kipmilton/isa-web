@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
-import { Wallet, CalendarClock, Sparkles, ShieldCheck, Pencil, Info, TrendingUp } from "lucide-react";
+import { Wallet, CalendarClock, Sparkles, ShieldCheck, Pencil, Info, TrendingUp, Zap } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format, differenceInCalendarDays } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
@@ -342,17 +342,93 @@ const VendorWallet = ({ vendorId }: VendorWalletProps) => {
         </Card>
       </div>
 
+      {/* Early withdrawal */}
+      <Card className="border-orange-200 bg-gradient-to-r from-orange-50 to-white">
+        <CardContent className="p-5 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-start gap-3">
+            <div className="h-10 w-10 rounded-xl bg-orange-100 flex items-center justify-center shrink-0">
+              <Zap className="h-5 w-5 text-orange-600" />
+            </div>
+            <div className="text-sm">
+              <div className="font-semibold text-gray-900">Need your money before the 14th or 30th?</div>
+              <p className="mt-0.5 text-gray-600 max-w-xl">
+                Request an early withdrawal and our finance team will review it. Approved amounts are paid to your
+                M-Pesa and deducted from your available balance.
+              </p>
+              {reservedAmount > 0 && (
+                <p className="mt-1 text-xs text-orange-700">
+                  KES {reservedAmount.toLocaleString(undefined, { maximumFractionDigits: 0 })} is currently reserved by
+                  an open request.
+                </p>
+              )}
+            </div>
+          </div>
+
+          <Dialog open={isRequestOpen} onOpenChange={setIsRequestOpen}>
+            <DialogTrigger asChild>
+              <Button
+                className="bg-orange-600 hover:bg-orange-700 shrink-0"
+                disabled={!!pendingRequest || balance.available <= 0}
+              >
+                {pendingRequest ? "Request under review" : "Request early withdrawal"}
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Request early withdrawal</DialogTitle>
+                <DialogDescription>
+                  Available now: KES {balance.available.toLocaleString(undefined, { maximumFractionDigits: 0 })} · Paid
+                  to {maskedMpesa || "your M-Pesa number"}
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="amount">Amount (KES)</Label>
+                  <Input
+                    id="amount"
+                    inputMode="numeric"
+                    value={requestAmount}
+                    onChange={(e) => setRequestAmount(e.target.value.replace(/[^\d.]/g, ""))}
+                    placeholder="e.g. 5000"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="reason">Reason (optional)</Label>
+                  <Input
+                    id="reason"
+                    value={requestReason}
+                    onChange={(e) => setRequestReason(e.target.value)}
+                    placeholder="Restocking inventory"
+                  />
+                </div>
+                <p className="text-xs text-gray-500 flex items-start gap-1.5">
+                  <Info className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+                  Requests are reviewed by the MyPlug finance team. You'll see the outcome in your payout history.
+                </p>
+              </div>
+              <DialogFooter>
+                <Button variant="ghost" onClick={() => setIsRequestOpen(false)}>Cancel</Button>
+                <Button onClick={submitEarlyRequest} disabled={requesting} className="bg-orange-600 hover:bg-orange-700">
+                  {requesting ? "Submitting…" : "Submit request"}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </CardContent>
+      </Card>
+
       {/* Info banner */}
-      <div className="flex items-start gap-3 rounded-lg border border-orange-200 bg-orange-50 p-4">
-        <Info className="h-5 w-5 text-orange-600 mt-0.5 shrink-0" />
-        <div className="text-sm text-orange-900">
-          <div className="font-medium">You no longer need to request withdrawals.</div>
-          <p className="mt-0.5 text-orange-800/90">
+      <div className="flex items-start gap-3 rounded-lg border border-gray-200 bg-gray-50 p-4">
+        <Info className="h-5 w-5 text-gray-500 mt-0.5 shrink-0" />
+        <div className="text-sm text-gray-700">
+          <div className="font-medium text-gray-900">Automatic payouts</div>
+          <p className="mt-0.5">
             MyPlug automatically pays out your cleared balance to your M-Pesa on the <strong>14th</strong> and{" "}
             <strong>30th</strong> of every month. Just keep your payout number up to date.
           </p>
         </div>
       </div>
+
 
       {/* Payout history */}
       <Card>
