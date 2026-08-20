@@ -41,7 +41,8 @@ interface Props {
 }
 
 export default function VendorManagerDashboard({ userId, adminView = false }: Props) {
-  const [month, setMonth] = useState<1 | 2 | 3>(1);
+  const [month, setMonth] = useState<MonthValue>("all");
+  const [formMonth, setFormMonth] = useState<1 | 2 | 3>(1);
   const [targets, setTargets] = useState<Record<string, number>>({});
   const [logs, setLogs] = useState<any[]>([]);
   const [form, setForm] = useState({
@@ -78,8 +79,8 @@ export default function VendorManagerDashboard({ userId, adminView = false }: Pr
     let q = (supabase as any)
       .from("vendor_manager_logs")
       .select("*")
-      .eq("month", month)
       .order("created_at", { ascending: false });
+    if (month !== "all") q = q.eq("month", month);
     if (!adminView) q = q.eq("user_id", userId);
     const { data, error } = await q;
     if (error) {
