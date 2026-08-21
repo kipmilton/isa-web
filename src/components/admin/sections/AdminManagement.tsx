@@ -171,20 +171,22 @@ const AdminManagement = ({ currentUserId }: { currentUserId: string }) => {
 
   const getRoleBadgeColor = (role: string) => {
     switch (role) {
+      case 'cto':
       case 'main_admin': return 'bg-red-500 text-white';
-      case 'vendor_admin': return 'bg-blue-500 text-white';
-      case 'customer_service_admin': return 'bg-green-500 text-white';
-      case 'order_admin': return 'bg-purple-500 text-white';
+      case 'ceo': return 'bg-blue-500 text-white';
+      case 'vendor_manager': return 'bg-orange-500 text-white';
+      case 'digital_marketing_manager': return 'bg-purple-500 text-white';
       default: return 'bg-gray-500 text-white';
     }
   };
 
   const getRoleDisplay = (role: string) => {
     const roleMap: Record<string, string> = {
-      'main_admin': 'Main Admin',
-      'vendor_admin': 'Vendor Admin',
-      'customer_service_admin': 'Customer Service',
-      'order_admin': 'Order Admin'
+      'cto': 'CTO & Co-Founder',
+      'main_admin': 'CTO & Co-Founder',
+      'ceo': 'CEO & Co-Founder',
+      'vendor_manager': 'Vendor Manager',
+      'digital_marketing_manager': 'Social Media Manager',
     };
     return roleMap[role] || role;
   };
@@ -226,16 +228,10 @@ const AdminManagement = ({ currentUserId }: { currentUserId: string }) => {
                     <SelectValue placeholder="Select a role" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="ceo">CEO – Chief Executive Officer</SelectItem>
-                    <SelectItem value="cto">CTO – Chief Technology Officer</SelectItem>
-                    <SelectItem value="main_admin">Main Admin</SelectItem>
+                    <SelectItem value="ceo">CEO & Co-Founder</SelectItem>
+                    <SelectItem value="cto">CTO & Co-Founder</SelectItem>
                     <SelectItem value="vendor_manager">Vendor Manager</SelectItem>
-                    <SelectItem value="digital_marketing_manager">Social Media / Marketing Manager</SelectItem>
-                    <SelectItem value="vendor_admin">Vendor Admin</SelectItem>
-                    <SelectItem value="customer_service_admin">Customer Service Admin</SelectItem>
-                    <SelectItem value="order_admin">Order Admin</SelectItem>
-                    <SelectItem value="vendor_approver">Vendor Approver</SelectItem>
-                    <SelectItem value="product_approver">Product Approver</SelectItem>
+                    <SelectItem value="digital_marketing_manager">Social Media Manager</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -312,7 +308,7 @@ const AdminManagement = ({ currentUserId }: { currentUserId: string }) => {
                     }
                   </TableCell>
                   <TableCell>
-                    {admin.role !== 'main_admin' && (
+                    {!['cto', 'main_admin'].includes(admin.role) && (
                       <div className="flex items-center space-x-2">
                         <Button
                           size="sm"

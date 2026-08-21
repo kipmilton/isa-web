@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Eye, X, ChevronDown } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 import { AdminSidebar } from "./AdminSidebar";
 import AdminHome from "./sections/AdminHome";
 import AdminUsers from "./sections/AdminUsers";
@@ -60,7 +61,28 @@ const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminD
   // Preview mode — lets main_admin/CTO simulate any role's view
   // purely cosmetic: no real permissions are changed
   const [previewRole, setPreviewRole] = useState<string | null>(null);
+  const [previewUserId, setPreviewUserId] = useState<string | null>(null);
   const [showRolePicker, setShowRolePicker] = useState(false);
+
+  useEffect(() => {
+    if (previewRole) {
+      (supabase as any)
+        .from("admin_roles")
+        .select("user_id")
+        .eq("role", previewRole)
+        .eq("is_active", true)
+        .limit(1)
+        .then(({ data }: any) => {
+          if (data && data.length > 0) {
+            setPreviewUserId(data[0].user_id);
+          } else {
+            setPreviewUserId(null);
+          }
+        });
+    } else {
+      setPreviewUserId(null);
+    }
+  }, [previewRole]);
 
   // Effective role: use preview override when active, otherwise real role
   const effectiveRole = previewRole ?? realRole;
@@ -75,12 +97,8 @@ const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminD
 
   const PREVIEWABLE_ROLES = [
     { value: 'ceo',                       label: 'CEO & Co-Founder' },
-    { value: 'product_manager',           label: 'Product Manager' },
     { value: 'vendor_manager',            label: 'Vendor Manager' },
     { value: 'digital_marketing_manager', label: 'Social Media Manager' },
-    { value: 'vendor_admin',              label: 'Vendor Admin' },
-    { value: 'customer_service_admin',    label: 'Customer Service Admin' },
-    { value: 'order_admin',               label: 'Order Admin' },
   ];
 
   const [showPasswordReset, setShowPasswordReset] = useState(mustResetPassword || false);
@@ -168,9 +186,9 @@ const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminD
       case "waitlist":
         return <AdminWaitlist />;
       case "vendor_manager":
-        return <VendorManagerDashboard userId={user.id} adminView={effectiveRole === 'main_admin' || effectiveRole === 'cto' || effectiveRole === 'ceo'} />;
+        return <VendorManagerDashboard userId={previewUserId ?? user.id} adminView={effectiveRole === 'main_admin' || effectiveRole === 'cto' || effectiveRole === 'ceo'} />;
       case "marketing_manager":
-        return <MarketingManagerDashboard userId={user.id} adminView={effectiveRole === 'main_admin' || effectiveRole === 'cto' || effectiveRole === 'ceo'} />;
+        return <MarketingManagerDashboard userId={previewUserId ?? user.id} adminView={effectiveRole === 'main_admin' || effectiveRole === 'cto' || effectiveRole === 'ceo'} />;
       case "team_performance":
         return <AdminTeamPerformance />;
       case "comment_moderation":

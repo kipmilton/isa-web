@@ -33,20 +33,45 @@ export default function AdminTeamPerformance() {
 
   const load = async () => {
     setLoading(true);
-    const { data: admins } = await (supabase as any)
+    const trackedRoles = ["vendor_manager", "digital_marketing_manager"];
+
+    const { data: employees } = await (supabase as any)
+      .from("employees")
+      .select("user_id, employee_role, first_name, last_name, status")
+      .in("employee_role", trackedRoles)
+      .eq("status", "active")
+      .not("user_id", "is", null);
+
+    const { data: adminRoleRows } = await (supabase as any)
       .from("admin_roles")
       .select("user_id, role")
-      .in("role", ["vendor_manager", "digital_marketing_manager"])
+      .in("role", trackedRoles)
       .eq("is_active", true);
+
+    const adminsByKey = new Map<string, any>();
+    (employees || []).forEach((e: any) => {
+      adminsByKey.set(`${e.user_id}:${e.employee_role}`, {
+        user_id: e.user_id,
+        role: e.employee_role,
+        employeeName: `${e.first_name || ""} ${e.last_name || ""}`.trim(),
+      });
+    });
+    (adminRoleRows || []).forEach((a: any) => {
+      const key = `${a.user_id}:${a.role}`;
+      if (!adminsByKey.has(key)) adminsByKey.set(key, a);
+    });
+    const admins = Array.from(adminsByKey.values());
 
     const { data: targetsRows } = await (supabase as any)
       .from("employee_targets_config")
-      .select("*")
-      .eq("month", 1);
+      .select("*");
     const targets: Record<string, number> = {};
-    (targetsRows || []).forEach((r: any) => (targets[`${r.role}_${r.metric_key}`] = Number(r.target_value)));
+    (targetsRows || []).forEach((r: any) => {
+      const key = `${r.role}_${r.metric_key}`;
+      targets[key] = (targets[key] || 0) + Number(r.target_value);
+    });
 
-    const userIds = (admins || []).map((a: any) => a.user_id);
+    const userIds = admins.map((a: any) => a.user_id);
     const { data: profiles } = await (supabase as any)
       .from("profiles")
       .select("id, first_name, last_name, email")
@@ -55,12 +80,12 @@ export default function AdminTeamPerformance() {
     (profiles || []).forEach((p: any) => (profMap[p.id] = p));
 
     const [{ data: vLogs }, { data: cLogs }, { data: kLogs }] = await Promise.all([
-      (supabase as any).from("vendor_manager_logs").select("user_id, status, outreach_count").eq("month", 1),
-      (supabase as any).from("marketing_content_logs").select("user_id, reach, leads").eq("month", 1),
-      (supabase as any).from("marketing_campaign_logs").select("user_id, reach, leads").eq("month", 1),
+      (supabase as any).from("vendor_manager_logs").select("user_id, status, outreach_count"),
+      (supabase as any).from("marketing_content_logs").select("user_id, reach, leads"),
+      (supabase as any).from("marketing_campaign_logs").select("user_id, reach, leads"),
     ]);
 
-    const out: Row[] = (admins || []).map((a: any) => {
+    const out: Row[] = admins.map((a: any) => {
       const v = (vLogs || []).filter((x: any) => x.user_id === a.user_id);
       const c = (cLogs || []).filter((x: any) => x.user_id === a.user_id);
       const k = (kLogs || []).filter((x: any) => x.user_id === a.user_id);
@@ -68,7 +93,7 @@ export default function AdminTeamPerformance() {
       return {
         user_id: a.user_id,
         role: a.role,
-        name: `${p.first_name || ""} ${p.last_name || ""}`.trim() || p.email || a.user_id.slice(0, 8),
+        name: a.employeeName || `${p.first_name || ""} ${p.last_name || ""}`.trim() || p.email || a.user_id.slice(0, 8),
         email: p.email || "",
         vendorsLogged: v.length,
         onboarded: v.filter((x: any) => x.status === "onboarded").length,
@@ -104,7 +129,7 @@ export default function AdminTeamPerformance() {
       <div>
         <h2 className="text-2xl font-bold text-gray-900">Team Performance</h2>
         <p className="text-sm text-gray-500 mt-0.5">
-          Month 1 progress across vendor and marketing managers.
+          Overall progress across vendor and marketing managers.
           Click <strong>View Details</strong> on any row to see their full dashboard.
         </p>
       </div>
@@ -120,7 +145,7 @@ export default function AdminTeamPerformance() {
               <th className="px-4 py-3 text-left font-medium text-gray-600 text-xs uppercase tracking-wide">Onboarded / Campaigns</th>
               <th className="px-4 py-3 text-left font-medium text-gray-600 text-xs uppercase tracking-wide">Calls / Reach</th>
               <th className="px-4 py-3 text-left font-medium text-gray-600 text-xs uppercase tracking-wide">Accepted / Leads</th>
-              <th className="px-4 py-3 text-left font-medium text-gray-600 text-xs uppercase tracking-wide min-w-[140px]">Month 1 Progress</th>
+              <th className="px-4 py-3 text-left font-medium text-gray-600 text-xs uppercase tracking-wide min-w-[140px]">Progress</th>
               <th className="px-4 py-3 text-left font-medium text-gray-600 text-xs uppercase tracking-wide">Details</th>
             </tr>
           </thead>
@@ -234,11 +259,13 @@ export default function AdminTeamPerformance() {
                                 <VendorManagerDashboard
                                   userId={r.user_id}
                                   adminView={true}
+                                  scopeToUser={true}
                                 />
                               ) : (
                                 <MarketingManagerDashboard
                                   userId={r.user_id}
                                   adminView={true}
+                                  scopeToUser={true}
                                 />
                               )}
                             </div>

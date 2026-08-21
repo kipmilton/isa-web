@@ -10,27 +10,15 @@ export type AdminRole =
   | 'cto'
   | 'main_admin'
   | 'ceo'
-  | 'product_manager'
   | 'vendor_manager'
-  | 'digital_marketing_manager'
-  | 'vendor_admin'
-  | 'order_admin'
-  | 'customer_service_admin'
-  | 'vendor_approver'
-  | 'product_approver';
+  | 'digital_marketing_manager';
 
 export const ROLE_LABELS: Record<string, string> = {
-  cto: 'CTO & Technical Co-Founder',
-  main_admin: 'Main Admin',
+  cto: 'CTO & Co-Founder',
+  main_admin: 'CTO & Co-Founder',
   ceo: 'CEO & Co-Founder',
-  product_manager: 'Product Manager',
   vendor_manager: 'Vendor Manager',
-  digital_marketing_manager: 'Social Media & Marketing Manager',
-  vendor_admin: 'Vendor Admin',
-  order_admin: 'Order Admin',
-  customer_service_admin: 'Customer Service Admin',
-  vendor_approver: 'Vendor Approver',
-  product_approver: 'Product Approver',
+  digital_marketing_manager: 'Social Media Manager',
 };
 
 /** Roles with unrestricted access to every admin section. */
@@ -62,14 +50,6 @@ export const ROLE_SECTIONS: Record<string, string[]> = {
     'waitlist',
     'settings',
   ],
-  product_manager: [
-    'products',
-    'product_approvals',
-    'categories',
-    'sku_search',
-    'returns',
-    'settings',
-  ],
   vendor_manager: [
     'vendor_manager',
     'vendors',
@@ -92,28 +72,6 @@ export const ROLE_SECTIONS: Record<string, string[]> = {
     'customer-support',
     'settings',
   ],
-  vendor_admin: [
-    'vendors',
-    'products',
-    'sku_search',
-    'vendor_guidelines',
-    'tickets',
-    'orders',
-    'returns',
-    'training',
-    'settings',
-  ],
-  order_admin: ['orders', 'returns', 'products', 'sku_search', 'settings'],
-  customer_service_admin: [
-    'customer-support',
-    'tickets',
-    'returns',
-    'moderation',
-    'comment_moderation',
-    'settings',
-  ],
-  vendor_approver: ['vendors', 'vendor_guidelines', 'settings'],
-  product_approver: ['product_approvals', 'products', 'categories', 'settings'],
 };
 
 /** Landing section for each role. */

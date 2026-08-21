@@ -2,6 +2,8 @@
 import { supabase } from '@/integrations/supabase/client';
 
 export const ADMIN_ACCESS_ROLES = [
+  'cto',
+  'ceo',
   'main_admin',
   'admin',
   'super_admin',
@@ -12,9 +14,6 @@ export const ADMIN_ACCESS_ROLES = [
   'venus_admin',
   'vendor_manager',
   'digital_marketing_manager',
-  'vendor_admin',
-  'customer_service_admin',
-  'vendor_approver',
 ];
 
 export const isActiveAdminRole = (role: any) => {

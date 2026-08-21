@@ -261,9 +261,11 @@ const AdminRoles = () => {
 
   const getRoleBadgeColor = (role: string) => {
     switch (role) {
+      case 'cto':
       case 'main_admin': return 'bg-red-500';
-      case 'vendor_approver': return 'bg-blue-500';
-      case 'product_approver': return 'bg-green-500';
+      case 'ceo': return 'bg-blue-500';
+      case 'vendor_manager': return 'bg-orange-500';
+      case 'digital_marketing_manager': return 'bg-purple-500';
       default: return 'bg-gray-500';
     }
   };
@@ -312,8 +314,10 @@ const AdminRoles = () => {
                     <SelectValue placeholder="Select a role" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="vendor_approver">Vendor Approver</SelectItem>
-                    <SelectItem value="product_approver">Product Approver</SelectItem>
+                    <SelectItem value="ceo">CEO & Co-Founder</SelectItem>
+                    <SelectItem value="cto">CTO & Co-Founder</SelectItem>
+                    <SelectItem value="vendor_manager">Vendor Manager</SelectItem>
+                    <SelectItem value="digital_marketing_manager">Social Media Manager</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

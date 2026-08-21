@@ -7,12 +7,13 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import MonthSwitcher from "@/components/employee/MonthSwitcher";
+import MonthSwitcher, { MonthValue } from "@/components/employee/MonthSwitcher";
 import KpiCard from "@/components/employee/KpiCard";
 
 interface Props {
   userId: string;
   adminView?: boolean;
+  scopeToUser?: boolean;
 }
 
 const monthWindow = (month: 1 | 2 | 3) => {
@@ -23,8 +24,9 @@ const monthWindow = (month: 1 | 2 | 3) => {
   return { start: start.toISOString(), end: end.toISOString() };
 };
 
-export default function MarketingManagerDashboard({ userId, adminView = false }: Props) {
-  const [month, setMonth] = useState<1 | 2 | 3>(1);
+export default function MarketingManagerDashboard({ userId, adminView = false, scopeToUser = false }: Props) {
+  const [month, setMonth] = useState<MonthValue>("all");
+  const [formMonth, setFormMonth] = useState<1 | 2 | 3>(1);
   const [targets, setTargets] = useState<Record<string, number>>({});
   const [content, setContent] = useState<any[]>([]);
   const [campaigns, setCampaigns] = useState<any[]>([]);
@@ -66,28 +68,40 @@ export default function MarketingManagerDashboard({ userId, adminView = false }:
 
   useEffect(() => {
     loadAll();
-  }, [month, userId]);
+  }, [month, userId, adminView, scopeToUser]);
 
   const loadAll = async () => {
-    const filt = (q: any) => (adminView ? q : q.eq("user_id", userId));
+    let cQ = (supabase as any).from("marketing_content_logs").select("*");
+    let kQ = (supabase as any).from("marketing_campaign_logs").select("*");
+    if (month !== "all") {
+      cQ = cQ.eq("month", month);
+      kQ = kQ.eq("month", month);
+    }
+    if (!adminView || scopeToUser) {
+      cQ = cQ.eq("user_id", userId);
+      kQ = kQ.eq("user_id", userId);
+    }
     const [{ data: c }, { data: k }] = await Promise.all([
-      filt(
-        (supabase as any).from("marketing_content_logs").select("*").eq("month", month)
-      ).order("created_at", { ascending: false }),
-      filt(
-        (supabase as any).from("marketing_campaign_logs").select("*").eq("month", month)
-      ).order("created_at", { ascending: false }),
+      cQ.order("created_at", { ascending: false }),
+      kQ.order("created_at", { ascending: false }),
     ]);
     setContent(c || []);
     setCampaigns(k || []);
 
-    const { start, end } = monthWindow(month);
-    const { count } = await (supabase as any)
-      .from("customer_waitlist_surveys")
-      .select("*", { count: "exact", head: true })
-      .gte("created_at", start)
-      .lt("created_at", end);
-    setSignups(count || 0);
+    if (month === "all") {
+      const { count } = await (supabase as any)
+        .from("customer_waitlist_surveys")
+        .select("*", { count: "exact", head: true });
+      setSignups(count || 0);
+    } else {
+      const { start, end } = monthWindow(month as 1 | 2 | 3);
+      const { count } = await (supabase as any)
+        .from("customer_waitlist_surveys")
+        .select("*", { count: "exact", head: true })
+        .gte("created_at", start)
+        .lt("created_at", end);
+      setSignups(count || 0);
+    }
   };
 
   const kpis = useMemo(() => {
@@ -111,13 +125,17 @@ export default function MarketingManagerDashboard({ userId, adminView = false }:
     };
   }, [content, campaigns, signups]);
 
-  const t = (k: string) => targets[`${month}_${k}`] || 0;
+  const t = (k: string) =>
+    month === "all"
+      ? [1, 2, 3].reduce((s, m) => s + (targets[`${m}_${k}`] || 0), 0)
+      : targets[`${month}_${k}`] || 0;
 
   const submitContent = async (e: React.FormEvent) => {
     e.preventDefault();
+    const targetMonth = month === "all" ? formMonth : month;
     const { error } = await (supabase as any).from("marketing_content_logs").insert({
       user_id: userId,
-      month,
+      month: targetMonth,
       ...cForm,
       published_date: cForm.published_date || null,
     });
@@ -129,10 +147,11 @@ export default function MarketingManagerDashboard({ userId, adminView = false }:
 
   const submitCampaign = async (e: React.FormEvent) => {
     e.preventDefault();
+    const targetMonth = month === "all" ? formMonth : month;
     if (!kForm.name.trim()) return toast.error("Campaign name required");
     const { error } = await (supabase as any).from("marketing_campaign_logs").insert({
       user_id: userId,
-      month,
+      month: targetMonth,
       ...kForm,
     });
     if (error) return toast.error(error.message);

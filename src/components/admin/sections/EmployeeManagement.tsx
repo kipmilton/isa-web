@@ -73,17 +73,10 @@ interface AuditEntry {
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 const EMPLOYEE_ROLES = [
-  { value: "ceo",                        label: "CEO – Chief Executive Officer",     exec: true },
-  { value: "cto",                        label: "CTO – Chief Technology Officer",    exec: true },
-  { value: "main_admin",                 label: "Main Admin",                        exec: true },
-  { value: "product_manager",            label: "Product Manager",                   exec: false },
+  { value: "ceo",                        label: "CEO & Co-Founder",                  exec: true },
+  { value: "cto",                        label: "CTO & Co-Founder",                  exec: true },
   { value: "vendor_manager",             label: "Vendor Manager",                    exec: false },
-  { value: "digital_marketing_manager",  label: "Social Media / Marketing Manager",  exec: false },
-  { value: "vendor_admin",               label: "Vendor Admin",                      exec: false },
-  { value: "order_admin",               label: "Order Admin",                        exec: false },
-  { value: "customer_service_admin",     label: "Customer Service Admin",            exec: false },
-  { value: "vendor_approver",            label: "Vendor Approver",                   exec: false },
-  { value: "product_approver",           label: "Product Approver",                  exec: false },
+  { value: "digital_marketing_manager",  label: "Social Media Manager",              exec: false },
 ];
 
 const DEPARTMENTS = [

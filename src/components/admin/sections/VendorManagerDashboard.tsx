@@ -38,9 +38,10 @@ interface Props {
   userId: string;
   /** When true, fetch every employee's logs (admin view). Otherwise just current user. */
   adminView?: boolean;
+  scopeToUser?: boolean;
 }
 
-export default function VendorManagerDashboard({ userId, adminView = false }: Props) {
+export default function VendorManagerDashboard({ userId, adminView = false, scopeToUser = false }: Props) {
   const [month, setMonth] = useState<MonthValue>("all");
   const [formMonth, setFormMonth] = useState<1 | 2 | 3>(1);
   const [targets, setTargets] = useState<Record<string, number>>({});
@@ -61,7 +62,7 @@ export default function VendorManagerDashboard({ userId, adminView = false }: Pr
 
   useEffect(() => {
     loadLogs();
-  }, [month, userId]);
+  }, [month, userId, adminView, scopeToUser]);
 
   const loadTargets = async () => {
     const { data } = await (supabase as any)
@@ -81,7 +82,7 @@ export default function VendorManagerDashboard({ userId, adminView = false }: Pr
       .select("*")
       .order("created_at", { ascending: false });
     if (month !== "all") q = q.eq("month", month);
-    if (!adminView) q = q.eq("user_id", userId);
+    if (!adminView || scopeToUser) q = q.eq("user_id", userId);
     const { data, error } = await q;
     if (error) {
       console.error(error);
