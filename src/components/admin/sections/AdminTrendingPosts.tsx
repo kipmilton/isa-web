@@ -1,44 +1,36 @@
 // @ts-nocheck
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
   Plus, 
   Edit, 
   Trash2, 
   Eye, 
   EyeOff, 
-  Upload, 
-  Link as LinkIcon,
-  Save,
-  X,
-  GripVertical,
-  TrendingUp
+  Upload
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { TrendingPostsService, TrendingPost, CreateTrendingPostData, UpdateTrendingPostData } from "@/services/trendingPostsService";
+import { TrendingPostsService, TrendingPost, CreateTrendingPostData } from "@/services/trendingPostsService";
 import { supabase } from "@/integrations/supabase/client";
 
 const AdminTrendingPosts = () => {
   const [posts, setPosts] = useState<TrendingPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [imageUploading, setImageUploading] = useState(false);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [selectedPost, setSelectedPost] = useState<TrendingPost | null>(null);
-  const [imageUploading, setImageUploading] = useState(false);
   const { toast } = useToast();
 
-  // Form states
   const [formData, setFormData] = useState<CreateTrendingPostData>({
     title: '',
     description: '',
@@ -55,18 +47,19 @@ const AdminTrendingPosts = () => {
   }, []);
 
   const loadPosts = async () => {
-    setLoading(true);
     try {
-      const { data, error } = await TrendingPostsService.getAllPosts();
-      if (error) throw error;
-      setPosts(data || []);
+      setLoading(true);
+      const res = await TrendingPostsService.getAllPosts();
+      const postList = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+      setPosts(postList);
     } catch (error) {
-      console.error('Error loading posts:', error);
+      console.error('Error loading trending posts:', error);
       toast({
         title: "Error",
         description: "Failed to load trending posts",
         variant: "destructive"
       });
+      setPosts([]);
     } finally {
       setLoading(false);
     }
@@ -75,7 +68,7 @@ const AdminTrendingPosts = () => {
   const handleCreatePost = async () => {
     if (!formData.title || !formData.description || !formData.link_url) {
       toast({
-        title: "Validation Error",
+        title: "Error",
         description: "Please fill in all required fields",
         variant: "destructive"
       });
@@ -84,14 +77,11 @@ const AdminTrendingPosts = () => {
 
     setSaving(true);
     try {
-      const { data, error } = await TrendingPostsService.createPost(formData);
-      if (error) throw error;
-
+      await TrendingPostsService.createPost(formData);
       toast({
         title: "Success",
         description: "Trending post created successfully"
       });
-
       setShowCreateDialog(false);
       resetForm();
       loadPosts();
@@ -110,7 +100,7 @@ const AdminTrendingPosts = () => {
   const handleUpdatePost = async () => {
     if (!selectedPost || !formData.title || !formData.description || !formData.link_url) {
       toast({
-        title: "Validation Error",
+        title: "Error",
         description: "Please fill in all required fields",
         variant: "destructive"
       });
@@ -119,14 +109,11 @@ const AdminTrendingPosts = () => {
 
     setSaving(true);
     try {
-      const { data, error } = await TrendingPostsService.updatePost(selectedPost.id, formData);
-      if (error) throw error;
-
+      await TrendingPostsService.updatePost(selectedPost.id, formData);
       toast({
         title: "Success",
         description: "Trending post updated successfully"
       });
-
       setShowEditDialog(false);
       resetForm();
       loadPosts();
@@ -147,16 +134,13 @@ const AdminTrendingPosts = () => {
 
     setSaving(true);
     try {
-      const { error } = await TrendingPostsService.deletePost(selectedPost.id);
-      if (error) throw error;
-
+      await TrendingPostsService.deletePost(selectedPost.id);
       toast({
         title: "Success",
         description: "Trending post deleted successfully"
       });
-
       setShowDeleteDialog(false);
-      setSelectedPost(null);
+      resetForm();
       loadPosts();
     } catch (error) {
       console.error('Error deleting post:', error);
@@ -172,14 +156,11 @@ const AdminTrendingPosts = () => {
 
   const handleToggleStatus = async (post: TrendingPost) => {
     try {
-      const { error } = await TrendingPostsService.togglePostStatus(post.id, !post.is_active);
-      if (error) throw error;
-
+      await TrendingPostsService.togglePostStatus(post.id, !post.is_active);
       toast({
         title: "Success",
         description: `Post ${post.is_active ? 'deactivated' : 'activated'} successfully`
       });
-
       loadPosts();
     } catch (error) {
       console.error('Error toggling status:', error);
@@ -194,38 +175,64 @@ const AdminTrendingPosts = () => {
   const handleImageUpload = async (file: File) => {
     setImageUploading(true);
     try {
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${Math.random().toString(36).substring(2)}.${fileExt}`;
+      const fileExt = file.name.split('.').pop() || 'jpg';
+      const fileName = `trending_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${fileExt}`;
       const filePath = `trending-posts/${fileName}`;
 
-      const { error: uploadError } = await supabase.storage
-        .from('myplug-uploads')
-        .upload(filePath, file, {
-          contentType: file.type || undefined,
-          upsert: false
-        });
+      // List of candidate public buckets in Supabase Storage
+      const candidateBuckets = ['product-images', 'myplug-uploads', 'app-sounds'];
+      let uploadSuccess = false;
+      let finalPublicUrl = '';
+      let finalPath = '';
+      let lastError: any = null;
 
-      if (uploadError) throw uploadError;
+      for (const bucketName of candidateBuckets) {
+        try {
+          const { error: uploadError } = await supabase.storage
+            .from(bucketName)
+            .upload(filePath, file, {
+              contentType: file.type || undefined,
+              upsert: true
+            });
 
-      const { data: { publicUrl } } = supabase.storage
-        .from('myplug-uploads')
-        .getPublicUrl(filePath);
+          if (!uploadError) {
+            const { data: urlData } = supabase.storage
+              .from(bucketName)
+              .getPublicUrl(filePath);
+
+            if (urlData?.publicUrl) {
+              uploadSuccess = true;
+              finalPublicUrl = urlData.publicUrl;
+              finalPath = filePath;
+              break;
+            }
+          } else {
+            lastError = uploadError;
+          }
+        } catch (e) {
+          lastError = e;
+        }
+      }
+
+      if (!uploadSuccess) {
+        throw lastError || new Error("Could not find an active storage bucket.");
+      }
 
       setFormData(prev => ({
         ...prev,
-        image_file_path: filePath,
-        image_url: publicUrl
+        image_file_path: finalPath,
+        image_url: finalPublicUrl
       }));
 
       toast({
         title: "Success",
-        description: "Image uploaded successfully"
+        description: "Post media uploaded and preview updated!"
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error uploading image:', error);
       toast({
         title: "Error",
-        description: "Failed to upload image",
+        description: error?.message || "Failed to upload file. Please try again.",
         variant: "destructive"
       });
     } finally {
@@ -293,11 +300,20 @@ const AdminTrendingPosts = () => {
       </div>
 
       <div className="grid gap-6">
-        {posts.map((post) => (
+        {(!Array.isArray(posts) || posts.length === 0) ? (
+          <Card className="p-8 text-center bg-slate-50 border-dashed">
+            <p className="text-slate-500 mb-3 text-sm">No trending posts found.</p>
+            <Button onClick={() => setShowCreateDialog(true)} variant="outline" size="sm" className="mx-auto flex items-center gap-2">
+              <Plus className="h-4 w-4" />
+              Create First Post
+            </Button>
+          </Card>
+        ) : (
+          posts.map((post) => (
           <Card key={post.id} className="overflow-hidden">
             <CardContent className="p-0">
-              <div className="flex">
-                <div className="w-48 h-32 flex-shrink-0">
+              <div className="flex flex-col sm:flex-row">
+                <div className="w-full sm:w-48 h-40 sm:h-32 flex-shrink-0 bg-slate-100">
                   <img
                     src={getImageUrl(post)}
                     alt={post.title}
@@ -311,7 +327,7 @@ const AdminTrendingPosts = () => {
                 <div className="flex-1 p-6">
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-2">
+                      <div className="flex items-center gap-2 mb-2 flex-wrap">
                         <h3 className="text-xl font-semibold text-gray-900">{post.title}</h3>
                         <Badge variant={post.is_active ? "default" : "secondary"}>
                           {post.is_active ? "Active" : "Inactive"}
@@ -319,7 +335,7 @@ const AdminTrendingPosts = () => {
                         <Badge variant="outline">Order: {post.sort_order}</Badge>
                       </div>
                       <p className="text-gray-600 mb-3 line-clamp-2">{post.description}</p>
-                      <div className="flex items-center gap-4 text-sm text-gray-500">
+                      <div className="flex items-center gap-4 text-sm text-gray-500 flex-wrap">
                         <span>Link: {post.link_url}</span>
                         <span>Button: {post.button_text}</span>
                       </div>
@@ -356,7 +372,7 @@ const AdminTrendingPosts = () => {
               </div>
             </CardContent>
           </Card>
-        ))}
+        )))}
       </div>
 
       {/* Create Dialog */}
@@ -389,7 +405,7 @@ const AdminTrendingPosts = () => {
           <DialogHeader>
             <DialogTitle>Edit Trending Post</DialogTitle>
             <DialogDescription>
-              Update the trending post details
+              Update the trending post details or replace its image/media
             </DialogDescription>
           </DialogHeader>
           <PostForm
@@ -441,7 +457,7 @@ interface PostFormProps {
 }
 
 const PostForm = ({ formData, setFormData, onImageUpload, imageUploading, onSubmit, onCancel, saving }: PostFormProps) => {
-  const fileInputId = useId();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -454,7 +470,7 @@ const PostForm = ({ formData, setFormData, onImageUpload, imageUploading, onSubm
   const previewUrl = formData.image_url || formData.image_file_path;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="grid grid-cols-2 gap-4">
         <div>
           <Label htmlFor="title">Title *</Label>
@@ -498,46 +514,65 @@ const PostForm = ({ formData, setFormData, onImageUpload, imageUploading, onSubm
       </div>
 
       <div>
-        <Label>Image</Label>
-        <div className="flex items-center gap-4">
+        <Label className="mb-1.5 block">Media / Image</Label>
+        <div className="flex items-center gap-3">
           <div className="flex-1">
             <Input
               value={formData.image_url || formData.image_file_path || ""}
               onChange={(e) => setFormData({ ...formData, image_url: e.target.value, image_file_path: "" })}
-              placeholder="Image URL or upload file"
+              placeholder="Paste Image URL or click button to select file"
             />
           </div>
-          <div className="relative">
-            <input
-              type="file"
-              accept="image/*"
-              onChange={handleFileChange}
-              className="hidden"
-              id={fileInputId}
-            />
-            <Label htmlFor={fileInputId} className="cursor-pointer">
-              <Button variant="outline" type="button" disabled={imageUploading}>
-                {imageUploading ? "Uploading..." : <Upload className="h-4 w-4" />}
-              </Button>
-            </Label>
-          </div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*,video/*"
+            onChange={handleFileChange}
+            className="hidden"
+          />
+          <Button
+            variant="outline"
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={imageUploading}
+            className="flex items-center gap-2 border-orange-500 text-orange-600 hover:bg-orange-50 font-medium shrink-0"
+          >
+            <Upload className="h-4 w-4" />
+            {imageUploading ? "Uploading..." : previewUrl ? "Replace Media" : "Upload File"}
+          </Button>
         </div>
+
         {previewUrl && (
-          <div className="mt-2">
-            <img
-              src={previewUrl}
-              alt="Preview"
-              className="w-32 h-20 object-cover rounded border"
-              onError={(e) => {
-                const target = e.target as HTMLImageElement;
-                target.src = '/placeholder.svg';
-              }}
-            />
+          <div className="mt-3 p-3 border rounded-xl bg-slate-50 flex items-center justify-between">
+            <div className="flex items-center gap-3 overflow-hidden">
+              <img
+                src={previewUrl}
+                alt="Preview"
+                className="w-20 h-14 object-cover rounded-lg border bg-white shrink-0 shadow-sm"
+                onError={(e) => {
+                  const target = e.target as HTMLImageElement;
+                  target.src = '/placeholder.svg';
+                }}
+              />
+              <div className="overflow-hidden">
+                <p className="text-xs font-semibold text-slate-800">Current Post Media</p>
+                <p className="text-[11px] text-slate-500 truncate max-w-xs sm:max-w-sm">{previewUrl}</p>
+              </div>
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              type="button"
+              onClick={() => setFormData({ ...formData, image_url: "", image_file_path: "" })}
+              className="text-xs text-red-600 hover:text-red-700 hover:bg-red-50 shrink-0"
+            >
+              Remove
+            </Button>
           </div>
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-2 gap-4 items-center">
         <div>
           <Label htmlFor="sort_order">Sort Order</Label>
           <Input
@@ -548,22 +583,22 @@ const PostForm = ({ formData, setFormData, onImageUpload, imageUploading, onSubm
             placeholder="0"
           />
         </div>
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center space-x-2 pt-5">
           <Switch
             id="is_active"
             checked={formData.is_active}
             onCheckedChange={(checked) => setFormData({ ...formData, is_active: checked })}
           />
-          <Label htmlFor="is_active">Active</Label>
+          <Label htmlFor="is_active" className="cursor-pointer">Active Post</Label>
         </div>
       </div>
 
-      <div className="flex justify-end gap-3">
-        <Button variant="outline" onClick={onCancel}>
+      <div className="flex justify-end gap-3 pt-2">
+        <Button variant="outline" type="button" onClick={onCancel}>
           Cancel
         </Button>
-        <Button onClick={onSubmit} disabled={saving}>
-          {saving ? "Saving..." : "Save"}
+        <Button type="button" onClick={onSubmit} disabled={saving}>
+          {saving ? "Saving..." : "Save Post"}
         </Button>
       </div>
     </div>

@@ -82,8 +82,8 @@ export default function Auth() {
     }
   }, []);
 
-  // Step 1: Handle Email Check
-  const handleContinueWithEmail = async (e: React.FormEvent) => {
+  // Step 1: Handle Email Submission (Direct Transition to Password Step)
+  const handleContinueWithEmail = (e: React.FormEvent) => {
     e.preventDefault();
     const cleanEmail = email.trim().toLowerCase();
     
@@ -92,29 +92,18 @@ export default function Auth() {
       return;
     }
 
-    setIsCheckingEmail(true);
-
-    try {
-      // Query profiles to see if account exists
-      const { data: existingProfile } = await supabase
-        .from('profiles')
-        .select('id, email, user_type')
-        .eq('email', cleanEmail)
-        .maybeSingle();
-
-      if (existingProfile) {
-        setStep('signin');
-        toast.info("Welcome back! Enter your password to sign in.");
-      } else {
-        setStep('signup');
-        toast.info("Create your account by completing your profile details below.");
-      }
-    } catch (err) {
-      console.warn("Profile check warning:", err);
-      setStep('signin');
-    } finally {
-      setIsCheckingEmail(false);
+    if (isBlocked) {
+      toast.error(`Too many attempts. Please try again in ${blockTimeRemaining}`);
+      return;
     }
+
+    if (!captchaToken && import.meta.env.VITE_TURNSTILE_SITE_KEY) {
+      toast.error("Please complete the Cloudflare security check.");
+      return;
+    }
+
+    // Direct transition to Password Sign-In step without querying backend
+    setStep('signin');
   };
 
   // Step 2A: Handle Sign In Submit
@@ -128,6 +117,11 @@ export default function Auth() {
 
     if (isBlocked) {
       toast.error(`Too many failed attempts. Try again in ${blockTimeRemaining}`);
+      return;
+    }
+
+    if (!captchaToken && import.meta.env.VITE_TURNSTILE_SITE_KEY) {
+      toast.error("Please complete the Cloudflare security check.");
       return;
     }
 
@@ -229,6 +223,11 @@ export default function Auth() {
       return;
     }
     const formattedPhone = cleanPhone ? `${countryCode}${cleanPhone}` : '';
+
+    if (!captchaToken && import.meta.env.VITE_TURNSTILE_SITE_KEY) {
+      toast.error("Please complete the Cloudflare security check.");
+      return;
+    }
 
     setIsLoading(true);
     const cleanEmail = email.trim().toLowerCase();
@@ -550,6 +549,18 @@ export default function Auth() {
                     )}
                   </Button>
                 </form>
+
+                {/* Don't have an account link */}
+                <div className="mt-3.5 text-center text-xs text-slate-500">
+                  Don't have an account?{" "}
+                  <button
+                    type="button"
+                    onClick={() => setStep('signup')}
+                    className="font-semibold text-orange-600 hover:text-orange-700 hover:underline"
+                  >
+                    Create an account
+                  </button>
+                </div>
               </div>
             )}
 
@@ -758,6 +769,18 @@ export default function Auth() {
                     )}
                   </Button>
                 </form>
+
+                {/* Already have an account link */}
+                <div className="mt-2 text-center text-[11px] text-slate-500">
+                  Already have an account?{" "}
+                  <button
+                    type="button"
+                    onClick={() => setStep('signin')}
+                    className="font-semibold text-orange-600 hover:text-orange-700 hover:underline"
+                  >
+                    Sign In
+                  </button>
+                </div>
               </div>
             )}
 
