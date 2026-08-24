@@ -42,6 +42,7 @@ import VendorOrderDetailPage from "./pages/VendorOrderDetail";
 import SharedContentPage from "./pages/SharedContent";
 import HelpCenter from "./pages/HelpCenter";
 import PrivacyPolicyPage from "./pages/PrivacyPolicyPage";
+import TermsPage from "./pages/TermsPage";
 import AppSupportPage from "./pages/AppSupportPage";
 import EmailVerification from "./pages/EmailVerification";
 import ResetPassword from "./pages/ResetPassword";
@@ -52,6 +53,7 @@ import PaymentSuccess from "./pages/PaymentSuccess";
 import PaymentFailed from "./pages/PaymentFailed";
 import Waitlist from "./pages/Waitlist";
 import Signup from "./pages/Signup";
+import Auth from "./pages/Auth";
 import WaitlistGuard from "./components/auth/WaitlistGuard";
 
 const queryClient = new QueryClient();
@@ -136,6 +138,8 @@ const App = () => {
 
                       <Route path="/help-center" element={<HelpCenter />} />
                       <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+                      <Route path="/terms" element={<TermsPage />} />
+                      <Route path="/terms-of-service" element={<TermsPage />} />
                       <Route path="/app-support" element={<AppSupportPage />} />
                     <Route path="/admin" element={<Admin />} />
                     <Route path="/earth/*" element={<Earth />} />
@@ -205,6 +209,7 @@ const App = () => {
                           </AuthGuard>
                         </WaitlistGuard>
                       } />
+                      <Route path="/auth" element={<Auth />} />
                       <Route path="/auth/callback" element={<AuthCallback />} />
                       <Route path="/auth/verify" element={<EmailVerification />} />
                       <Route path="/auth/reset-password" element={<ResetPassword />} />

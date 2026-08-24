@@ -123,12 +123,12 @@ const Footer: React.FC = () => {
             © {new Date().getFullYear()} MyPlug. All rights reserved.
           </p>
             <div className="flex gap-6 mt-4 md:mt-0">
-              <button onClick={() => openPolicy('privacy')} className="text-gray-400 hover:text-white text-sm transition-colors bg-transparent border-none p-0">
+              <Link to="/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-white text-sm transition-colors">
                 Privacy Policy
-              </button>
-              <button onClick={() => openPolicy('terms')} className="text-gray-400 hover:text-white text-sm transition-colors bg-transparent border-none p-0">
+              </Link>
+              <Link to="/terms" target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-white text-sm transition-colors">
                 Terms of Service
-              </button>
+              </Link>
             </div>
         </div>
       </div>

@@ -206,18 +206,15 @@ const Index = () => {
   };
 
   const handleSignIn = () => {
-    setAuthType('customer');
-    setShowAuth(true);
+    navigate('/auth');
   };
 
   const handleVendorSignUp = () => {
-    setAuthType('vendor');
-    setShowAuth(true);
+    navigate('/auth');
   };
 
   const handleVendorSignIn = () => {
-    setAuthType('vendor');
-    setShowAuth(true);
+    navigate('/auth');
   };
 
   const handleDeliverySignup = () => {
@@ -299,7 +296,7 @@ const Index = () => {
                 Help
               </button>
               <Button 
-                onClick={scrollToVendors} 
+                onClick={() => navigate('/auth')} 
                 variant="outline" 
                 className="border-green-500 text-green-600 hover:bg-green-50"
               >

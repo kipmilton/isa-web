@@ -59,7 +59,7 @@ const Header: React.FC = () => {
                   My Account
                 </Button>
               ) : (
-                <Button onClick={() => setShowAuth(true)}>
+                <Button onClick={() => navigate('/auth')}>
                   Sign In
                 </Button>
               )}
@@ -103,7 +103,7 @@ const Header: React.FC = () => {
                   </Button>
                 ) : (
                   <Button 
-                    onClick={() => { setShowAuth(true); setMobileMenuOpen(false); }}
+                    onClick={() => { navigate('/auth'); setMobileMenuOpen(false); }}
                     className="mt-2"
                   >
                     Sign In
@@ -114,11 +114,6 @@ const Header: React.FC = () => {
           )}
         </div>
       </header>
-
-      <AuthDialog
-        open={showAuth}
-        onOpenChange={setShowAuth}
-      />
     </>
   );
 };
