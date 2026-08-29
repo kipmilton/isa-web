@@ -20,6 +20,7 @@ import VendorGuide from "./VendorGuide";
 import VendorPickupLocation from "./sections/VendorPickupLocation";
 import VendorAgreement from "./sections/VendorAgreement";
 import PickupLocationGate from "./PickupLocationGate";
+import VendorAnalytics from "./sections/VendorAnalytics";
 import { TurnstileComponent } from "@/components/ui/turnstile";
 import { Button } from "@/components/ui/button";
 import { ProductService } from "@/services/productService";
@@ -165,38 +166,7 @@ const VendorDashboard = ({ user, onLogout }: VendorDashboardProps) => {
   };
 
   const renderContent = () => {
-    const UpgradeButton = () => (
-      <div className="hidden md:block mb-6 bg-gradient-to-r from-orange-50 to-yellow-50 border border-orange-200 rounded-lg p-4">
-        <div className="flex items-center justify-between">
-          <div className="flex-1">
-            <div className="flex items-center gap-2 mb-2">
-              <span className="text-orange-600 font-semibold">🚀 Premium Features Coming Soon!</span>
-              <span className="text-xs bg-orange-100 text-orange-700 px-2 py-1 rounded-full">Early Access</span>
-            </div>
-            <div className="text-sm text-gray-600 space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="text-green-500">✓</span>
-                <span>Marketing promotions & customer notifications</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-green-500">✓</span>
-                <span>Reduced commission rates for higher profits</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-green-500">✓</span>
-                <span>Priority support & advanced analytics</span>
-              </div>
-            </div>
-          </div>
-          <button
-            className="bg-orange-500 hover:bg-orange-600 text-white font-semibold px-4 py-2 rounded shadow text-sm whitespace-nowrap cursor-not-allowed opacity-60 ml-4"
-            disabled={true}
-          >
-            Upgrade Coming Soon
-          </button>
-        </div>
-      </div>
-    );
+    const UpgradeButton = () => null;
 
     switch (activeSection) {
       case "home":
@@ -283,6 +253,13 @@ const VendorDashboard = ({ user, onLogout }: VendorDashboardProps) => {
           <div>
             <UpgradeButton />
             <VendorSubscriptionNew />
+          </div>
+        );
+      case "analytics":
+        return (
+          <div>
+            <UpgradeButton />
+            <VendorAnalytics user={user} />
           </div>
         );
       case "import":

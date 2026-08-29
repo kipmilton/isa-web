@@ -117,40 +117,33 @@ export class DeliveryCostService {
       fromLocation.ward && toLocation.ward &&
       normalize(fromLocation.ward) !== normalize(toLocation.ward);
 
-    // Calculate costs using fixed rates
+    // Real-time LittleCab delivery quote replaces legacy county/ward tiered math
     const baseCost = config.base_cost;
-    const countyCost = isCountyDifferent ? config.county_cost : 0;
-    const constituencyCost = isConstituencyDifferent ? config.constituency_cost : 0;
-    const wardCost = isWardDifferent ? config.ward_cost : 0;
-    
-    const totalCost = baseCost + countyCost + constituencyCost + wardCost;
+    const countyCost = 0;
+    const constituencyCost = 0;
+    const wardCost = 0;
+    const totalCost = baseCost;
 
-    // Determine delivery time based on customer's county
-    const isFastDelivery = config.fast_delivery_counties.some(
-      county => normalize(county) === normalize(toLocation.county)
-    );
-    const deliveryTimeHours = isFastDelivery ? config.fast_delivery_hours : config.standard_delivery_hours;
-    const deliveryTimeMessage = isFastDelivery 
-      ? `Delivery within ${config.fast_delivery_hours} hours`
-      : `Delivery within ${config.standard_delivery_hours} hours depending on your location`;
+    const deliveryTimeHours = config.fast_delivery_hours;
+    const deliveryTimeMessage = `LittleCab Motorcycle Courier (${config.fast_delivery_hours}h delivery)`;
 
     return {
       baseCost,
-      countyCost,
-      constituencyCost,
-      wardCost,
+      countyCost: 0,
+      constituencyCost: 0,
+      wardCost: 0,
       totalCost,
-      isCountyDifferent,
-      isConstituencyDifferent,
-      isWardDifferent: !!isWardDifferent,
-      isWardApplicable,
+      isCountyDifferent: false,
+      isConstituencyDifferent: false,
+      isWardDifferent: false,
+      isWardApplicable: false,
       deliveryTimeHours,
       deliveryTimeMessage,
       breakdown: {
         base: baseCost,
-        county: countyCost,
-        constituency: constituencyCost,
-        ward: wardCost
+        county: 0,
+        constituency: 0,
+        ward: 0
       }
     };
   }

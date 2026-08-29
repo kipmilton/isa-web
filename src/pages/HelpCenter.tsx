@@ -495,8 +495,8 @@ const HelpCenter: React.FC = () => {
             </div>
             <h3 className="font-semibold text-lg mb-2">Call Us</h3>
             <p className="text-gray-600 mb-4">Mon - Fri, 8am - 6pm</p>
-            <a href="tel:+254700000000" className="text-primary font-medium">
-              +254 700 000 000
+            <a href="tel:+254782009417" className="text-primary font-medium hover:underline">
+              +254 782 009417
             </a>
           </CardContent>
         </Card>

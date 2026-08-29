@@ -106,7 +106,7 @@ class LittleCabDeliveryProvider implements IDeliveryProvider {
   }
 }
 
-let activeProvider: IDeliveryProvider = new StaticDeliveryProvider();
+let activeProvider: IDeliveryProvider = new LittleCabDeliveryProvider();
 
 export function setDeliveryProvider(provider: "static" | "little_cab") {
   activeProvider =

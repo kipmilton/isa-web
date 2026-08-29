@@ -1,32 +1,30 @@
-import Footer from "@/components/layout/Footer";
-import Header from "@/components/layout/Header";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import useSEO from "@/hooks/useSEO";
-import { PAGE_SEO } from "@/utils/seo/seoConfig";
+import React from "react";
 import { Link } from "react-router-dom";
+import Header from "@/components/layout/Header";
+import Footer from "@/components/layout/Footer";
+import SEOHead from "@/components/seo/SEOHead";
+import { PAGE_SEO } from "@/utils/seo/seoConfig";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.myplugshopke.app";
+const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=co.ke.myplug.twa";
 
-export default function AppSupportPage() {
-  useSEO({
-    title: PAGE_SEO.appSupport.title,
-    description: PAGE_SEO.appSupport.description,
-    keywords: PAGE_SEO.appSupport.keywords,
-    url: "https://www.myplug.co.ke/app-support",
-  });
-
+const AppSupportPage: React.FC = () => {
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-slate-950 flex flex-col">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
+      <SEOHead
+        title={PAGE_SEO.appSupport.title}
+        description={PAGE_SEO.appSupport.description}
+        keywords={PAGE_SEO.appSupport.keywords}
+        canonicalUrl="/app-support"
+      />
       <Header />
 
-      <main className="flex-1 container mx-auto px-4 py-8">
-        <div className="max-w-5xl mx-auto">
-          <div className="text-sm text-gray-500 mb-5">
-            <Link to="/" className="hover:text-primary">
-              Home
+      <main className="flex-1 py-10 md:py-16">
+        <div className="container max-w-4xl mx-auto px-4">
+          <div className="mb-6">
+            <Link to="/" className="text-sm font-medium text-primary hover:underline">
+              ← Back to MyPlug
             </Link>
-            <span className="mx-2">/</span>
-            <span className="text-gray-800 dark:text-gray-200">App Support</span>
           </div>
 
           <Card>
@@ -52,10 +50,10 @@ export default function AppSupportPage() {
                       support@myplug.co.ke
                     </a>
                     <a
-                      href="tel:+254702784039"
+                      href="tel:+254782009417"
                       className="inline-flex w-full justify-center rounded-full border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-900 transition hover:border-slate-400 sm:w-auto dark:border-slate-700 dark:bg-slate-800 dark:text-gray-100"
                     >
-                      +254 702 784 039
+                      +254 782 009417
                     </a>
                   </div>
                 </div>
@@ -63,7 +61,7 @@ export default function AppSupportPage() {
                 <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-900">
                   <h2 className="text-xl font-semibold">Download Android/iOS App</h2>
                   <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
-                    MyPlug is available on Google Play. Comming soon on Apple Store.
+                    MyPlug is available on Google Play. Coming soon on Apple Store.
                   </p>
                   <a
                     href={PLAY_STORE_URL}
@@ -111,26 +109,28 @@ export default function AppSupportPage() {
                 </p>
               </section>
 
-              <section className="space-y-6">
-                <h2 className="text-2xl font-semibold">Frequently asked questions</h2>
+              <section className="space-y-4">
+                <h2 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">
+                  Frequently Asked App Questions
+                </h2>
 
-                <div className="space-y-5">
+                <div className="space-y-3">
                   <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-700 dark:bg-slate-900">
                     <p className="font-semibold">How do I reset my password?</p>
                     <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
-                      Use the app login screen and tap Forgot password, or sign in on the website and follow the password reset prompts sent to your email.
+                      Use the "Forgot Password" link on the login screen. You will receive an email with password reset instructions.
                     </p>
                   </div>
 
                   <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-700 dark:bg-slate-900">
-                    <p className="font-semibold">How do I delete my account?</p>
+                    <p className="font-semibold">Where can I see my past purchases?</p>
                     <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
-                      Open Settings, go to Account, then choose Delete Account where available. If you cannot access the app, email support@myplug.co.ke and include the phone number or email linked to the account.
+                      Log in and visit your profile/account menu, then select My Orders to view live order updates and history.
                     </p>
                   </div>
 
                   <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-700 dark:bg-slate-900">
-                    <p className="font-semibold">How do I get help with an order?</p>
+                    <p className="font-semibold">What should I do if an order hasn't arrived?</p>
                     <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
                       Go to My Orders and share the order number with support. We can help with payment confirmation, delivery tracking, damaged items, missing items, and return eligibility.
                     </p>
@@ -139,7 +139,7 @@ export default function AppSupportPage() {
                   <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-700 dark:bg-slate-900">
                     <p className="font-semibold">How do I contact support?</p>
                     <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
-                      Email <a href="mailto:support@myplug.co.ke" className="font-medium text-primary hover:underline">support@myplug.co.ke</a>, call <a href="tel:+254702784039" className="font-medium text-primary hover:underline">+254 702 784 039</a>, or use the in-app support center.
+                      Email <a href="mailto:support@myplug.co.ke" className="font-medium text-primary hover:underline">support@myplug.co.ke</a>, call <a href="tel:+254782009417" className="font-medium text-primary hover:underline">+254 782 009417</a>, or use the in-app support center.
                     </p>
                   </div>
                 </div>
@@ -152,4 +152,6 @@ export default function AppSupportPage() {
       <Footer />
     </div>
   );
-}
+};
+
+export default AppSupportPage;

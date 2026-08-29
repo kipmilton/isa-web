@@ -220,214 +220,202 @@ const VendorWallet = ({ vendorId }: VendorWalletProps) => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between gap-4 flex-wrap">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-200 pb-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Wallet</h1>
-          <p className="text-sm text-gray-500 mt-1">Automatic payouts on the 14th & 30th of every month.</p>
+          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Wallet & Payouts</h1>
+          <p className="text-xs text-gray-500 mt-1">
+            Automatic payouts are processed on the <strong>14th</strong> and <strong>30th</strong> of every month.
+          </p>
         </div>
-      </div>
 
-      {/* Hero: Next payout */}
-      <Card className="relative overflow-hidden border-0 shadow-lg bg-gradient-to-br from-orange-500 via-orange-500 to-rose-500 text-white">
-        <div className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
-        <div className="absolute -left-10 -bottom-16 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
-        <CardContent className="relative p-6 md:p-8">
-          <div className="grid md:grid-cols-2 gap-6 items-center">
-            <div>
-              <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-medium backdrop-blur">
-                <Sparkles className="h-3.5 w-3.5" /> Automatic payout
-              </div>
-              <div className="mt-4 text-white/80 text-sm">Available balance</div>
-              <div className="mt-1 text-4xl md:text-5xl font-bold tracking-tight">
-                KES {balance.available.toLocaleString(undefined, { maximumFractionDigits: 0 })}
-              </div>
-              <div className="mt-2 text-sm text-white/80">
-                Pending clearance:{" "}
-                <span className="font-semibold text-white">
-                  KES {balance.pending.toLocaleString(undefined, { maximumFractionDigits: 0 })}
-                </span>
-              </div>
-            </div>
-
-            <div className="rounded-2xl bg-white/10 backdrop-blur p-5 border border-white/20">
-              <div className="flex items-center gap-2 text-white/80 text-xs uppercase tracking-wide">
-                <CalendarClock className="h-4 w-4" /> Next payout
-              </div>
-              <div className="mt-2 text-2xl font-bold">
-                {format(nextPayout, "EEEE, MMM d")}
-              </div>
-              <div className="mt-1 text-sm text-white/85">
-                {daysUntil === 0 ? "Today" : daysUntil === 1 ? "Tomorrow" : `In ${daysUntil} days`}
-              </div>
-              <div className="mt-4 flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="text-xs text-white/70">Sending to</div>
-                  <div className="text-sm font-medium truncate">
-                    {maskedMpesa || "Not set yet"}
-                  </div>
-                </div>
-                <Dialog open={isMethodDialogOpen} onOpenChange={(o) => { setIsMethodDialogOpen(o); if (o) setEditingMpesa(mpesaNumber); }}>
-                  <DialogTrigger asChild>
-                    <Button size="sm" variant="secondary" className="bg-white text-orange-600 hover:bg-white/90">
-                      <Pencil className="h-3.5 w-3.5 mr-1.5" />
-                      {mpesaNumber ? "Change" : "Set up"}
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle>Payout method</DialogTitle>
-                      <DialogDescription>
-                        We'll send your earnings to this M-Pesa number on the 14th and 30th of every month.
-                      </DialogDescription>
-                    </DialogHeader>
-                    <div className="space-y-2">
-                      <Label htmlFor="mpesa">M-Pesa number</Label>
-                      <Input
-                        id="mpesa"
-                        inputMode="tel"
-                        value={editingMpesa}
-                        onChange={(e) => setEditingMpesa(e.target.value)}
-                        placeholder="e.g. 0712 345 678"
-                      />
-                      <p className="text-xs text-gray-500 flex items-center gap-1.5">
-                        <ShieldCheck className="h-3.5 w-3.5" />
-                        Only you and the MyPlug payouts team can see this number.
-                      </p>
-                    </div>
-                    <DialogFooter>
-                      <Button variant="ghost" onClick={() => setIsMethodDialogOpen(false)}>Cancel</Button>
-                      <Button onClick={savePayoutMethod} disabled={saving}>
-                        {saving ? "Saving…" : "Save"}
-                      </Button>
-                    </DialogFooter>
-                  </DialogContent>
-                </Dialog>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Secondary stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-gray-600">Lifetime earnings</CardTitle>
-            <TrendingUp className="h-4 w-4 text-emerald-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">KES {balance.lifetime.toLocaleString(undefined, { maximumFractionDigits: 0 })}</div>
-            <p className="text-xs text-muted-foreground mt-1">After MyPlug fees</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-gray-600">Available balance</CardTitle>
-            <Wallet className="h-4 w-4 text-orange-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">KES {balance.available.toLocaleString(undefined, { maximumFractionDigits: 0 })}</div>
-            <p className="text-xs text-muted-foreground mt-1">Included in your next payout</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-gray-600">Pending clearance</CardTitle>
-            <CalendarClock className="h-4 w-4 text-amber-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">KES {balance.pending.toLocaleString(undefined, { maximumFractionDigits: 0 })}</div>
-            <p className="text-xs text-muted-foreground mt-1">From orders in progress</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Early withdrawal */}
-      <Card className="border-orange-200 bg-gradient-to-r from-orange-50 to-white">
-        <CardContent className="p-5 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div className="flex items-start gap-3">
-            <div className="h-10 w-10 rounded-xl bg-orange-100 flex items-center justify-center shrink-0">
-              <Zap className="h-5 w-5 text-orange-600" />
-            </div>
-            <div className="text-sm">
-              <div className="font-semibold text-gray-900">Need your money before the 14th or 30th?</div>
-              <p className="mt-0.5 text-gray-600 max-w-xl">
-                Request an early withdrawal and our finance team will review it. Approved amounts are paid to your
-                M-Pesa and deducted from your available balance.
-              </p>
-              {reservedAmount > 0 && (
-                <p className="mt-1 text-xs text-orange-700">
-                  KES {reservedAmount.toLocaleString(undefined, { maximumFractionDigits: 0 })} is currently reserved by
-                  an open request.
+        <div className="flex items-center gap-2">
+          {/* M-Pesa Setup Dialog */}
+          <Dialog open={isMethodDialogOpen} onOpenChange={(o) => { setIsMethodDialogOpen(o); if (o) setEditingMpesa(mpesaNumber); }}>
+            <DialogTrigger asChild>
+              <Button size="sm" variant="outline" className="h-9 text-xs font-semibold border-gray-200 hover:bg-gray-50 rounded-xl">
+                <Pencil className="h-3.5 w-3.5 mr-1.5 text-gray-500" />
+                {mpesaNumber ? "Update M-Pesa" : "Set M-Pesa Number"}
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="rounded-2xl">
+              <DialogHeader>
+                <DialogTitle className="text-base font-bold">M-Pesa Payout Number</DialogTitle>
+                <DialogDescription className="text-xs text-gray-500">
+                  Your earnings will be automatically transferred to this M-Pesa number on payout dates.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-3 py-2">
+                <Label htmlFor="mpesa" className="text-xs font-semibold text-gray-700">M-Pesa Number</Label>
+                <Input
+                  id="mpesa"
+                  inputMode="tel"
+                  value={editingMpesa}
+                  onChange={(e) => setEditingMpesa(e.target.value)}
+                  placeholder="0712345678"
+                  className="h-10 text-xs rounded-xl border-gray-200"
+                />
+                <p className="text-[11px] text-gray-400 flex items-center gap-1.5">
+                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                  Your payout details are securely protected and encrypted.
                 </p>
-              )}
-            </div>
-          </div>
+              </div>
+              <DialogFooter className="pt-2">
+                <Button variant="ghost" size="sm" onClick={() => setIsMethodDialogOpen(false)} className="h-9 text-xs">Cancel</Button>
+                <Button size="sm" onClick={savePayoutMethod} disabled={saving} className="h-9 bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold rounded-xl">
+                  {saving ? "Saving…" : "Save Number"}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
 
+          {/* Early Withdrawal Dialog */}
           <Dialog open={isRequestOpen} onOpenChange={setIsRequestOpen}>
             <DialogTrigger asChild>
               <Button
-                className="bg-orange-600 hover:bg-orange-700 shrink-0"
+                size="sm"
+                className="h-9 bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold rounded-xl shadow-sm"
                 disabled={!!pendingRequest || balance.available <= 0}
               >
-                {pendingRequest ? "Request under review" : "Request early withdrawal"}
+                <Zap className="h-3.5 w-3.5 mr-1.5" />
+                {pendingRequest ? "Request Pending" : "Early Withdrawal"}
               </Button>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent className="rounded-2xl">
               <DialogHeader>
-                <DialogTitle>Request early withdrawal</DialogTitle>
-                <DialogDescription>
-                  Available now: KES {balance.available.toLocaleString(undefined, { maximumFractionDigits: 0 })} · Paid
-                  to {maskedMpesa || "your M-Pesa number"}
+                <DialogTitle className="text-base font-bold">Request Early Withdrawal</DialogTitle>
+                <DialogDescription className="text-xs text-gray-500">
+                  Available for withdrawal: <strong className="text-gray-900 font-bold">KES {balance.available.toLocaleString()}</strong>
                 </DialogDescription>
               </DialogHeader>
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="amount">Amount (KES)</Label>
+              <div className="space-y-3 py-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="amount" className="text-xs font-semibold text-gray-700">Amount (KES)</Label>
                   <Input
                     id="amount"
                     inputMode="numeric"
                     value={requestAmount}
                     onChange={(e) => setRequestAmount(e.target.value.replace(/[^\d.]/g, ""))}
                     placeholder="e.g. 5000"
+                    className="h-10 text-xs rounded-xl border-gray-200"
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="reason">Reason (optional)</Label>
+                <div className="space-y-1.5">
+                  <Label htmlFor="reason" className="text-xs font-semibold text-gray-700">Reason (Optional)</Label>
                   <Input
                     id="reason"
                     value={requestReason}
                     onChange={(e) => setRequestReason(e.target.value)}
                     placeholder="Restocking inventory"
+                    className="h-10 text-xs rounded-xl border-gray-200"
                   />
                 </div>
-                <p className="text-xs text-gray-500 flex items-start gap-1.5">
-                  <Info className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-                  Requests are reviewed by the MyPlug finance team. You'll see the outcome in your payout history.
+                <p className="text-[11px] text-gray-400 flex items-start gap-1.5">
+                  <Info className="h-3.5 w-3.5 text-gray-400 mt-0.5 shrink-0" />
+                  Requests are reviewed by the MyPlug finance team and transferred directly to your M-Pesa ({maskedMpesa || "Not set"}).
                 </p>
               </div>
-              <DialogFooter>
-                <Button variant="ghost" onClick={() => setIsRequestOpen(false)}>Cancel</Button>
-                <Button onClick={submitEarlyRequest} disabled={requesting} className="bg-orange-600 hover:bg-orange-700">
-                  {requesting ? "Submitting…" : "Submit request"}
+              <DialogFooter className="pt-2">
+                <Button variant="ghost" size="sm" onClick={() => setIsRequestOpen(false)} className="h-9 text-xs">Cancel</Button>
+                <Button size="sm" onClick={submitEarlyRequest} disabled={requesting} className="h-9 bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold rounded-xl">
+                  {requesting ? "Submitting…" : "Submit Request"}
                 </Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
-        </CardContent>
-      </Card>
-
-      {/* Info banner */}
-      <div className="flex items-start gap-3 rounded-lg border border-gray-200 bg-gray-50 p-4">
-        <Info className="h-5 w-5 text-gray-500 mt-0.5 shrink-0" />
-        <div className="text-sm text-gray-700">
-          <div className="font-medium text-gray-900">Automatic payouts</div>
-          <p className="mt-0.5">
-            MyPlug automatically pays out your cleared balance to your M-Pesa on the <strong>14th</strong> and{" "}
-            <strong>30th</strong> of every month. Just keep your payout number up to date.
-          </p>
         </div>
       </div>
+
+      {/* Clean 3-Metric Summary Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {/* Available Balance */}
+        <Card className="border-gray-200 shadow-sm bg-white rounded-2xl">
+          <CardContent className="p-5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider text-gray-500">Available Balance</span>
+              <div className="w-8 h-8 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center">
+                <Wallet className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="mt-3">
+              <div className="text-2xl font-black text-gray-900 tracking-tight">
+                KES {balance.available.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+              </div>
+              <p className="text-[11px] text-gray-400 font-medium mt-1">
+                Ready for next payout or withdrawal
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Pending Clearance */}
+        <Card className="border-gray-200 shadow-sm bg-white rounded-2xl">
+          <CardContent className="p-5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider text-gray-500">Pending Clearance</span>
+              <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                <CalendarClock className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="mt-3">
+              <div className="text-2xl font-black text-gray-900 tracking-tight">
+                KES {balance.pending.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+              </div>
+              <p className="text-[11px] text-gray-400 font-medium mt-1">
+                From active / processing orders
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Lifetime Earnings */}
+        <Card className="border-gray-200 shadow-sm bg-white rounded-2xl">
+          <CardContent className="p-5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider text-gray-500">Lifetime Earnings</span>
+              <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <TrendingUp className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="mt-3">
+              <div className="text-2xl font-black text-gray-900 tracking-tight">
+                KES {balance.lifetime.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+              </div>
+              <p className="text-[11px] text-gray-400 font-medium mt-1">
+                Total earnings net of commission
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Automatic Payout Schedule & Details */}
+      <Card className="border-gray-200 shadow-sm bg-white rounded-2xl">
+        <CardContent className="p-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center shrink-0 mt-0.5">
+                <CalendarClock className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-gray-900">Next Scheduled Payout</h3>
+                <p className="text-xs text-gray-600 font-medium mt-0.5">
+                  <strong className="text-gray-900">{format(nextPayout, "EEEE, MMMM d, yyyy")}</strong> ({daysUntil === 0 ? "Today" : daysUntil === 1 ? "Tomorrow" : `in ${daysUntil} days`})
+                </p>
+                <p className="text-[11px] text-gray-400 mt-1">
+                  Payout Recipient: <span className="font-semibold text-gray-700">{maskedMpesa || "No M-Pesa number configured"}</span>
+                </p>
+              </div>
+            </div>
+
+            {reservedAmount > 0 && (
+              <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-800 text-xs font-semibold px-3 py-1.5 self-start sm:self-auto">
+                KES {reservedAmount.toLocaleString()} Pending Review
+              </Badge>
+            )}
+          </div>
+        </CardContent>
+      </Card>
 
 
       {/* Payout history */}

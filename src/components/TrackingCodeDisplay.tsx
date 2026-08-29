@@ -24,28 +24,26 @@ const TrackingCodeDisplay: React.FC<TrackingCodeDisplayProps> = ({
   const fetchTrackingCode = async () => {
     try {
       const { data: deliveryOrder, error } = await supabase
-        .from('delivery_orders')
-        .select('tracking_updates')
+        .from('deliveries')
+        .select('little_cab_trip_id, status, latest_response')
         .eq('order_id', orderId as any)
-        .single();
+        .maybeSingle();
 
-      if (error) {
-        console.log('No delivery order found or table not accessible:', error.message);
+      if (error || !deliveryOrder) {
         setTrackingCode(null);
         return;
       }
 
-      const row = deliveryOrder as any;
-      const trackingUpdates = Array.isArray(row?.tracking_updates) 
-        ? row.tracking_updates 
-        : [];
-      const fikishaUpdate = trackingUpdates.find((update: any) => 
-        update && typeof update === 'object' && update.type === 'sent_to_fikisha' && update.fikisha_tracking_code
-      );
-
-      if (fikishaUpdate && typeof fikishaUpdate === 'object' && fikishaUpdate.fikisha_tracking_code) {
-        setTrackingCode(fikishaUpdate.fikisha_tracking_code);
-        onTrackingCodeGenerated?.(fikishaUpdate.fikisha_tracking_code);
+      // Customer only sees tracking link AFTER rider has picked up package from vendor
+      const inTransitStatuses = ['in_transit', 'out_for_delivery', 'dispatched', 'delivered'];
+      if (inTransitStatuses.includes(deliveryOrder.status?.toLowerCase())) {
+        const code = deliveryOrder.little_cab_trip_id || deliveryOrder.latest_response?.tripId;
+        if (code) {
+          setTrackingCode(code);
+          onTrackingCodeGenerated?.(code);
+        }
+      } else {
+        setTrackingCode(null);
       }
     } catch (error) {
       console.error('Error fetching tracking code:', error);
@@ -86,7 +84,7 @@ const TrackingCodeDisplay: React.FC<TrackingCodeDisplayProps> = ({
         <CardContent className="p-4">
           <div className="text-center text-gray-500">
             <Package className="w-8 h-8 mx-auto mb-2 text-gray-400" />
-            <p className="text-sm">Tracking code will be available once delivery is assigned</p>
+            <p className="text-sm">Rider tracking link will appear here once the LittleCab rider picks up your package from the vendor.</p>
           </div>
         </CardContent>
       </Card>

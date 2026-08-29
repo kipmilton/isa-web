@@ -10,11 +10,13 @@ export const SEO_CONFIG = {
   locale: 'en_KE',
   twitterHandle: '@myplug_tech',
   facebookPage: 'https://facebook.com/myplug',
-  instagramHandle: '@myplug_ke',
+  instagramHandle: '@myplug.co.ke',
+  tiktokUrl: 'https://www.tiktok.com/@myplug.co.ke/',
+  linkedinUrl: 'https://www.linkedin.com/company/myplug-technologies',
   
   // Contact info
   email: 'support@myplug.co.ke',
-  phone: '+254 700 000 000',
+  phone: '+254 782 009417',
   address: {
     city: 'Nairobi',
     country: 'Kenya',

@@ -90,7 +90,7 @@ Deno.serve(async (req) => {
       .single();
 
     const corporateId = Deno.env.get("LITTLE_CAB_CORPORATE_ID") ?? "";
-    const vehicleType = Deno.env.get("LITTLE_CAB_VEHICLE_TYPE") ?? "TESTING";
+    const vehicleType = Deno.env.get("LITTLE_CAB_VEHICLE_TYPE") ?? "BODA";
     const projectRef = Deno.env.get("SUPABASE_URL")?.match(/https:\/\/([^.]+)/)?.[1];
     const webhookSecret = Deno.env.get("LITTLE_CAB_WEBHOOK_SECRET") ?? "";
     const callbackUrl = `https://${projectRef}.supabase.co/functions/v1/little-cab-webhook?secret=${encodeURIComponent(webhookSecret)}`;

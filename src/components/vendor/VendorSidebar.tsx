@@ -20,7 +20,8 @@ import {
   Upload,
   BookOpen,
   MapPin,
-  FileSignature
+  FileSignature,
+  BarChart3
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -50,6 +51,7 @@ const VendorSidebar = ({ activeSection, onSectionChange, onLogout, userName, isM
     { id: 'reviews', label: 'Customer Reviews', icon: Star },
     { id: 'wallet', label: 'Wallet', icon: Wallet },
     { id: 'subscription', label: 'Subscription', icon: Crown },
+    { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   ];
 
 

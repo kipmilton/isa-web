@@ -53,6 +53,10 @@ const VendorPickupLocation = ({ vendorId }: Props) => {
       toast({ title: "Choose a location", description: "Search, drop a pin, or use your current location.", variant: "destructive" });
       return;
     }
+    if (!contactPhone || contactPhone.trim().length < 9) {
+      toast({ title: "Sender Phone Required", description: "Please enter a valid sender contact phone number for LittleCab parcel pickup.", variant: "destructive" });
+      return;
+    }
     setSaving(true);
     try {
       const payload: any = {

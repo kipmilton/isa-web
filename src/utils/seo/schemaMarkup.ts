@@ -26,7 +26,9 @@ export const generateOrganizationSchema = () => ({
   sameAs: [
     SEO_CONFIG.facebookPage,
     `https://twitter.com/${SEO_CONFIG.twitterHandle.replace('@', '')}`,
-    `https://instagram.com/${SEO_CONFIG.instagramHandle.replace('@', '')}`
+    `https://instagram.com/${SEO_CONFIG.instagramHandle.replace('@', '')}`,
+    SEO_CONFIG.tiktokUrl,
+    SEO_CONFIG.linkedinUrl
   ],
   paymentAccepted: SEO_CONFIG.paymentMethods.join(', ')
 });

@@ -863,18 +863,22 @@ export default function Auth() {
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-orange-500/20 rounded-full blur-3xl pointer-events-none" />
 
           {/* Video Frame with Orange Border & Orange Shadow */}
-          <div className="w-full max-w-lg rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(249,115,22,0.35)] border-2 border-orange-500/80 ring-8 ring-orange-500/10 relative bg-slate-900 transition-shadow duration-300 hover:shadow-[0_25px_60px_rgba(249,115,22,0.45)]">
+          <div className="w-full max-w-lg rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(249,115,22,0.35)] border-2 border-orange-500/80 ring-8 ring-orange-500/10 relative bg-orange-500 transition-shadow duration-300 hover:shadow-[0_25px_60px_rgba(249,115,22,0.45)]">
             <video
               ref={videoRef}
               autoPlay
               loop
               muted
               playsInline
-              className="w-full aspect-[4/3] sm:aspect-video object-cover rounded-xl"
-              poster="/myplug-logo.png"
+              className="w-full aspect-[4/3] sm:aspect-video object-cover rounded-xl relative z-10"
+              poster="/auth-video-placeholder.png"
             >
               <source src="/yes_proceed.mp4" type="video/mp4" />
-              Your browser does not support video playback.
+              <img 
+                src="/auth-video-placeholder.png" 
+                alt="MyPlug - Shop Through Chat" 
+                className="w-full aspect-[4/3] sm:aspect-video object-cover rounded-xl"
+              />
             </video>
           </div>
 

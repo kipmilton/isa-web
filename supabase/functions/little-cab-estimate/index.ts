@@ -28,7 +28,7 @@ Deno.serve(async (req) => {
       return json({ error: "pickup and dropoff coordinates required" }, 400);
     }
 
-    const vehicleType = Deno.env.get("LITTLE_CAB_VEHICLE_TYPE") ?? "";
+    const vehicleType = Deno.env.get("LITTLE_CAB_VEHICLE_TYPE") ?? "BODA";
     const corporateId = Deno.env.get("LITTLE_CAB_CORPORATE_ID") ?? "";
 
     // Little Cab fare estimate endpoint. If your account uses a different path
