@@ -19,6 +19,7 @@ import useSEO from "@/hooks/useSEO";
 import { PAGE_SEO } from "@/utils/seo/seoConfig";
 import { generateOrganizationSchema, generateWebsiteSchema, generateFAQSchema } from "@/utils/seo/schemaMarkup";
 import UserReviews from "@/components/homepage/UserReviews";
+import GetTheAppSection from "@/components/homepage/GetTheAppSection";
 import safeSessionStorage from "@/lib/safeSessionStorage";
 import safeStorage from "@/lib/safeStorage";
 
@@ -410,32 +411,8 @@ const Index = () => {
         </div>
       </section>
 
-      {/* Mobile App Promotion */}
-      <section className="bg-gradient-to-r from-orange-500 to-yellow-500 py-12">
-        <div className="container mx-auto px-4 text-center">
-          <div className="flex justify-center mb-4 animate-scale-in">
-            <Smartphone className="h-12 w-12 text-white" />
-          </div>
-          <h2 className="text-2xl sm:text-3xl font-bold text-white mb-4">Shop on the Go</h2>
-          <p className="text-sm sm:text-base text-white/90 mb-6 max-w-xl mx-auto">
-            Download our mobile app for iOS and Android. Get personalized recommendations anywhere, anytime.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-            <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" className="w-full sm:w-auto">
-              <Button variant="outline" className="w-full bg-white text-orange-600 hover:bg-gray-50 border-0 hover-scale flex items-center justify-center gap-2 px-6 py-3">
-                <Apple className="h-6 w-6" />
-                Download on the App Store
-              </Button>
-            </a>
-            <a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer" className="w-full sm:w-auto">
-              <Button variant="outline" className="w-full bg-white text-orange-600 hover:bg-gray-50 border-0 hover-scale flex items-center justify-center gap-2 px-6 py-3">
-                <Play className="h-6 w-6" />
-                Get it on Google Play
-              </Button>
-            </a>
-          </div>
-        </div>
-      </section>
+      {/* Get The App Section */}
+      <GetTheAppSection />
 
       {/* How MyPlug Works */}
       <section id="how-it-works" className="py-20 bg-white overflow-hidden">
@@ -475,7 +452,7 @@ const Index = () => {
                 MyPlug finds the best products & deals based on your style, preferences, and budget.
               </p>
               <div className="mt-4 p-3 bg-green-50 rounded-lg border border-green-100">
-                <p className="text-sm text-green-700 italic">✨ 5 perfect matches found!</p>
+                <p className="text-sm text-green-700 italic">5 perfect matches found!</p>
               </div>
             </div>
             <div className="text-center group animate-fade-in" style={{animationDelay: '0.4s'}}>
@@ -492,7 +469,7 @@ const Index = () => {
                 Purchase directly from top brands & platforms with confidence and security.
               </p>
               <div className="mt-4 p-3 bg-blue-50 rounded-lg border border-blue-100">
-                <p className="text-sm text-blue-700 italic">🛒 Secure checkout in 2 clicks</p>
+                <p className="text-sm text-blue-700 italic">Secure checkout in 2 clicks</p>
               </div>
             </div>
           </div>
@@ -627,7 +604,7 @@ const Index = () => {
       <section ref={vendorsRef} className="bg-gray-50 py-12">
         <div className="container mx-auto px-4 text-center">
           <h3 className="text-2xl font-semibold text-gray-800 mb-4">
-            ✨ Trusted by select African Brands
+            Trusted by select African Brands
           </h3>
           <p className="text-gray-600 mb-6 max-w-2xl mx-auto">
             We're working with a curated group of ethical, sustainable and local vendors to bring you the best products at the best prices.
