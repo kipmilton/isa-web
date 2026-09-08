@@ -71,7 +71,7 @@ export const SocialPreviewCard: React.FC<SocialPreviewCardProps> = ({ metadata, 
         alt={metadata.title}
         className={styles.image}
         onError={(e) => {
-          e.currentTarget.src = '/myplug-logo.png';
+          e.currentTarget.src = '/myplug-share-banner.png';
         }}
       />
       <div className={styles.content}>

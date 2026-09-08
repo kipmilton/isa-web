@@ -33,6 +33,7 @@ import {
   Clock,
   Users2,
   Banknote,
+  Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -65,6 +66,7 @@ const GROUPS: Group[] = [
     items: [
       { id: "vendor_manager", label: "Vendor Manager", icon: UserCheck },
       { id: "marketing_manager", label: "Marketing Manager", icon: BarChart3 },
+      { id: "promotions", label: "Promotions", icon: Sparkles },
       { id: "waitlist", label: "Waitlist", icon: Clock },
       { id: "trending-posts", label: "Trending Posts", icon: TrendingUp },
       { id: "style-quiz", label: "Style Quiz", icon: Star },

@@ -9,8 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import TryFreeDialog from "@/components/TryFreeDialog";
 import { Link, useNavigate } from "react-router-dom";
-import { MessageCircle, Search, ShoppingBag, Smartphone, Apple, Play, Quote, Star, Gift, Home, Menu, X, Mail, Phone, MapPin, Facebook, Twitter, Instagram } from "lucide-react";
-import AuthDialog from "@/components/auth/AuthDialog";
+import { MessageCircle, Search, ShoppingBag, Smartphone, Apple, Play, Quote, Star, Gift, Home, Menu, X, Mail, Phone, MapPin, Facebook, Twitter, Instagram, ShoppingCart, ArrowRight } from "lucide-react";
 import DeliverySignupDialog from "@/components/auth/DeliverySignupDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -20,6 +19,7 @@ import { PAGE_SEO } from "@/utils/seo/seoConfig";
 import { generateOrganizationSchema, generateWebsiteSchema, generateFAQSchema } from "@/utils/seo/schemaMarkup";
 import UserReviews from "@/components/homepage/UserReviews";
 import GetTheAppSection from "@/components/homepage/GetTheAppSection";
+import HeroSection from "@/components/homepage/HeroSection";
 import safeSessionStorage from "@/lib/safeSessionStorage";
 import safeStorage from "@/lib/safeStorage";
 
@@ -28,14 +28,11 @@ const APP_STORE_URL = "https://apps.apple.com/us/app/myplug-shop-through-chat/id
 
 const Index = () => {
   const { user, loading } = useAuth();
-  const [showAuth, setShowAuth] = useState(false);
-  const [authType, setAuthType] = useState<'customer' | 'vendor'>('customer');
   const [isDarkTheme, setIsDarkTheme] = useState(false);
   const [showTryFreeDialog, setShowTryFreeDialog] = useState(false);
   const [showDeliverySignup, setShowDeliverySignup] = useState(false);
   const vendorsRef = useRef<HTMLElement>(null);
   // Terms handled via global policy modal
-  const [authDefaultVendor, setAuthDefaultVendor] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [trendingPosts, setTrendingPosts] = useState<TrendingPost[]>([]);
   const [trendingPostsLoading, setTrendingPostsLoading] = useState(true);
@@ -267,149 +264,187 @@ const Index = () => {
   });
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 to-white">
+    <div className="min-h-screen bg-gradient-to-br from-orange-50/50 to-white">
       {/* Navigation */}
-      <nav className="bg-white shadow-sm border-b sticky top-0 z-50">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <img src="/isa-uploads/ea738f8c-13db-4727-a9cd-4e4770a84d3b.png" alt="MyPlug Logo" className="h-10 w-10" />
-              <span className="text-2xl font-bold text-gray-800">MyPlug</span>
+      <header className="sticky top-0 z-50 border-b border-gray-100 bg-white/95 backdrop-blur-md shadow-xs">
+        <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-10">
+          {/* Logo */}
+          <Link to="/" className="flex items-center gap-2.5 group">
+            <img
+              src="/myplug-logo.png"
+              alt="MyPlug"
+              className="h-9 sm:h-10 w-auto object-contain transition-transform group-hover:scale-105"
+            />
+            <div className="flex flex-col">
+              <span className="text-xl sm:text-2xl font-black tracking-tight text-[#111827] leading-none">
+                My<span className="text-[#ffb000]">Plug</span>
+              </span>
+              <span className="mt-0.5 text-[10px] sm:text-[11px] font-medium text-gray-500 tracking-wide">
+                Shop Through Chat...
+              </span>
             </div>
-            {/* Desktop Nav */}
-            <div className="hidden md:flex items-center space-x-6">
-              <button 
-                onClick={handleTryMyPlug}
-                className="text-gray-600 hover:text-orange-600 transition-colors bg-transparent border-none p-0 m-0 cursor-pointer"
-              >
-                Ask MyPlug
-              </button>
-              <a href="#how-it-works" className="text-gray-600 hover:text-orange-600 transition-colors">How it Works</a>
-              <a href="#trending" className="text-gray-600 hover:text-orange-600 transition-colors">Trending</a>
-              <button 
-                onClick={handleGiftSomeone}
-                className="flex items-center text-gray-600 hover:text-orange-600 transition-colors bg-transparent border-none p-0 m-0 cursor-pointer"
-              >
-                <Gift className="h-4 w-4 mr-1" />
-                Gift Someone
-              </button>
-              <button onClick={handleOpenHelp} className="text-gray-600 hover:text-orange-600 transition-colors bg-transparent border-none p-0 m-0 cursor-pointer">
-                Help
-              </button>
-              <Button 
-                onClick={() => navigate('/auth')} 
-                variant="outline" 
-                className="border-green-500 text-green-600 hover:bg-green-50"
-              >
-                Join as Vendor
-              </Button>
-              <Button onClick={handleSignIn} variant="outline" className="border-orange-500 text-orange-600 hover:bg-orange-50">
-                Sign In
-              </Button>
-            </div>
-            {/* Mobile Nav */}
-            <div className="md:hidden flex items-center">
+          </Link>
+
+          {/* Desktop Navigation */}
+          <nav className="hidden items-center gap-7 lg:flex">
+            <a
+              href="#how-it-works"
+              className="text-[15px] font-semibold text-[#24324a] transition-colors hover:text-[#ff7600]"
+            >
+              How It Works
+            </a>
+
+            <a
+              href="#trending"
+              className="text-[15px] font-semibold text-[#24324a] transition-colors hover:text-[#ff7600]"
+            >
+              Discover
+            </a>
+
+            <button
+              onClick={handleGiftSomeone}
+              className="text-[15px] font-semibold text-[#24324a] transition-colors hover:text-[#ff7600] bg-transparent border-none p-0 m-0 cursor-pointer"
+            >
+              Gift Ideas
+            </button>
+
+            <button
+              onClick={scrollToVendors}
+              className="text-[15px] font-semibold text-[#24324a] transition-colors hover:text-[#ff7600] bg-transparent border-none p-0 m-0 cursor-pointer"
+            >
+              For Vendors
+            </button>
+
+            <button
+              onClick={handleOpenHelp}
+              className="text-[15px] font-semibold text-[#24324a] transition-colors hover:text-[#ff7600] bg-transparent border-none p-0 m-0 cursor-pointer"
+            >
+              Help
+            </button>
+
+            <button
+              onClick={() => navigate('/shop')}
+              aria-label="Search products"
+              className="rounded-full p-2 text-[#24324a] hover:bg-gray-100 hover:text-[#ff7600] transition-colors"
+            >
+              <Search size={20} />
+            </button>
+
+            <button
+              onClick={handleTryMyPlug}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#ff7600] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-all hover:bg-[#ed6800] hover:shadow hover:-translate-y-0.5 active:translate-y-0"
+            >
+              Try MyPlug <ArrowRight size={16} />
+            </button>
+
+            {user ? (
               <button
-                aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
-                onClick={() => setMobileMenuOpen((open) => !open)}
-                className="p-2 rounded-full hover:bg-orange-50 focus:outline-none focus:ring-2 focus:ring-orange-400"
+                onClick={() => navigate('/profile')}
+                className="rounded-lg border border-[#ff7600] px-5 py-2.5 text-sm font-bold text-[#ff7600] transition hover:bg-orange-50"
               >
-                {mobileMenuOpen ? (
-                  <X className="h-6 w-6 text-orange-600" />
-                ) : (
-                  <Menu className="h-6 w-6 text-orange-600" />
-                )}
+                My Account
               </button>
-            </div>
+            ) : (
+              <button
+                onClick={handleSignIn}
+                className="rounded-lg border border-[#ff7600] px-5 py-2.5 text-sm font-bold text-[#ff7600] transition hover:bg-orange-50"
+              >
+                Sign In
+              </button>
+            )}
+          </nav>
+
+          {/* Mobile menu button */}
+          <div className="flex items-center gap-2 lg:hidden">
+            <button
+              onClick={() => navigate('/shop')}
+              aria-label="Search products"
+              className="rounded-full p-2 text-gray-700 hover:bg-orange-50"
+            >
+              <Search size={20} />
+            </button>
+            <button
+              aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+              onClick={() => setMobileMenuOpen((open) => !open)}
+              className="p-2 rounded-lg text-gray-700 hover:bg-orange-50 focus:outline-none"
+            >
+              {mobileMenuOpen ? (
+                <X className="h-6 w-6 text-orange-600" />
+              ) : (
+                <Menu className="h-6 w-6 text-orange-600" />
+              )}
+            </button>
           </div>
         </div>
+
         {/* Mobile Dropdown */}
         {mobileMenuOpen && (
-          <div className="md:hidden absolute top-full left-0 w-full bg-white shadow-lg border-b z-50 animate-fade-in">
-            <div className="flex flex-col space-y-2 px-6 py-4">
+          <div className="lg:hidden absolute top-full left-0 w-full bg-white shadow-xl border-b border-gray-100 z-50 animate-fade-in">
+            <div className="flex flex-col space-y-1 px-6 py-4">
               <button
                 onClick={() => { setMobileMenuOpen(false); handleTryMyPlug(); }}
-                className="py-2 text-left text-gray-700 hover:text-orange-600 border-b border-gray-100 bg-transparent border-none w-full cursor-pointer"
+                className="py-2.5 text-left font-semibold text-gray-800 hover:text-[#ff7600] border-b border-gray-100 bg-transparent w-full cursor-pointer flex items-center justify-between"
               >
-                Ask MyPlug
-              </button>
-              <button
-                onClick={() => { setMobileMenuOpen(false); handleOpenHelp(); }}
-                className="py-2 text-left text-gray-700 hover:text-orange-600 border-b border-gray-100 bg-transparent border-none w-full cursor-pointer"
-              >
-                Help
+                <span>Try MyPlug (Chat)</span>
+                <ArrowRight size={16} className="text-[#ff7600]" />
               </button>
               <a
                 href="#how-it-works"
-                className="py-2 text-gray-700 hover:text-orange-600 border-b border-gray-100"
+                className="py-2.5 font-semibold text-gray-800 hover:text-[#ff7600] border-b border-gray-100"
                 onClick={() => setMobileMenuOpen(false)}
               >
-                How it Works
+                How It Works
               </a>
               <a
                 href="#trending"
-                className="py-2 text-gray-700 hover:text-orange-600 border-b border-gray-100"
+                className="py-2.5 font-semibold text-gray-800 hover:text-[#ff7600] border-b border-gray-100"
                 onClick={() => setMobileMenuOpen(false)}
               >
-                Trending
+                Discover & Trending
               </a>
               <button
                 onClick={() => { setMobileMenuOpen(false); handleGiftSomeone(); }}
-                className="py-2 text-left flex items-center text-gray-700 hover:text-orange-600 border-b border-gray-100 bg-transparent border-none w-full cursor-pointer"
+                className="py-2.5 text-left font-semibold text-gray-800 hover:text-[#ff7600] border-b border-gray-100 bg-transparent w-full cursor-pointer flex items-center gap-2"
               >
-                <Gift className="h-4 w-4 mr-1" /> Gift Someone
+                <Gift className="h-4 w-4 text-[#ff7600]" /> Gift Ideas
               </button>
               <button
                 onClick={() => { setMobileMenuOpen(false); scrollToVendors(); }}
-                className="py-2 text-left text-green-600 border-b border-gray-100 hover:bg-green-50 rounded"
+                className="py-2.5 text-left font-semibold text-[#24324a] border-b border-gray-100 hover:text-[#ff7600] bg-transparent w-full cursor-pointer"
               >
-                Join as Vendor
+                For Vendors
               </button>
               <button
-                onClick={() => { setMobileMenuOpen(false); handleSignIn(); }}
-                className="py-2 text-left text-orange-600 border-b border-gray-100 hover:bg-orange-50 rounded"
+                onClick={() => { setMobileMenuOpen(false); handleOpenHelp(); }}
+                className="py-2.5 text-left font-semibold text-gray-800 hover:text-[#ff7600] border-b border-gray-100 bg-transparent w-full cursor-pointer"
               >
-                Sign In
+                Help Center
               </button>
+              <div className="pt-3 flex flex-col gap-2">
+                <button
+                  onClick={() => { setMobileMenuOpen(false); handleTryMyPlug(); }}
+                  className="w-full py-3 rounded-lg bg-[#ff7600] text-white font-bold text-center shadow-sm hover:bg-[#ed6800]"
+                >
+                  Start Shopping Through Chat
+                </button>
+                <button
+                  onClick={() => { setMobileMenuOpen(false); user ? navigate('/profile') : handleSignIn(); }}
+                  className="w-full py-2.5 rounded-lg border border-[#ff7600] text-[#ff7600] font-bold text-center hover:bg-orange-50"
+                >
+                  {user ? 'My Account' : 'Sign In'}
+                </button>
+              </div>
             </div>
           </div>
         )}
-      </nav>
+      </header>
 
-      {/* Hero Section */}
-      <section className="py-20 px-4">
-        <div className="container mx-auto text-center">
-          <div className="flex justify-center mb-6 animate-fade-in">
-            <img src="/myplug-loading.png" alt="MyPlug Logo" className="h-28 w-28 sm:h-40 sm:w-40" />
-          </div>
-          <h1 className="text-3xl sm:text-4xl md:text-6xl font-bold text-gray-900 mb-6 animate-fade-in">
-            Shop Smarter, Through Chat
-          </h1>
-          <p className="text-base sm:text-lg text-gray-600 mb-8 max-w-2xl mx-auto animate-fade-in">
-            Discover fashion, lifestyle & essentials curated just for you — powered by AI.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center animate-fade-in">
-            <Button 
-              size="lg" 
-              className="bg-orange-500 hover:bg-orange-600 text-white px-6 sm:px-8 py-3 hover-scale"
-              onClick={handleTryMyPlug}
-            >
-              Shop Through Chat
-            </Button>
-            <Button 
-              size="lg" 
-              variant="outline" 
-              className="border-orange-500 text-orange-600 hover:bg-orange-50 px-6 sm:px-8 py-3 hover-scale"
-              onClick={handleShopOnWeb}
-            >
-              Shop On The Web
-            </Button>
-          </div>
-          <p className="text-sm sm:text-base text-gray-500 mt-4 animate-fade-in">
-            Developed in Kenya. Designed for Trust. Built for Africa.
-          </p>
-        </div>
-      </section>
+      {/* Upgraded Hero Section */}
+      <HeroSection
+        onShopThroughChat={handleTryMyPlug}
+        onGiftSomeone={handleGiftSomeone}
+        onBrowseProducts={handleShopOnWeb}
+      />
 
       {/* Get The App Section */}
       <GetTheAppSection />
@@ -761,12 +796,6 @@ const Index = () => {
           </div>
         </div>
       </footer>
-
-      {/* Auth Dialog */}
-      <AuthDialog 
-        open={showAuth} 
-        onOpenChange={(open) => { setShowAuth(open); if (!open) setAuthDefaultVendor(false); }} 
-      />
 
       {/* Delivery Signup Dialog */}
       <DeliverySignupDialog 

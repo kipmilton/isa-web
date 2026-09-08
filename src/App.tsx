@@ -10,8 +10,6 @@ import { ConfettiProvider } from "@/contexts/ConfettiContext";
 import AuthGuard from "./components/auth/AuthGuard";
 import LocationTracker from "./components/LocationTracker";
 import { SoundProvider } from "@/contexts/SoundContext";
-import AuthDialog from "./components/auth/AuthDialog";
-import { useAuthModal } from "@/contexts/AuthModalContext";
 import { UserProfileProvider } from "@/contexts/UserProfileContext";
 import Index from "./pages/Index";
 import { PolicyModalProvider } from '@/contexts/PolicyModalContext';
@@ -71,8 +69,6 @@ const GATracker = () => {
 };
 
 const App = () => {
-  const { showAuthModal, closeAuthModal } = useAuthModal();
-
   return (
     <QueryClientProvider client={queryClient}>
       <VendorProvider>
@@ -273,7 +269,6 @@ const App = () => {
                       {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                       <Route path="*" element={<NotFound />} />
                     </Routes>
-                    <AuthDialog open={showAuthModal} onOpenChange={closeAuthModal} />
                   </PolicyModalProvider>
               </TooltipProvider>
             </UserProfileProvider>

@@ -74,8 +74,16 @@ export const ShareButton: React.FC<ShareButtonProps> = ({
       return;
     }
 
+    if (contentType === 'product' && contentId && !user) {
+      // Allow unauthenticated guests to share product pages directly
+      const directUrl = `${window.location.origin}/product/${contentId}`;
+      setShareUrl(directUrl);
+      setShowShareDialog(true);
+      return;
+    }
+
     if (!user) {
-      toast.error('Please sign in to share content');
+      toast.error('Please sign in to share personal lists or conversations');
       return;
     }
 
@@ -128,9 +136,18 @@ export const ShareButton: React.FC<ShareButtonProps> = ({
     }
   };
 
-  const handleSocialShare = (platform: 'facebook' | 'twitter' | 'whatsapp') => {
+  const handleSocialShare = (platform: 'facebook' | 'twitter' | 'whatsapp' | 'native') => {
     if (!shareUrl) {
       toast.error('Generate a share link first.');
+      return;
+    }
+
+    if (platform === 'native' && navigator.share) {
+      navigator.share({
+        title: contentTitle || 'MyPlug',
+        text: `*${contentTitle}*\nShop Through Chat on MyPlug!`,
+        url: shareUrl
+      }).catch(() => {});
       return;
     }
 
@@ -145,12 +162,16 @@ export const ShareButton: React.FC<ShareButtonProps> = ({
       case 'twitter':
         url = `https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}`;
         break;
-      case 'whatsapp':
-        url = `https://wa.me/?text=${encodedTitle}%20${encodedUrl}`;
+      case 'whatsapp': {
+        const text = `*${contentTitle}*\nShop Through Chat on MyPlug Kenya!\n\n${shareUrl}`;
+        url = `https://wa.me/?text=${encodeURIComponent(text)}`;
         break;
+      }
     }
     
-    window.open(url, '_blank', 'width=600,height=400');
+    if (url) {
+      window.open(url, '_blank', 'width=600,height=400');
+    }
   };
 
   return (

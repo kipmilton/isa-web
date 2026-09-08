@@ -17,7 +17,6 @@ import { OrderService } from "@/services/orderService";
 import { SubscriptionService } from "@/services/subscriptionService";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import AuthDialog from "@/components/auth/AuthDialog";
 import CartModal from "@/components/CartModal";
 import AccountSetupModal from "@/components/AccountSetupModal";
 import NotificationBell from "@/components/ui/notification-bell";
@@ -56,7 +55,6 @@ const ShopDashboard = () => {
   const [reviewRating, setReviewRating] = useState(5);
   const [productReviews, setProductReviews] = useState<any[]>([]);
   const { toast } = useToast();
-  const [showAuth, setShowAuth] = useState(false);
   const [showAccountSetup, setShowAccountSetup] = useState(false);
   const [userProfile, setUserProfile] = useState<any>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -357,7 +355,7 @@ const ShopDashboard = () => {
 
   const handleAddToCart = async (product: any) => {
     if (!user?.id) {
-      setShowAuth(true);
+      navigate('/auth');
       return;
     }
     try {
@@ -441,7 +439,7 @@ const ShopDashboard = () => {
 
   const handleToggleLike = async (product: any) => {
     if (!user?.id) {
-      setShowAuth(true);
+      navigate('/auth');
       return;
     }
     const alreadyLiked = likedItems.some((item: any) => item.product_id === product.id);
@@ -729,8 +727,8 @@ const ShopDashboard = () => {
                 </DropdownMenu>
               ) : (
                 <div className="flex items-center gap-3">
-                  <Button onClick={() => setShowAuth(true)} className="px-4 py-2 bg-orange-500 text-white rounded">Sign In</Button>
-                  <button onClick={() => setShowAuth(true)} className="text-sm text-orange-600 hover:text-orange-700">Register</button>
+                  <Button onClick={() => navigate('/auth')} className="px-4 py-2 bg-orange-500 text-white rounded">Sign In</Button>
+                  <button onClick={() => navigate('/auth')} className="text-sm text-orange-600 hover:text-orange-700">Register</button>
                 </div>
               )}
             </div>
@@ -754,7 +752,7 @@ const ShopDashboard = () => {
               <Button 
                 variant="ghost" 
                 size="icon" 
-                onClick={() => user ? setShowCart(true) : setShowAuth(true)}
+                onClick={() => user ? setShowCart(true) : navigate('/auth')}
                 className="relative h-9 w-9 shrink-0 text-green-600 hover:bg-green-50 hover:text-green-700"
                 aria-label="Open cart"
               >
@@ -769,7 +767,7 @@ const ShopDashboard = () => {
               <Button 
                 variant="ghost" 
                 size="icon" 
-                onClick={() => user ? setShowLikedItems(true) : setShowAuth(true)}
+                onClick={() => user ? setShowLikedItems(true) : navigate('/auth')}
                 className="relative h-9 w-9 shrink-0 text-red-500 hover:bg-red-50 hover:text-red-600"
                 aria-label="Open wishlist"
               >
@@ -909,7 +907,7 @@ const ShopDashboard = () => {
                 ) : (
                   <>
                     <button
-                      onClick={() => { setShowAuth(true); setMobileMenuOpen(false); }}
+                      onClick={() => { navigate('/auth'); setMobileMenuOpen(false); }}
                       className="flex items-center space-x-3 px-4 py-3 text-gray-700 hover:bg-gray-50 rounded-lg transition-colors w-full"
                     >
                       <div className="w-8 h-8 bg-orange-100 rounded-lg flex items-center justify-center">
@@ -919,7 +917,7 @@ const ShopDashboard = () => {
                     </button>
 
                     <button
-                      onClick={() => { setShowAuth(true); setMobileMenuOpen(false); }}
+                      onClick={() => { navigate('/auth'); setMobileMenuOpen(false); }}
                       className="flex items-center space-x-3 px-4 py-3 text-gray-700 hover:bg-gray-50 rounded-lg transition-colors w-full"
                     >
                       <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center">
@@ -1174,7 +1172,7 @@ const ShopDashboard = () => {
                         alt={product.name}
                         onClick={() => {
                           if (!user) {
-                            setShowAuth(true);
+                            navigate('/auth');
                             return;
                           }
                           navigate(`/product/${product.id}`);
@@ -1222,7 +1220,7 @@ const ShopDashboard = () => {
                             className="font-semibold text-sm sm:text-base text-gray-900 line-clamp-2 group-hover:text-orange-600 transition-colors cursor-pointer flex-1"
                             onClick={() => {
                               if (!user) {
-                                setShowAuth(true);
+                                navigate('/auth');
                                 return;
                               }
                               navigate(`/product/${product.id}`);
@@ -1463,9 +1461,6 @@ const ShopDashboard = () => {
           </div>
         </DialogContent>
       </Dialog>
-
-      {/* Auth Dialog (for prompting guests to sign in) */}
-      <AuthDialog open={showAuth} onOpenChange={setShowAuth} />
 
       <Dialog open={!!pendingCartProduct} onOpenChange={(open) => {
         if (!open) {

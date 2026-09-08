@@ -1,7 +1,6 @@
 // @ts-nocheck
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/hooks/useAuth";
-import AuthDialog from "@/components/auth/AuthDialog";
 import { Send, Plus, History, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -131,7 +130,6 @@ const normalizeChatProduct = (product: any): ChatProduct => {
 
 const Chat = () => {
   const { user, loading } = useAuth();
-  const [showAuth, setShowAuth] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [currentMessage, setCurrentMessage] = useState("");
   const navigate = useNavigate();
@@ -166,6 +164,19 @@ const Chat = () => {
     keywords: PAGE_SEO.chat.keywords,
     url: 'https://www.myplug.co.ke/chat'
   });
+
+  // Read initial query from URL search params (e.g. from Hero section search/chat input)
+  useEffect(() => {
+    try {
+      const searchParams = new URLSearchParams(window.location.search);
+      const initialQuery = searchParams.get('q') || searchParams.get('prompt');
+      if (initialQuery) {
+        setCurrentMessage(initialQuery);
+      }
+    } catch (e) {
+      console.error('Error reading URL params:', e);
+    }
+  }, []);
 
   // Load conversations when user is available
   useEffect(() => {
@@ -464,7 +475,6 @@ const Chat = () => {
     }
   };
 
-
   const startNewChat = async () => {
     setMessages([]);
     setCurrentConversationId(null);
@@ -516,7 +526,7 @@ const Chat = () => {
 
   const handleRequestAddToCart = async (product: ChatProduct) => {
     if (!user?.id) {
-      setShowAuth(true);
+      navigate('/auth');
       return;
     }
 
@@ -565,7 +575,7 @@ const Chat = () => {
 
   const handleRequestAddToWishlist = async (product: ChatProduct) => {
     if (!user?.id) {
-      setShowAuth(true);
+      navigate('/auth');
       return;
     }
 
@@ -636,11 +646,10 @@ const Chat = () => {
         <div>You must be signed in to Ask MyPlug.</div>
         <Button
           className="bg-orange-500 hover:bg-orange-600 text-white px-8 py-3 rounded-full text-lg shadow-lg"
-          onClick={() => setShowAuth(true)}
+          onClick={() => navigate('/auth')}
         >
           Sign In
         </Button>
-        <AuthDialog open={showAuth} onOpenChange={setShowAuth} />
       </div>
     );
   }

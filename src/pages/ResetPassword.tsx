@@ -184,9 +184,10 @@ const ResetPassword = () => {
     }
 
     setIsResending(true);
+    const cleanEmail = resendEmail.trim().toLowerCase();
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(resendEmail, {
-        redirectTo: 'https://www.myplug.co.ke/auth/reset-password'
+      const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+        redirectTo: `${window.location.origin}/auth/reset-password`
       });
 
       if (error) {
@@ -194,10 +195,14 @@ const ResetPassword = () => {
         return;
       }
 
-      toast.success('New reset link sent! Check your email (including spam folder).');
+      toast.success('Reset code sent! Please enter the 6-digit code below.');
+      localStorage.setItem('reset_email', cleanEmail);
+      navigate(`/verify-reset?email=${encodeURIComponent(cleanEmail)}`, {
+        state: { email: cleanEmail }
+      });
     } catch (error) {
       console.error('Resend reset link error:', error);
-      toast.error('Failed to send reset link');
+      toast.error('Failed to send reset code');
     } finally {
       setIsResending(false);
     }
@@ -387,12 +392,19 @@ const ResetPassword = () => {
                   disabled={isResending}
                   className="w-full bg-orange-500 hover:bg-orange-600 text-white"
                 >
-                  {isResending ? 'Sending...' : 'Send New Reset Link'}
+                  {isResending ? 'Sending...' : 'Send Reset Code'}
+                </Button>
+                <Button 
+                  onClick={() => navigate('/verify-reset')}
+                  variant="outline"
+                  className="w-full border-orange-400 text-orange-600 hover:bg-orange-50"
+                >
+                  Have a 6-digit code? Enter Code
                 </Button>
                 <Button 
                   onClick={() => navigate('/')}
-                  variant="outline"
-                  className="w-full"
+                  variant="ghost"
+                  className="w-full text-slate-500"
                 >
                   Return to Homepage
                 </Button>

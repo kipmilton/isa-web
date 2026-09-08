@@ -74,8 +74,18 @@ export const EnhancedShareButton: React.FC<EnhancedShareButtonProps> = ({
   };
 
   const handleShare = async () => {
+    if (contentType === 'product' && contentId && !user) {
+      // Allow guests to share product pages directly
+      const directUrl = `${window.location.origin}/product/${contentId}`;
+      setShareUrl(directUrl);
+      const metadata = SocialShareService.generateProductMetadata(contentData || { id: contentId, name: contentTitle, main_image: contentImage }, directUrl);
+      setShareMetadata(metadata);
+      setShowShareDialog(true);
+      return;
+    }
+
     if (!user) {
-      toast.error('Please sign in to share content');
+      toast.error('Please sign in to share personal lists or conversations');
       return;
     }
 

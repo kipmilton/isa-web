@@ -10,7 +10,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { TurnstileComponent, TurnstileRef } from '@/components/ui/turnstile';
-import AuthDialog from '@/components/auth/AuthDialog';
+import { useNavigate } from 'react-router-dom';
+import { recordPreviousLocation } from '@/lib/navigationHistory';
 
 interface UserReview {
   id: string;
@@ -46,7 +47,7 @@ const UserReviews = () => {
   const [hoveredStar, setHoveredStar] = useState(0);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const turnstileRef = useRef<TurnstileRef>(null);
-  const [showAuthDialog, setShowAuthDialog] = useState(false);
+  const navigate = useNavigate();
   const [reviewerName, setReviewerName] = useState('');
   const [reviewerOccupation, setReviewerOccupation] = useState('');
   const [reviewerType, setReviewerType] = useState<'customer' | 'vendor'>('customer');
@@ -412,16 +413,16 @@ const UserReviews = () => {
               </DialogContent>
             </Dialog>
           ) : (
-            <>
-              <Button 
-                onClick={() => setShowAuthDialog(true)}
-                className="bg-orange-500 hover:bg-orange-600 text-white"
-              >
-                <PenLine className="w-4 h-4 mr-2" />
-                Sign in to write a review
-              </Button>
-              <AuthDialog open={showAuthDialog} onOpenChange={setShowAuthDialog} />
-            </>
+            <Button 
+              onClick={() => {
+                recordPreviousLocation(window.location);
+                navigate('/auth');
+              }}
+              className="bg-orange-500 hover:bg-orange-600 text-white"
+            >
+              <PenLine className="w-4 h-4 mr-2" />
+              Sign in to write a review
+            </Button>
           )}
         </div>
 

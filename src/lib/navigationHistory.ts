@@ -20,6 +20,12 @@ export const setPreviousLocation = (pathname: string, search: string = '', hash:
   }
 };
 
+export const recordPreviousLocation = (loc?: Location | { pathname?: string; search?: string; hash?: string }) => {
+  const target = loc || (typeof window !== 'undefined' ? window.location : null);
+  if (!target) return;
+  setPreviousLocation(target.pathname || '/', target.search || '', target.hash || '');
+};
+
 export const getPreviousLocation = () => {
   try {
     if (typeof window === 'undefined' || !localStorage) return null;

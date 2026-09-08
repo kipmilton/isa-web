@@ -255,7 +255,48 @@ const AdminOrders = () => {
     <div className="space-y-6">
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-foreground">Order Management</h1>
-        <p className="text-muted-foreground mt-2">View and manage all platform orders</p>
+        <p className="text-muted-foreground mt-2">View and manage all platform orders (vendors only see paid orders)</p>
+      </div>
+
+      {/* Summary Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => { setPaymentStatusFilter("all"); setStatusFilter("all"); }}>
+          <CardContent className="pt-6">
+            <p className="text-sm font-medium text-slate-500">Total Created Orders</p>
+            <h3 className="text-2xl font-bold text-slate-900 mt-1">{orders.length}</h3>
+            <p className="text-xs text-slate-500 mt-1">All platform checkouts</p>
+          </CardContent>
+        </Card>
+
+        <Card className="cursor-pointer hover:shadow-md transition-shadow bg-emerald-50/50 border-emerald-200" onClick={() => { setPaymentStatusFilter("completed"); setStatusFilter("all"); }}>
+          <CardContent className="pt-6">
+            <p className="text-sm font-semibold text-emerald-700">✅ Paid Orders (Vendor Visible)</p>
+            <h3 className="text-2xl font-bold text-emerald-800 mt-1">
+              {orders.filter(o => ['completed', 'paid'].includes(o.payment_status)).length}
+            </h3>
+            <p className="text-xs text-emerald-600 mt-1">Successfully completed checkouts</p>
+          </CardContent>
+        </Card>
+
+        <Card className="cursor-pointer hover:shadow-md transition-shadow bg-red-50/50 border-red-200" onClick={() => { setPaymentStatusFilter("failed"); setStatusFilter("all"); }}>
+          <CardContent className="pt-6">
+            <p className="text-sm font-semibold text-red-700">❌ Failed Payment Attempts</p>
+            <h3 className="text-2xl font-bold text-red-800 mt-1">
+              {orders.filter(o => ['failed', 'cancelled', 'declined'].includes(o.payment_status) || o.status === 'failed').length}
+            </h3>
+            <p className="text-xs text-red-600 mt-1">Checkout failed / payment not completed</p>
+          </CardContent>
+        </Card>
+
+        <Card className="cursor-pointer hover:shadow-md transition-shadow bg-amber-50/50 border-amber-200" onClick={() => { setPaymentStatusFilter("pending"); setStatusFilter("all"); }}>
+          <CardContent className="pt-6">
+            <p className="text-sm font-semibold text-amber-700">⏳ Pending Payment</p>
+            <h3 className="text-2xl font-bold text-amber-800 mt-1">
+              {orders.filter(o => o.payment_status === 'pending' && o.status !== 'failed').length}
+            </h3>
+            <p className="text-xs text-amber-600 mt-1">Awaiting checkout payment</p>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Filters */}

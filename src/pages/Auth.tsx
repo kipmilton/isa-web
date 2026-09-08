@@ -272,12 +272,30 @@ export default function Auth() {
       try {
         localStorage.setItem('signup_email', cleanEmail);
         localStorage.setItem('signup_user_type', userType);
+        if (userType === 'customer') {
+          localStorage.setItem('signup_customer_data', JSON.stringify({
+            firstName: firstName.trim(),
+            lastName: lastName.trim(),
+            phoneNumber: formattedPhone,
+            location: county || ''
+          }));
+        } else if (userType === 'vendor') {
+          localStorage.setItem('signup_vendor_data', JSON.stringify({
+            firstName: firstName.trim(),
+            lastName: lastName.trim(),
+            brandName: brandName.trim(),
+            phoneNumber: formattedPhone,
+            county: county || ''
+          }));
+        }
       } catch (e) {
         console.warn('LocalStorage warning:', e);
       }
 
-      toast.success("Account created successfully! Check your email for confirmation.");
-      setStep('verify_sent');
+      toast.success("Account created! Please enter the confirmation code sent to your email.");
+      navigate(`/verify?email=${encodeURIComponent(cleanEmail)}`, {
+        state: { email: cleanEmail }
+      });
     } catch (err: any) {
       console.error("Sign up error:", err);
       toast.error(err.message || "Failed to create account. Please try again.");
@@ -295,20 +313,28 @@ export default function Auth() {
     }
 
     setIsLoading(true);
+    const cleanEmail = email.trim().toLowerCase();
 
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+      const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
         redirectTo: `${window.location.origin}/auth/reset-password`,
       });
 
       if (error) {
         toast.error(error.message);
       } else {
-        toast.success("Password reset instructions sent to your email!");
-        setStep('email');
+        toast.success("Password reset code sent to your email! Please enter the code below.");
+        try {
+          localStorage.setItem('reset_email', cleanEmail);
+        } catch (e) {
+          console.warn('LocalStorage error:', e);
+        }
+        navigate(`/verify-reset?email=${encodeURIComponent(cleanEmail)}`, {
+          state: { email: cleanEmail }
+        });
       }
     } catch (err: any) {
-      toast.error("Failed to send reset link.");
+      toast.error("Failed to send reset code.");
     } finally {
       setIsLoading(false);
     }

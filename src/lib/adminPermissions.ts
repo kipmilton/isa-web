@@ -38,6 +38,7 @@ export const ROLE_SECTIONS: Record<string, string[]> = {
     'team_performance',
     'vendor_manager',
     'marketing_manager',
+    'promotions',
     'withdrawal_requests',
     'payments',
     'subscriptions',
@@ -66,6 +67,7 @@ export const ROLE_SECTIONS: Record<string, string[]> = {
   ],
   digital_marketing_manager: [
     'marketing_manager',
+    'promotions',
     'trending-posts',
     'style-quiz',
     'waitlist',
@@ -73,8 +75,6 @@ export const ROLE_SECTIONS: Record<string, string[]> = {
     'settings',
   ],
 };
-
-/** Landing section for each role. */
 export function defaultSectionForRole(role?: string | null): string {
   if (!role) return 'home';
   if (FULL_ACCESS_ROLES.includes(role) || role === 'ceo') return 'home';

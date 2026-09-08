@@ -76,7 +76,8 @@ const VendorWallet = ({ vendorId }: VendorWalletProps) => {
     const { data: orders, error } = await supabase
       .from('orders')
       .select(`*, order_items(*, products!inner(vendor_id))`)
-      .eq('order_items.products.vendor_id', vendorId);
+      .eq('order_items.products.vendor_id', vendorId)
+      .in('payment_status', ['completed', 'paid']);
 
     if (error) {
       setBalance({ available: 0, pending: 0, lifetime: 0 });

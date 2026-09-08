@@ -11,7 +11,6 @@ import { ConversationService } from '@/services/conversationService';
 import { ProductService } from '@/services/productService';
 import { OrderService } from '@/services/orderService';
 import { useAuth } from '@/hooks/useAuth';
-import AuthDialog from '@/components/auth/AuthDialog';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { usePageMeta } from '@/hooks/usePageMeta';
@@ -22,7 +21,6 @@ const SharedContentPage = () => {
   const { shareCode } = useParams<{ shareCode: string }>();
   const navigate = useNavigate();
   const { user, loading } = useAuth();
-  const [showAuth, setShowAuth] = useState(false);
   const [sharedContent, setSharedContent] = useState<SharedContent | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [contentData, setContentData] = useState<any>(null);
@@ -173,7 +171,7 @@ const SharedContentPage = () => {
   const handleSignIn = () => {
     // Store the current URL to redirect back after login
     safeSessionStorage.setItem('intendedPath', window.location.pathname);
-    setShowAuth(true);
+    navigate('/auth');
   };
 
   const handleViewInApp = () => {
@@ -480,9 +478,6 @@ const SharedContentPage = () => {
           </Button>
         </div>
       </div>
-
-      {/* Auth Dialog */}
-      <AuthDialog open={showAuth} onOpenChange={setShowAuth} />
 
       {/* App Choice Dialog */}
       <Dialog open={showAppChoice} onOpenChange={setShowAppChoice}>

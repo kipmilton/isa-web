@@ -38,6 +38,7 @@ import AdminCommentModeration from "./sections/AdminCommentModeration";
 import AdminLegalDocuments from "./sections/AdminLegalDocuments";
 import EmployeeManagement from "./sections/EmployeeManagement";
 import AdminWithdrawalRequests from "./sections/AdminWithdrawalRequests";
+import AdminPromotions from "./sections/AdminPromotions";
 import PasswordResetDialog from "./PasswordResetDialog";
 import {
   canRoleAccess,
@@ -52,7 +53,6 @@ interface AdminDashboardProps {
   mustResetPassword?: boolean;
   adminRole?: any;
 }
-
 
 const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminDashboardProps) => {
   const realRole = adminRole?.role;
@@ -106,7 +106,6 @@ const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminD
   // Filter sections based on role (uses effectiveRole so preview mode works)
   const canAccessSection = (section: string) => canRoleAccess(effectiveRole, section);
 
-
   const renderContent = () => {
     if (!canAccessSection(activeSection)) {
       return (
@@ -124,7 +123,6 @@ const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminD
         return <AdminHome />;
       case "withdrawal_requests":
         return <AdminWithdrawalRequests currentUserId={user.id} role={effectiveRole} />;
-
       case "employees":
         return <EmployeeManagement currentUserId={user.id} adminRole={adminRole} />;
       case "users":
@@ -161,6 +159,8 @@ const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminD
         return <AdminCustomerSupport />;
       case "trending-posts":
         return <AdminTrendingPosts />;
+      case "promotions":
+        return <AdminPromotions user={user} />;
       case "manage-sounds":
         return <AdminSounds />;
       case "tickets":
@@ -235,8 +235,6 @@ const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminD
           canAccessSection={canAccessSection}
         />
         <main className="flex-1 overflow-y-auto flex flex-col">
-
-
           {/* ── Preview Mode Banner ── only shown to main_admin/CTO */}
           {isSuperAdmin && (
             <div className={`shrink-0 px-6 py-2 flex items-center justify-between border-b text-sm transition-colors ${
@@ -286,7 +284,6 @@ const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminD
                             setShowRolePicker(false);
                             // Jump to the default section for this role
                             setActiveSection(defaultSectionFor(r.value));
-
                           }}
                           className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 transition-colors ${
                             previewRole === r.value ? 'bg-amber-50 text-amber-800 font-medium' : 'text-gray-700'

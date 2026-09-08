@@ -16,11 +16,15 @@ export class OrderService {
 
       const paymentMethod = orderData.payment_method || 'pesapal';
       const paymentStatus = orderData.payment_status || 'pending';
-      // Paid orders go straight to the vendor for acceptance; Little Cab is only
-      // booked later when the vendor marks the order "Ready for Pickup".
-      const initialStatus = ['paid', 'completed'].includes(paymentStatus)
-        ? 'awaiting_vendor_acceptance'
-        : 'pending';
+      // Paid orders go straight to the vendor for acceptance; 
+      // Failed payment attempts are marked as 'failed' so vendors never see them;
+      // Pending orders remain pending payment until completed.
+      let initialStatus = 'pending';
+      if (['paid', 'completed'].includes(paymentStatus)) {
+        initialStatus = 'awaiting_vendor_acceptance';
+      } else if (['failed', 'cancelled', 'declined'].includes(paymentStatus) || orderData.status === 'failed') {
+        initialStatus = 'failed';
+      }
 
       // Create the order in the database
       const { data: order, error: orderError } = await supabase
@@ -91,8 +95,8 @@ export class OrderService {
         .from('order_status_history')
         .insert({
           order_id: order.id,
-          status: 'pending',
-          notes: 'Order created'
+          status: initialStatus,
+          notes: initialStatus === 'failed' ? 'Order checkout payment failed' : 'Order created'
         });
 
       if (historyError) {
@@ -135,7 +139,7 @@ export class OrderService {
       }
 
       // If the order is created after successful payment, trigger notifications
-      if (paymentStatus === 'completed' && orderData.transaction_id) {
+      if (['completed', 'paid'].includes(paymentStatus) && orderData.transaction_id) {
         try {
           await supabase.functions.invoke('send-email', {
             body: {
@@ -183,7 +187,7 @@ export class OrderService {
         id: order.id,
         order_number: generatedOrderNumber,
         user_id: userId,
-        status: 'pending',
+        status: initialStatus,
         payment_status: paymentStatus,
         ...orderData
       };
@@ -204,14 +208,16 @@ export class OrderService {
       ...orderData
     };
   }
+
   static async getVendorOrders(vendorId: string): Promise<OrderWithDetails[]> {
     try {
-      // Get orders that contain products from this vendor AND are paid
+      // Vendors MUST ONLY see orders where payment was completed/paid successfully.
+      // Failed payment attempts and unpaid pending checkouts are hidden from vendors.
       const { data: orders, error } = await supabase
         .from('orders')
         .select(`
           *,
-          order_items (
+          order_items!inner (
             *,
             products!inner (
               vendor_id
@@ -219,7 +225,7 @@ export class OrderService {
           )
         `)
         .eq('order_items.products.vendor_id', vendorId)
-        .eq('payment_status', 'completed')
+        .in('payment_status', ['completed', 'paid'])
         .order('created_at', { ascending: false });
 
       if (error) {

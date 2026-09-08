@@ -60,7 +60,8 @@ const VendorHome = ({ vendorId }: VendorHomeProps) => {
             products!inner (vendor_id)
           )
         `)
-        .eq('order_items.products.vendor_id', vendorId);
+        .eq('order_items.products.vendor_id', vendorId)
+        .in('payment_status', ['completed', 'paid']);
 
       if (dateFilter) {
         ordersQuery = ordersQuery.gte('created_at', dateFilter);

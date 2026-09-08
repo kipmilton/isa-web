@@ -202,11 +202,25 @@ const VerifyEmail = () => {
     setStatus('loading');
 
     try {
-      const { error } = await supabase.auth.verifyOtp({
-        email,
-        token: code,
-        type: 'email'
+      // First try verifying with type 'signup'
+      let { data, error } = await supabase.auth.verifyOtp({
+        email: email.trim().toLowerCase(),
+        token: code.trim(),
+        type: 'signup'
       });
+
+      // If signup type fails, fallback to 'email' type
+      if (error) {
+        const fallbackRes = await supabase.auth.verifyOtp({
+          email: email.trim().toLowerCase(),
+          token: code.trim(),
+          type: 'email'
+        });
+        if (!fallbackRes.error) {
+          error = null;
+          data = fallbackRes.data;
+        }
+      }
 
       if (error) {
         const newAttempts = failedAttempts + 1;
@@ -224,7 +238,8 @@ const VerifyEmail = () => {
         setCode('');
       } else {
         setStatus('success');
-        setMessage('Email verified successfully!');
+        setMessage('Email verified successfully! Setting up your profile...');
+        toast.success('Email verified successfully!');
         await handleVerificationSuccess();
       }
     } catch (err) {

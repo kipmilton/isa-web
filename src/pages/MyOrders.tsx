@@ -144,6 +144,12 @@ const MyOrders = () => {
   };
 
   const getOrderStatus = (order: OrderWithDetails) => {
+    if (['failed', 'cancelled', 'declined'].includes(order.payment_status || '') || order.status === 'failed') {
+      return { label: '❌ Payment Failed', color: 'bg-red-600', icon: AlertCircle };
+    }
+    if (order.payment_status === 'pending' || order.status === 'pending') {
+      return { label: '⚠️ Incomplete (Unpaid)', color: 'bg-amber-500', icon: Clock };
+    }
     if (order.status === 'completed') {
       return { label: 'Completed', color: 'bg-green-500', icon: CheckCircle };
     } else if (order.status === 'delivered') {
@@ -152,12 +158,22 @@ const MyOrders = () => {
       return { label: 'Out for Delivery', color: 'bg-purple-500', icon: Truck };
     } else if (order.status === 'processing') {
       return { label: 'Processing', color: 'bg-blue-500', icon: Package };
-    } else if (order.status === 'pending') {
-      return { label: 'Pending', color: 'bg-yellow-500', icon: Clock };
     } else if (order.status === 'cancelled') {
       return { label: 'Cancelled', color: 'bg-red-500', icon: AlertCircle };
     }
     return { label: order.status, color: 'bg-gray-500', icon: Package };
+  };
+
+  const isIncompleteOrder = (order: OrderWithDetails) => {
+    return ['pending', 'failed', 'cancelled', 'declined'].includes(order.payment_status || '') || order.status === 'failed' || order.status === 'pending';
+  };
+
+  const handleResumeCheckout = (order: OrderWithDetails) => {
+    toast({
+      title: "Resuming Checkout 💳",
+      description: `Reopening checkout for Order #${order.order_number}...`
+    });
+    window.dispatchEvent(new CustomEvent('myplug:resume-checkout', { detail: order }));
   };
 
   const isReturnEligible = (order: OrderWithDetails) => {
@@ -381,6 +397,17 @@ const MyOrders = () => {
                       )}
 
                       <div className="flex flex-wrap gap-2">
+                        {isIncompleteOrder(order) && (
+                          <Button 
+                            size="sm"
+                            onClick={() => handleResumeCheckout(order)}
+                            className="bg-orange-500 hover:bg-orange-600 text-white font-bold animate-pulse flex items-center gap-1.5"
+                          >
+                            <RotateCcw className="w-4 h-4 mr-1" />
+                            Resume Payment
+                          </Button>
+                        )}
+
                         <Button 
                           variant="outline" 
                           size="sm"

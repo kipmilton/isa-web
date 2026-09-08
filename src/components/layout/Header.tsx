@@ -4,12 +4,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Menu, X, ShoppingBag, MessageCircle, Gift, HelpCircle, Home } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
-import AuthDialog from '@/components/auth/AuthDialog';
 
 const Header: React.FC = () => {
   const { user } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [showAuth, setShowAuth] = useState(false);
   const navigate = useNavigate();
 
   const navLinks = [
