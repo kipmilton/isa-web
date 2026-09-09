@@ -7,8 +7,8 @@ const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 
 const BASE_URL = "https://www.myplug.co.ke";
 const DEFAULT_IMAGE = "https://www.myplug.co.ke/myplug-share-banner.png";
-const DEFAULT_TITLE = "MyPlug - Shop Through Chat Kenya | Do It Anyway";
-const DEFAULT_DESCRIPTION = "Kenya's first Shop Through Chat marketplace. Browse products, chat with vendors, pay securely. Fast delivery in Nairobi & nationwide. 🛍️";
+const DEFAULT_TITLE = "MyPlug - Shop Through Chat Kenya";
+const DEFAULT_DESCRIPTION = "Kenya's first Shop Trough Chat App. Enjoy unlimited products with sameday door delivery";
 
 function escapeHtml(str: string): string {
   if (!str) return '';
@@ -139,7 +139,7 @@ export default async function middleware(request: Request) {
             const title = `${product.name} | MyPlug`;
             const description = product.description
               ? truncateText(product.description, 150)
-              : `Buy ${product.name} on MyPlug - Kenya's first Shop Through Chat marketplace!`;
+              : `Buy ${product.name} on MyPlug - Kenya's first Shop Trough Chat App. Enjoy unlimited products with sameday door delivery`;
             
             const rawImage = product.main_image || (Array.isArray(product.images) && product.images[0]) || null;
             const image = toAbsoluteImageUrl(rawImage);
