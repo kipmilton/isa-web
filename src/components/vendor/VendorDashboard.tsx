@@ -1,7 +1,7 @@
 
 // @ts-nocheck
 import { useEffect, useState } from "react";
-import { AlertTriangle, Menu, X, Bell, MessageCircle } from "lucide-react";
+import { AlertTriangle, Menu, X, Bell, MessageCircle, BarChart3 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useSearchParams } from "react-router-dom";
 import VendorSidebar from "./VendorSidebar";
@@ -55,6 +55,10 @@ const VendorDashboard = ({ user, onLogout }: VendorDashboardProps) => {
     premium_yearly: Infinity,
     pro: Infinity
   };
+
+  const productLimit = PLAN_LIMITS[plan] || Infinity;
+  const showBanner = plan === 'free' && productLimit !== Infinity && productCount >= productLimit;
+
 
   useEffect(() => {
     fetchPlanAndProducts();
@@ -257,9 +261,14 @@ const VendorDashboard = ({ user, onLogout }: VendorDashboardProps) => {
         );
       case "analytics":
         return (
-          <div>
-            <UpgradeButton />
-            <VendorAnalytics user={user} />
+          <div className="max-w-2xl mx-auto text-center py-16 px-4">
+            <div className="border border-dashed border-gray-200 rounded-xl bg-white p-8 sm:p-12 shadow-sm">
+              <BarChart3 className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+              <h2 className="text-xl font-semibold text-gray-900 mb-2">Analytics Coming Soon</h2>
+              <p className="text-sm text-gray-500 max-w-md mx-auto">
+                Comprehensive store performance, real-time visitor traffic, revenue metrics, and customer conversion analytics are currently under development.
+              </p>
+            </div>
           </div>
         );
       case "import":
@@ -303,9 +312,12 @@ const VendorDashboard = ({ user, onLogout }: VendorDashboardProps) => {
     }
   };
 
-  // Orange banner
-  const productLimit = PLAN_LIMITS[plan] === Infinity ? 'Unlimited' : PLAN_LIMITS[plan];
-  const showBanner = false; // Hide banner since all plans now have unlimited products
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    return 'Good evening';
+  };
 
   return (
     <div className="flex h-screen bg-gray-50">
@@ -316,6 +328,7 @@ const VendorDashboard = ({ user, onLogout }: VendorDashboardProps) => {
           onSectionChange={handleSectionChange}
           onLogout={onLogout}
           userName={user.name}
+          vendorId={user.id}
         />
       </div>
 
@@ -328,6 +341,7 @@ const VendorDashboard = ({ user, onLogout }: VendorDashboardProps) => {
               onSectionChange={handleSectionChange}
               onLogout={onLogout}
               userName={user.name}
+              vendorId={user.id}
               isMobile={true}
             />
           </div>
@@ -347,8 +361,8 @@ const VendorDashboard = ({ user, onLogout }: VendorDashboardProps) => {
               <Menu className="w-5 h-5" />
             </Button>
             <div>
-              <h1 className="text-lg font-semibold text-gray-900">Vendor Portal</h1>
-              <p className="text-sm text-gray-600">{user.name}</p>
+              <h1 className="text-sm font-semibold text-gray-900">{getGreeting()},</h1>
+              <p className="text-xs text-gray-600 truncate">{user.name}</p>
             </div>
           </div>
         </div>
@@ -380,8 +394,8 @@ const VendorDashboard = ({ user, onLogout }: VendorDashboardProps) => {
           {/* Notification bell - hide title on mobile since mobile header already shows it */}
           <div className="flex items-center justify-between mb-4">
             <div className="hidden md:block">
-              <h1 className="text-lg font-semibold text-gray-900">Vendor Portal</h1>
-              <p className="text-sm text-gray-600">{user.name}</p>
+              <h1 className="text-lg font-semibold text-gray-900">{getGreeting()}, {user.name}</h1>
+              <p className="text-xs text-gray-500">Welcome to your dashboard</p>
             </div>
             <div className="relative ml-auto">
               <Button variant="ghost" size="icon" onClick={handleOpenNotifications}>

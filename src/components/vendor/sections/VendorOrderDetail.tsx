@@ -9,7 +9,6 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { ArrowLeft, Package, CheckCircle, Download, MapPin } from 'lucide-react';
 import { format } from 'date-fns';
-import OrderMessaging from '@/components/order/OrderMessaging';
 import { generateVendorOrderPdf } from '@/utils/orderPdfGenerator';
 import { OrderService } from '@/services/orderService';
 
@@ -270,11 +269,11 @@ const VendorOrderDetail = () => {
             </div>
           )}
 
-          {/* Customer Requests */}
-          {order.customer_additional_requests && (
+          {/* Customer Order Notes & Delivery Inquiries */}
+          {(order.notes || order.customer_additional_requests) && (
             <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
-              <h3 className="font-semibold mb-2">Additional Customer Requests</h3>
-              <p className="text-sm text-amber-700">{order.customer_additional_requests}</p>
+              <h3 className="font-semibold text-amber-900 text-sm mb-1">Customer Notes / Delivery Inquiry</h3>
+              <p className="text-sm text-amber-800">{order.notes || order.customer_additional_requests}</p>
             </div>
           )}
 
@@ -307,11 +306,6 @@ const VendorOrderDetail = () => {
           </div>
         </CardContent>
       </Card>
-
-      {/* Messaging */}
-      {order.payment_status === 'completed' && vendorId && (
-        <OrderMessaging orderId={order.id} userType="vendor" userId={vendorId} />
-      )}
 
       {/* Confirm Accept Modal */}
       <Dialog open={confirmAcceptOpen} onOpenChange={setConfirmAcceptOpen}>

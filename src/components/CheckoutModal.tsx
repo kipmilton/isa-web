@@ -706,8 +706,10 @@ function InstructionsStep({
   return (
     <div className="space-y-5">
       <div>
-        <h3 className="text-2xl font-bold text-slate-900 dark:text-foreground">Delivery instructions</h3>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Help our rider find you faster. Optional.</p>
+        <h3 className="text-2xl font-bold text-slate-900 dark:text-foreground">Order Notes & Inquiries</h3>
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          Add any additional message, delivery instructions, or questions. Our support admins and riders will review your note.
+        </p>
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -736,7 +738,7 @@ function InstructionsStep({
           value={instructions}
           onChange={(e) => setInstructions(e.target.value)}
           rows={3}
-          placeholder="Any other details for the rider — gate code, landmark, preferred time…"
+          placeholder="Type any additional message, special requests, or delivery inquiries..."
           className="w-full resize-none bg-transparent text-sm focus:outline-none text-slate-900 dark:text-foreground placeholder:text-slate-400"
         />
       </div>

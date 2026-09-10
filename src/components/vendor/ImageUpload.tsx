@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { useState, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -51,9 +51,9 @@ const ImageUpload = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
-  // Initialize images from existing images
-  useState(() => {
-    if (existingImages.length > 0) {
+  // Initialize and sync images from existing images
+  useEffect(() => {
+    if (existingImages && existingImages.length > 0) {
       const initialImages = existingImages.map((url, index) => ({
         url,
         description: `Image ${index + 1}`,
@@ -61,8 +61,10 @@ const ImageUpload = ({
         type: 'upload' as const
       }));
       setImages(initialImages);
+    } else {
+      setImages([]);
     }
-  });
+  }, [existingImages]);
 
   const handleFileUpload = async (files: FileList) => {
     if (images.length >= maxImages) {
