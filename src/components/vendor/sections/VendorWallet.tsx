@@ -11,6 +11,7 @@ import { Wallet, CalendarClock, Sparkles, ShieldCheck, Pencil, Info, TrendingUp,
 import { useToast } from "@/hooks/use-toast";
 import { format, differenceInCalendarDays } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
+import { CommissionService } from "@/services/commissionService";
 
 interface Payout {
   id: string;
@@ -75,7 +76,7 @@ const VendorWallet = ({ vendorId }: VendorWalletProps) => {
 
     const { data: orders, error } = await supabase
       .from('orders')
-      .select(`*, order_items(*, products!inner(vendor_id))`)
+      .select(`*, order_items(*, products!inner(vendor_id, category, subcategory, commission_percentage))`)
       .eq('order_items.products.vendor_id', vendorId)
       .in('payment_status', ['completed', 'paid']);
 
@@ -87,17 +88,22 @@ const VendorWallet = ({ vendorId }: VendorWalletProps) => {
     let available = 0;
     let pending = 0;
     let lifetime = 0;
-    const COMMISSION = 0.1;
 
     for (const order of orders || []) {
       const items = (order.order_items || []).filter((it: any) => it.products?.vendor_id === vendorId);
-      const total = items.reduce((s: number, it: any) => s + (it.total_price || 0), 0);
-      const net = total * (1 - COMMISSION);
-      if (order.status === 'completed') {
-        available += net;
-        lifetime += net;
-      } else {
-        pending += net;
+      for (const it of items) {
+        const itemTotal = it.total_price || ((it.unit_price || 0) * (it.quantity || 1));
+        const rate = it.products?.commission_percentage != null 
+          ? Number(it.products.commission_percentage) 
+          : CommissionService.getCategoryCommissionRate(it.products?.category, it.products?.subcategory);
+        const net = itemTotal * (1 - (rate / 100));
+
+        if (order.status === 'completed') {
+          available += net;
+          lifetime += net;
+        } else {
+          pending += net;
+        }
       }
     }
 

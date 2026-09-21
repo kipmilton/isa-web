@@ -196,8 +196,8 @@ const ShopDashboard = () => {
   const loadProducts = async () => {
     setProductLoading(true);
     let data = await ProductService.getProductsFiltered(selectedCategory, searchQuery);
-    // Only show approved products
-    data = data.filter((product: any) => product.status === 'approved');
+    // Only show approved, active, unbanned products
+    data = data.filter((product: any) => product.status === 'approved' && !product.banned && product.is_active !== false);
     
     // Apply price range filter
     data = data.filter((product: any) => 

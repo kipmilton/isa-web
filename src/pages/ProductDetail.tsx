@@ -241,8 +241,29 @@ const ProductDetail = () => {
     setLoading(true);
     try {
       const productResult = await ProductService.getProduct(productId!);
-      if (productResult.error) throw new Error("Product not found");
-            setProduct(productResult.data as Product);
+      if (productResult.error || !productResult.data) throw new Error("Product not found");
+      
+      const pData = productResult.data as Product;
+      if (pData.banned) {
+        toast({
+          title: "Product Unavailable",
+          description: "This product is currently unavailable.",
+          variant: "destructive"
+        });
+        navigate('/shop');
+        return;
+      }
+      if (pData.status !== 'approved' && pData.vendor_id !== user?.id) {
+        toast({
+          title: "Product Under Review",
+          description: "This product is currently pending review.",
+          variant: "destructive"
+        });
+        navigate('/shop');
+        return;
+      }
+
+      setProduct(pData);
 
             // Debug: log product fetch result to help diagnose missing vendor info
             try { console.debug('ProductService.getProduct result:', productResult.data); } catch (e) {}

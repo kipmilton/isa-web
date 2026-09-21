@@ -34,6 +34,7 @@ import {
   Users2,
   Banknote,
   Sparkles,
+  Percent,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -91,6 +92,7 @@ const GROUPS: Group[] = [
     items: [
       { id: "withdrawal_requests", label: "Withdrawal Requests", icon: Banknote },
       { id: "payments", label: "Payments", icon: CreditCard },
+      { id: "commissions", label: "Commission Rates", icon: Percent },
       { id: "subscriptions", label: "Subscriptions", icon: CreditCard },
       { id: "subscription_management", label: "Vendor Plans", icon: Crown },
       { id: "loyalty", label: "Loyalty Program", icon: Wallet },

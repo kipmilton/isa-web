@@ -54,7 +54,12 @@ export class ProductService {
   static async createProduct(product: Omit<Product, 'id'>) {
     return await supabase
       .from('products')
-      .insert([{ ...product, status: 'pending' }])
+      .insert([{ 
+        ...product, 
+        status: 'pending',
+        is_active: false,
+        banned: false
+      }])
       .select();
   }
 
@@ -100,6 +105,9 @@ export class ProductService {
     let query = supabase
       .from('products')
       .select('*')
+      .eq('status', 'approved')
+      .eq('is_active', true)
+      .eq('banned', false)
       .order('created_at', { ascending: false });
     if (category && category !== 'All') {
       query = query.eq('category', category);

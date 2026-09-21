@@ -1,0 +1,13 @@
+<h2 style="margin-top:0;">Order Cancelled</h2>
+
+<p>Hi {{first_name}},</p>
+
+<p>Your order <strong>#{{order_id}}</strong> has been cancelled.</p>
+
+{{#if cancel_reason}}
+<p>Reason: {{cancel_reason}}</p>
+{{/if}}
+
+{{#if refund_info}}
+<p>{{refund_info}}</p>
+{{/if}}

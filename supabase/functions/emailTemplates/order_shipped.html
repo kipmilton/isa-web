@@ -1,0 +1,31 @@
+<h2 style="margin-top:0;color:#222;font-size:22px;">Your Order is Out for Delivery! 🚚</h2>
+
+<p style="font-size:15px;color:#444;">Hi <strong>{{ customer_name }}</strong>,</p>
+
+<p style="font-size:15px;color:#444;line-height:1.6;">
+  Great news! Your order <strong>#{{ order_number }}</strong> is on its way and will be delivered to your doorstep today.
+</p>
+
+<!-- Delivery Destination Box -->
+<div style="background:#fff8f0;border-left:4px solid #FF8C00;padding:16px 20px;border-radius:6px;margin:24px 0;">
+  <p style="margin:0 0 8px 0;font-size:14px;color:#333;"><strong>Order Number:</strong> #{{ order_number }}</p>
+  <p style="margin:0 0 8px 0;font-size:14px;color:#333;"><strong>Delivering To:</strong> {{ delivery_address }}</p>
+  <p style="margin:0;font-size:14px;color:#333;"><strong>Contact Phone:</strong> {{ customer_phone }}</p>
+</div>
+
+<!-- Items Ordered -->
+<h3 style="color:#222;font-size:16px;border-bottom:2px solid #f0f0f0;padding-bottom:8px;margin-top:24px;">Items in this Shipment</h3>
+<div style="margin:16px 0;">
+  {{ items_table_html }}
+</div>
+
+<p style="font-size:14px;color:#555;margin-top:20px;line-height:1.5;">
+  Please ensure your phone is accessible so our delivery rider can contact you upon arrival.
+</p>
+
+<!-- CTA Button -->
+<div style="text-align:center;margin:32px 0 20px 0;">
+  <a href="{{ tracking_url }}" style="display:inline-block;background:#FF8C00;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:8px;font-weight:bold;font-size:15px;box-shadow:0 3px 6px rgba(255,140,0,0.3);">
+    Track Live Delivery
+  </a>
+</div>

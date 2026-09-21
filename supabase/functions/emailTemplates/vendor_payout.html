@@ -1,0 +1,18 @@
+<h2 style="margin-top:0;">Kindly Accept Your Payment</h2>
+
+<p>Hi {{first_name}},</p>
+
+<p>Good news — MyPlug has initiated a payout to your account.</p>
+
+<p><strong>Amount:</strong> {{amount}}</p>
+<p><strong>Payment Date:</strong> {{payment_date}}</p>
+
+{{#if payout_reference}}
+<p><strong>Reference:</strong> {{payout_reference}}</p>
+{{/if}}
+
+<p style="text-align:center;margin-top:20px;">
+  <a href="https://myplug.co.ke/vendor/payouts" style="background:#FF8C00;color:#fff;padding:12px 22px;border-radius:6px;text-decoration:none;display:inline-block;font-weight:bold;">View Payout</a>
+</p>
+
+<p style="margin-top:18px;color:#777;">If you have any questions about this payment, contact support.</p>

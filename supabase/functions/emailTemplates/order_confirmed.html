@@ -1,0 +1,51 @@
+<h2 style="margin-top:0;color:#222;font-size:22px;">Order Confirmed! 🎉</h2>
+
+<p style="font-size:15px;color:#444;">Hi <strong>{{ customer_name }}</strong>,</p>
+
+<p style="font-size:15px;color:#444;line-height:1.6;">
+  Thank you for shopping with <strong>MyPlug</strong>! We have received your order and payment successfully. Our team and verified partners are now preparing your items.
+</p>
+
+<!-- Order Overview Box -->
+<div style="background:#fff8f0;border-left:4px solid #FF8C00;padding:16px 20px;border-radius:6px;margin:24px 0;">
+  <p style="margin:0 0 8px 0;font-size:14px;color:#333;"><strong>Order Number:</strong> #{{ order_number }}</p>
+  <p style="margin:0 0 8px 0;font-size:14px;color:#333;"><strong>Order Date:</strong> {{ order_date }}</p>
+  <p style="margin:0 0 8px 0;font-size:14px;color:#333;"><strong>Delivery Destination:</strong> {{ delivery_address }}</p>
+  <p style="margin:0;font-size:14px;color:#333;"><strong>Payment Status:</strong> <span style="color:#0F6E56;font-weight:bold;">Paid / Completed</span></p>
+</div>
+
+<!-- Order Items -->
+<h3 style="color:#222;font-size:16px;border-bottom:2px solid #f0f0f0;padding-bottom:8px;margin-top:28px;">Items Ordered</h3>
+<div style="margin:16px 0;">
+  {{ items_table_html }}
+</div>
+
+<!-- Total Breakdown -->
+<table style="width:100%;margin-top:16px;border-collapse:collapse;">
+  <tr>
+    <td style="padding:6px 0;font-size:14px;color:#666;">Subtotal:</td>
+    <td style="padding:6px 0;font-size:14px;color:#333;text-align:right;font-weight:600;">{{ subtotal_amount }}</td>
+  </tr>
+  <tr>
+    <td style="padding:6px 0;font-size:14px;color:#666;">Delivery Fee:</td>
+    <td style="padding:6px 0;font-size:14px;color:#333;text-align:right;font-weight:600;">{{ delivery_fee }}</td>
+  </tr>
+  <tr style="border-top:2px solid #eee;">
+    <td style="padding:12px 0 6px 0;font-size:16px;color:#222;font-weight:bold;">Total Paid:</td>
+    <td style="padding:12px 0 6px 0;font-size:18px;color:#FF8C00;text-align:right;font-weight:bold;">{{ total_amount }}</td>
+  </tr>
+</table>
+
+<!-- Next Steps Info -->
+<div style="background:#f4f9f7;border:1px solid #d4ece3;padding:16px;border-radius:8px;margin:28px 0;text-align:center;">
+  <p style="margin:0;font-size:14px;color:#0F6E56;font-weight:600;">
+    📦 What's next? You will receive another email as soon as your order is on the way for delivery!
+  </p>
+</div>
+
+<!-- CTA Button -->
+<div style="text-align:center;margin:32px 0 20px 0;">
+  <a href="{{ tracking_url }}" style="display:inline-block;background:#FF8C00;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:8px;font-weight:bold;font-size:15px;box-shadow:0 3px 6px rgba(255,140,0,0.3);">
+    Track Your Order
+  </a>
+</div>

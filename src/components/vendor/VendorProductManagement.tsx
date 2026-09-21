@@ -912,7 +912,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
         is_active: Boolean(formData.is_active),
         main_image: formData.main_image || formData.images[0] || "",
         images: formData.images || [],
-        commission_percentage: formData.commission_percentage ? parseFloat(formData.commission_percentage.toString()) : null,
+        commission_percentage: commissionInfo?.rate ? parseFloat(commissionInfo.rate.toString()) : (formData.commission_percentage ? parseFloat(formData.commission_percentage.toString()) : CommissionService.getCategoryCommissionRate(mainCategory, subCategory)),
         vendor_id: user.id,
         status: 'pending',
         return_eligible: Boolean(formData.return_eligible),

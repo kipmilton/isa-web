@@ -39,6 +39,7 @@ import AdminLegalDocuments from "./sections/AdminLegalDocuments";
 import EmployeeManagement from "./sections/EmployeeManagement";
 import AdminWithdrawalRequests from "./sections/AdminWithdrawalRequests";
 import AdminPromotions from "./sections/AdminPromotions";
+import AdminCommissions from "./sections/AdminCommissions";
 import PasswordResetDialog from "./PasswordResetDialog";
 import {
   canRoleAccess,
@@ -139,6 +140,8 @@ const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminD
         return <AdminConversations />;
       case "payments":
         return <AdminPayments />;
+      case "commissions":
+        return <AdminCommissions />;
       case "loyalty":
         return <AdminLoyalty />;
       case "subscriptions":

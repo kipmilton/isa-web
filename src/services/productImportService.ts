@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { supabase } from "@/integrations/supabase/client";
 import { ImageUploadService } from "./imageUploadService";
+import { CommissionService } from "./commissionService";
 
 export interface ImportedProduct {
   id: string;
@@ -312,6 +313,17 @@ export class ProductImportService {
     return errors;
   }
 
+  static async getSessionProducts(vendorId: string, sessionId: string) {
+    const { data, error } = await supabase
+      .from('imported_products')
+      .select('*')
+      .eq('vendor_id', vendorId)
+      .eq('session_id', sessionId)
+      .order('created_at', { ascending: true });
+    if (error) throw error;
+    return data || [];
+  }
+
   static async submitSelectedProducts(vendorId: string, sessionId: string) {
     const { data: selected, error: fetchError } = await supabase
       .from('imported_products')
@@ -359,6 +371,7 @@ export class ProductImportService {
       warranty_period: p.warranty_period ?? null,
       warranty_unit: p.warranty_unit || null,
       has_warranty: !!p.warranty_period,
+      commission_percentage: CommissionService.getCategoryCommissionRate(p.category, p.subcategory),
       status: 'pending',
       is_active: false,
     }));

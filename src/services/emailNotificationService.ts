@@ -1,0 +1,276 @@
+// @ts-nocheck
+import { supabase } from "@/integrations/supabase/client";
+import { buildOfficialUrl } from "@/lib/appConfig";
+
+export interface OrderEmailItem {
+  product_name: string;
+  quantity: number;
+  unit_price: number;
+  total_price?: number;
+  product_image?: string | null;
+  product_sku?: string | null;
+}
+
+export interface OrderEmailPayload {
+  orderId: string;
+  orderNumber: string;
+  userId?: string | null;
+  customerEmail?: string | null;
+  customerName?: string | null;
+  customerPhone?: string | null;
+  deliveryAddress?: string | null;
+  items: OrderEmailItem[];
+  subtotalAmount?: number;
+  deliveryFee?: number;
+  totalAmount: number;
+  currency?: string;
+  createdAt?: string | Date;
+}
+
+export class EmailNotificationService {
+  /**
+   * Formats numbers into clean currency string (e.g. KES 2,500)
+   */
+  private static formatCurrency(amount: number, currency = 'KES'): string {
+    return `${currency} ${Number(amount || 0).toLocaleString('en-KE', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+  }
+
+  /**
+   * Formats date string into readable e.g. "Sep 20, 2026, 3:45 PM"
+   */
+  private static formatDate(date?: string | Date): string {
+    const d = date ? new Date(date) : new Date();
+    return d.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  }
+
+  /**
+   * Generates a responsive, email-client-friendly HTML table for ordered products
+   */
+  private static renderItemsTableHtml(items: OrderEmailItem[], currency = 'KES'): string {
+    if (!items || items.length === 0) {
+      return '<p style="color:#777;font-style:italic;">No items specified.</p>';
+    }
+
+    const rows = items.map((item) => {
+      const itemTotal = item.total_price ?? (item.unit_price * item.quantity);
+      const imgTag = item.product_image
+        ? `<img src="${item.product_image}" alt="${item.product_name}" width="48" height="48" style="width:48px;height:48px;object-fit:cover;border-radius:6px;display:block;border:1px solid #eee;" />`
+        : `<div style="width:48px;height:48px;background:#f3f4f6;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#9ca3af;font-size:20px;line-height:48px;text-align:center;">🛍️</div>`;
+
+      return `
+        <tr style="border-bottom:1px solid #f0f0f0;">
+          <td style="padding:10px 8px 10px 0;width:56px;vertical-align:middle;">
+            ${imgTag}
+          </td>
+          <td style="padding:10px 8px;vertical-align:middle;">
+            <div style="font-weight:600;color:#222;font-size:14px;line-height:1.3;">${item.product_name}</div>
+            <div style="font-size:12px;color:#777;margin-top:2px;">Qty: ${item.quantity} × ${this.formatCurrency(item.unit_price, currency)}</div>
+          </td>
+          <td style="padding:10px 0 10px 8px;vertical-align:middle;text-align:right;font-weight:bold;color:#333;font-size:14px;">
+            ${this.formatCurrency(itemTotal, currency)}
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    return `
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;margin:8px 0;">
+        <tbody>
+          ${rows}
+        </tbody>
+      </table>
+    `;
+  }
+
+  /**
+   * Resolve customer email & name if missing in payload
+   */
+  private static async resolveCustomerInfo(payload: OrderEmailPayload): Promise<{ email: string | null; name: string }> {
+    let email = payload.customerEmail || null;
+    let name = payload.customerName || 'Shopper';
+
+    if ((!email || name === 'Shopper') && payload.userId) {
+      try {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('email, first_name, last_name')
+          .eq('id', payload.userId)
+          .maybeSingle();
+
+        if (profile) {
+          if (!email && profile.email) email = profile.email;
+          if (name === 'Shopper' && (profile.first_name || profile.last_name)) {
+            name = `${profile.first_name || ''} ${profile.last_name || ''}`.trim() || 'Shopper';
+          }
+        }
+      } catch (err) {
+        console.warn('[EmailService] Failed to lookup customer profile:', err);
+      }
+    }
+
+    return { email, name };
+  }
+
+  /**
+   * 1. Send Order Placed / Confirmed Email
+   */
+  static async sendOrderPlacedEmail(payload: OrderEmailPayload): Promise<{ success: boolean; skipped?: boolean; error?: string }> {
+    try {
+      const { email, name } = await this.resolveCustomerInfo(payload);
+      if (!email) {
+        console.warn('[EmailService] Cannot send order placed email: No recipient email found for order #', payload.orderNumber);
+        return { success: false, error: 'No recipient email' };
+      }
+
+      const currency = payload.currency || 'KES';
+      const itemsHtml = this.renderItemsTableHtml(payload.items, currency);
+      const trackingUrl = buildOfficialUrl(`/order/${payload.orderId}`);
+      const formattedDate = this.formatDate(payload.createdAt);
+      const deliveryAddress = payload.deliveryAddress || 'Standard Delivery Address';
+
+      const calculatedSubtotal = payload.subtotalAmount ?? payload.items.reduce((sum, it) => sum + (it.unit_price * it.quantity), 0);
+      const calculatedDelivery = payload.deliveryFee ?? Math.max(0, payload.totalAmount - calculatedSubtotal);
+
+      const variables = {
+        customer_name: name,
+        order_number: payload.orderNumber,
+        order_date: formattedDate,
+        delivery_address: deliveryAddress,
+        items_table_html: itemsHtml,
+        subtotal_amount: this.formatCurrency(calculatedSubtotal, currency),
+        delivery_fee: calculatedDelivery > 0 ? this.formatCurrency(calculatedDelivery, currency) : 'Free',
+        total_amount: this.formatCurrency(payload.totalAmount, currency),
+        tracking_url: trackingUrl,
+        dedup_key: `order-${payload.orderId}-placed`,
+      };
+
+      const { data, error } = await supabase.functions.invoke('send-email', {
+        body: {
+          to: email,
+          subject: `Order Confirmed: #${payload.orderNumber} - MyPlug`,
+          templateName: 'order_confirmed',
+          variables,
+          userId: payload.userId || null,
+          dedupKey: `order-${payload.orderId}-placed`,
+        },
+      });
+
+      if (error) {
+        console.error('[EmailService] Failed to invoke send-email for order placed:', error);
+        return { success: false, error: error.message };
+      }
+
+      console.log('[EmailService] Order placed email sent successfully:', data);
+      return { success: true, skipped: data?.skipped };
+    } catch (err: any) {
+      console.error('[EmailService] Exception sending order placed email:', err);
+      return { success: false, error: err?.message || 'Unknown error' };
+    }
+  }
+
+  /**
+   * 2. Send Order Shipped / Out For Delivery Email
+   */
+  static async sendOrderOutForDeliveryEmail(payload: OrderEmailPayload): Promise<{ success: boolean; skipped?: boolean; error?: string }> {
+    try {
+      const { email, name } = await this.resolveCustomerInfo(payload);
+      if (!email) {
+        console.warn('[EmailService] Cannot send out for delivery email: No recipient email for order #', payload.orderNumber);
+        return { success: false, error: 'No recipient email' };
+      }
+
+      const currency = payload.currency || 'KES';
+      const itemsHtml = this.renderItemsTableHtml(payload.items, currency);
+      const trackingUrl = buildOfficialUrl(`/track-order/${payload.orderId}`);
+      const deliveryAddress = payload.deliveryAddress || 'Your delivery location';
+      const customerPhone = payload.customerPhone || 'your registered phone number';
+
+      const variables = {
+        customer_name: name,
+        order_number: payload.orderNumber,
+        delivery_address: deliveryAddress,
+        customer_phone: customerPhone,
+        items_table_html: itemsHtml,
+        tracking_url: trackingUrl,
+        dedup_key: `order-${payload.orderId}-out-for-delivery`,
+      };
+
+      const { data, error } = await supabase.functions.invoke('send-email', {
+        body: {
+          to: email,
+          subject: `🚚 Your Order #${payload.orderNumber} is Out for Delivery! - MyPlug`,
+          templateName: 'order_shipped',
+          variables,
+          userId: payload.userId || null,
+          dedupKey: `order-${payload.orderId}-out-for-delivery`,
+        },
+      });
+
+      if (error) {
+        console.error('[EmailService] Failed to invoke send-email for out for delivery:', error);
+        return { success: false, error: error.message };
+      }
+
+      console.log('[EmailService] Out for delivery email sent successfully:', data);
+      return { success: true, skipped: data?.skipped };
+    } catch (err: any) {
+      console.error('[EmailService] Exception sending out for delivery email:', err);
+      return { success: false, error: err?.message || 'Unknown error' };
+    }
+  }
+
+  /**
+   * 3. Send Order Completed / Delivered Email
+   */
+  static async sendOrderDeliveredEmail(payload: OrderEmailPayload): Promise<{ success: boolean; skipped?: boolean; error?: string }> {
+    try {
+      const { email, name } = await this.resolveCustomerInfo(payload);
+      if (!email) {
+        console.warn('[EmailService] Cannot send delivered email: No recipient email for order #', payload.orderNumber);
+        return { success: false, error: 'No recipient email' };
+      }
+
+      const currency = payload.currency || 'KES';
+      const itemsHtml = this.renderItemsTableHtml(payload.items, currency);
+      const trackingUrl = buildOfficialUrl(`/review/${payload.orderId}`);
+      const deliveryAddress = payload.deliveryAddress || 'Your delivery location';
+
+      const variables = {
+        customer_name: name,
+        order_number: payload.orderNumber,
+        delivery_address: deliveryAddress,
+        items_table_html: itemsHtml,
+        tracking_url: trackingUrl,
+        dedup_key: `order-${payload.orderId}-delivered`,
+      };
+
+      const { data, error } = await supabase.functions.invoke('send-email', {
+        body: {
+          to: email,
+          subject: `🎁 Order #${payload.orderNumber} Delivered - Thank you for shopping with MyPlug!`,
+          templateName: 'order_delivered',
+          variables,
+          userId: payload.userId || null,
+          dedupKey: `order-${payload.orderId}-delivered`,
+        },
+      });
+
+      if (error) {
+        console.error('[EmailService] Failed to invoke send-email for delivered order:', error);
+        return { success: false, error: error.message };
+      }
+
+      console.log('[EmailService] Order delivered email sent successfully:', data);
+      return { success: true, skipped: data?.skipped };
+    } catch (err: any) {
+      console.error('[EmailService] Exception sending delivered email:', err);
+      return { success: false, error: err?.message || 'Unknown error' };
+    }
+  }
+}

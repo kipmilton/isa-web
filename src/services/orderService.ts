@@ -138,24 +138,39 @@ export class OrderService {
         }
       }
 
-      // If the order is created after successful payment, trigger notifications
+      // Trigger transactional order placed email and notifications
+      try {
+        const { EmailNotificationService } = await import('./emailNotificationService');
+        const deliveryAddress = orderData.delivery_location_address ||
+          (orderData.shipping_address ? `${orderData.shipping_address.street || orderData.shipping_address.address || ''}, ${orderData.shipping_address.city || ''}`.replace(/^[,\s]+|[,\s]+$/g, '') : null);
+
+        await EmailNotificationService.sendOrderPlacedEmail({
+          orderId: order.id,
+          orderNumber: generatedOrderNumber,
+          userId: userId,
+          customerEmail: orderData.customer_email,
+          customerPhone: orderData.customer_phone,
+          deliveryAddress: deliveryAddress,
+          items: orderItems.map((it: any) => ({
+            product_name: it.product_name || 'Product',
+            quantity: it.quantity,
+            unit_price: it.unit_price,
+            total_price: it.total_price,
+            product_image: it.product_image,
+            product_sku: it.product_sku
+          })),
+          subtotalAmount: orderData.subtotal,
+          deliveryFee: orderData.delivery_fee,
+          totalAmount: orderData.total_amount || 0,
+          createdAt: order.created_at || new Date().toISOString()
+        });
+      } catch (emailError) {
+        console.error('Failed to send order placed email:', emailError);
+      }
+
+      // If the order is created after successful payment, trigger vendor notifications
       if (['completed', 'paid'].includes(paymentStatus) && orderData.transaction_id) {
         try {
-          await supabase.functions.invoke('send-email', {
-            body: {
-              userId: userId,
-              subject: 'Payment successful',
-              templateName: 'payment_success',
-              dedupKey: `payment_success_${order.id}`,
-              variables: {
-                amount: orderData.total_amount || 0,
-                method: 'PesaPal',
-                order_number: generatedOrderNumber,
-                click_action: '/my-orders',
-              },
-            },
-          });
-
           const vendorTotals = new Map<string, number>();
           for (const item of orderItems) {
             if (item.vendor_id) {
@@ -179,7 +194,7 @@ export class OrderService {
             });
           }
         } catch (emailError) {
-          console.error('Failed to send payment confirmation emails:', emailError);
+          console.error('Failed to send vendor payment confirmation emails:', emailError);
         }
       }
 
@@ -206,6 +221,28 @@ export class OrderService {
       order_number: orderNumber,
       user_id: userId,
       ...orderData
+    };
+  }
+
+  static async getOrderById(orderId: string) {
+    const { data: order, error: orderError } = await supabase
+      .from('orders')
+      .select('*')
+      .eq('id', orderId)
+      .single();
+
+    if (orderError) throw orderError;
+
+    const { data: items, error: itemsError } = await supabase
+      .from('order_items')
+      .select('*')
+      .eq('order_id', orderId);
+
+    if (itemsError) throw itemsError;
+
+    return {
+      ...order,
+      items: items || []
     };
   }
 
@@ -240,12 +277,22 @@ export class OrderService {
     }
   }
 
-  static async updateOrderStatus(orderId: string, status: string, notifyCustomer = true) {
+  static async updateOrderStatus(orderId: string, statusOrRequest: any, notifyCustomer = true) {
+    const status = typeof statusOrRequest === 'object' && statusOrRequest !== null 
+      ? statusOrRequest.status 
+      : statusOrRequest;
+    const notes = typeof statusOrRequest === 'object' && statusOrRequest !== null 
+      ? statusOrRequest.notes 
+      : `Order status updated to ${status}`;
+
     const updateData: any = { status };
 
     // Set actual_delivery_date when marking as delivered (triggers return window)
     if (status === 'delivered') {
       updateData.actual_delivery_date = new Date().toISOString();
+    }
+    if (status === 'paid') {
+      updateData.payment_status = 'completed';
     }
 
     const { data, error } = await supabase
@@ -257,14 +304,77 @@ export class OrderService {
 
     if (error) throw error;
 
-    // Notify the customer about status change
-    if (notifyCustomer && data) {
+    // Add status history record
+    await supabase
+      .from('order_status_history')
+      .insert({
+        order_id: orderId,
+        status: status,
+        notes: notes || `Order status updated to ${status}`
+      })
+      .catch((err) => console.warn('Status history insert error:', err));
+
+    // Asynchronously send notifications and emails
+    void (async () => {
       try {
-        await NotificationService.notifyOrderUpdate(data.user_id, data.order_number, status);
-      } catch (notifError) {
-        console.error('Error notifying customer of status change:', notifError);
+        const fullOrder = await this.getOrderById(orderId);
+        if (!fullOrder) return;
+
+        const orderNum = fullOrder.order_number || fullOrder.id.slice(0, 8);
+        const userId = fullOrder.user_id;
+
+        if (notifyCustomer && userId) {
+          try {
+            const { NotificationService } = await import('./notificationService');
+            await NotificationService.notifyOrderUpdate(userId, orderNum, status);
+          } catch (notifError) {
+            console.error('Error notifying customer of status change:', notifError);
+          }
+        }
+
+        const { EmailNotificationService } = await import('./emailNotificationService');
+        const deliveryAddr = fullOrder.delivery_location_address ||
+          (fullOrder.shipping_address ? `${fullOrder.shipping_address.street || fullOrder.shipping_address.address || ''}, ${fullOrder.shipping_address.city || ''}`.replace(/^[,\s]+|[,\s]+$/g, '') : null);
+
+        const emailItems = (fullOrder.items || []).map((it: any) => ({
+          product_name: it.product_name || 'Product',
+          quantity: it.quantity,
+          unit_price: it.unit_price,
+          total_price: it.total_price,
+          product_image: it.product_image,
+          product_sku: it.product_sku
+        }));
+
+        const emailPayload = {
+          orderId: fullOrder.id,
+          orderNumber: orderNum,
+          userId: userId,
+          customerEmail: fullOrder.customer_email,
+          customerPhone: fullOrder.customer_phone,
+          deliveryAddress: deliveryAddr,
+          items: emailItems,
+          totalAmount: fullOrder.total_amount || 0,
+          createdAt: fullOrder.created_at
+        };
+
+        // Out for delivery Email
+        if (status === 'out_for_delivery' || status === 'in_transit' || status === 'shipped') {
+          await EmailNotificationService.sendOrderOutForDeliveryEmail(emailPayload);
+        }
+
+        // Delivered Email
+        if (status === 'delivered' || status === 'completed') {
+          await EmailNotificationService.sendOrderDeliveredEmail(emailPayload);
+        }
+
+        // If newly paid or awaiting vendor acceptance
+        if (status === 'paid' || status === 'awaiting_vendor_acceptance') {
+          await EmailNotificationService.sendOrderPlacedEmail(emailPayload);
+        }
+      } catch (err) {
+        console.warn('[OrderService] Error sending status update email/notification:', err);
       }
-    }
+    })();
 
     return { data, error: null };
   }

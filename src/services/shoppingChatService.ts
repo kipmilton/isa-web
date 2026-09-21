@@ -60,7 +60,8 @@ export class ShoppingChatService {
       .from('products')
       .select('*')
       .eq('status', 'approved')
-      .eq('is_active', true);
+      .eq('is_active', true)
+      .eq('banned', false);
 
     if (productQuery.filters.main_category) {
       query = query.eq('main_category', productQuery.filters.main_category);

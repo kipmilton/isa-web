@@ -627,7 +627,7 @@ export default function Auth() {
                       }`}
                     >
                       <ShoppingBag className="w-3.5 h-3.5" />
-                      Shop Products
+                      Customer
                     </button>
 
                     <button
@@ -640,7 +640,7 @@ export default function Auth() {
                       }`}
                     >
                       <Store className="w-3.5 h-3.5" />
-                      Sell as Vendor
+                      Vendor
                     </button>
                   </div>
                 </div>

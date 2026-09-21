@@ -1,0 +1,34 @@
+<h2 style="margin-top:0;color:#222;font-size:22px;">Your Order Has Been Delivered! 🎁</h2>
+
+<p style="font-size:15px;color:#444;">Hi <strong>{{ customer_name }}</strong>,</p>
+
+<p style="font-size:15px;color:#444;line-height:1.6;">
+  Your order <strong>#{{ order_number }}</strong> has been delivered successfully. Thank you for shopping with <strong>MyPlug</strong>!
+</p>
+
+<!-- Delivery Confirmation Box -->
+<div style="background:#f4f9f7;border-left:4px solid #0F6E56;padding:16px 20px;border-radius:6px;margin:24px 0;">
+  <p style="margin:0 0 8px 0;font-size:14px;color:#333;"><strong>Order Number:</strong> #{{ order_number }}</p>
+  <p style="margin:0 0 8px 0;font-size:14px;color:#333;"><strong>Delivered To:</strong> {{ delivery_address }}</p>
+  <p style="margin:0;font-size:14px;color:#0F6E56;font-weight:bold;">Status: Completed & Delivered</p>
+</div>
+
+<!-- Delivered Items Summary -->
+<h3 style="color:#222;font-size:16px;border-bottom:2px solid #f0f0f0;padding-bottom:8px;margin-top:24px;">Items Delivered</h3>
+<div style="margin:16px 0;">
+  {{ items_table_html }}
+</div>
+
+<div style="background:#fff8f0;border:1px solid #ffe2c4;padding:20px;border-radius:8px;margin:28px 0;text-align:center;">
+  <h4 style="margin:0 0 8px 0;color:#222;font-size:15px;">How was your experience? ⭐</h4>
+  <p style="margin:0 0 16px 0;font-size:13px;color:#666;line-height:1.4;">
+    We'd love to hear your feedback! Leave a rating and review for your products.
+  </p>
+  <a href="{{ tracking_url }}" style="display:inline-block;background:#FF8C00;color:#ffffff;text-decoration:none;padding:10px 24px;border-radius:6px;font-weight:bold;font-size:14px;">
+    Leave a Review
+  </a>
+</div>
+
+<p style="font-size:14px;color:#555;margin-top:20px;">
+  If you have any questions or need assistance with your order, feel free to contact us via the MyPlug Support Center in the app.
+</p>
