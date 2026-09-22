@@ -160,7 +160,7 @@ export default function GetTheAppSection() {
                 </div>
               </div>
 
-              {/* AI shopping assistant card */}
+              {/* Chat shopping assistant card */}
               <div className="mx-4 mt-4 mb-4 rounded-xl border border-[#EFE7DD] bg-white p-3 shadow-sm">
                 <div className="flex justify-center">
                   <span className="text-xl animate-bounce" style={{ color: ORANGE }}>🛒</span>

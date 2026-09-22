@@ -67,7 +67,7 @@ const TryFreeDialog = ({ open, onOpenChange }: TryFreeDialogProps) => {
             </span>
           </DialogTitle>
           <DialogDescription className="sr-only">
-            Free trial chat with MyPlug AI Shopping Assistant. Ask questions about products and shopping.
+            Free trial chat with MyPlug. Ask questions about products and shopping.
           </DialogDescription>
         </DialogHeader>
         
@@ -78,7 +78,7 @@ const TryFreeDialog = ({ open, onOpenChange }: TryFreeDialogProps) => {
               <div className="flex items-center justify-center h-full text-gray-500">
                 <div className="text-center">
                   <Brain className="h-12 w-12 text-orange-500 mx-auto mb-2" />
-                  <p>Hi! I'm MyPlug, your AI Shopping Assistant.</p>
+                  <p>Hi! I'm MyPlug, your Personal Shopping Assistant.</p>
                   <p className="text-sm">Ask me anything about products, prices, or shopping!</p>
                 </div>
               </div>

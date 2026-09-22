@@ -761,8 +761,19 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
         'Processor': product.processor || '',
         'Display Size': product.display_size || ''
       });
+      setProductAttributes([]);
     } else {
       setExtraFields({});
+      if (product.id) {
+        ProductService.getProductAttributes(product.id).then((attrs) => {
+          const list = Array.isArray(attrs) ? attrs : (attrs as any)?.data || [];
+          setProductAttributes(list);
+        }).catch(() => {
+          setProductAttributes([]);
+        });
+      } else {
+        setProductAttributes([]);
+      }
     }
 
     if (!isFullPage) {
@@ -984,7 +995,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
         });
       }
 
-      if (mainCategory === 'Fashion' && productAttributes.length > 0 && productId) {
+      if (mainCategory !== 'Electronics' && productId) {
         await ProductService.updateProductAttributes(productId, productAttributes);
       }
 
@@ -1349,6 +1360,17 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
             </div>
           )}
         </div>
+
+        {mainCategory && mainCategory !== 'Electronics' && (
+          <div className="pt-2">
+            <ProductAttributes
+              category={mainCategory}
+              subcategory={subCategory}
+              attributes={productAttributes as any}
+              onAttributesChange={setProductAttributes}
+            />
+          </div>
+        )}
       </div>
 
       <div className="border-t border-gray-200" />

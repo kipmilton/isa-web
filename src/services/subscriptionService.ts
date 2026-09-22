@@ -61,7 +61,7 @@ export class SubscriptionService {
       priceKES: 99,
       priceUSD: 0.75,
       features: [
-        'Unlimited AI shopping assistance (no brand/category limits)',
+        'Unlimited smart shopping assistance (no brand/category limits)',
         'Virtual try-on experience & Personal styling',
         'Exclusive early access to product drops and limited edition items',
         'Ad-free browsing',
@@ -78,7 +78,7 @@ export class SubscriptionService {
       priceKES: 499,
       priceUSD: 3.75,
       features: [
-        'Unlimited AI shopping assistance (no brand/category limits)',
+        'Unlimited smart shopping assistance (no brand/category limits)',
         'Virtual try-on experience & Personal styling',
         'Exclusive early access to product drops and limited edition items',
         'Ad-free browsing',
@@ -95,7 +95,7 @@ export class SubscriptionService {
       priceKES: 4999,
       priceUSD: 37.50,
       features: [
-        'Unlimited AI shopping assistance (no brand/category limits)',
+        'Unlimited smart shopping assistance (no brand/category limits)',
         'Virtual try-on experience & Personal styling',
         'Exclusive early access to product drops and limited edition items',
         'Ad-free browsing',

@@ -1060,7 +1060,7 @@ function ResultsView({
               <h3 className="text-base font-bold text-slate-900">Comparing your gift ideas</h3>
             </div>
             <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
-              MyPlug AI Assistant
+              MyPlug Gift Assistant
             </span>
           </div>
 

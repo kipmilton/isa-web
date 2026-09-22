@@ -79,7 +79,7 @@ export default function PrivacyPolicy({ userType }: PrivacyPolicyProps) {
       </div>
 
       <p>
-        MyPlug Technologies Limited ("MyPlug", "we", "us", or "our") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, share, and protect your personal information when you use the MyPlug AI Shopping Assistant platform via mobile app, web interface, or messaging platforms.
+        MyPlug Technologies Limited ("MyPlug", "we", "us", or "our") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, share, and protect your personal information when you use the MyPlug Shop Through Chat marketplace platform via mobile app, web interface, or messaging platforms.
       </p>
 
       <p>
@@ -93,7 +93,7 @@ export default function PrivacyPolicy({ userType }: PrivacyPolicyProps) {
         <li><strong>Account Information:</strong> Name, email address, phone number, date of birth, password, and profile details</li>
         <li><strong>Payment Information:</strong> Mobile money details, card information (processed securely through third-party payment providers), billing addresses</li>
         <li><strong>Transaction Data:</strong> Purchase history, order details, delivery addresses, payment amounts</li>
-        <li><strong>Communications:</strong> Messages sent through customer support, chat interactions with our AI assistant, feedback and reviews</li>
+        <li><strong>Communications:</strong> Messages sent through customer support, chat shopping interactions, feedback and reviews</li>
         <li><strong>Preferences:</strong> Shopping preferences, saved items, wishlists, notification settings</li>
       </ul>
 

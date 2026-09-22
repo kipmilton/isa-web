@@ -1226,10 +1226,10 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
       <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-2xl font-bold mb-4">
-            {userType === 'customer' ? 'MyPlug AI Shopping Assistant - Customer Terms & Conditions' : 'MyPlug AI Shopping Assistant - Vendor Terms & Conditions'}
+            {userType === 'customer' ? 'MyPlug - Customer Terms & Conditions' : 'MyPlug - Vendor Terms & Conditions'}
           </DialogTitle>
           <DialogDescription className="sr-only">
-            Terms and conditions for {userType === 'customer' ? 'customers' : 'vendors'} using the MyPlug AI Shopping Assistant platform.
+            Terms and conditions for {userType === 'customer' ? 'customers' : 'vendors'} using the MyPlug marketplace platform.
           </DialogDescription>
         </DialogHeader>
         <div className="p-6">
@@ -1244,7 +1244,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
               </div>
 
               <p>
-                Welcome to MyPlug! These Terms of Service ("Terms", "ToS") constitute a legally binding agreement between you ("User", "Customer", or "You") and MyPlug Technologies Limited ("MyPlug", "we", "us", or "our"), governing your access to and use of the MyPlug AI Shopping Assistant platform, including our mobile applications, website, and messaging interfaces.
+                Welcome to MyPlug! These Terms of Service ("Terms", "ToS") constitute a legally binding agreement between you ("User", "Customer", or "You") and MyPlug Technologies Limited ("MyPlug", "we", "us", or "our"), governing your access to and use of the MyPlug Shop Through Chat marketplace platform, including our mobile applications, website, and messaging interfaces.
               </p>
 
               <p>
@@ -1692,7 +1692,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
               </p>
 
               <p className="mt-4">
-                Thank you for choosing MyPlug as your AI shopping assistant!
+                Thank you for choosing MyPlug!
               </p>
             </div>
           ) : (

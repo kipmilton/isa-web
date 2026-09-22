@@ -222,7 +222,7 @@ const AdminSubscriptions = () => {
                     <strong>Pricing:</strong> KES 99/week | KES 499/month | KES 4,999/year
                   </div>
                   <ul className="text-xs text-gray-500 space-y-1">
-                    <li>• Unlimited AI shopping assistance</li>
+                    <li>• Unlimited smart shopping assistance</li>
                     <li>• Virtual try-on & personal styling</li>
                     <li>• Exclusive early access to drops</li>
                     <li>• Ad-free browsing</li>
