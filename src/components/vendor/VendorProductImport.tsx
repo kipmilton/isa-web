@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import {
   Upload, FileSpreadsheet, Globe, Check, X, AlertCircle, ArrowLeft, ArrowRight,
-  ImageIcon, Loader2, Trash2, Plus, Wand2,
+  ImageIcon, Loader2, Trash2, Plus, Wand2, Search, Filter
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ProductImportService, ImportedProduct } from "@/services/productImportService";
@@ -47,6 +47,14 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
   const [page, setPage] = useState(1);
   const [bulkOpen, setBulkOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Preview Search & Filters
+  const [searchQuery, setSearchQuery] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [subcategoryFilter, setSubcategoryFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [selectionFilter, setSelectionFilter] = useState('all');
+
   const { toast } = useToast();
 
   useEffect(() => {
@@ -76,6 +84,62 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
     if (!sub) return [];
     return categories.filter(c => c.parent_id === sub.id);
   }, [categories]);
+
+  // Unique categories found in the imported dataset
+  const importedCategoryOptions = useMemo(() => {
+    const set = new Set<string>();
+    importedProducts.forEach(p => {
+      if (p.category) set.add(p.category);
+    });
+    return Array.from(set).sort();
+  }, [importedProducts]);
+
+  // Unique subcategories for selected category filter
+  const importedSubcategoryOptions = useMemo(() => {
+    const set = new Set<string>();
+    importedProducts.forEach(p => {
+      if (categoryFilter === 'all' || p.category === categoryFilter) {
+        if (p.subcategory) set.add(p.subcategory);
+      }
+    });
+    return Array.from(set).sort();
+  }, [importedProducts, categoryFilter]);
+
+  // Filtered Products computation for Preview
+  const filteredProducts = useMemo(() => {
+    return importedProducts.filter(p => {
+      // Category filter
+      if (categoryFilter !== 'all' && p.category !== categoryFilter) {
+        return false;
+      }
+      // Subcategory filter
+      if (subcategoryFilter !== 'all' && p.subcategory !== subcategoryFilter) {
+        return false;
+      }
+      // Selection filter
+      if (selectionFilter === 'selected' && !p.selected) return false;
+      if (selectionFilter === 'unselected' && p.selected) return false;
+      // Status filter
+      if (statusFilter !== 'all') {
+        const errors = ProductImportService.validate(p);
+        if (statusFilter === 'ready' && errors.length > 0) return false;
+        if (statusFilter === 'issues' && errors.length === 0) return false;
+      }
+      // Search filter
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase().trim();
+        const matchName = p.name?.toLowerCase().includes(q);
+        const matchSku = p.sku?.toLowerCase().includes(q);
+        const matchBrand = p.brand?.toLowerCase().includes(q);
+        const matchCategory = p.category?.toLowerCase().includes(q);
+        const matchSubcategory = p.subcategory?.toLowerCase().includes(q);
+        if (!matchName && !matchSku && !matchBrand && !matchCategory && !matchSubcategory) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [importedProducts, categoryFilter, subcategoryFilter, statusFilter, selectionFilter, searchQuery]);
 
   // ---------- Import (Step 1) ----------
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -124,65 +188,75 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
   };
 
   const handleWooCommerceImport = async () => {
-    if (!wooStoreUrl.trim()) {
-      toast({ title: "Error", description: "Please enter the WooCommerce store URL", variant: "destructive" });
+    if (!wooStoreUrl.trim() || !wooConsumerKey.trim() || !wooConsumerSecret.trim()) {
+      toast({
+        title: "Validation error",
+        description: "Store URL, consumer key, and consumer secret are all required.",
+        variant: "destructive",
+      });
       return;
     }
-    if (!wooConsumerKey.trim() || !wooConsumerSecret.trim()) {
-      toast({ title: "Error", description: "Please enter the consumer key and consumer secret", variant: "destructive" });
-      return;
-    }
-
     setLoading(true);
     try {
       const products = await ProductImportService.importFromWooCommerce(
         vendorId,
         {
-          storeUrl: wooStoreUrl,
-          consumerKey: wooConsumerKey,
-          consumerSecret: wooConsumerSecret,
+          storeUrl: wooStoreUrl.trim(),
+          consumerKey: wooConsumerKey.trim(),
+          consumerSecret: wooConsumerSecret.trim(),
         },
         sessionId
       );
       setImportedProducts(products);
       setStep('preview');
-      toast({ title: "Imported", description: `${products.length} WooCommerce products loaded.` });
+      toast({
+        title: "Imported from WooCommerce",
+        description: `${products.length} product(s) fetched. Review and refine below.`,
+      });
     } catch (error: any) {
-      toast({ title: "Import failed", description: error.message, variant: "destructive" });
+      toast({
+        title: "WooCommerce import failed",
+        description: error.message || "Failed to fetch products from WooCommerce.",
+        variant: "destructive",
+      });
     } finally {
-      setWooConsumerSecret('');
       setLoading(false);
     }
   };
 
-  // ---------- Selection / Updates ----------
-  const toggleProduct = async (id: string, currentSelected: boolean) => {
-    if (!currentSelected && !canSelectMore) {
-      toast({ title: "Limit reached", description: "Upgrade your plan to add more.", variant: "destructive" });
+  // ---------- Selection logic ----------
+  const toggleProduct = (id: string, current: boolean) => {
+    if (!current && !canSelectMore) {
+      toast({ title: "Plan limit reached", description: `You can only select up to ${remainingSlots} products.`, variant: "destructive" });
       return;
     }
-    await ProductImportService.toggleSelection(id, !currentSelected);
-    setImportedProducts(prev => prev.map(p => p.id === id ? { ...p, selected: !p.selected } : p));
+    const next = !current;
+    setImportedProducts(prev => prev.map(p => p.id === id ? { ...p, selected: next } : p));
+    ProductImportService.toggleSelection(id, next);
   };
 
-  const selectAllVisible = async (visibleIds: string[]) => {
-    const remaining = planLimit === Infinity ? Infinity : remainingSlots;
-    const currentlySelected = importedProducts.filter(p => p.selected).map(p => p.id);
-    const want = new Set(currentlySelected);
-    for (const id of visibleIds) {
-      if (remaining === Infinity || want.size < remaining) want.add(id);
+  const selectAllVisible = (ids: string[]) => {
+    const unselectedIds = ids.filter(id => !importedProducts.find(p => p.id === id)?.selected);
+    const canTake = planLimit === Infinity ? unselectedIds.length : Math.max(0, remainingSlots - selectedCount);
+    const toSelect = new Set(unselectedIds.slice(0, canTake));
+    if (toSelect.size < unselectedIds.length && planLimit !== Infinity) {
+      toast({ title: "Partial selection", description: `Selected ${toSelect.size} products (plan limit reached).` });
     }
-    const ids = Array.from(want);
-    await ProductImportService.bulkUpdate(ids, { selected: true } as any);
-    setImportedProducts(prev => prev.map(p => ({ ...p, selected: want.has(p.id) })));
+    setImportedProducts(prev => prev.map(p => toSelect.has(p.id) ? { ...p, selected: true } : p));
+    ids.forEach(id => { if (toSelect.has(id)) ProductImportService.toggleSelection(id, true); });
   };
 
-  const deselectAll = async () => {
-    const ids = importedProducts.map(p => p.id);
-    await ProductImportService.bulkUpdate(ids, { selected: false } as any);
+  const deselectAll = () => {
     setImportedProducts(prev => prev.map(p => ({ ...p, selected: false })));
+    importedProducts.forEach(p => ProductImportService.toggleSelection(p.id, false));
   };
 
+  const removeProduct = async (id: string) => {
+    await ProductImportService.deleteRow(id);
+    setImportedProducts(prev => prev.filter(p => p.id !== id));
+  };
+
+  // ---------- Edit (Step 3) ----------
   const updateProduct = (id: string, patch: Partial<ImportedProduct>) => {
     setImportedProducts(prev => prev.map(p => p.id === id ? { ...p, ...patch } : p));
   };
@@ -191,14 +265,9 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
     await ProductImportService.updateImportedProduct(id, patch);
   };
 
-  const removeProduct = async (id: string) => {
-    await ProductImportService.deleteRow(id);
-    setImportedProducts(prev => prev.filter(p => p.id !== id));
-  };
-
-  // ---------- Bulk edit ----------
+  // ---------- Bulk Patch ----------
   const [bulkPatch, setBulkPatch] = useState<any>({
-    category: '', brand: '', condition: '', warranty_period: '', warranty_unit: 'months',
+    category: '', subcategory: '', brand: '', condition: '', warranty_period: '', warranty_unit: 'months',
     price_multiplier: '', stock: '',
   });
 
@@ -210,6 +279,7 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
     }
     const patch: any = {};
     if (bulkPatch.category) patch.category = bulkPatch.category;
+    if (bulkPatch.subcategory) patch.subcategory = bulkPatch.subcategory;
     if (bulkPatch.brand) patch.brand = bulkPatch.brand;
     if (bulkPatch.condition) patch.condition = bulkPatch.condition;
     if (bulkPatch.warranty_period !== '') {
@@ -222,7 +292,6 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
     if (Object.keys(patch).length) await ProductImportService.bulkUpdate(ids, patch);
 
     let updated = importedProducts.map(p => p.selected ? { ...p, ...patch } : p);
-    // multiplier needs per-row computation
     if (bulkPatch.price_multiplier !== '') {
       const mult = parseFloat(bulkPatch.price_multiplier);
       if (Number.isFinite(mult) && mult > 0) {
@@ -242,12 +311,10 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
   // ---------- Submit ----------
   const handleSubmit = async () => {
     const selected = importedProducts.filter(p => p.selected);
-    // local validation first
     const invalid = selected
       .map(p => ({ p, errors: ProductImportService.validate(p) }))
       .filter(x => x.errors.length > 0);
     if (invalid.length > 0) {
-      // mark errors on rows
       setImportedProducts(prev => prev.map(p => {
         const found = invalid.find(i => i.p.id === p.id);
         return found ? { ...p, validation_errors: found.errors } : p;
@@ -262,7 +329,6 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
 
     setSubmitting(true);
     try {
-      // persist any pending edits in chunks
       const CHUNK = 50;
       for (let i = 0; i < selected.length; i += CHUNK) {
         const batch = selected.slice(i, i + CHUNK);
@@ -303,14 +369,14 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
           <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="csv"><Upload className="w-4 h-4 mr-2" /> CSV</TabsTrigger>
             <TabsTrigger value="excel"><FileSpreadsheet className="w-4 h-4 mr-2" /> Excel</TabsTrigger>
-            <TabsTrigger value="api"><Globe className="w-4 h-4 mr-2" /> API</TabsTrigger>
+            <TabsTrigger value="api"><Globe className="w-4 h-4 mr-2" /> API / Store</TabsTrigger>
           </TabsList>
 
           <TabsContent value="csv">
             <Card>
               <CardContent className="pt-6 space-y-4">
                 <p className="text-sm text-muted-foreground">
-                  Supported columns: <code>name, description, price, discount_price, currency, sku, stock, brand, condition, warranty_period, warranty_unit, weight, length, width, height, category, subcategory, sub_subcategory, main_image, images, tags, features, specifications, attributes, barcode</code>. Unknown columns are kept as raw data.
+                  Supported columns: <code>name, description, price, discount_price, currency, sku, stock, brand, condition, size, color, style, material, gender, category, subcategory, sub_subcategory, main_image, images, tags, features, specifications, attributes</code>.
                 </p>
                 <input ref={fileInputRef} type="file" accept=".csv" onChange={handleFileUpload}
                   className="block w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:bg-primary file:text-primary-foreground hover:file:bg-primary/90" />
@@ -322,7 +388,7 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
           <TabsContent value="excel">
             <Card>
               <CardContent className="pt-6 space-y-4">
-                <p className="text-sm text-muted-foreground">Upload an Excel (.xlsx) file with the same columns as CSV.</p>
+                <p className="text-sm text-muted-foreground">Upload an Excel (.xlsx) file with the same columns as CSV including sizes, colors, and styles.</p>
                 <input type="file" accept=".xlsx,.xls" onChange={handleFileUpload}
                   className="block w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:bg-primary file:text-primary-foreground hover:file:bg-primary/90" />
                 {loading && <div className="flex items-center gap-2 text-muted-foreground"><Loader2 className="w-4 h-4 animate-spin" /> Processing...</div>}
@@ -340,8 +406,8 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="standard">Standard Website</SelectItem>
-                      <SelectItem value="woocommerce">WooCommerce / WordPress</SelectItem>
+                      <SelectItem value="standard">Standard JSON API</SelectItem>
+                      <SelectItem value="woocommerce">WooCommerce / WordPress Store</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -415,11 +481,13 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
 
   // ---------- Render: Step 2 Preview & Select ----------
   if (step === 'preview') {
-    const total = importedProducts.length;
-    const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-    const start = (page - 1) * PAGE_SIZE;
-    const visible = importedProducts.slice(start, start + PAGE_SIZE);
+    const totalFiltered = filteredProducts.length;
+    const pages = Math.max(1, Math.ceil(totalFiltered / PAGE_SIZE));
+    const currentPage = Math.min(page, pages);
+    const start = (currentPage - 1) * PAGE_SIZE;
+    const visible = filteredProducts.slice(start, start + PAGE_SIZE);
     const visibleIds = visible.map(p => p.id);
+    const filteredIds = filteredProducts.map(p => p.id);
 
     return (
       <div className="space-y-4">
@@ -428,11 +496,11 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
             <Button variant="outline" size="sm" onClick={() => setStep('import')}>
               <ArrowLeft className="w-4 h-4 mr-1" /> Back
             </Button>
-            <h2 className="text-xl font-bold text-foreground">Select Products</h2>
+            <h2 className="text-xl font-bold text-foreground">Select & Filter Products</h2>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
-            <Button variant="outline" size="sm" onClick={() => selectAllVisible(visibleIds)}>Select page</Button>
-            <Button variant="outline" size="sm" onClick={() => selectAllVisible(importedProducts.map(p => p.id))}>Select all</Button>
+            <Button variant="outline" size="sm" onClick={() => selectAllVisible(visibleIds)}>Select page ({visible.length})</Button>
+            <Button variant="outline" size="sm" onClick={() => selectAllVisible(filteredIds)}>Select all filtered ({filteredProducts.length})</Button>
             <Button variant="outline" size="sm" onClick={deselectAll}>Deselect all</Button>
             <Button variant={bulkOpen ? "default" : "secondary"} size="sm" onClick={() => setBulkOpen(o => !o)} disabled={selectedCount === 0}>
               <Wand2 className="w-4 h-4 mr-1" /> Bulk edit ({selectedCount})
@@ -440,6 +508,7 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
           </div>
         </div>
 
+        {/* Plan Limit Progress Bar */}
         <Card className={`${selectedCount >= remainingSlots && planLimit !== Infinity ? 'border-destructive' : 'border-primary'}`}>
           <CardContent className="py-3">
             <div className="flex items-center justify-between gap-3">
@@ -456,27 +525,98 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
           </CardContent>
         </Card>
 
+        {/* Filter & Search Toolbar */}
+        <Card className="border-slate-200">
+          <CardContent className="py-3 px-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 items-center">
+              {/* Search Bar */}
+              <div className="relative md:col-span-2">
+                <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
+                <Input
+                  placeholder="Search name, SKU, brand..."
+                  value={searchQuery}
+                  onChange={e => { setSearchQuery(e.target.value); setPage(1); }}
+                  className="pl-9 h-9 text-xs"
+                />
+              </div>
+
+              {/* Category Filter */}
+              <div>
+                <Select value={categoryFilter} onValueChange={v => { setCategoryFilter(v); setSubcategoryFilter('all'); setPage(1); }}>
+                  <SelectTrigger className="h-9 text-xs">
+                    <SelectValue placeholder="Category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Categories ({importedProducts.length})</SelectItem>
+                    {importedCategoryOptions.map(cat => (
+                      <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Subcategory Filter */}
+              <div>
+                <Select value={subcategoryFilter} onValueChange={v => { setSubcategoryFilter(v); setPage(1); }} disabled={importedSubcategoryOptions.length === 0}>
+                  <SelectTrigger className="h-9 text-xs">
+                    <SelectValue placeholder="Subcategory" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Subcategories</SelectItem>
+                    {importedSubcategoryOptions.map(sub => (
+                      <SelectItem key={sub} value={sub}>{sub}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Status / Readiness Filter */}
+              <div>
+                <Select value={statusFilter} onValueChange={v => { setStatusFilter(v); setPage(1); }}>
+                  <SelectTrigger className="h-9 text-xs">
+                    <SelectValue placeholder="Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Statuses</SelectItem>
+                    <SelectItem value="ready">Ready to Submit</SelectItem>
+                    <SelectItem value="issues">Needs Fixes</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
         {bulkOpen && (
           <Card className="border-primary/40">
             <CardHeader className="pb-2"><CardTitle className="text-sm">Bulk update {selectedCount} selected</CardTitle></CardHeader>
             <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div>
-                <Label>Category</Label>
-                <Select value={bulkPatch.category} onValueChange={v => setBulkPatch({ ...bulkPatch, category: v })}>
-                  <SelectTrigger><SelectValue placeholder="No change" /></SelectTrigger>
+                <Label className="text-xs">Category</Label>
+                <Select value={bulkPatch.category} onValueChange={v => setBulkPatch({ ...bulkPatch, category: v, subcategory: '' })}>
+                  <SelectTrigger className="text-xs"><SelectValue placeholder="No change" /></SelectTrigger>
                   <SelectContent>
                     {mainCategories.map(c => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
               <div>
-                <Label>Brand</Label>
-                <Input value={bulkPatch.brand} onChange={e => setBulkPatch({ ...bulkPatch, brand: e.target.value })} placeholder="e.g. Samsung" />
+                <Label className="text-xs">Subcategory</Label>
+                <Select value={bulkPatch.subcategory} onValueChange={v => setBulkPatch({ ...bulkPatch, subcategory: v })}>
+                  <SelectTrigger className="text-xs"><SelectValue placeholder="No change" /></SelectTrigger>
+                  <SelectContent>
+                    {subcategoriesOf(bulkPatch.category).map(c => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
               </div>
               <div>
-                <Label>Condition</Label>
+                <Label className="text-xs">Brand</Label>
+                <Input value={bulkPatch.brand} onChange={e => setBulkPatch({ ...bulkPatch, brand: e.target.value })} placeholder="e.g. Maya" className="text-xs" />
+              </div>
+              <div>
+                <Label className="text-xs">Condition</Label>
                 <Select value={bulkPatch.condition} onValueChange={v => setBulkPatch({ ...bulkPatch, condition: v })}>
-                  <SelectTrigger><SelectValue placeholder="No change" /></SelectTrigger>
+                  <SelectTrigger className="text-xs"><SelectValue placeholder="No change" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="new">New</SelectItem>
                     <SelectItem value="refurbished">Refurbished</SelectItem>
@@ -485,17 +625,17 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
                 </Select>
               </div>
               <div>
-                <Label>Stock</Label>
-                <Input type="number" value={bulkPatch.stock} onChange={e => setBulkPatch({ ...bulkPatch, stock: e.target.value })} placeholder="No change" />
+                <Label className="text-xs">Stock</Label>
+                <Input type="number" value={bulkPatch.stock} onChange={e => setBulkPatch({ ...bulkPatch, stock: e.target.value })} placeholder="No change" className="text-xs" />
               </div>
               <div>
-                <Label>Warranty period</Label>
-                <Input type="number" value={bulkPatch.warranty_period} onChange={e => setBulkPatch({ ...bulkPatch, warranty_period: e.target.value })} placeholder="No change" />
+                <Label className="text-xs">Warranty period</Label>
+                <Input type="number" value={bulkPatch.warranty_period} onChange={e => setBulkPatch({ ...bulkPatch, warranty_period: e.target.value })} placeholder="No change" className="text-xs" />
               </div>
               <div>
-                <Label>Warranty unit</Label>
+                <Label className="text-xs">Warranty unit</Label>
                 <Select value={bulkPatch.warranty_unit} onValueChange={v => setBulkPatch({ ...bulkPatch, warranty_unit: v })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="text-xs"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="days">Days</SelectItem>
                     <SelectItem value="months">Months</SelectItem>
@@ -504,61 +644,87 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
                 </Select>
               </div>
               <div>
-                <Label>Price multiplier (e.g. 1.2 = +20%)</Label>
-                <Input type="number" step="0.01" value={bulkPatch.price_multiplier} onChange={e => setBulkPatch({ ...bulkPatch, price_multiplier: e.target.value })} placeholder="No change" />
+                <Label className="text-xs">Price multiplier (e.g. 1.2 = +20%)</Label>
+                <Input type="number" step="0.01" value={bulkPatch.price_multiplier} onChange={e => setBulkPatch({ ...bulkPatch, price_multiplier: e.target.value })} placeholder="No change" className="text-xs" />
               </div>
-              <div className="flex items-end">
-                <Button onClick={applyBulkEdit} className="w-full">Apply to {selectedCount}</Button>
+              <div className="flex items-end sm:col-span-2 lg:col-span-4">
+                <Button onClick={applyBulkEdit} className="w-full">Apply to {selectedCount} Selected</Button>
               </div>
             </CardContent>
           </Card>
         )}
 
+        {/* Product Cards Grid */}
         <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-          {visible.map(product => {
-            const errors = ProductImportService.validate(product);
-            const incomplete = errors.length > 0;
-            return (
-              <Card key={product.id}
-                className={`cursor-pointer transition-all ${product.selected ? 'ring-2 ring-primary bg-primary/5' : 'hover:shadow-md'} ${incomplete && product.selected ? 'border-destructive' : ''}`}
-                onClick={() => toggleProduct(product.id, product.selected)}>
-                <CardContent className="p-4">
-                  <div className="flex items-start gap-3">
-                    <Checkbox checked={product.selected} className="mt-1" onCheckedChange={() => toggleProduct(product.id, product.selected)} onClick={e => e.stopPropagation()} />
-                    <div className="flex-1 min-w-0">
-                      {(product.main_image || product.image_url) ? (
-                        <img src={product.main_image || product.image_url} alt={product.name}
-                          className="w-full h-24 object-cover rounded mb-2" />
-                      ) : (
-                        <div className="w-full h-24 bg-muted rounded flex items-center justify-center mb-2">
-                          <ImageIcon className="w-8 h-8 text-muted-foreground" />
+          {visible.length === 0 ? (
+            <div className="col-span-full text-center py-12 bg-slate-50 rounded-lg border border-dashed text-slate-500">
+              No products match the active filters.
+            </div>
+          ) : (
+            visible.map(product => {
+              const errors = ProductImportService.validate(product);
+              const incomplete = errors.length > 0;
+              const attrs = product.attributes || {};
+              const displayAttrs = Object.entries(attrs).filter(([_, v]) => v).slice(0, 3);
+
+              return (
+                <Card key={product.id}
+                  className={`cursor-pointer transition-all ${product.selected ? 'ring-2 ring-primary bg-primary/5' : 'hover:shadow-md'} ${incomplete && product.selected ? 'border-destructive' : ''}`}
+                  onClick={() => toggleProduct(product.id, product.selected)}>
+                  <CardContent className="p-4">
+                    <div className="flex items-start gap-3">
+                      <Checkbox checked={product.selected} className="mt-1" onCheckedChange={() => toggleProduct(product.id, product.selected)} onClick={e => e.stopPropagation()} />
+                      <div className="flex-1 min-w-0">
+                        {(product.main_image || product.image_url) ? (
+                          <img src={product.main_image || product.image_url} alt={product.name}
+                            className="w-full h-28 object-cover rounded mb-2 bg-slate-100" />
+                        ) : (
+                          <div className="w-full h-28 bg-muted rounded flex items-center justify-center mb-2">
+                            <ImageIcon className="w-8 h-8 text-muted-foreground" />
+                          </div>
+                        )}
+                        <h3 className="font-medium text-sm truncate">{product.name}</h3>
+                        <p className="text-sm font-bold text-slate-900 mt-0.5">KES {Number(product.price || 0).toLocaleString()}</p>
+                        
+                        <div className="flex flex-wrap gap-1 mt-1.5">
+                          {product.category && <Badge variant="outline" className="text-[10px]">{product.category}</Badge>}
+                          {product.subcategory && <Badge variant="secondary" className="text-[10px]">{product.subcategory}</Badge>}
+                          {product.brand && <Badge variant="secondary" className="text-[10px]">{product.brand}</Badge>}
                         </div>
-                      )}
-                      <h3 className="font-medium text-sm truncate">{product.name}</h3>
-                      <p className="text-sm text-muted-foreground">KES {Number(product.price || 0).toLocaleString()}</p>
-                      <div className="flex flex-wrap gap-1 mt-1">
-                        {product.category && <Badge variant="outline" className="text-xs">{product.category}</Badge>}
-                        {product.brand && <Badge variant="secondary" className="text-xs">{product.brand}</Badge>}
+
+                        {/* Attribute Badges (Size, Color, Style) */}
+                        {displayAttrs.length > 0 && (
+                          <div className="flex flex-wrap gap-1 mt-1.5">
+                            {displayAttrs.map(([k, v]) => (
+                              <span key={k} className="text-[10px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">
+                                {k}: {String(v)}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+
                         {incomplete && product.selected && (
-                          <Badge variant="destructive" className="text-xs">{errors.length} issue{errors.length > 1 ? 's' : ''}</Badge>
+                          <div className="mt-2">
+                            <Badge variant="destructive" className="text-xs">{errors.length} issue{errors.length > 1 ? 's' : ''}</Badge>
+                          </div>
                         )}
                       </div>
+                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); removeProduct(product.id); }}>
+                        <Trash2 className="w-4 h-4 text-destructive" />
+                      </Button>
                     </div>
-                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); removeProduct(product.id); }}>
-                      <Trash2 className="w-4 h-4 text-destructive" />
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
+                  </CardContent>
+                </Card>
+              );
+            })
+          )}
         </div>
 
         {pages > 1 && (
           <div className="flex justify-center items-center gap-2 pt-2">
-            <Button variant="outline" size="sm" disabled={page === 1} onClick={() => setPage(p => p - 1)}>Prev</Button>
-            <span className="text-sm text-muted-foreground">Page {page} / {pages} · {total} items</span>
-            <Button variant="outline" size="sm" disabled={page === pages} onClick={() => setPage(p => p + 1)}>Next</Button>
+            <Button variant="outline" size="sm" disabled={currentPage === 1} onClick={() => setPage(p => Math.max(1, p - 1))}>Prev</Button>
+            <span className="text-sm text-muted-foreground">Page {currentPage} / {pages} · {totalFiltered} filtered items</span>
+            <Button variant="outline" size="sm" disabled={currentPage === pages} onClick={() => setPage(p => Math.min(pages, p + 1))}>Next</Button>
           </div>
         )}
 
@@ -567,7 +733,7 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
             Discard all
           </Button>
           <Button onClick={() => setStep('edit')} disabled={selectedCount === 0}>
-            Refine {selectedCount} <ArrowRight className="w-4 h-4 ml-1" />
+            Refine {selectedCount} Selected <ArrowRight className="w-4 h-4 ml-1" />
           </Button>
         </div>
       </div>
@@ -714,37 +880,37 @@ const EditProductCard = ({
         {/* Core */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="sm:col-span-2">
-            <Label>Name *</Label>
+            <Label className="text-xs">Name *</Label>
             <Input value={product.name || ''} onChange={(e) => patch({ name: e.target.value })} onBlur={(e) => blur({ name: e.target.value })} />
           </div>
           <div className="sm:col-span-2">
-            <Label>Description *</Label>
+            <Label className="text-xs">Description *</Label>
             <Textarea rows={3} value={product.description || ''}
               onChange={(e) => patch({ description: e.target.value })}
               onBlur={(e) => blur({ description: e.target.value })} />
           </div>
           <div>
-            <Label>Price (KES) *</Label>
+            <Label className="text-xs">Price (KES) *</Label>
             <Input type="number" value={product.price || ''} onChange={(e) => patch({ price: parseFloat(e.target.value) || 0 })} onBlur={(e) => blur({ price: parseFloat(e.target.value) || 0 })} />
           </div>
           <div>
-            <Label>Discount price</Label>
+            <Label className="text-xs">Discount price</Label>
             <Input type="number" value={product.discount_price ?? ''} onChange={(e) => patch({ discount_price: e.target.value ? parseFloat(e.target.value) : null })} onBlur={(e) => blur({ discount_price: e.target.value ? parseFloat(e.target.value) : null })} />
           </div>
           <div>
-            <Label>Stock *</Label>
+            <Label className="text-xs">Stock *</Label>
             <Input type="number" value={product.stock ?? 0} onChange={(e) => patch({ stock: parseInt(e.target.value) || 0 })} onBlur={(e) => blur({ stock: parseInt(e.target.value) || 0 })} />
           </div>
           <div>
-            <Label>SKU</Label>
+            <Label className="text-xs">SKU</Label>
             <Input value={product.sku || ''} onChange={(e) => patch({ sku: e.target.value })} onBlur={(e) => blur({ sku: e.target.value })} />
           </div>
           <div>
-            <Label>Brand</Label>
+            <Label className="text-xs">Brand</Label>
             <Input value={product.brand || ''} onChange={(e) => patch({ brand: e.target.value })} onBlur={(e) => blur({ brand: e.target.value })} />
           </div>
           <div>
-            <Label>Condition</Label>
+            <Label className="text-xs">Condition</Label>
             <Select value={product.condition || 'new'} onValueChange={v => { patch({ condition: v }); blur({ condition: v }); }}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -759,7 +925,7 @@ const EditProductCard = ({
         {/* Categories */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <Label>Main category *</Label>
+            <Label className="text-xs">Main category *</Label>
             <Select value={product.category || ''} onValueChange={v => { patch({ category: v, subcategory: '', sub_subcategory: '' }); blur({ category: v, subcategory: '', sub_subcategory: '' }); }}>
               <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
               <SelectContent>
@@ -768,7 +934,7 @@ const EditProductCard = ({
             </Select>
           </div>
           <div>
-            <Label>Subcategory</Label>
+            <Label className="text-xs">Subcategory</Label>
             <Select value={product.subcategory || ''} onValueChange={v => { patch({ subcategory: v, sub_subcategory: '' }); blur({ subcategory: v, sub_subcategory: '' }); }} disabled={!subs.length}>
               <SelectTrigger><SelectValue placeholder={subs.length ? "Select" : "—"} /></SelectTrigger>
               <SelectContent>
@@ -777,7 +943,7 @@ const EditProductCard = ({
             </Select>
           </div>
           <div>
-            <Label>Sub-subcategory</Label>
+            <Label className="text-xs">Sub-subcategory</Label>
             <Select value={product.sub_subcategory || ''} onValueChange={v => { patch({ sub_subcategory: v }); blur({ sub_subcategory: v }); }} disabled={!subSubs.length}>
               <SelectTrigger><SelectValue placeholder={subSubs.length ? "Select" : "—"} /></SelectTrigger>
               <SelectContent>
@@ -789,7 +955,7 @@ const EditProductCard = ({
 
         {/* Images */}
         <div className="space-y-3">
-          <Label>Main image *</Label>
+          <Label className="text-xs">Main image *</Label>
           <div className="flex items-start gap-3 flex-wrap">
             {(product.main_image || product.image_url) ? (
               <img src={product.main_image || product.image_url} alt="" className="w-24 h-24 object-cover rounded border" />
@@ -810,7 +976,7 @@ const EditProductCard = ({
             </div>
           </div>
 
-          <Label>Gallery images</Label>
+          <Label className="text-xs">Gallery images</Label>
           <div
             className="border-2 border-dashed rounded p-3 space-y-3"
             onDragOver={e => { e.preventDefault(); }}
@@ -842,23 +1008,59 @@ const EditProductCard = ({
           </div>
         </div>
 
+        {/* Product Attributes (Size, Color, Style, Material, Gender) */}
+        <div className="space-y-2 pt-2 border-t">
+          <Label className="text-xs font-semibold text-slate-800">Product Attributes & Variants</Label>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            {[
+              { key: 'Size', placeholder: 'e.g. 2T, 4T, 6, 8, S, M, L' },
+              { key: 'Color', placeholder: 'e.g. Vibrant Multi' },
+              { key: 'Style', placeholder: 'e.g. One Piece, Bikini' },
+              { key: 'Material', placeholder: 'e.g. Nylon/Spandex' },
+              { key: 'Gender', placeholder: 'e.g. Girls, Women' },
+              { key: 'Age Group', placeholder: 'e.g. Kids, Toddler' },
+            ].map(field => {
+              const currentVal = (product.attributes as any)?.[field.key] || 
+                                 (product.attributes as any)?.[field.key.toLowerCase()] || '';
+              return (
+                <div key={field.key}>
+                  <Label className="text-[11px] text-slate-600">{field.key}</Label>
+                  <Input 
+                    value={currentVal}
+                    placeholder={field.placeholder}
+                    onChange={e => {
+                      const next = { ...(product.attributes || {}), [field.key]: e.target.value, [field.key.toLowerCase()]: e.target.value };
+                      patch({ attributes: next });
+                    }}
+                    onBlur={e => {
+                      const next = { ...(product.attributes || {}), [field.key]: e.target.value, [field.key.toLowerCase()]: e.target.value };
+                      blur({ attributes: next });
+                    }} 
+                    className="text-xs h-8"
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Shipping */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div><Label>Weight (kg)</Label>
+          <div><Label className="text-xs">Weight (kg)</Label>
             <Input type="number" step="0.01" value={product.weight_kg ?? ''} onChange={e => patch({ weight_kg: e.target.value ? parseFloat(e.target.value) : null })} onBlur={e => blur({ weight_kg: e.target.value ? parseFloat(e.target.value) : null })} /></div>
-          <div><Label>Length (cm)</Label>
+          <div><Label className="text-xs">Length (cm)</Label>
             <Input type="number" step="0.1" value={product.length_cm ?? ''} onChange={e => patch({ length_cm: e.target.value ? parseFloat(e.target.value) : null })} onBlur={e => blur({ length_cm: e.target.value ? parseFloat(e.target.value) : null })} /></div>
-          <div><Label>Width (cm)</Label>
+          <div><Label className="text-xs">Width (cm)</Label>
             <Input type="number" step="0.1" value={product.width_cm ?? ''} onChange={e => patch({ width_cm: e.target.value ? parseFloat(e.target.value) : null })} onBlur={e => blur({ width_cm: e.target.value ? parseFloat(e.target.value) : null })} /></div>
-          <div><Label>Height (cm)</Label>
+          <div><Label className="text-xs">Height (cm)</Label>
             <Input type="number" step="0.1" value={product.height_cm ?? ''} onChange={e => patch({ height_cm: e.target.value ? parseFloat(e.target.value) : null })} onBlur={e => blur({ height_cm: e.target.value ? parseFloat(e.target.value) : null })} /></div>
         </div>
 
         {/* Warranty + barcode */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div><Label>Warranty period</Label>
+          <div><Label className="text-xs">Warranty period</Label>
             <Input type="number" value={product.warranty_period ?? ''} onChange={e => patch({ warranty_period: e.target.value ? parseInt(e.target.value) : null })} onBlur={e => blur({ warranty_period: e.target.value ? parseInt(e.target.value) : null })} /></div>
-          <div><Label>Warranty unit</Label>
+          <div><Label className="text-xs">Warranty unit</Label>
             <Select value={product.warranty_unit || 'months'} onValueChange={v => { patch({ warranty_unit: v }); blur({ warranty_unit: v }); }}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -868,14 +1070,14 @@ const EditProductCard = ({
               </SelectContent>
             </Select>
           </div>
-          <div><Label>Barcode</Label>
+          <div><Label className="text-xs">Barcode</Label>
             <Input value={product.barcode || ''} onChange={e => patch({ barcode: e.target.value })} onBlur={e => blur({ barcode: e.target.value })} /></div>
         </div>
 
         {/* Tags / features */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <Label>Tags (comma separated)</Label>
+            <Label className="text-xs">Tags (comma separated)</Label>
             <Input value={tagsInput} onChange={e => setTagsInput(e.target.value)}
               onBlur={() => {
                 const tags = tagsInput.split(',').map(s => s.trim()).filter(Boolean);
@@ -883,7 +1085,7 @@ const EditProductCard = ({
               }} />
           </div>
           <div>
-            <Label>Features (comma separated)</Label>
+            <Label className="text-xs">Features (comma separated)</Label>
             <Input value={featuresInput} onChange={e => setFeaturesInput(e.target.value)}
               onBlur={() => {
                 const features = featuresInput.split(',').map(s => s.trim()).filter(Boolean);
@@ -891,30 +1093,11 @@ const EditProductCard = ({
               }} />
           </div>
         </div>
-
-        {/* Attributes (color/size/material/RAM/storage) */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-          {['color', 'size', 'material', 'ram', 'storage'].map(k => (
-            <div key={k}>
-              <Label className="capitalize">{k}</Label>
-              <Input value={(product.attributes as any)?.[k] || ''}
-                onChange={e => {
-                  const next = { ...(product.attributes || {}), [k]: e.target.value };
-                  patch({ attributes: next });
-                }}
-                onBlur={e => {
-                  const next = { ...(product.attributes || {}), [k]: e.target.value };
-                  blur({ attributes: next });
-                }} />
-            </div>
-          ))}
-        </div>
       </CardContent>
     </Card>
   );
 };
 
-// Light validator wrapper to avoid importing the full service shape inline
 function ImageUploadValidate(file: File): { ok: boolean; error?: string } {
   const allowed = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
   if (file.size > 10 * 1024 * 1024) return { ok: false, error: `File too large (${(file.size / 1024 / 1024).toFixed(1)}MB). Max 10MB.` };

@@ -71,6 +71,12 @@ const ProductDetail = () => {
   const similarProductsScrollRef = useRef<HTMLDivElement>(null);
   const [isPaused, setIsPaused] = useState(false);
 
+  // Variant & Quantity Selection State
+  const [selectedSize, setSelectedSize] = useState<string | null>(null);
+  const [selectedColor, setSelectedColor] = useState<string | null>(null);
+  const [selectedStyle, setSelectedStyle] = useState<string | null>(null);
+  const [quantity, setQuantity] = useState(1);
+
   // Generate share metadata for this product
   const shareMetadata = product ? SocialShareService.generateProductMetadata(product, window.location.href) : undefined;
   
@@ -126,6 +132,63 @@ const ProductDetail = () => {
       loadSimilarProducts();
     }
   }, [product]);
+
+  // Extract Size, Color, and Style options from product_attributes or product.specifications
+  const sizeAttribute = useMemo(() => {
+    const attr = productAttributes.find(a => 
+      ['size', 'shoe size', 'sizes', 'clothing size'].includes((a.attribute_name || '').toLowerCase().trim())
+    );
+    if (attr) return attr.attribute_value;
+    const fromSpecs = (product?.specifications as any)?.attributes?.['Size'] || 
+                      (product?.specifications as any)?.attributes?.['size'] ||
+                      (product?.specifications as any)?.['size'];
+    return fromSpecs || null;
+  }, [productAttributes, product]);
+
+  const availableSizes = useMemo(() => {
+    if (!sizeAttribute) return [];
+    return String(sizeAttribute).split(',').map((s: string) => s.trim()).filter(Boolean);
+  }, [sizeAttribute]);
+
+  const colorAttribute = useMemo(() => {
+    const attr = productAttributes.find(a => 
+      ['color', 'colors', 'colour', 'shade'].includes((a.attribute_name || '').toLowerCase().trim())
+    );
+    if (attr) return attr.attribute_value;
+    const fromSpecs = (product?.specifications as any)?.attributes?.['Color'] || 
+                      (product?.specifications as any)?.attributes?.['color'] ||
+                      (product?.specifications as any)?.['color'];
+    return fromSpecs || null;
+  }, [productAttributes, product]);
+
+  const styleAttribute = useMemo(() => {
+    const attr = productAttributes.find(a => 
+      ['style', 'styles', 'item style', 'swimwear style'].includes((a.attribute_name || '').toLowerCase().trim())
+    );
+    if (attr) return attr.attribute_value;
+    const fromSpecs = (product?.specifications as any)?.attributes?.['Style'] || 
+                      (product?.specifications as any)?.attributes?.['style'] ||
+                      (product?.specifications as any)?.['style'];
+    return fromSpecs || null;
+  }, [productAttributes, product]);
+
+  useEffect(() => {
+    if (availableSizes.length > 0 && !selectedSize) {
+      setSelectedSize(availableSizes[0]);
+    }
+  }, [availableSizes, selectedSize]);
+
+  useEffect(() => {
+    if (colorAttribute && !selectedColor) {
+      setSelectedColor(colorAttribute);
+    }
+  }, [colorAttribute, selectedColor]);
+
+  useEffect(() => {
+    if (styleAttribute && !selectedStyle) {
+      setSelectedStyle(styleAttribute);
+    }
+  }, [styleAttribute, selectedStyle]);
 
   // Auto-scroll for similar products
   useEffect(() => {
@@ -890,6 +953,70 @@ const ProductDetail = () => {
               </Card>
             )}
 
+            {/* Options / Variants: Size, Color, Style */}
+            {(availableSizes.length > 0 || colorAttribute || styleAttribute) && (
+              <div className="space-y-3.5 p-4 rounded-xl bg-muted/40 border border-border">
+                {/* Size Selector */}
+                {availableSizes.length > 0 && (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        Size:
+                      </span>
+                      {selectedSize && (
+                        <span className="text-xs font-medium text-foreground">
+                          Selected: <span className="font-bold text-primary">{selectedSize}</span>
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap gap-2 pt-0.5">
+                      {availableSizes.map((sz: string) => {
+                        const isSelected = selectedSize === sz;
+                        return (
+                          <button
+                            key={sz}
+                            type="button"
+                            onClick={() => setSelectedSize(sz)}
+                            className={`min-w-[42px] px-3.5 py-1.5 text-xs font-semibold rounded-md border transition-all ${
+                              isSelected
+                                ? "bg-primary text-primary-foreground border-primary shadow-sm"
+                                : "bg-background text-foreground border-input hover:bg-accent hover:text-accent-foreground"
+                            }`}
+                          >
+                            {sz}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Color Display */}
+                {colorAttribute && (
+                  <div className="space-y-1">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground block">
+                      Color:
+                    </span>
+                    <div className="inline-flex items-center px-3 py-1 rounded-md bg-background border border-input text-xs font-medium text-foreground">
+                      {colorAttribute}
+                    </div>
+                  </div>
+                )}
+
+                {/* Style Display */}
+                {styleAttribute && (
+                  <div className="space-y-1">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground block">
+                      Style:
+                    </span>
+                    <div className="inline-flex items-center px-3 py-1 rounded-md bg-background border border-input text-xs font-medium text-foreground">
+                      {styleAttribute}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Stock and Actions */}
             <div className="space-y-4">
               <div className="flex items-center justify-between">
@@ -903,22 +1030,47 @@ const ProductDetail = () => {
                 )}
               </div>
 
-              <div className="flex gap-4">
+              <div className="flex items-center gap-3">
+                {/* Quantity Controls */}
+                <div className="flex items-center border border-input rounded-md bg-background overflow-hidden h-10">
+                  <button
+                    type="button"
+                    onClick={() => setQuantity(q => Math.max(1, q - 1))}
+                    disabled={quantity <= 1}
+                    className="px-3 h-full hover:bg-muted text-foreground font-bold transition-colors disabled:opacity-40"
+                  >
+                    -
+                  </button>
+                  <span className="px-3 text-sm font-semibold min-w-[32px] text-center text-foreground">
+                    {quantity}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setQuantity(q => Math.min((product.stock_quantity || 99), q + 1))}
+                    disabled={quantity >= (product.stock_quantity || 99)}
+                    className="px-3 h-full hover:bg-muted text-foreground font-bold transition-colors disabled:opacity-40"
+                  >
+                    +
+                  </button>
+                </div>
+
                 <Button
                   onClick={handleAddToCart}
                   disabled={isInCart || (product.stock_quantity || 0) === 0}
-                  className="flex-1"
+                  className="flex-1 h-10"
                 >
                   <ShoppingCart className="w-4 h-4 mr-2" />
                   {isInCart ? "In Cart" : "Add to Cart"}
                 </Button>
-                                 <Button
-                   variant="outline"
-                   onClick={() => handleReviewDialogChange(true)}
-                 >
-                   <MessageCircle className="w-4 h-4 mr-2" />
-                   Review
-                 </Button>
+
+                <Button
+                  variant="outline"
+                  onClick={() => handleReviewDialogChange(true)}
+                  className="h-10"
+                >
+                  <MessageCircle className="w-4 h-4 mr-2" />
+                  Review
+                </Button>
               </div>
             </div>
 

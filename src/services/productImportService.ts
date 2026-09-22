@@ -40,8 +40,6 @@ export interface ImportedProduct {
   created_at: string;
 }
 
-const REQUIRED_FIELDS = ['name', 'price', 'stock', 'category', 'description', 'main_image'] as const;
-
 export class ProductImportService {
   static generateSessionId(): string {
     return `import_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
@@ -134,10 +132,32 @@ export class ProductImportService {
         try { return JSON.parse(v); } catch { return {}; }
       })(),
       attributes: (() => {
+        let rawAttrs: Record<string, any> = {};
         const v = find('attributes');
-        if (!v) return {};
-        if (typeof v === 'object') return v;
-        try { return JSON.parse(v); } catch { return {}; }
+        if (v) {
+          if (typeof v === 'object') rawAttrs = { ...v };
+          else { try { rawAttrs = JSON.parse(v); } catch {} }
+        }
+        // Extract size, color, style, material, gender from explicit columns if present
+        const size = find('size', 'sizes', 'shoe_size', 'clothing_size');
+        if (size && !rawAttrs['Size']) rawAttrs['Size'] = String(size);
+
+        const color = find('color', 'colors', 'colour');
+        if (color && !rawAttrs['Color']) rawAttrs['Color'] = String(color);
+
+        const style = find('style', 'styles', 'item_style');
+        if (style && !rawAttrs['Style']) rawAttrs['Style'] = String(style);
+
+        const material = find('material', 'materials', 'fabric');
+        if (material && !rawAttrs['Material']) rawAttrs['Material'] = String(material);
+
+        const gender = find('gender', 'target_gender', 'sex');
+        if (gender && !rawAttrs['Gender']) rawAttrs['Gender'] = String(gender);
+
+        const ageGroup = find('age_group', 'age');
+        if (ageGroup && !rawAttrs['Age Group']) rawAttrs['Age Group'] = String(ageGroup);
+
+        return rawAttrs;
       })(),
     };
   }
@@ -363,7 +383,10 @@ export class ProductImportService {
         ? (p.main_image && !p.images.includes(p.main_image) ? [p.main_image, ...p.images] : p.images)
         : (p.main_image ? [p.main_image] : []),
       tags: p.tags || [],
-      specifications: p.specifications || {},
+      specifications: {
+        ...(p.specifications || {}),
+        attributes: p.attributes || {}
+      },
       weight_kg: p.weight_kg ?? null,
       length_cm: p.length_cm ?? null,
       width_cm: p.width_cm ?? null,
@@ -383,6 +406,33 @@ export class ProductImportService {
       const { data, error } = await supabase.from('products').insert(products.slice(i, i + CHUNK)).select();
       if (error) throw error;
       if (data) inserted.push(...data);
+    }
+
+    // Also persist attributes into product_attributes table
+    if (inserted && inserted.length > 0) {
+      const attributeRows: any[] = [];
+      inserted.forEach((prod, idx) => {
+        const original = selected[idx];
+        if (original && original.attributes && typeof original.attributes === 'object') {
+          Object.entries(original.attributes).forEach(([attrName, attrVal]) => {
+            if (attrVal !== undefined && attrVal !== null && String(attrVal).trim() !== '') {
+              attributeRows.push({
+                product_id: prod.id,
+                attribute_name: String(attrName).trim(),
+                attribute_value: String(attrVal).trim()
+              });
+            }
+          });
+        }
+      });
+
+      if (attributeRows.length > 0) {
+        try {
+          await (supabase as any).from('product_attributes').insert(attributeRows);
+        } catch (attrErr) {
+          console.warn('Could not insert product attributes for imported products:', attrErr);
+        }
+      }
     }
 
     await this.deleteSession(vendorId, sessionId);

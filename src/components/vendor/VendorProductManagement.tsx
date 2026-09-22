@@ -1258,8 +1258,8 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
           </div>
         )}
 
-        {/* Fashion Attributes */}
-        {mainCategory === 'Fashion' && (
+        {/* Product Attributes (Size, Color, Style, Material, Gender, etc.) */}
+        {mainCategory && mainCategory !== 'Electronics' && (
           <div className="pt-2 border-t border-gray-100">
             <ProductAttributes
               category={mainCategory}
