@@ -25,7 +25,16 @@ export class ProductService {
   static async getProductsByVendor(vendorId: string) {
     return await supabase
       .from('products')
-      .select('*')
+      .select(`
+        *,
+        product_images (
+          id,
+          image_url,
+          display_order,
+          is_main_image,
+          image_description
+        )
+      `)
       .eq('vendor_id', vendorId)
       .order('created_at', { ascending: false });
   }

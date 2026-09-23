@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { normalizeAppAssetUrl } from '@/lib/appConfig';
 
 interface ProductImageFallbackProps {
   product: any;
@@ -11,62 +12,83 @@ const ProductImageFallback = ({ product, className = "", alt = "", onClick }: Pr
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [imageError, setImageError] = useState(false);
 
-  // If we're trying to show a specific image (e.g., from product_images array)
-  const [targetImageUrl, setTargetImageUrl] = useState<string | null>(null);
-
   // Get all available images for this product
   const getAvailableImages = () => {
-    const images = [];
-    
-    // If we have a target image URL (e.g., from product_images array), prioritize it
-    if (targetImageUrl) {
-      images.push(targetImageUrl);
-    }
-    
-    // Add main image if available (this could be from product_images array)
-    if (product.main_image) {
-      images.push(product.main_image);
-    }
-    
-    // Add additional images if available
-    if (product.images && Array.isArray(product.images)) {
-      images.push(...product.images);
-    }
-    
-    // Add product_images from database if available (but avoid duplicates)
+    if (!product) return [];
+    const rawImages: string[] = [];
+
+    // 1. If product_images relation exists and has is_main_image, prioritize it
     if (product.product_images && Array.isArray(product.product_images)) {
-      const productImageUrls = product.product_images.map((img: any) => img.image_url);
-      // Only add images that aren't already in the main_image
-      const uniqueImages = productImageUrls.filter(img => img !== product.main_image);
-      images.push(...uniqueImages);
+      const mainImg = product.product_images.find((img: any) => img.is_main_image);
+      if (mainImg?.image_url) {
+        rawImages.push(mainImg.image_url);
+      }
     }
-    
-    return images.filter(img => img && img.trim() !== '');
+
+    // 2. Add main_image
+    if (product.main_image) {
+      rawImages.push(product.main_image);
+    }
+
+    // 3. Add image_url
+    if (product.image_url) {
+      rawImages.push(product.image_url);
+    }
+
+    // 4. Add images array or string
+    if (product.images) {
+      if (Array.isArray(product.images)) {
+        rawImages.push(...product.images);
+      } else if (typeof product.images === 'string') {
+        try {
+          const parsed = JSON.parse(product.images);
+          if (Array.isArray(parsed)) {
+            rawImages.push(...parsed);
+          } else if (product.images.trim()) {
+            rawImages.push(product.images.trim());
+          }
+        } catch {
+          if (product.images.trim()) {
+            rawImages.push(product.images.trim());
+          }
+        }
+      }
+    }
+
+    // 5. Add any remaining product_images
+    if (product.product_images && Array.isArray(product.product_images)) {
+      product.product_images.forEach((img: any) => {
+        if (img?.image_url) {
+          rawImages.push(img.image_url);
+        }
+      });
+    }
+
+    // Filter, normalize all asset URLs, and deduplicate
+    const normalized = rawImages
+      .filter((img): img is string => typeof img === 'string' && img.trim() !== '')
+      .map(img => normalizeAppAssetUrl(img));
+
+    return Array.from(new Set(normalized));
   };
 
   const availableImages = getAvailableImages();
-  const logoFallback = "/myplug-logo.png";
 
-  // Debug logging
-  console.log('ProductImageFallback - Available images:', availableImages);
-  console.log('ProductImageFallback - Current index:', currentImageIndex);
-  console.log('ProductImageFallback - Image error:', imageError);
+  // Reset index if product changes
+  useEffect(() => {
+    setCurrentImageIndex(0);
+    setImageError(false);
+  }, [product?.id, product?.main_image]);
 
   const handleImageError = () => {
-    console.log(`Image failed to load: ${availableImages[currentImageIndex]}`);
     if (currentImageIndex < availableImages.length - 1) {
-      // Try next image
-      console.log(`Trying next image: ${availableImages[currentImageIndex + 1]}`);
       setCurrentImageIndex(prev => prev + 1);
     } else {
-      // All images failed, show logo fallback
-      console.log('All images failed, showing logo fallback');
       setImageError(true);
     }
   };
 
   const handleImageLoad = () => {
-    console.log(`Image loaded successfully: ${availableImages[currentImageIndex]}`);
     setImageError(false);
   };
 
@@ -75,7 +97,7 @@ const ProductImageFallback = ({ product, className = "", alt = "", onClick }: Pr
     return (
       <img 
         src={availableImages[currentImageIndex]} 
-        alt={alt || product.name} 
+        alt={alt || product?.name || "Product image"} 
         className={className}
         onClick={onClick}
         onError={handleImageError}
@@ -84,19 +106,14 @@ const ProductImageFallback = ({ product, className = "", alt = "", onClick }: Pr
     );
   }
 
-  // Final fallback - show blurred logo
+  // Final fallback - show clean placeholder
   return (
     <div 
-      className={`${className} bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center relative overflow-hidden`}
+      className={`${className} bg-gradient-to-br from-slate-100 to-slate-200 flex items-center justify-center relative overflow-hidden`}
       onClick={onClick}
     >
-      <img 
-        src={logoFallback} 
-        alt="MyPlug Logo" 
-        className="w-16 h-16 opacity-20 blur-sm"
-      />
-      <div className="absolute inset-0 flex items-center justify-center">
-        <span className="text-gray-400 text-sm font-medium">MyPlug</span>
+      <div className="flex flex-col items-center justify-center p-4 text-center">
+        <span className="text-slate-400 text-xs font-medium">No Image</span>
       </div>
     </div>
   );

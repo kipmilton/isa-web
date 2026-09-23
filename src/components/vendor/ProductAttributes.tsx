@@ -29,7 +29,6 @@ const ProductAttributes = ({
   attributes, 
   onAttributesChange 
 }: ProductAttributesProps) => {
-  const [localAttributes, setLocalAttributes] = useState<Omit<ProductAttribute, 'id' | 'product_id' | 'created_at' | 'updated_at'>[]>([]);
   const [customAttributeName, setCustomAttributeName] = useState("");
   const [customAttributeValue, setCustomAttributeValue] = useState("");
 
@@ -194,58 +193,42 @@ const ProductAttributes = ({
   };
 
   const attributeFields = getAttributeFields();
+  const currentAttributes = attributes || [];
 
-  useEffect(() => {
-    // Initialize local attributes from props
-    if (attributes && attributes.length > 0) {
-      setLocalAttributes(attributes.map(attr => ({
-        attribute_name: attr.attribute_name,
-        attribute_value: attr.attribute_value
-      })));
+  const updateAttribute = (name: string, value: string) => {
+    const trimmedName = name.trim();
+    if (!value || value.trim() === "") {
+      removeAttribute(trimmedName);
+      return;
     }
-  }, [attributes]);
-
-  useEffect(() => {
-    // Notify parent of changes
-    onAttributesChange(localAttributes);
-  }, [localAttributes, onAttributesChange]);
-
-  const addAttribute = (name: string, value: string) => {
-    if (!name.trim() || !value.trim()) return;
-    
-    // If attribute exists, update it; otherwise append
-    setLocalAttributes(prev => {
-      const existingIndex = prev.findIndex(a => a.attribute_name.toLowerCase() === name.trim().toLowerCase());
-      if (existingIndex >= 0) {
-        const next = [...prev];
-        next[existingIndex] = { attribute_name: name.trim(), attribute_value: value.trim() };
-        return next;
-      }
-      return [...prev, { attribute_name: name.trim(), attribute_value: value.trim() }];
-    });
+    const existingIndex = currentAttributes.findIndex(
+      a => a.attribute_name.toLowerCase() === trimmedName.toLowerCase()
+    );
+    let updated: Omit<ProductAttribute, 'id' | 'product_id' | 'created_at' | 'updated_at'>[];
+    if (existingIndex >= 0) {
+      updated = currentAttributes.map((attr, idx) => 
+        idx === existingIndex ? { attribute_name: trimmedName, attribute_value: value } : attr
+      );
+    } else {
+      updated = [...currentAttributes, { attribute_name: trimmedName, attribute_value: value }];
+    }
+    onAttributesChange(updated);
   };
 
   const removeAttribute = (name: string) => {
-    setLocalAttributes(prev => prev.filter(attr => attr.attribute_name !== name));
-  };
-
-  const updateAttribute = (name: string, value: string) => {
-    if (!value || value.trim() === "") {
-      removeAttribute(name);
-      return;
-    }
-    setLocalAttributes(prev => {
-      const exists = prev.some(a => a.attribute_name === name);
-      if (exists) {
-        return prev.map(attr => attr.attribute_name === name ? { ...attr, attribute_value: value } : attr);
-      }
-      return [...prev, { attribute_name: name, attribute_value: value }];
-    });
+    const updated = currentAttributes.filter(
+      attr => attr.attribute_name.toLowerCase() !== name.trim().toLowerCase()
+    );
+    onAttributesChange(updated);
   };
 
   const handleMultiSuggestToggle = (fieldName: string, option: string) => {
-    const existing = localAttributes.find(a => a.attribute_name === fieldName);
-    let currentValues = existing?.attribute_value ? existing.attribute_value.split(',').map(s => s.trim()).filter(Boolean) : [];
+    const existing = currentAttributes.find(
+      a => a.attribute_name.toLowerCase() === fieldName.toLowerCase()
+    );
+    let currentValues = existing?.attribute_value 
+      ? existing.attribute_value.split(',').map(s => s.trim()).filter(Boolean) 
+      : [];
     
     if (currentValues.includes(option)) {
       currentValues = currentValues.filter(v => v !== option);
@@ -262,7 +245,7 @@ const ProductAttributes = ({
 
   const addCustomAttribute = () => {
     if (!customAttributeName.trim() || !customAttributeValue.trim()) return;
-    addAttribute(customAttributeName, customAttributeValue);
+    updateAttribute(customAttributeName.trim(), customAttributeValue.trim());
     setCustomAttributeName("");
     setCustomAttributeValue("");
   };
@@ -287,7 +270,7 @@ const ProductAttributes = ({
         {/* Predefined Category Attributes */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {attributeFields.map((field) => {
-            const existingAttribute = localAttributes.find(attr => attr.attribute_name === field.name);
+            const existingAttribute = currentAttributes.find(attr => attr.attribute_name.toLowerCase() === field.name.toLowerCase());
             const currentValue = existingAttribute?.attribute_value || "";
 
             return (
@@ -402,11 +385,11 @@ const ProductAttributes = ({
         </div>
 
         {/* Display Current Attributes Badges */}
-        {localAttributes.length > 0 && (
+        {currentAttributes.length > 0 && (
           <div className="border-t border-slate-100 pt-3">
             <Label className="text-xs font-semibold text-slate-600">Configured Attributes for this Product:</Label>
             <div className="flex flex-wrap gap-1.5 mt-2">
-              {localAttributes.map((attr) => (
+              {currentAttributes.map((attr) => (
                 <Badge key={attr.attribute_name} variant="secondary" className="text-xs py-1 px-2.5 bg-blue-50 text-blue-900 border border-blue-200 flex items-center gap-1.5">
                   <span className="font-semibold">{attr.attribute_name}:</span>
                   <span>{attr.attribute_value}</span>

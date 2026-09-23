@@ -18,6 +18,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ProductImportService, ImportedProduct } from "@/services/productImportService";
 import { VendorPlanService } from "@/services/vendorPlanService";
 import { CategoryService, Category } from "@/services/categoryService";
+import { CATEGORY_TREE } from "./VendorProductManagement";
 import * as XLSX from "xlsx";
 
 interface VendorProductImportProps {
@@ -71,16 +72,64 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
   const remainingSlots = planLimit === Infinity ? Infinity : planLimit - currentCount;
   const canSelectMore = planLimit === Infinity || selectedCount < remainingSlots;
 
-  const mainCategories = useMemo(() => CategoryService.getMainCategories(categories), [categories]);
+  const mainCategories = useMemo(() => {
+    const fromDb = CategoryService.getMainCategories(categories) || [];
+    const dbNames = new Set(fromDb.map(c => (c.name || '').toLowerCase()));
+    const fromTree = CATEGORY_TREE.map(c => ({
+      id: c.name,
+      name: c.name,
+      parent_id: null,
+      level: 0,
+      is_active: true,
+      sort_order: 0,
+      created_at: ''
+    }));
+    const result = [...fromDb];
+    fromTree.forEach(tc => {
+      if (!dbNames.has(tc.name.toLowerCase())) {
+        result.push(tc as any);
+      }
+    });
+    return result;
+  }, [categories]);
+
   const subcategoriesOf = useCallback((parentName: string) => {
-    const parent = categories.find(c => !c.parent_id && c.name === parentName);
+    if (!parentName) return [];
+    const treeNode = CATEGORY_TREE.find(c => c.name.toLowerCase() === parentName.toLowerCase());
+    if (treeNode && treeNode.sub && treeNode.sub.length > 0) {
+      return treeNode.sub.map(s => ({
+        id: s.name,
+        name: s.name,
+        parent_id: treeNode.name,
+        level: 1,
+        is_active: true,
+        sort_order: 0,
+        created_at: ''
+      } as any));
+    }
+    const parent = categories.find(c => !c.parent_id && c.name.toLowerCase() === parentName.toLowerCase());
     if (!parent) return [];
     return categories.filter(c => c.parent_id === parent.id);
   }, [categories]);
+
   const subSubsOf = useCallback((parentName: string, subName: string) => {
-    const parent = categories.find(c => !c.parent_id && c.name === parentName);
+    if (!parentName || !subName) return [];
+    const treeNode = CATEGORY_TREE.find(c => c.name.toLowerCase() === parentName.toLowerCase());
+    const subNode = treeNode?.sub?.find(s => s.name.toLowerCase() === subName.toLowerCase());
+    if (subNode && subNode.sub && subNode.sub.length > 0) {
+      return subNode.sub.map(ss => ({
+        id: ss.name,
+        name: ss.name,
+        parent_id: subNode.name,
+        level: 2,
+        is_active: true,
+        sort_order: 0,
+        created_at: ''
+      } as any));
+    }
+    const parent = categories.find(c => !c.parent_id && c.name.toLowerCase() === parentName.toLowerCase());
     if (!parent) return [];
-    const sub = categories.find(c => c.parent_id === parent.id && c.name === subName);
+    const sub = categories.find(c => c.parent_id === parent.id && c.name.toLowerCase() === subName.toLowerCase());
     if (!sub) return [];
     return categories.filter(c => c.parent_id === sub.id);
   }, [categories]);

@@ -14,7 +14,11 @@ import {
   Link as LinkIcon,
   Camera,
   Edit,
-  Trash2
+  Trash2,
+  ChevronLeft,
+  ChevronRight,
+  GripVertical,
+  Star
 } from "lucide-react";
 import { ImageUploadService } from "@/services/imageUploadService";
 import { useToast } from "@/hooks/use-toast";
@@ -24,7 +28,10 @@ import VendorImageCapture from "./VendorImageCapture";
 interface ImageUploadProps {
   onImageUpload: (result: any) => void;
   onImageRemove: (imageUrl: string) => void;
+  onSetMainImage?: (imageUrl: string) => void;
+  onReorderImages?: (orderedUrls: string[]) => void;
   existingImages?: string[];
+  mainImage?: string;
   multiple?: boolean;
   maxImages?: number;
 }
@@ -39,7 +46,10 @@ interface ImageData {
 const ImageUpload = ({ 
   onImageUpload, 
   onImageRemove, 
+  onSetMainImage,
+  onReorderImages,
   existingImages = [], 
+  mainImage,
   multiple = false, 
   maxImages = 5 
 }: ImageUploadProps) => {
@@ -48,23 +58,55 @@ const ImageUpload = ({
   const [linkUrl, setLinkUrl] = useState("");
   const [linkDescription, setLinkDescription] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
   // Initialize and sync images from existing images
   useEffect(() => {
     if (existingImages && existingImages.length > 0) {
+      const activeMain = mainImage && existingImages.includes(mainImage) 
+        ? mainImage 
+        : existingImages[0];
       const initialImages = existingImages.map((url, index) => ({
         url,
         description: `Image ${index + 1}`,
-        isMain: index === 0,
+        isMain: url === activeMain || index === 0,
         type: 'upload' as const
       }));
       setImages(initialImages);
     } else {
       setImages([]);
     }
-  }, [existingImages]);
+  }, [existingImages, mainImage]);
+
+  const handleMoveImage = (fromIndex: number, toIndex: number) => {
+    if (toIndex < 0 || toIndex >= images.length || fromIndex === toIndex) return;
+    const nextImages = [...images];
+    const [moved] = nextImages.splice(fromIndex, 1);
+    nextImages.splice(toIndex, 0, moved);
+    
+    // Update isMain flags: index 0 is always the main image
+    const updated = nextImages.map((img, idx) => ({
+      ...img,
+      isMain: idx === 0,
+      description: img.description.startsWith('Image ') ? `Image ${idx + 1}` : img.description
+    }));
+
+    setImages(updated);
+    const orderedUrls = updated.map(img => img.url);
+    if (onReorderImages) {
+      onReorderImages(orderedUrls);
+    }
+    if (onSetMainImage && orderedUrls.length > 0) {
+      onSetMainImage(orderedUrls[0]);
+    }
+  };
+
+  const handleMakeFirst = (index: number) => {
+    handleMoveImage(index, 0);
+  };
 
   const handleFileUpload = async (files: FileList) => {
     if (images.length >= maxImages) {
@@ -200,6 +242,9 @@ const ImageUpload = ({
       ...img,
       isMain: img.url === imageUrl
     })));
+    if (onSetMainImage) {
+      onSetMainImage(imageUrl);
+    }
   };
 
   const handleDescriptionChange = (imageUrl: string, description: string) => {
@@ -285,75 +330,179 @@ const ImageUpload = ({
       {/* Image Grid */}
       {images.length > 0 && (
         <div className="space-y-4">
-          <Label>Product Images ({images.length}/{maxImages})</Label>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {images.map((image, index) => (
-              <Card key={image.url} className="relative group">
-                <CardContent className="p-0">
-                  <div className="relative">
-                    <ProductImageFallback
-                      product={{
-                        main_image: image.url,
-                        name: image.description
-                      }}
-                      className="w-full h-48 object-cover rounded-t-lg"
-                      alt={image.description}
-                    />
-                    
-                    {/* Image Actions */}
-                    <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Button
-                        size="icon"
-                        variant="secondary"
-                        className="w-8 h-8 bg-white/90 hover:bg-white"
-                        onClick={() => handleSetMainImage(image.url)}
-                        disabled={image.isMain}
-                      >
-                        <Edit className="w-4 h-4" />
-                      </Button>
-                      <Button
-                        size="icon"
-                        variant="destructive"
-                        className="w-8 h-8 bg-red-500/90 hover:bg-red-500"
-                        onClick={() => handleImageRemove(image.url)}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </div>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+            <Label className="text-sm font-semibold text-gray-900">
+              Product Images ({images.length}/{maxImages})
+            </Label>
+            <span className="text-xs text-blue-600 bg-blue-50 border border-blue-100 rounded px-2 py-0.5 font-medium flex items-center gap-1">
+              <GripVertical className="w-3 h-3" /> Drag cards or use arrows below to change ranking (Image 1 is Main)
+            </span>
+          </div>
 
-                    {/* Badges */}
-                    <div className="absolute top-2 left-2 flex gap-1">
-                      {image.isMain && (
-                        <Badge className="bg-blue-500 text-white">Main</Badge>
-                      )}
-                      <Badge variant="secondary">
-                        {image.type === 'link' ? 'Link' : 'Upload'}
-                      </Badge>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {images.map((image, index) => {
+              const isDragging = draggedIndex === index;
+              const isOver = dragOverIndex === index;
+
+              return (
+                <Card 
+                  key={image.url} 
+                  draggable={true}
+                  onDragStart={(e) => {
+                    setDraggedIndex(index);
+                    e.dataTransfer.effectAllowed = "move";
+                  }}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = "move";
+                    if (dragOverIndex !== index) {
+                      setDragOverIndex(index);
+                    }
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (draggedIndex !== null && draggedIndex !== index) {
+                      handleMoveImage(draggedIndex, index);
+                    }
+                    setDraggedIndex(null);
+                    setDragOverIndex(null);
+                  }}
+                  onDragEnd={() => {
+                    setDraggedIndex(null);
+                    setDragOverIndex(null);
+                  }}
+                  className={`relative group transition-all duration-200 cursor-grab active:cursor-grabbing border ${
+                    isDragging 
+                      ? 'opacity-40 scale-95 border-dashed border-blue-400' 
+                      : isOver 
+                      ? 'border-blue-500 ring-2 ring-blue-300 scale-[1.02]' 
+                      : index === 0 
+                      ? 'border-blue-400 shadow-sm' 
+                      : 'border-gray-200 hover:border-gray-300'
+                  }`}
+                >
+                  <CardContent className="p-0">
+                    <div className="relative">
+                      <ProductImageFallback
+                        product={{
+                          main_image: image.url,
+                          name: image.description
+                        }}
+                        className="w-full h-48 object-cover rounded-t-lg select-none pointer-events-none"
+                        alt={image.description}
+                      />
+                      
+                      {/* Image Actions Overlay */}
+                      <div className="absolute top-2 right-2 flex gap-1 z-10">
+                        {!image.isMain && index > 0 && (
+                          <Button
+                            size="icon"
+                            type="button"
+                            variant="secondary"
+                            className="w-8 h-8 bg-white/95 hover:bg-white text-amber-600 shadow-sm border border-amber-200"
+                            title="Move to #1 (Make Main Image)"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleMakeFirst(index);
+                            }}
+                          >
+                            <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
+                          </Button>
+                        )}
+                        <Button
+                          size="icon"
+                          type="button"
+                          variant="destructive"
+                          className="w-8 h-8 bg-red-500/90 hover:bg-red-500 shadow-sm"
+                          title="Delete Image"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleImageRemove(image.url);
+                          }}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+
+                      {/* Rank & Main Badges */}
+                      <div className="absolute top-2 left-2 flex items-center gap-1 z-10">
+                        <Badge className={`${index === 0 ? 'bg-blue-600 text-white font-bold' : 'bg-gray-800/80 text-white text-xs'}`}>
+                          #{index + 1} {index === 0 ? '(Main)' : ''}
+                        </Badge>
+                        <span className="p-1 bg-black/40 rounded text-white" title="Drag to reorder">
+                          <GripVertical className="w-3.5 h-3.5" />
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                  
-                  <div className="p-3">
-                    <div className="space-y-2">
+                    
+                    <div className="p-3 space-y-3">
                       <div>
                         <Label className="text-xs text-gray-600">Description</Label>
                         <Textarea
                           value={image.description}
                           onChange={(e) => handleDescriptionChange(image.url, e.target.value)}
                           placeholder="e.g., Front view, Side view, Detail shot..."
-                          className="text-sm h-16 resize-none"
+                          className="text-sm h-14 resize-none mt-1"
                         />
                       </div>
-                      <div className="flex items-center justify-between text-xs text-gray-500">
-                        <span>Image {index + 1}</span>
-                        {image.isMain && (
-                          <span className="text-blue-600 font-medium">Main Image</span>
+
+                      {/* Move Ranking Controls Bar */}
+                      <div className="flex items-center justify-between border-t border-gray-100 pt-2 text-xs">
+                        <div className="flex items-center gap-1">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="h-7 px-2 text-xs"
+                            disabled={index === 0}
+                            title="Move Earlier in Ranking"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleMoveImage(index, index - 1);
+                            }}
+                          >
+                            <ChevronLeft className="w-3.5 h-3.5 mr-0.5" /> Move Up
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="h-7 px-2 text-xs"
+                            disabled={index === images.length - 1}
+                            title="Move Later in Ranking"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleMoveImage(index, index + 1);
+                            }}
+                          >
+                            Move Down <ChevronRight className="w-3.5 h-3.5 ml-0.5" />
+                          </Button>
+                        </div>
+
+                        {index !== 0 ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 px-2 text-xs text-blue-600 hover:text-blue-800 hover:bg-blue-50 font-medium"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleMakeFirst(index);
+                            }}
+                          >
+                            Make #1
+                          </Button>
+                        ) : (
+                          <span className="text-blue-600 font-semibold text-[11px] flex items-center gap-0.5">
+                            ★ Primary Photo
+                          </span>
                         )}
                       </div>
                     </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
         </div>
       )}

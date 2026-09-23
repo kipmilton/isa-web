@@ -27,6 +27,8 @@ import { useConfetti } from "@/contexts/ConfettiContext";
 import { useNavigate } from "react-router-dom";
 import ImageUpload from "./ImageUpload";
 import ProductAttributes from "./ProductAttributes";
+import ProductImageFallback from "@/components/ProductImageFallback";
+import { normalizeAppAssetUrl } from "@/lib/appConfig";
 
 interface VendorProductManagementProps {
   user: any;
@@ -701,6 +703,36 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
 
   const handleEdit = (product: Product) => {
     setEditingProduct(product);
+
+    // Normalize images from product
+    let initialImages: string[] = [];
+    if (Array.isArray(product.images)) {
+      initialImages = product.images.filter(Boolean).map(normalizeAppAssetUrl);
+    } else if (typeof product.images === 'string') {
+      try {
+        const parsed = JSON.parse(product.images);
+        if (Array.isArray(parsed)) {
+          initialImages = parsed.filter(Boolean).map(normalizeAppAssetUrl);
+        } else if (product.images.trim()) {
+          initialImages = [normalizeAppAssetUrl(product.images.trim())];
+        }
+      } catch {
+        if (product.images.trim()) {
+          initialImages = [normalizeAppAssetUrl(product.images.trim())];
+        }
+      }
+    }
+    if (initialImages.length === 0 && product.main_image) {
+      initialImages = [normalizeAppAssetUrl(product.main_image)];
+    }
+    if (initialImages.length === 0 && (product as any).image_url) {
+      initialImages = [normalizeAppAssetUrl((product as any).image_url)];
+    }
+
+    const primaryImage = product.main_image 
+      ? normalizeAppAssetUrl(product.main_image) 
+      : (initialImages[0] || "");
+
     setFormData({
       name: product.name || "",
       description: product.description || "",
@@ -716,8 +748,8 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
       specifications: product.specifications || {},
       is_featured: product.is_featured || false,
       is_active: product.is_active !== undefined ? product.is_active : true,
-      main_image: product.main_image || "",
-      images: product.images || [],
+      main_image: primaryImage,
+      images: initialImages,
       commission_percentage: product.commission_percentage || undefined,
       return_eligible: product.return_eligible !== undefined ? product.return_eligible : true,
       return_policy_guidelines: product.return_policy_guidelines || "",
@@ -750,6 +782,13 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
       storage_capacity_gb: product.storage_capacity_gb || undefined
     });
 
+    setProductImages(initialImages.map((url, idx) => ({
+      image_url: url,
+      image_description: `Image ${idx + 1}`,
+      display_order: idx,
+      is_main_image: idx === 0
+    })));
+
     setMainCategory(product.category || "");
     setSubCategory(product.subcategory || "");
     setSubSubCategory(product.sub_subcategory || "");
@@ -774,6 +813,27 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
       } else {
         setProductAttributes([]);
       }
+    }
+
+    if (product.id) {
+      ProductService.getProductImages(product.id).then((imgs) => {
+        if (imgs && imgs.length > 0) {
+          const loadedUrls = imgs.map((img: any) => normalizeAppAssetUrl(img.image_url)).filter(Boolean);
+          if (loadedUrls.length > 0) {
+            setFormData(prev => ({
+              ...prev,
+              images: Array.from(new Set([...(prev.images || []), ...loadedUrls])),
+              main_image: prev.main_image || loadedUrls[0]
+            }));
+            setProductImages(imgs.map((img: any, idx: number) => ({
+              image_url: normalizeAppAssetUrl(img.image_url),
+              image_description: img.image_description || `Image ${idx + 1}`,
+              display_order: typeof img.display_order === 'number' ? img.display_order : idx,
+              is_main_image: img.is_main_image || idx === 0
+            })));
+          }
+        }
+      }).catch(err => console.error("Error loading product images on edit:", err));
     }
 
     if (!isFullPage) {
@@ -821,6 +881,41 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
     }));
   };
 
+  const handleReorderImages = (orderedUrls: string[]) => {
+    setFormData(prev => ({
+      ...prev,
+      images: orderedUrls,
+      main_image: orderedUrls[0] || ""
+    }));
+    setProductImages(orderedUrls.map((url, idx) => ({
+      image_url: url,
+      image_description: `Image ${idx + 1}`,
+      display_order: idx,
+      is_main_image: idx === 0
+    })));
+  };
+
+  const handleSetMainImage = (imageUrl: string) => {
+    setFormData(prev => {
+      const currentImgs = prev.images || [];
+      const ordered = [imageUrl, ...currentImgs.filter(u => u !== imageUrl)];
+      return {
+        ...prev,
+        main_image: imageUrl,
+        images: ordered
+      };
+    });
+    setProductImages(prev => {
+      const target = prev.find(img => img.image_url === imageUrl);
+      const rest = prev.filter(img => img.image_url !== imageUrl);
+      if (!target) return prev;
+      return [
+        { ...target, is_main_image: true, display_order: 0 },
+        ...rest.map((img, idx) => ({ ...img, is_main_image: false, display_order: idx + 1 }))
+      ];
+    });
+  };
+
   const handleImageUpload = (result: any) => {
     if (result.error) {
       toast({
@@ -833,18 +928,19 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
 
     const currentImages = formData.images || [];
     const newImages = [...currentImages, result.url];
+    const isFirst = newImages.length === 1;
 
     setFormData(prev => ({
       ...prev,
-      main_image: prev.main_image || result.url,
+      main_image: isFirst || !prev.main_image ? result.url : prev.main_image,
       images: newImages
     }));
 
     const newImage: Omit<ProductImage, 'id' | 'product_id' | 'created_at' | 'updated_at'> = {
       image_url: result.url,
-      image_description: `Image ${productImages.length + 1}`,
-      display_order: productImages.length,
-      is_main_image: productImages.length === 0
+      image_description: `Image ${newImages.length}`,
+      display_order: newImages.length - 1,
+      is_main_image: isFirst || !formData.main_image
     };
 
     setProductImages(prev => [...prev, newImage]);
@@ -852,13 +948,24 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
 
   const handleImageRemove = (imageUrl: string) => {
     const newImages = (formData.images || []).filter(img => img !== imageUrl);
+    const newMain = formData.main_image === imageUrl
+      ? (newImages[0] || "")
+      : (newImages.includes(formData.main_image || "") ? (formData.main_image || "") : (newImages[0] || ""));
+
     setFormData(prev => ({
       ...prev,
       images: newImages,
-      main_image: prev.main_image === imageUrl ? (newImages[0] || "") : prev.main_image
+      main_image: newMain
     }));
 
-    setProductImages(prev => prev.filter(img => img.image_url !== imageUrl));
+    setProductImages(prev => {
+      const remaining = prev.filter(img => img.image_url !== imageUrl);
+      return remaining.map((img, idx) => ({
+        ...img,
+        display_order: idx,
+        is_main_image: img.image_url === newMain || (idx === 0 && !remaining.some(r => r.image_url === newMain))
+      }));
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -904,6 +1011,14 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
 
     try {
       const generatedSku = formData.sku?.trim() || ('SKU-' + Math.random().toString(36).substring(2, 9).toUpperCase());
+      const allImages = (formData.images || []).filter(Boolean);
+      const validMainImage = (formData.main_image && allImages.includes(formData.main_image))
+        ? formData.main_image
+        : (allImages[0] || "");
+      const orderedImages = validMainImage
+        ? [validMainImage, ...allImages.filter(img => img !== validMainImage)]
+        : allImages;
+
       const productData: any = {
         name: formData.name.trim(),
         description: formData.description?.trim() || "",
@@ -921,8 +1036,8 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
         specifications: formData.specifications || {},
         is_featured: Boolean(formData.is_featured),
         is_active: Boolean(formData.is_active),
-        main_image: formData.main_image || formData.images[0] || "",
-        images: formData.images || [],
+        main_image: validMainImage,
+        images: orderedImages,
         commission_percentage: commissionInfo?.rate ? parseFloat(commissionInfo.rate.toString()) : (formData.commission_percentage ? parseFloat(formData.commission_percentage.toString()) : CommissionService.getCategoryCommissionRate(mainCategory, subCategory)),
         vendor_id: user.id,
         status: 'pending',
@@ -999,13 +1114,40 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
         await ProductService.updateProductAttributes(productId, productAttributes);
       }
 
-      if (productImages.length > 0 && productId) {
-        await ProductService.updateProductImages(productId, productImages);
+      if (orderedImages.length > 0 && productId) {
+        const syncImages = orderedImages.map((url, index) => ({
+          image_url: url,
+          image_description: `Image ${index + 1}`,
+          display_order: index,
+          is_main_image: index === 0 || url === validMainImage
+        }));
+        await ProductService.updateProductImages(productId, syncImages);
       }
+
+      setProducts(prev => prev.map(p => {
+        if (p.id === productId) {
+          return {
+            ...p,
+            ...productData,
+            main_image: validMainImage,
+            images: orderedImages,
+            product_images: orderedImages.map((url, idx) => ({
+              id: `sync-${idx}`,
+              product_id: productId,
+              image_url: url,
+              is_main_image: idx === 0 || url === validMainImage,
+              display_order: idx,
+              image_description: `Image ${idx + 1}`
+            }))
+          };
+        }
+        return p;
+      }));
 
       setShowAddDialog(false);
       setEditingProduct(null);
       resetForm();
+      fetchProducts();
       fetchProducts();
 
       if (isFullPage) {
@@ -1322,7 +1464,10 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
         <ImageUpload
           onImageUpload={handleImageUpload}
           onImageRemove={handleImageRemove}
+          onSetMainImage={handleSetMainImage}
+          onReorderImages={handleReorderImages}
           existingImages={formData.images || []}
+          mainImage={formData.main_image}
           multiple={true}
           maxImages={5}
         />
@@ -1360,17 +1505,6 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
             </div>
           )}
         </div>
-
-        {mainCategory && mainCategory !== 'Electronics' && (
-          <div className="pt-2">
-            <ProductAttributes
-              category={mainCategory}
-              subcategory={subCategory}
-              attributes={productAttributes as any}
-              onAttributesChange={setProductAttributes}
-            />
-          </div>
-        )}
       </div>
 
       <div className="border-t border-gray-200" />
@@ -1776,8 +1910,8 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                 {filteredProducts.map((product) => (
                   <Card key={product.id} className="border border-gray-200 bg-white overflow-hidden shadow-none hover:border-gray-300 transition-colors">
                     <div className="relative aspect-video bg-gray-100">
-                      <img
-                        src={product.main_image || product.images?.[0] || '/placeholder.svg'}
+                      <ProductImageFallback
+                        product={product}
                         alt={product.name}
                         className="w-full h-full object-cover"
                       />
