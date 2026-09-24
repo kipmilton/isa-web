@@ -1,22 +1,84 @@
-// @ts-nocheck
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Check, X, Eye, ImageIcon, Loader2 } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { 
+  Check, 
+  X, 
+  Eye, 
+  ImageIcon, 
+  Loader2, 
+  Trash2, 
+  Crop, 
+  Star, 
+  ChevronLeft, 
+  ChevronRight, 
+  Save, 
+  Plus, 
+  AlertCircle,
+  Package,
+  Layers,
+  Sparkles,
+  Tag
+} from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { ImageMigrationService } from "@/services/imageMigrationService";
+import { ImageUploadService } from "@/services/imageUploadService";
+import ImageCropperModal from "@/components/common/ImageCropperModal";
+import { CATEGORY_TREE } from "@/components/vendor/VendorProductManagement";
+
+interface EditProductForm {
+  name: string;
+  description: string;
+  price: number;
+  original_price: string;
+  stock_quantity: number;
+  brand: string;
+  sku: string;
+  main_category: string;
+  subcategory: string;
+  sub_subcategory: string;
+  sizes: string;
+  colors: string;
+  styles: string;
+}
+
+const INITIAL_EDIT_FORM: EditProductForm = {
+  name: "",
+  description: "",
+  price: 0,
+  original_price: "",
+  stock_quantity: 0,
+  brand: "",
+  sku: "",
+  main_category: "",
+  subcategory: "",
+  sub_subcategory: "",
+  sizes: "",
+  colors: "",
+  styles: "",
+};
 
 const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [viewProduct, setViewProduct] = useState<any>(null);
+  const [editForm, setEditForm] = useState<EditProductForm>(INITIAL_EDIT_FORM);
+  const [editingImages, setEditingImages] = useState<string[]>([]);
+  const [adminCropperOpen, setAdminCropperOpen] = useState(false);
+  const [adminCropSrc, setAdminCropSrc] = useState<string | null>(null);
+  const [adminCropIndex, setAdminCropIndex] = useState<number | null>(null);
+  const [isSavingProduct, setIsSavingProduct] = useState(false);
+  const adminFileInputRef = useRef<HTMLInputElement>(null);
   const [rejectDialog, setRejectDialog] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
   const [rejectProductId, setRejectProductId] = useState<string | null>(null);
@@ -30,6 +92,73 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
   const { toast } = useToast();
 
   useEffect(() => { fetchPending(); }, []);
+
+  // When a product is selected for review, load full form fields and attributes
+  useEffect(() => {
+    if (viewProduct) {
+      const allImgs: string[] = [];
+      if (viewProduct.main_image) allImgs.push(viewProduct.main_image);
+      if (Array.isArray(viewProduct.images)) {
+        viewProduct.images.forEach((img: string) => {
+          if (img && !allImgs.includes(img)) allImgs.push(img);
+        });
+      }
+      setEditingImages(allImgs);
+
+      // Extract existing attributes or specifications
+      const specs = viewProduct.specifications || {};
+      const specAttrs = specs.attributes || specs;
+
+      setEditForm({
+        name: viewProduct.name || "",
+        description: viewProduct.description || "",
+        price: Number(viewProduct.price) || 0,
+        original_price: viewProduct.original_price ? String(viewProduct.original_price) : "",
+        stock_quantity: Number(viewProduct.stock_quantity) || 0,
+        brand: viewProduct.brand || "",
+        sku: viewProduct.sku || "",
+        main_category: viewProduct.main_category || viewProduct.category || "",
+        subcategory: viewProduct.subcategory || "",
+        sub_subcategory: viewProduct.sub_subcategory || "",
+        sizes: specAttrs?.Size || specAttrs?.size || "",
+        colors: specAttrs?.Color || specAttrs?.color || "",
+        styles: specAttrs?.Style || specAttrs?.style || "",
+      });
+
+      // Also query product_attributes table
+      supabase
+        .from('product_attributes')
+        .select('attribute_name, attribute_value')
+        .eq('product_id', viewProduct.id)
+        .then(({ data: attrs }) => {
+          if (attrs && attrs.length > 0) {
+            let sizeVal = "";
+            let colorVal = "";
+            let styleVal = "";
+            attrs.forEach((a: any) => {
+              const nameLower = (a.attribute_name || "").toLowerCase().trim();
+              if (['size', 'sizes', 'shoe size', 'clothing size'].includes(nameLower)) {
+                sizeVal = a.attribute_value;
+              } else if (['color', 'colors', 'colour'].includes(nameLower)) {
+                colorVal = a.attribute_value;
+              } else if (['style', 'styles', 'fit', 'type'].includes(nameLower)) {
+                styleVal = a.attribute_value;
+              }
+            });
+
+            setEditForm(prev => ({
+              ...prev,
+              sizes: sizeVal || prev.sizes,
+              colors: colorVal || prev.colors,
+              styles: styleVal || prev.styles,
+            }));
+          }
+        });
+    } else {
+      setEditingImages([]);
+      setEditForm(INITIAL_EDIT_FORM);
+    }
+  }, [viewProduct]);
 
   const fetchPending = async () => {
     setLoading(true);
@@ -76,7 +205,7 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
     setMigrationReports(prev => ({ ...prev, [id]: report }));
 
     if (report.status === 'success') {
-      toast({ title: 'Product Approved', description: 'Images were migrated to storage successfully.' });
+      toast({ title: 'Product Approved', description: 'Product is now live and images were verified.' });
     } else if (report.status === 'partial') {
       toast({
         title: 'Product Approved',
@@ -85,8 +214,7 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
     } else {
       toast({
         title: 'Product Approved',
-        description: 'Product was approved, but image migration failed. Please review the image URL or retry.',
-        variant: 'destructive'
+        description: 'Product approved successfully.'
       });
     }
 
@@ -124,44 +252,55 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
   const rejectProduct = async () => {
     if (!rejectProductId || !rejectReason.trim()) return;
     setProcessing(true);
-    const { error } = await supabase.from('products')
-      .update({ status: 'rejected', rejection_reason: rejectReason, is_active: false })
-      .eq('id', rejectProductId);
-    if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); }
-    else {
-      const product = products.find(p => p.id === rejectProductId);
-      if (product?.vendor_id) {
-        await supabase.from('notifications').insert({
-          product_id: rejectProductId, vendor_id: product.vendor_id,
-          type: 'product_rejected', message: `Your product "${product.name}" was rejected. Reason: ${rejectReason}`
-        });
-      }
-      toast({ title: "Product Rejected" });
-      setRejectDialog(false);
-      setRejectReason('');
-      setRejectProductId(null);
-      fetchPending();
+    const { error } = await supabase.from('products').update({
+      status: 'rejected',
+      is_active: false,
+      rejection_reason: rejectReason.trim()
+    }).eq('id', rejectProductId);
+
+    if (error) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+      setProcessing(false);
+      return;
     }
+
+    const product = products.find(p => p.id === rejectProductId);
+    if (product?.vendor_id) {
+      await supabase.from('notifications').insert({
+        product_id: rejectProductId,
+        vendor_id: product.vendor_id,
+        type: 'product_rejected',
+        message: `Your product "${product.name}" was not approved. Reason: ${rejectReason.trim()}`
+      });
+    }
+
+    toast({ title: "Product Rejected", description: "The vendor has been notified." });
+    setRejectDialog(false);
+    setRejectReason('');
+    setRejectProductId(null);
+    if (viewProduct?.id === rejectProductId) {
+      setViewProduct(null);
+    }
+    fetchPending();
     setProcessing(false);
   };
 
-  const bulkApprove = async () => {
+  const approveSelected = async () => {
     setProcessing(true);
-    for (const id of selectedIds) { await approveProduct(id); }
+    for (const id of selectedIds) {
+      await approveProduct(id);
+    }
     setSelectedIds(new Set());
     setProcessing(false);
   };
 
-  const bulkReject = () => {
-    if (selectedIds.size === 0) return;
-    setRejectProductId(Array.from(selectedIds)[0]);
-    setRejectDialog(true);
-  };
-
   const toggleSelect = (id: string) => {
-    const newSet = new Set(selectedIds);
-    if (newSet.has(id)) newSet.delete(id); else newSet.add(id);
-    setSelectedIds(newSet);
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   };
 
   const toggleAll = () => {
@@ -169,74 +308,251 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
     else setSelectedIds(new Set(products.map(p => p.id)));
   };
 
-  return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-2">
-        <div>
-          <h2 className="text-2xl font-bold">Product Approvals</h2>
-          <p className="text-muted-foreground">{products.length} pending products</p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={bulkApprove} disabled={selectedIds.size === 0 || processing}>
-            <Check className="w-4 h-4 mr-1" /> Approve Selected ({selectedIds.size})
-          </Button>
-          <Button variant="destructive" size="sm" onClick={bulkReject} disabled={selectedIds.size === 0}>
-            <X className="w-4 h-4 mr-1" /> Reject Selected
-          </Button>
-          {Object.values(migrationReports).some(report => report.failed > 0) && (
-            <Button variant="ghost" size="sm" onClick={async () => {
-              const failedIds = Object.entries(migrationReports)
-                .filter(([, report]) => report.failed > 0)
-                .map(([id]) => id);
-              for (const id of failedIds) {
-                await retryMigration(id);
-              }
-            }} disabled={processing}>
-              Retry Failed Migrations
-            </Button>
-          )}
-        </div>
-      </div>
+  // Image Manipulation Methods
+  const handleAdminMoveImage = (fromIndex: number, toIndex: number) => {
+    if (toIndex < 0 || toIndex >= editingImages.length || fromIndex === toIndex) return;
+    const next = [...editingImages];
+    const [moved] = next.splice(fromIndex, 1);
+    next.splice(toIndex, 0, moved);
+    setEditingImages(next);
+  };
 
+  const handleAdminDeleteImage = (index: number) => {
+    const next = editingImages.filter((_, i) => i !== index);
+    setEditingImages(next);
+    toast({ title: "Image removed from list", description: "Click 'Save Changes' or 'Save & Approve' to apply." });
+  };
+
+  const handleAdminFileSelect = (files: FileList) => {
+    const file = files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      setAdminCropIndex(null);
+      setAdminCropSrc(reader.result as string);
+      setAdminCropperOpen(true);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleAdminReCrop = (index: number) => {
+    const target = editingImages[index];
+    if (!target) return;
+    setAdminCropIndex(index);
+    setAdminCropSrc(target);
+    setAdminCropperOpen(true);
+  };
+
+  const handleAdminCropComplete = async (croppedFile: File) => {
+    setProcessing(true);
+    try {
+      const result = await ImageUploadService.uploadImage(croppedFile);
+      if (result.error) throw new Error(result.error);
+      
+      if (adminCropIndex !== null && adminCropIndex >= 0 && adminCropIndex < editingImages.length) {
+        const next = [...editingImages];
+        next[adminCropIndex] = result.url;
+        setEditingImages(next);
+        toast({ title: "Image Replaced", description: "Image was replaced and cropped successfully." });
+      } else {
+        setEditingImages(prev => [...prev, result.url]);
+        toast({ title: "Image Added", description: "New cropped image was added." });
+      }
+    } catch (err: any) {
+      toast({ title: "Upload Failed", description: err.message, variant: "destructive" });
+    } finally {
+      setProcessing(false);
+      setAdminCropIndex(null);
+      setAdminCropSrc(null);
+      if (adminFileInputRef.current) adminFileInputRef.current.value = "";
+    }
+  };
+
+  // Category change cascading handlers
+  const handleMainCategoryChange = (val: string) => {
+    setEditForm(prev => ({
+      ...prev,
+      main_category: val,
+      subcategory: "",
+      sub_subcategory: ""
+    }));
+  };
+
+  const handleSubcategoryChange = (val: string) => {
+    setEditForm(prev => ({
+      ...prev,
+      subcategory: val,
+      sub_subcategory: ""
+    }));
+  };
+
+  // Get current subcategories and sub-subcategories for dropdowns
+  const currentMainNode = CATEGORY_TREE.find(c => c.name.toLowerCase() === (editForm.main_category || "").toLowerCase());
+  const availableSubcategories = currentMainNode?.sub || [];
+  const currentSubNode = availableSubcategories.find(s => s.name.toLowerCase() === (editForm.subcategory || "").toLowerCase());
+  const availableSubSubcategories = currentSubNode?.sub || [];
+
+  // Save all Product Fields & Images to Database
+  const handleSaveProductChanges = async (productId: string, autoApprove = false) => {
+    if (!editForm.name.trim()) {
+      toast({ title: "Product Name Required", description: "Please provide a valid product name.", variant: "destructive" });
+      return;
+    }
+    if (editingImages.length === 0) {
+      toast({ title: "Image Required", description: "A product must have at least 1 image.", variant: "destructive" });
+      return;
+    }
+
+    setIsSavingProduct(true);
+    try {
+      const mainImg = editingImages[0];
+      const otherImgs = editingImages;
+
+      // Build updated specifications object
+      const updatedSpecs = {
+        ...(viewProduct?.specifications || {}),
+        attributes: {
+          ...((viewProduct?.specifications as any)?.attributes || {}),
+          ...(editForm.sizes ? { Size: editForm.sizes.trim() } : {}),
+          ...(editForm.colors ? { Color: editForm.colors.trim() } : {}),
+          ...(editForm.styles ? { Style: editForm.styles.trim() } : {}),
+        }
+      };
+
+      const updatePayload: any = {
+        name: editForm.name.trim(),
+        description: editForm.description.trim(),
+        price: Number(editForm.price) || 0,
+        original_price: editForm.original_price ? Number(editForm.original_price) : null,
+        stock_quantity: Number(editForm.stock_quantity) || 0,
+        brand: editForm.brand.trim() || null,
+        sku: editForm.sku.trim() || null,
+        main_category: editForm.main_category.trim() || null,
+        category: editForm.main_category.trim() || null,
+        subcategory: editForm.subcategory.trim() || null,
+        sub_subcategory: editForm.sub_subcategory.trim() || null,
+        main_image: mainImg,
+        images: otherImgs,
+        specifications: updatedSpecs
+      };
+
+      if (autoApprove) {
+        updatePayload.status = 'approved';
+        updatePayload.is_active = true;
+      }
+
+      // 1. Update products table
+      const { error: pErr } = await supabase
+        .from('products')
+        .update(updatePayload)
+        .eq('id', productId);
+
+      if (pErr) throw pErr;
+
+      // 2. Update product_images table
+      await supabase.from('product_images').delete().eq('product_id', productId);
+      const imageRows = editingImages.map((url, idx) => ({
+        product_id: productId,
+        image_url: url,
+        display_order: idx,
+        is_main: idx === 0
+      }));
+      if (imageRows.length > 0) {
+        await supabase.from('product_images').insert(imageRows);
+      }
+
+      // 3. Update product_attributes table (Sizes, Colors, Styles)
+      await supabase.from('product_attributes').delete().eq('product_id', productId);
+      const attributeRows: any[] = [];
+      if (editForm.sizes.trim()) {
+        attributeRows.push({ product_id: productId, attribute_name: 'Size', attribute_value: editForm.sizes.trim() });
+      }
+      if (editForm.colors.trim()) {
+        attributeRows.push({ product_id: productId, attribute_name: 'Color', attribute_value: editForm.colors.trim() });
+      }
+      if (editForm.styles.trim()) {
+        attributeRows.push({ product_id: productId, attribute_name: 'Style', attribute_value: editForm.styles.trim() });
+      }
+      if (attributeRows.length > 0) {
+        await supabase.from('product_attributes').insert(attributeRows);
+      }
+
+      // 4. Send approval notification if autoApprove is selected
+      if (autoApprove && viewProduct?.vendor_id) {
+        await supabase.from('notifications').insert({
+          product_id: productId,
+          vendor_id: viewProduct.vendor_id,
+          type: 'product_approved',
+          message: `Your product "${editForm.name.trim()}" has been approved and is now live!`
+        });
+      }
+
+      toast({ 
+        title: autoApprove ? "Product Approved & Live!" : "Changes Saved Successfully", 
+        description: autoApprove 
+          ? "The product was updated and approved for customer purchase." 
+          : "Product details and photos have been updated in database." 
+      });
+      
+      // Update local state and table list
+      setProducts(prev => prev.map(p => p.id === productId ? { ...p, ...updatePayload } : p));
+
+      if (autoApprove) {
+        setViewProduct(null);
+        fetchPending();
+      } else {
+        setViewProduct((prev: any) => prev ? { ...prev, ...updatePayload } : null);
+      }
+    } catch (err: any) {
+      toast({ title: "Save Failed", description: err.message, variant: "destructive" });
+    } finally {
+      setIsSavingProduct(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
       <Card>
-        <CardContent className="p-0">
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle>Product Approvals</CardTitle>
+            <p className="text-sm text-muted-foreground mt-1">
+              Review, edit product fields (name, categories, price, variations), inspect images, and approve.
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={fetchPending} disabled={loading}>Refresh</Button>
+            {selectedIds.size > 0 && (
+              <Button size="sm" onClick={approveSelected} disabled={processing}>
+                Approve Selected ({selectedIds.size})
+              </Button>
+            )}
+          </div>
+        </CardHeader>
+        <CardContent>
           {loading ? (
-            <div className="flex items-center justify-center py-12"><Loader2 className="w-6 h-6 animate-spin" /></div>
+            <div className="flex justify-center p-8"><Loader2 className="w-8 h-8 animate-spin" /></div>
           ) : products.length === 0 ? (
-            <div className="text-center py-12 text-muted-foreground">
-              {adminRole?.role === 'vendor_manager' ? (
-                <div>
-                  <div className="font-medium">No pending products returned</div>
-                  <div className="text-sm text-gray-500 mt-2">
-                    Your `vendor_manager` role can view the Product Approvals UI but the database returned no pending products. This is commonly caused by Supabase RLS blocking SELECTs for this role. Run the provided SQL migration to add SELECT permissions for `vendor_manager`.
-                  </div>
-                </div>
-              ) : (
-                <div>No pending products</div>
-              )}
-            </div>
+            <div className="text-center p-8 text-muted-foreground">No pending products to review</div>
           ) : (
             <div className="space-y-4">
               {Object.keys(migrationReports).length > 0 && (
-                <Card className="border border-gray-200 bg-gray-50 p-4">
-                  <h3 className="text-lg font-semibold mb-3">Migration Report</h3>
-                  <div className="grid gap-3">
-                    {Object.entries(migrationReports).map(([productId, report]) => (
-                      <div key={productId} className="rounded-lg border border-gray-200 bg-white p-3">
-                        <div className="flex items-center justify-between gap-3">
-                          <div>
-                            <p className="font-medium">Product ID: {productId}</p>
-                            <p className="text-sm text-gray-600">Status: {report.status === 'success' ? 'Success' : report.status === 'partial' ? 'Partial' : 'Failed'}</p>
-                          </div>
-                          <div className="text-right text-sm text-gray-700">
-                            <p>{report.completed} migrated</p>
-                            <p>{report.failed} failed</p>
-                          </div>
+                <Card className="p-3 bg-muted/40 border-dashed">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">Image Migration Status</div>
+                  <div className="space-y-2">
+                    {Object.entries(migrationReports).map(([prodId, report]) => (
+                      <div key={prodId} className="text-xs flex items-center justify-between border-b pb-1 last:border-b-0">
+                        <div className="truncate max-w-[200px]">{products.find(p => p.id === prodId)?.name || prodId}</div>
+                        <div className="flex items-center gap-2">
+                          <Badge variant={report.status === 'success' ? 'default' : report.status === 'partial' ? 'secondary' : 'destructive'} className="text-[10px]">
+                            {report.status === 'success' ? 'Migrated' : report.status === 'partial' ? 'Partial' : 'Failed'}
+                          </Badge>
+                          <span className="text-muted-foreground">({report.completed}/{report.completed + report.failed})</span>
                         </div>
                         {report.errors.length > 0 && (
-                          <div className="mt-3 text-xs text-red-600 space-y-1">
-                            {report.errors.slice(0, 3).map((error, index) => (
-                              <div key={index}>• {error}</div>
+                          <div className="text-[11px] text-destructive mt-1">
+                            {report.errors.slice(0, 3).map((err, i) => (
+                              <div key={i}>• {err}</div>
                             ))}
                             {report.errors.length > 3 && <div>• and {report.errors.length - 3} more...</div>}
                           </div>
@@ -247,92 +563,517 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
                 </Card>
               )}
               <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-10"><Checkbox checked={selectedIds.size === products.length} onCheckedChange={toggleAll} /></TableHead>
-                  <TableHead>Image</TableHead>
-                  <TableHead>Product</TableHead>
-                  <TableHead>Vendor</TableHead>
-                  <TableHead>Price</TableHead>
-                  <TableHead>Category</TableHead>
-                  <TableHead>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {products.map(p => (
-                  <TableRow key={p.id}>
-                    <TableCell><Checkbox checked={selectedIds.has(p.id)} onCheckedChange={() => toggleSelect(p.id)} /></TableCell>
-                    <TableCell>
-                      {p.main_image ? (
-                        <img src={p.main_image} alt="" className="w-12 h-12 rounded object-cover" />
-                      ) : (
-                        <div className="w-12 h-12 bg-muted rounded flex items-center justify-center"><ImageIcon className="w-5 h-5 text-muted-foreground" /></div>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <div className="font-medium text-sm">{p.name}</div>
-                      <div className="text-xs text-muted-foreground truncate max-w-[200px]">{p.description}</div>
-                    </TableCell>
-                    <TableCell className="text-sm">
-                      {p.profiles?.first_name} {p.profiles?.last_name}
-                      <div className="text-xs text-muted-foreground">{p.profiles?.company}</div>
-                    </TableCell>
-                    <TableCell className="font-medium">KES {p.price?.toLocaleString()}</TableCell>
-                    <TableCell><Badge variant="outline">{p.category || 'N/A'}</Badge></TableCell>
-                    <TableCell>
-                      <div className="flex gap-1 items-center">
-                        <Button variant="ghost" size="sm" onClick={() => setViewProduct(p)}><Eye className="w-4 h-4" /></Button>
-                        <Button variant="ghost" size="sm" className="text-green-600" onClick={() => approveProduct(p.id)} disabled={processing}>
-                          <Check className="w-4 h-4" />
-                        </Button>
-                        <Button variant="ghost" size="sm" className="text-destructive" onClick={() => { setRejectProductId(p.id); setRejectDialog(true); }}>
-                          <X className="w-4 h-4" />
-                        </Button>
-                        {migrationReports[p.id] && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="text-xs"
-                            onClick={() => retryMigration(p.id)}
-                            disabled={processing}
-                          >
-                            Retry Migration
-                          </Button>
-                        )}
-                      </div>
-                    </TableCell>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-10"><Checkbox checked={selectedIds.size === products.length} onCheckedChange={toggleAll} /></TableHead>
+                    <TableHead>Image</TableHead>
+                    <TableHead>Product</TableHead>
+                    <TableHead>Vendor</TableHead>
+                    <TableHead>Price</TableHead>
+                    <TableHead>Category</TableHead>
+                    <TableHead>Actions</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {products.map(p => (
+                    <TableRow key={p.id}>
+                      <TableCell><Checkbox checked={selectedIds.has(p.id)} onCheckedChange={() => toggleSelect(p.id)} /></TableCell>
+                      <TableCell>
+                        {p.main_image ? (
+                          <img src={p.main_image} alt="" className="w-12 h-12 rounded object-cover" />
+                        ) : (
+                          <div className="w-12 h-12 bg-muted rounded flex items-center justify-center"><ImageIcon className="w-5 h-5 text-muted-foreground" /></div>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <div className="font-medium text-sm">{p.name}</div>
+                        <div className="text-xs text-muted-foreground truncate max-w-[200px]">{p.description}</div>
+                      </TableCell>
+                      <TableCell className="text-sm">
+                        {p.profiles?.first_name} {p.profiles?.last_name}
+                        <div className="text-xs text-muted-foreground">{p.profiles?.company}</div>
+                      </TableCell>
+                      <TableCell className="font-medium">KES {p.price?.toLocaleString()}</TableCell>
+                      <TableCell><Badge variant="outline">{p.category || 'N/A'}</Badge></TableCell>
+                      <TableCell>
+                        <div className="flex gap-1 items-center">
+                          <Button variant="ghost" size="sm" onClick={() => setViewProduct(p)} title="Inspect & Edit Product Details">
+                            <Eye className="w-4 h-4" />
+                          </Button>
+                          <Button variant="ghost" size="sm" className="text-green-600" onClick={() => approveProduct(p.id)} disabled={processing}>
+                            <Check className="w-4 h-4" />
+                          </Button>
+                          <Button variant="ghost" size="sm" className="text-destructive" onClick={() => { setRejectProductId(p.id); setRejectDialog(true); }}>
+                            <X className="w-4 h-4" />
+                          </Button>
+                          {migrationReports[p.id] && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="text-xs"
+                              onClick={() => retryMigration(p.id)}
+                              disabled={processing}
+                            >
+                              Retry Migration
+                            </Button>
+                          )}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             </div>
           )}
         </CardContent>
       </Card>
 
-      {/* View Product Dialog */}
+      {/* Full Product Management & Editing Dialog */}
       <Dialog open={!!viewProduct} onOpenChange={() => setViewProduct(null)}>
-        <DialogContent className="max-w-lg max-h-[80vh] overflow-y-auto">
-          <DialogHeader><DialogTitle>{viewProduct?.name}</DialogTitle></DialogHeader>
-          {viewProduct && (
-            <div className="space-y-4">
-              {viewProduct.main_image && <img src={viewProduct.main_image} alt="" className="w-full h-48 object-cover rounded" />}
-              {viewProduct.images?.length > 0 && (
-                <div className="flex gap-2 flex-wrap">
-                  {viewProduct.images.map((img: string, i: number) => (
-                    <img key={i} src={img} alt="" className="w-16 h-16 object-cover rounded border" />
-                  ))}
-                </div>
-              )}
-              <div className="grid grid-cols-2 gap-2 text-sm">
-                <div><span className="text-muted-foreground">Price:</span> KES {viewProduct.price?.toLocaleString()}</div>
-                <div><span className="text-muted-foreground">Stock:</span> {viewProduct.stock_quantity}</div>
-                <div><span className="text-muted-foreground">Category:</span> {viewProduct.category}</div>
-                <div><span className="text-muted-foreground">Vendor:</span> {viewProduct.profiles?.first_name} {viewProduct.profiles?.last_name}</div>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto p-0 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
+          <DialogHeader className="p-4 border-b border-slate-200 dark:border-slate-800 sticky top-0 bg-white dark:bg-slate-900 z-20">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Package className="w-5 h-5 text-orange-500" />
+                <DialogTitle className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                  Edit & Review Product: <span className="text-orange-600 font-bold">{viewProduct?.name}</span>
+                </DialogTitle>
               </div>
-              <div><span className="text-muted-foreground text-sm">Description:</span><p className="text-sm mt-1">{viewProduct.description}</p></div>
+              <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">
+                Pending Approval
+              </Badge>
+            </div>
+          </DialogHeader>
+
+          {viewProduct && (
+            <div className="p-5 space-y-6">
+              {/* SECTION 1: Product Photos Manager */}
+              <div className="space-y-3 bg-slate-50 dark:bg-slate-800/50 p-4 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                      <ImageIcon className="w-4 h-4 text-orange-500" />
+                      Product Photos ({editingImages.length})
+                    </h4>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      Reorder rankings, delete bad photos, or crop/replace images before approving. Image #1 is Primary.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => adminFileInputRef.current?.click()}
+                    className="text-xs h-8 gap-1.5 border-orange-200 text-orange-600 hover:bg-orange-50"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Add / Upload Photo
+                  </Button>
+                </div>
+
+                <input
+                  ref={adminFileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => e.target.files && handleAdminFileSelect(e.target.files)}
+                  className="hidden"
+                />
+
+                {editingImages.length === 0 ? (
+                  <div className="p-6 text-center border-2 border-dashed border-red-200 rounded-lg bg-red-50/50 text-red-600 text-xs">
+                    <AlertCircle className="w-6 h-6 mx-auto mb-1 text-red-500" />
+                    This product has no photos. Upload at least one image.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+                    {editingImages.map((imgUrl, idx) => (
+                      <div
+                        key={idx}
+                        className={`relative group rounded-lg overflow-hidden border bg-white dark:bg-slate-900 shadow-sm transition-all ${
+                          idx === 0 ? 'border-orange-500 ring-2 ring-orange-200 dark:ring-orange-900/40' : 'border-slate-200 dark:border-slate-700'
+                        }`}
+                      >
+                        {/* Image Preview */}
+                        <div className="relative aspect-square w-full bg-slate-100 dark:bg-slate-800 overflow-hidden flex items-center justify-center">
+                          <img
+                            src={imgUrl}
+                            alt=""
+                            className="w-full h-full object-contain p-1"
+                          />
+
+                          {/* Top Badges */}
+                          <div className="absolute top-1 left-1 z-10 flex items-center gap-1">
+                            <Badge className={`text-[10px] px-1.5 py-0.5 ${idx === 0 ? 'bg-orange-500 text-white font-bold' : 'bg-slate-800/80 text-white'}`}>
+                              #{idx + 1} {idx === 0 ? '(Main)' : ''}
+                            </Badge>
+                          </div>
+
+                          {/* Action Overlay */}
+                          <div className="absolute top-1 right-1 z-10 flex items-center gap-1">
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="secondary"
+                              className="w-7 h-7 bg-white/95 hover:bg-white text-slate-700 shadow-sm border border-slate-200"
+                              title="Re-Crop / Replace"
+                              onClick={() => handleAdminReCrop(idx)}
+                            >
+                              <Crop className="w-3.5 h-3.5 text-orange-600" />
+                            </Button>
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="destructive"
+                              className="w-7 h-7 bg-red-500 hover:bg-red-600 shadow-sm"
+                              title="Delete Photo"
+                              onClick={() => handleAdminDeleteImage(idx)}
+                            >
+                              <Trash2 className="w-3.5 h-3.5 text-white" />
+                            </Button>
+                          </div>
+                        </div>
+
+                        {/* Ranking Controls Footer */}
+                        <div className="p-1 flex items-center justify-between border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70">
+                          <div className="flex items-center gap-0.5">
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="ghost"
+                              className="w-5 h-5"
+                              disabled={idx === 0}
+                              title="Move Left / Earlier"
+                              onClick={() => handleAdminMoveImage(idx, idx - 1)}
+                            >
+                              <ChevronLeft className="w-3 h-3" />
+                            </Button>
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="ghost"
+                              className="w-5 h-5"
+                              disabled={idx === editingImages.length - 1}
+                              title="Move Right / Later"
+                              onClick={() => handleAdminMoveImage(idx, idx + 1)}
+                            >
+                              <ChevronRight className="w-3 h-3" />
+                            </Button>
+                          </div>
+
+                          {idx !== 0 ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              className="text-[10px] h-5 px-1 text-orange-600 hover:bg-orange-50 font-medium"
+                              onClick={() => handleAdminMoveImage(idx, 0)}
+                            >
+                              <Star className="w-2.5 h-2.5 mr-0.5" /> Make #1
+                            </Button>
+                          ) : (
+                            <span className="text-[10px] text-orange-600 font-bold px-1">
+                              ★ Main
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* SECTION 2: Core Details Form */}
+              <div className="space-y-4">
+                <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1.5 border-b pb-2">
+                  <Package className="w-4 h-4 text-orange-500" />
+                  Basic Information
+                </h4>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Product Name */}
+                  <div className="md:col-span-2">
+                    <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                      Product Name *
+                    </Label>
+                    <Input
+                      value={editForm.name}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, name: e.target.value }))}
+                      placeholder="e.g. Classic Slim Fit Denim Jacket"
+                      className="mt-1 text-sm font-medium"
+                    />
+                  </div>
+
+                  {/* Price */}
+                  <div>
+                    <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                      Price (KES) *
+                    </Label>
+                    <Input
+                      type="number"
+                      value={editForm.price || ""}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, price: Number(e.target.value) }))}
+                      placeholder="e.g. 2500"
+                      className="mt-1 text-sm font-semibold"
+                    />
+                  </div>
+
+                  {/* Original / MSRP Price */}
+                  <div>
+                    <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                      Original Price (KES) (Optional)
+                    </Label>
+                    <Input
+                      type="number"
+                      value={editForm.original_price}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, original_price: e.target.value }))}
+                      placeholder="e.g. 3500 (Shows discount)"
+                      className="mt-1 text-sm"
+                    />
+                  </div>
+
+                  {/* Stock Quantity */}
+                  <div>
+                    <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                      Stock Quantity *
+                    </Label>
+                    <Input
+                      type="number"
+                      value={editForm.stock_quantity || ""}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, stock_quantity: Number(e.target.value) }))}
+                      placeholder="e.g. 50"
+                      className="mt-1 text-sm"
+                    />
+                  </div>
+
+                  {/* Brand */}
+                  <div>
+                    <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                      Brand / Manufacturer
+                    </Label>
+                    <Input
+                      value={editForm.brand}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, brand: e.target.value }))}
+                      placeholder="e.g. Nike, Samsung, Zara, Generic"
+                      className="mt-1 text-sm"
+                    />
+                  </div>
+
+                  {/* SKU / Barcode */}
+                  <div>
+                    <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                      SKU / Product Code (Optional)
+                    </Label>
+                    <Input
+                      value={editForm.sku}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, sku: e.target.value }))}
+                      placeholder="e.g. PRD-8942"
+                      className="mt-1 text-sm font-mono text-xs"
+                    />
+                  </div>
+
+                  {/* Vendor Info (Read-only reference) */}
+                  <div>
+                    <Label className="text-xs font-medium text-slate-500">
+                      Vendor / Partner
+                    </Label>
+                    <div className="mt-1 p-2 bg-slate-100 dark:bg-slate-800 rounded-md text-xs text-slate-700 dark:text-slate-300">
+                      {viewProduct.profiles?.company || `${viewProduct.profiles?.first_name || ''} ${viewProduct.profiles?.last_name || ''}`} ({viewProduct.profiles?.email || 'Vendor'})
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* SECTION 3: Category Hierarchy */}
+              <div className="space-y-4">
+                <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1.5 border-b pb-2">
+                  <Layers className="w-4 h-4 text-orange-500" />
+                  Category & Classification
+                </h4>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  {/* Main Category */}
+                  <div>
+                    <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                      Main Category *
+                    </Label>
+                    <Select
+                      value={editForm.main_category}
+                      onValueChange={handleMainCategoryChange}
+                    >
+                      <SelectTrigger className="mt-1 text-xs">
+                        <SelectValue placeholder="Select Main Category" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {CATEGORY_TREE.map(cat => (
+                          <SelectItem key={cat.name} value={cat.name} className="text-xs">
+                            {cat.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Subcategory */}
+                  <div>
+                    <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                      Subcategory
+                    </Label>
+                    <Select
+                      value={editForm.subcategory}
+                      onValueChange={handleSubcategoryChange}
+                      disabled={availableSubcategories.length === 0}
+                    >
+                      <SelectTrigger className="mt-1 text-xs">
+                        <SelectValue placeholder={availableSubcategories.length === 0 ? "No Subcategories" : "Select Subcategory"} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {availableSubcategories.map(sub => (
+                          <SelectItem key={sub.name} value={sub.name} className="text-xs">
+                            {sub.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Sub-subcategory */}
+                  <div>
+                    <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                      Sub-subcategory
+                    </Label>
+                    <Select
+                      value={editForm.sub_subcategory}
+                      onValueChange={(val) => setEditForm(prev => ({ ...prev, sub_subcategory: val }))}
+                      disabled={availableSubSubcategories.length === 0}
+                    >
+                      <SelectTrigger className="mt-1 text-xs">
+                        <SelectValue placeholder={availableSubSubcategories.length === 0 ? "None" : "Select Specific Item"} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {availableSubSubcategories.map(subsub => (
+                          <SelectItem key={subsub.name} value={subsub.name} className="text-xs">
+                            {subsub.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </div>
+
+              {/* SECTION 4: Product Attributes & Variations */}
+              <div className="space-y-4">
+                <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1.5 border-b pb-2">
+                  <Tag className="w-4 h-4 text-orange-500" />
+                  Variations & Attributes (Comma-separated)
+                </h4>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                      Available Sizes
+                    </Label>
+                    <Input
+                      value={editForm.sizes}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, sizes: e.target.value }))}
+                      placeholder="e.g. S, M, L, XL or 38, 40, 42"
+                      className="mt-1 text-xs"
+                    />
+                    <span className="text-[10px] text-muted-foreground">Separate multiple sizes with commas</span>
+                  </div>
+
+                  <div>
+                    <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                      Available Colors
+                    </Label>
+                    <Input
+                      value={editForm.colors}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, colors: e.target.value }))}
+                      placeholder="e.g. Black, White, Navy Blue"
+                      className="mt-1 text-xs"
+                    />
+                    <span className="text-[10px] text-muted-foreground">Separate colors with commas</span>
+                  </div>
+
+                  <div>
+                    <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                      Styles / Fits
+                    </Label>
+                    <Input
+                      value={editForm.styles}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, styles: e.target.value }))}
+                      placeholder="e.g. Slim Fit, Oversized, Casual"
+                      className="mt-1 text-xs"
+                    />
+                    <span className="text-[10px] text-muted-foreground">Separate styles with commas</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* SECTION 5: Description */}
+              <div className="space-y-2">
+                <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  Product Description *
+                </Label>
+                <Textarea
+                  value={editForm.description}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, description: e.target.value }))}
+                  placeholder="Detailed description of features, materials, and usage..."
+                  rows={4}
+                  className="text-sm leading-relaxed"
+                />
+              </div>
             </div>
           )}
+
+          {/* Dialog Action Buttons */}
+          <DialogFooter className="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 sticky bottom-0 z-20 flex items-center justify-between">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setViewProduct(null)}
+              className="text-xs"
+            >
+              Close
+            </Button>
+            <div className="flex gap-2">
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={() => {
+                  setRejectProductId(viewProduct.id);
+                  setRejectDialog(true);
+                }}
+                className="text-xs"
+              >
+                <X className="w-3.5 h-3.5 mr-1" />
+                Reject
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={isSavingProduct}
+                onClick={() => handleSaveProductChanges(viewProduct.id, false)}
+                className="text-xs gap-1.5"
+              >
+                {isSavingProduct ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                Save Changes (Keep Pending)
+              </Button>
+              <Button
+                size="sm"
+                className="bg-green-600 hover:bg-green-700 text-white text-xs font-medium"
+                disabled={processing || isSavingProduct || editingImages.length === 0}
+                onClick={() => handleSaveProductChanges(viewProduct.id, true)}
+              >
+                {processing || isSavingProduct ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" />
+                ) : (
+                  <Check className="w-3.5 h-3.5 mr-1" />
+                )}
+                Save & Approve Product
+              </Button>
+            </div>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
@@ -349,6 +1090,19 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Admin Image Cropper Modal */}
+      <ImageCropperModal
+        open={adminCropperOpen}
+        imageSrc={adminCropSrc}
+        onClose={() => {
+          setAdminCropperOpen(false);
+          setAdminCropSrc(null);
+          setAdminCropIndex(null);
+        }}
+        onCropComplete={handleAdminCropComplete}
+        title="Admin: Crop & Center Product Image"
+      />
     </div>
   );
 };

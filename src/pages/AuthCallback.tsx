@@ -6,6 +6,7 @@ import { useVendor } from '@/contexts/VendorContext';
 import { toast } from 'sonner';
 import { clearPreviousLocation } from '@/lib/navigationHistory';
 import { getActiveAdminRoleForUser } from '@/lib/adminAccess';
+import { WAITLIST_MODE } from '@/config/waitlistMode';
 
 const AuthCallback = () => {
   const [loading, setLoading] = useState(true);
@@ -16,7 +17,8 @@ const AuthCallback = () => {
   useEffect(() => {
     const handleAuthCallback = async () => {
       try {
-        const customerLanding = '/chat';
+        const nextParam = searchParams.get('next');
+        const customerLanding = WAITLIST_MODE ? '/waitlist' : (nextParam || '/chat');
         // Check for OAuth callback token in URL
         const token_hash = searchParams.get('token_hash');
         const type = searchParams.get('type');

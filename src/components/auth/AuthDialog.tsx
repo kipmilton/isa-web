@@ -22,6 +22,7 @@ import { loginRateLimiter } from "@/lib/rateLimiter";
 import { PasswordStrengthChecklist } from "./PasswordStrengthChecklist";
 import { clearPreviousLocation } from "@/lib/navigationHistory";
 import { getActiveAdminRoleForUser } from "@/lib/adminAccess";
+import { WAITLIST_MODE } from "@/config/waitlistMode";
 
 interface AuthDialogProps {
   open: boolean;
@@ -152,7 +153,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/auth/callback?next=/chat`
+          redirectTo: `${window.location.origin}/auth/callback?next=${WAITLIST_MODE ? '/waitlist' : '/chat'}`
         }
       });
 
@@ -174,7 +175,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'apple',
         options: {
-          redirectTo: `${window.location.origin}/auth/callback?next=/chat`
+          redirectTo: `${window.location.origin}/auth/callback?next=${WAITLIST_MODE ? '/waitlist' : '/chat'}`
         }
       });
 
@@ -308,7 +309,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
           email: normalizedSignUpEmail,
           password: signUpData.password,
           options: {
-            emailRedirectTo: `${window.location.origin}/auth/callback?next=/chat`,
+            emailRedirectTo: `${window.location.origin}/auth/callback?next=${WAITLIST_MODE ? '/waitlist' : '/chat'}`,
             data: {
               user_type: userType,
               signup_data: JSON.stringify({
@@ -548,7 +549,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
           email: normalizedSignUpEmail,
           password: signUpData.password,
           options: {
-            emailRedirectTo: `${window.location.origin}/auth/callback?next=/chat`,
+            emailRedirectTo: `${window.location.origin}/auth/callback?next=${WAITLIST_MODE ? '/waitlist' : '/chat'}`,
             data: {
               user_type: userType,
               signup_data: JSON.stringify({

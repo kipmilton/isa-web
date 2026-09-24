@@ -14,8 +14,8 @@ const APP_STORE_URL = "https://apps.apple.com/us/app/myplug-shop-through-chat/id
 
 export default function GetTheAppSection() {
   return (
-    <section className="relative w-full overflow-hidden bg-white py-16 sm:py-24 px-6 sm:px-12 border-y border-slate-100">
-      <div className="relative mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 lg:grid-cols-2">
+    <section className="relative w-full overflow-hidden bg-white py-16 sm:py-24 border-y border-slate-100">
+      <div className="relative mx-auto max-w-[1780px] w-full px-4 sm:px-8 lg:px-12 2xl:px-16 grid grid-cols-1 items-center gap-12 lg:grid-cols-2 lg:gap-16 xl:gap-20">
         {/* Copy (Left side) */}
         <div className="text-left z-10">
           <span

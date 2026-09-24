@@ -109,15 +109,15 @@ export default function HeroSection({
         aria-hidden="true"
       />
 
-      <div className="relative z-10 mx-auto max-w-[1360px] w-full px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-[1fr_1.16fr] xl:grid-cols-[1fr_1.2fr] lg:gap-6 xl:gap-10">
+      <div className="relative z-10 mx-auto max-w-[1780px] w-full px-4 sm:px-8 lg:px-12 2xl:px-16">
+        <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-[1fr_1.16fr] xl:grid-cols-[1.1fr_1.2fr] 2xl:grid-cols-[1.15fr_1.25fr] lg:gap-8 xl:gap-12 2xl:gap-16">
           
           {/* ========================================= */}
           {/* LEFT COLUMN: Hero Copy & All 3 Buttons     */}
           {/* ========================================= */}
-          <div className="max-w-[540px]">
+          <div className="max-w-[580px] 2xl:max-w-[660px]">
             {/* Main Headline */}
-            <h1 className="text-3xl font-extrabold tracking-tight text-[#111827] sm:text-4xl lg:text-[42px] xl:text-[50px] lg:leading-[1.1]">
+            <h1 className="text-3xl font-extrabold tracking-tight text-[#111827] sm:text-4xl lg:text-[42px] xl:text-[50px] 2xl:text-[56px] lg:leading-[1.1]">
               Tell us what you need.
               <span className="mt-0.5 block font-extrabold text-[#ff7600]">
                 We'll help you find it.
@@ -125,13 +125,13 @@ export default function HeroSection({
             </h1>
 
             {/* Description */}
-            <p className="mt-2.5 max-w-[480px] text-sm leading-relaxed text-[#64748b] sm:text-[15px] sm:leading-6">
+            <p className="mt-2.5 max-w-[480px] 2xl:max-w-[560px] text-sm leading-relaxed text-[#64748b] sm:text-[15px] 2xl:text-base sm:leading-6">
               Discover fashion, lifestyle and everyday essentials matched to your
               needs, budget and style — through a simple conversation.
             </p>
 
             {/* 3 Action Buttons (Compact height to fit without scrolling) */}
-            <div className="mt-4 sm:mt-5 flex max-w-[390px] flex-col gap-2.5">
+            <div className="mt-4 sm:mt-5 flex max-w-[390px] 2xl:max-w-[440px] flex-col gap-2.5">
               {/* Primary: Shop Through Chat */}
               <button
                 onClick={handleShopAction}

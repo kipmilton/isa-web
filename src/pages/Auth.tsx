@@ -12,6 +12,7 @@ import { PasswordStrengthChecklist } from "@/components/auth/PasswordStrengthChe
 import { loginRateLimiter } from "@/lib/rateLimiter";
 import { getPreviousLocation, clearPreviousLocation } from "@/lib/navigationHistory";
 import { getActiveAdminRoleForUser } from "@/lib/adminAccess";
+import { WAITLIST_MODE } from "@/config/waitlistMode";
 import { TurnstileComponent } from "@/components/ui/turnstile";
 import { 
   Eye, 
@@ -237,7 +238,7 @@ export default function Auth() {
         email: cleanEmail,
         password: password,
         options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback?next=/chat`,
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=${WAITLIST_MODE ? '/waitlist' : '/chat'}`,
           data: {
             user_type: userType,
             signup_data: JSON.stringify({
@@ -347,7 +348,7 @@ export default function Auth() {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/auth/callback?next=/chat`
+          redirectTo: `${window.location.origin}/auth/callback?next=${WAITLIST_MODE ? '/waitlist' : '/chat'}`
         }
       });
       if (error) toast.error(error.message);
@@ -364,7 +365,7 @@ export default function Auth() {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'apple',
         options: {
-          redirectTo: `${window.location.origin}/auth/callback?next=/chat`
+          redirectTo: `${window.location.origin}/auth/callback?next=${WAITLIST_MODE ? '/waitlist' : '/chat'}`
         }
       });
       if (error) toast.error(error.message);

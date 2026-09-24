@@ -272,11 +272,17 @@ const ChatProductQuickView = ({ product, open, onClose, onAddToCart, onToggleLik
         ) : details ? (
           <div className="p-4 space-y-4">
             {/* Image Gallery */}
-            <div className="relative aspect-square bg-gray-100 rounded-lg overflow-hidden">
+            <div className="relative aspect-square sm:aspect-[4/3] max-h-[380px] bg-slate-100 dark:bg-slate-800 rounded-xl overflow-hidden flex items-center justify-center">
+              <img
+                src={images[currentImageIndex] || '/placeholder.svg'}
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 w-full h-full object-cover blur-xl opacity-35 scale-110 pointer-events-none select-none"
+              />
               <img
                 src={images[currentImageIndex] || '/placeholder.svg'}
                 alt={details.name}
-                className="w-full h-full object-contain"
+                className="relative z-10 w-full h-full object-contain p-2"
                 onError={(e) => {
                   (e.target as HTMLImageElement).src = '/placeholder.svg';
                 }}

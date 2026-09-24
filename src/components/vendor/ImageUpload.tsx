@@ -25,6 +25,9 @@ import { useToast } from "@/hooks/use-toast";
 import ProductImageFallback from "@/components/ProductImageFallback";
 import VendorImageCapture from "./VendorImageCapture";
 
+import ImageCropperModal from "@/components/common/ImageCropperModal";
+import { Crop } from "lucide-react";
+
 interface ImageUploadProps {
   onImageUpload: (result: any) => void;
   onImageRemove: (imageUrl: string) => void;
@@ -60,6 +63,9 @@ const ImageUpload = ({
   const [uploading, setUploading] = useState(false);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+  const [cropModalOpen, setCropModalOpen] = useState(false);
+  const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
+  const [editingImageIndex, setEditingImageIndex] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
@@ -108,7 +114,8 @@ const ImageUpload = ({
     handleMoveImage(index, 0);
   };
 
-  const handleFileUpload = async (files: FileList) => {
+  // Intercept file selection to open interactive cropper
+  const handleFileSelect = (files: FileList) => {
     if (images.length >= maxImages) {
       toast({
         title: "Maximum images reached",
@@ -118,29 +125,80 @@ const ImageUpload = ({
       return;
     }
 
+    const file = files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      setEditingImageIndex(null);
+      setCropImageSrc(reader.result as string);
+      setCropModalOpen(true);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleReCropExisting = (index: number) => {
+    const targetImage = images[index];
+    if (!targetImage) return;
+    setEditingImageIndex(index);
+    setCropImageSrc(targetImage.url);
+    setCropModalOpen(true);
+  };
+
+  const handleCropComplete = async (croppedFile: File) => {
     setUploading(true);
     try {
-      const file = files[0];
-      const result = await ImageUploadService.uploadImage(file);
+      const result = await ImageUploadService.uploadImage(croppedFile);
       
       if (result.error) {
         throw new Error(result.error);
       }
 
-      const newImage: ImageData = {
-        url: result.url,
-        description: `Image ${images.length + 1}`,
-        isMain: images.length === 0,
-        type: 'upload'
-      };
+      if (editingImageIndex !== null && editingImageIndex >= 0 && editingImageIndex < images.length) {
+        // Replacing existing cropped image
+        const updated = [...images];
+        const oldUrl = updated[editingImageIndex].url;
+        updated[editingImageIndex] = {
+          ...updated[editingImageIndex],
+          url: result.url
+        };
+        setImages(updated);
+        onImageRemove(oldUrl);
+        onImageUpload(result);
+        if (updated[editingImageIndex].isMain && onSetMainImage) {
+          onSetMainImage(result.url);
+        }
+        if (onReorderImages) {
+          onReorderImages(updated.map(i => i.url));
+        }
+        toast({
+          title: "Image Updated",
+          description: "Product photo has been recropped and saved."
+        });
+      } else {
+        // Adding new image
+        const newImage: ImageData = {
+          url: result.url,
+          description: `Image ${images.length + 1}`,
+          isMain: images.length === 0,
+          type: 'upload'
+        };
 
-      setImages(prev => [...prev, newImage]);
-      onImageUpload(result);
-      
-      toast({
-        title: "Success",
-        description: "Image uploaded successfully"
-      });
+        const nextList = [...images, newImage];
+        setImages(nextList);
+        onImageUpload(result);
+        if (images.length === 0 && onSetMainImage) {
+          onSetMainImage(result.url);
+        }
+        if (onReorderImages) {
+          onReorderImages(nextList.map(i => i.url));
+        }
+        
+        toast({
+          title: "Success",
+          description: "Product photo centered and uploaded successfully."
+        });
+      }
     } catch (error) {
       toast({
         title: "Upload Failed",
@@ -149,41 +207,22 @@ const ImageUpload = ({
       });
     } finally {
       setUploading(false);
+      setEditingImageIndex(null);
+      setCropImageSrc(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
     }
   };
 
   const handleCapturedImage = async (file: File) => {
-    setUploading(true);
-    try {
-      const result = await ImageUploadService.uploadImage(file);
-
-      if (result.error) {
-        throw new Error(result.error);
-      }
-
-      const newImage: ImageData = {
-        url: result.url,
-        description: `Image ${images.length + 1}`,
-        isMain: images.length === 0,
-        type: 'upload'
-      };
-
-      setImages(prev => [...prev, newImage]);
-      onImageUpload(result);
-
-      toast({
-        title: "Success",
-        description: "Image uploaded successfully"
-      });
-    } catch (error) {
-      toast({
-        title: "Upload Failed",
-        description: error instanceof Error ? error.message : "Failed to upload image",
-        variant: "destructive"
-      });
-    } finally {
-      setUploading(false);
-    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setEditingImageIndex(null);
+      setCropImageSrc(reader.result as string);
+      setCropModalOpen(true);
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleLinkAdd = () => {
@@ -261,7 +300,7 @@ const ImageUpload = ({
     e.preventDefault();
     const files = e.dataTransfer.files;
     if (files.length > 0) {
-      handleFileUpload(files);
+      handleFileSelect(files);
     }
   };
 
@@ -290,8 +329,8 @@ const ImageUpload = ({
             <p className="text-sm text-gray-600">
               Drag and drop images here, or click to browse
             </p>
-            <p className="text-xs text-gray-500 mt-1">
-              Input max 10MB. Auto square-crop, resize 1000-2048px, compress under ~500KB.
+            <p className="text-xs text-blue-600 font-medium mt-1">
+              ✨ Interactive Image Cropper included: Center product in 1:1 Square or 4:5 Portrait
             </p>
             <p className="text-xs text-gray-500 mt-1">
               {images.length}/{maxImages} images uploaded
@@ -322,7 +361,7 @@ const ImageUpload = ({
           ref={fileInputRef}
           type="file"
           accept="image/*"
-          onChange={(e) => e.target.files && handleFileUpload(e.target.files)}
+          onChange={(e) => e.target.files && handleFileSelect(e.target.files)}
           className="hidden"
         />
       </div>
@@ -394,6 +433,19 @@ const ImageUpload = ({
                       
                       {/* Image Actions Overlay */}
                       <div className="absolute top-2 right-2 flex gap-1 z-10">
+                        <Button
+                          size="icon"
+                          type="button"
+                          variant="secondary"
+                          className="w-8 h-8 bg-white/95 hover:bg-white text-slate-700 shadow-sm border border-slate-200"
+                          title="Re-Crop / Center Photo"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleReCropExisting(index);
+                          }}
+                        >
+                          <Crop className="w-4 h-4 text-orange-600" />
+                        </Button>
                         {!image.isMain && index > 0 && (
                           <Button
                             size="icon"
@@ -548,6 +600,18 @@ const ImageUpload = ({
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Interactive Image Cropper Modal */}
+      <ImageCropperModal
+        open={cropModalOpen}
+        imageSrc={cropImageSrc}
+        onClose={() => {
+          setCropModalOpen(false);
+          setCropImageSrc(null);
+          setEditingImageIndex(null);
+        }}
+        onCropComplete={handleCropComplete}
+      />
     </div>
   );
 };
