@@ -133,6 +133,7 @@ const App = () => {
                       } />
 
                       <Route path="/help-center" element={<HelpCenter />} />
+                      <Route path="/privacy" element={<PrivacyPolicyPage />} />
                       <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
                       <Route path="/terms" element={<TermsPage />} />
                       <Route path="/terms-of-service" element={<TermsPage />} />
