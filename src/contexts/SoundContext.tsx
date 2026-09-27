@@ -38,10 +38,14 @@ const SoundContext = createContext<SoundContextValue | null>(null);
 
 function createAudioPool(src: string, volume: number, poolSize = 3): HTMLAudioElement[] {
   return Array.from({ length: poolSize }).map(() => {
-    const el = new Audio(src);
-    el.preload = "auto";
-    el.volume = volume;
-    return el;
+    try {
+      const el = new Audio(src);
+      el.preload = "none";
+      el.volume = volume;
+      return el;
+    } catch {
+      return new Audio();
+    }
   });
 }
 

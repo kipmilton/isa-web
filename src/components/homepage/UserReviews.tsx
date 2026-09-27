@@ -214,7 +214,7 @@ const UserReviews = () => {
   const staticReviews: DisplayReview[] = [
     {
       id: 'static-1',
-      name: "Sophia Kariuki",
+      name: "Akinyi Jane",
       role: "Fashion Enthusiast",
       type: "customer",
       text: "MyPlug helped me find the perfect dress for my graduation at half the price I expected!",

@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
   Check, 
@@ -42,6 +43,7 @@ interface EditProductForm {
   original_price: string;
   stock_quantity: number;
   brand: string;
+  brand_level: string;
   sku: string;
   main_category: string;
   subcategory: string;
@@ -49,6 +51,24 @@ interface EditProductForm {
   sizes: string;
   colors: string;
   styles: string;
+  tags: string;
+  weight_kg: string;
+  length_cm: string;
+  width_cm: string;
+  height_cm: string;
+  has_warranty: boolean;
+  warranty_period: string;
+  warranty_unit: 'months' | 'years';
+  return_eligible: boolean;
+  return_policy_guidelines: string;
+  return_policy_reason: string;
+  ram: string;
+  storage: string;
+  processor: string;
+  display_size: string;
+  display_resolution: string;
+  plug_type: string;
+  voltage: string;
 }
 
 const INITIAL_EDIT_FORM: EditProductForm = {
@@ -58,6 +78,7 @@ const INITIAL_EDIT_FORM: EditProductForm = {
   original_price: "",
   stock_quantity: 0,
   brand: "",
+  brand_level: "entry",
   sku: "",
   main_category: "",
   subcategory: "",
@@ -65,6 +86,24 @@ const INITIAL_EDIT_FORM: EditProductForm = {
   sizes: "",
   colors: "",
   styles: "",
+  tags: "",
+  weight_kg: "",
+  length_cm: "",
+  width_cm: "",
+  height_cm: "",
+  has_warranty: false,
+  warranty_period: "",
+  warranty_unit: "months",
+  return_eligible: true,
+  return_policy_guidelines: "",
+  return_policy_reason: "",
+  ram: "",
+  storage: "",
+  processor: "",
+  display_size: "",
+  display_resolution: "",
+  plug_type: "",
+  voltage: "",
 };
 
 const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
@@ -116,6 +155,7 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
         original_price: viewProduct.original_price ? String(viewProduct.original_price) : "",
         stock_quantity: Number(viewProduct.stock_quantity) || 0,
         brand: viewProduct.brand || "",
+        brand_level: viewProduct.brand_level || "entry",
         sku: viewProduct.sku || "",
         main_category: viewProduct.main_category || viewProduct.category || "",
         subcategory: viewProduct.subcategory || "",
@@ -123,7 +163,40 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
         sizes: specAttrs?.Size || specAttrs?.size || "",
         colors: specAttrs?.Color || specAttrs?.color || "",
         styles: specAttrs?.Style || specAttrs?.style || "",
+        tags: Array.isArray(viewProduct.tags) ? viewProduct.tags.join(", ") : (viewProduct.tags || ""),
+        weight_kg: viewProduct.weight_kg ? String(viewProduct.weight_kg) : "",
+        length_cm: viewProduct.length_cm ? String(viewProduct.length_cm) : "",
+        width_cm: viewProduct.width_cm ? String(viewProduct.width_cm) : "",
+        height_cm: viewProduct.height_cm ? String(viewProduct.height_cm) : "",
+        has_warranty: Boolean(viewProduct.has_warranty),
+        warranty_period: viewProduct.warranty_period ? String(viewProduct.warranty_period) : "",
+        warranty_unit: viewProduct.warranty_unit || "months",
+        return_eligible: viewProduct.return_eligible !== undefined ? Boolean(viewProduct.return_eligible) : true,
+        return_policy_guidelines: viewProduct.return_policy_guidelines || "",
+        return_policy_reason: viewProduct.return_policy_reason || "",
+        ram: viewProduct.ram || specAttrs?.RAM || "",
+        storage: viewProduct.storage || specAttrs?.Storage || "",
+        processor: viewProduct.processor || specAttrs?.Processor || "",
+        display_size: viewProduct.display_size || specAttrs?.['Display Size'] || "",
+        display_resolution: viewProduct.display_resolution || "",
+        plug_type: viewProduct.plug_type || "",
+        voltage: viewProduct.voltage || "",
       });
+
+      // Also query product_images table to get the latest ordered gallery
+      supabase
+        .from('product_images')
+        .select('image_url, display_order')
+        .eq('product_id', viewProduct.id)
+        .order('display_order', { ascending: true })
+        .then(({ data: imgData }) => {
+          if (imgData && imgData.length > 0) {
+            const tableImgs = imgData.map((row: any) => row.image_url).filter(Boolean);
+            if (tableImgs.length > 0) {
+              setEditingImages(tableImgs);
+            }
+          }
+        });
 
       // Also query product_attributes table
       supabase
@@ -419,6 +492,10 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
         }
       };
 
+      const tagsArray = editForm.tags
+        ? editForm.tags.split(",").map(t => t.trim()).filter(Boolean)
+        : (Array.isArray(viewProduct?.tags) ? viewProduct.tags : []);
+
       const updatePayload: any = {
         name: editForm.name.trim(),
         description: editForm.description.trim(),
@@ -426,72 +503,128 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
         original_price: editForm.original_price ? Number(editForm.original_price) : null,
         stock_quantity: Number(editForm.stock_quantity) || 0,
         brand: editForm.brand.trim() || null,
+        brand_level: editForm.brand_level || "entry",
         sku: editForm.sku.trim() || null,
         main_category: editForm.main_category.trim() || null,
         category: editForm.main_category.trim() || null,
         subcategory: editForm.subcategory.trim() || null,
         sub_subcategory: editForm.sub_subcategory.trim() || null,
+        tags: tagsArray,
         main_image: mainImg,
         images: otherImgs,
-        specifications: updatedSpecs
+        specifications: updatedSpecs,
+        return_eligible: Boolean(editForm.return_eligible),
+        return_policy_guidelines: editForm.return_policy_guidelines?.trim() || null,
+        return_policy_reason: editForm.return_policy_reason?.trim() || null,
+        has_warranty: Boolean(editForm.has_warranty),
+        warranty_period: editForm.warranty_period ? parseInt(editForm.warranty_period) : null,
+        warranty_unit: editForm.warranty_unit || null,
+        weight_kg: editForm.weight_kg ? parseFloat(editForm.weight_kg) : null,
+        length_cm: editForm.length_cm ? parseFloat(editForm.length_cm) : null,
+        width_cm: editForm.width_cm ? parseFloat(editForm.width_cm) : null,
+        height_cm: editForm.height_cm ? parseFloat(editForm.height_cm) : null,
+        ram: editForm.ram?.trim() || null,
+        storage: editForm.storage?.trim() || null,
+        processor: editForm.processor?.trim() || null,
+        display_size: editForm.display_size?.trim() || null,
+        display_resolution: editForm.display_resolution?.trim() || null,
+        plug_type: editForm.plug_type || null,
+        voltage: editForm.voltage?.trim() || null,
+        updated_at: new Date().toISOString()
       };
 
       if (autoApprove) {
         updatePayload.status = 'approved';
         updatePayload.is_active = true;
+        updatePayload.rejection_reason = null;
+      } else {
+        updatePayload.status = 'pending';
+        updatePayload.is_active = false;
       }
 
       // 1. Update products table
-      const { error: pErr } = await supabase
+      const { data: updatedProductData, error: pErr } = await supabase
         .from('products')
         .update(updatePayload)
-        .eq('id', productId);
+        .eq('id', productId)
+        .select();
 
-      if (pErr) throw pErr;
+      if (pErr) {
+        console.error("Products update error:", pErr);
+        throw new Error(pErr.message || "Failed to update product details");
+      }
 
-      // 2. Update product_images table
-      await supabase.from('product_images').delete().eq('product_id', productId);
-      const imageRows = editingImages.map((url, idx) => ({
-        product_id: productId,
-        image_url: url,
-        display_order: idx,
-        is_main: idx === 0
-      }));
-      if (imageRows.length > 0) {
-        await supabase.from('product_images').insert(imageRows);
+      if (!updatedProductData || updatedProductData.length === 0) {
+        console.warn("Products update returned 0 rows. Please ensure admin permissions/RLS are configured in Supabase.");
+      }
+
+      // 2. Update product_images table (sync secondary table)
+      try {
+        const { error: delImgErr } = await supabase.from('product_images').delete().eq('product_id', productId);
+        if (delImgErr) console.warn("product_images delete error:", delImgErr.message);
+
+        const imageRows = editingImages.map((url, idx) => ({
+          product_id: productId,
+          image_url: url,
+          display_order: idx,
+          is_main: idx === 0,
+          is_main_image: idx === 0,
+          image_description: `Image ${idx + 1}`
+        }));
+        if (imageRows.length > 0) {
+          const { error: insImgErr } = await supabase.from('product_images').insert(imageRows);
+          if (insImgErr) console.warn("product_images insert error:", insImgErr.message);
+        }
+      } catch (imgError: any) {
+        console.warn("Sync product_images table warning:", imgError?.message);
       }
 
       // 3. Update product_attributes table (Sizes, Colors, Styles)
-      await supabase.from('product_attributes').delete().eq('product_id', productId);
-      const attributeRows: any[] = [];
-      if (editForm.sizes.trim()) {
-        attributeRows.push({ product_id: productId, attribute_name: 'Size', attribute_value: editForm.sizes.trim() });
-      }
-      if (editForm.colors.trim()) {
-        attributeRows.push({ product_id: productId, attribute_name: 'Color', attribute_value: editForm.colors.trim() });
-      }
-      if (editForm.styles.trim()) {
-        attributeRows.push({ product_id: productId, attribute_name: 'Style', attribute_value: editForm.styles.trim() });
-      }
-      if (attributeRows.length > 0) {
-        await supabase.from('product_attributes').insert(attributeRows);
+      try {
+        const { error: delAttrErr } = await supabase.from('product_attributes').delete().eq('product_id', productId);
+        if (delAttrErr) console.warn("product_attributes delete error:", delAttrErr.message);
+
+        const attributeRows: any[] = [];
+        if (editForm.sizes.trim()) {
+          attributeRows.push({ product_id: productId, attribute_name: 'Size', attribute_value: editForm.sizes.trim() });
+        }
+        if (editForm.colors.trim()) {
+          attributeRows.push({ product_id: productId, attribute_name: 'Color', attribute_value: editForm.colors.trim() });
+        }
+        if (editForm.styles.trim()) {
+          attributeRows.push({ product_id: productId, attribute_name: 'Style', attribute_value: editForm.styles.trim() });
+        }
+        if (attributeRows.length > 0) {
+          const { error: insAttrErr } = await supabase.from('product_attributes').insert(attributeRows);
+          if (insAttrErr) console.warn("product_attributes insert error:", insAttrErr.message);
+        }
+      } catch (attrError: any) {
+        console.warn("Sync product_attributes table warning:", attrError?.message);
       }
 
-      // 4. Send approval notification if autoApprove is selected
-      if (autoApprove && viewProduct?.vendor_id) {
-        await supabase.from('notifications').insert({
-          product_id: productId,
-          vendor_id: viewProduct.vendor_id,
-          type: 'product_approved',
-          message: `Your product "${editForm.name.trim()}" has been approved and is now live!`
-        });
+      // 4. If auto-approving, trigger image migration to Supabase storage & vendor notification
+      if (autoApprove) {
+        try {
+          await ImageMigrationService.migrateProductImages(productId);
+        } catch (migErr) {
+          console.error("Migration error on auto-approve:", migErr);
+        }
+
+        if (viewProduct?.vendor_id) {
+          await supabase.from('notifications').insert({
+            product_id: productId,
+            vendor_id: viewProduct.vendor_id,
+            type: 'product_approved',
+            message: `Your product "${editForm.name.trim()}" has been approved and is now live!`
+          });
+        }
       }
 
       toast({ 
-        title: autoApprove ? "Product Approved & Live!" : "Changes Saved Successfully", 
+        title: autoApprove ? "Product Saved & Approved!" : "Changes Saved (Pending)", 
         description: autoApprove 
-          ? "The product was updated and approved for customer purchase." 
-          : "Product details and photos have been updated in database." 
+          ? `"${editForm.name.trim()}" has been saved and is now live for customers!` 
+          : `All updates and photos for "${editForm.name.trim()}" were saved to the database and kept pending approval.` 
       });
       
       // Update local state and table list
@@ -858,6 +991,27 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
                     />
                   </div>
 
+                  {/* Brand Level / Tier */}
+                  <div>
+                    <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                      Brand Tier / Positioning
+                    </Label>
+                    <Select
+                      value={editForm.brand_level || "entry"}
+                      onValueChange={(val) => setEditForm(prev => ({ ...prev, brand_level: val }))}
+                    >
+                      <SelectTrigger className="mt-1 text-xs">
+                        <SelectValue placeholder="Select Brand Tier" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="entry" className="text-xs">Entry / Affordable</SelectItem>
+                        <SelectItem value="mid" className="text-xs">Mid-Range</SelectItem>
+                        <SelectItem value="premium" className="text-xs">Premium</SelectItem>
+                        <SelectItem value="luxury" className="text-xs">Luxury / Designer</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
                   {/* SKU / Barcode */}
                   <div>
                     <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
@@ -871,13 +1025,27 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
                     />
                   </div>
 
-                  {/* Vendor Info (Read-only reference) */}
+                  {/* Search Tags */}
                   <div>
+                    <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                      Search Tags (Comma-separated)
+                    </Label>
+                    <Input
+                      value={editForm.tags}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, tags: e.target.value }))}
+                      placeholder="e.g. fashion, summer, cotton, stylish"
+                      className="mt-1 text-xs"
+                    />
+                  </div>
+
+                  {/* Vendor Info (Read-only reference) */}
+                  <div className="md:col-span-2">
                     <Label className="text-xs font-medium text-slate-500">
                       Vendor / Partner
                     </Label>
-                    <div className="mt-1 p-2 bg-slate-100 dark:bg-slate-800 rounded-md text-xs text-slate-700 dark:text-slate-300">
-                      {viewProduct.profiles?.company || `${viewProduct.profiles?.first_name || ''} ${viewProduct.profiles?.last_name || ''}`} ({viewProduct.profiles?.email || 'Vendor'})
+                    <div className="mt-1 p-2 bg-slate-100 dark:bg-slate-800 rounded-md text-xs text-slate-700 dark:text-slate-300 flex items-center justify-between">
+                      <span>{viewProduct.profiles?.company || `${viewProduct.profiles?.first_name || ''} ${viewProduct.profiles?.last_name || ''}`} ({viewProduct.profiles?.email || 'Vendor'})</span>
+                      <Badge variant="outline" className="text-[10px]">Vendor ID: {viewProduct.vendor_id?.slice(0, 8)}...</Badge>
                     </div>
                   </div>
                 </div>
@@ -1010,7 +1178,218 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
                 </div>
               </div>
 
-              {/* SECTION 5: Description */}
+              {/* SECTION 5: Package Dimensions & Weight */}
+              <div className="space-y-4">
+                <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1.5 border-b pb-2">
+                  <Package className="w-4 h-4 text-orange-500" />
+                  Shipping & Package Dimensions (Optional)
+                </h4>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                  <div>
+                    <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">Weight (kg)</Label>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      value={editForm.weight_kg}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, weight_kg: e.target.value }))}
+                      placeholder="e.g. 0.5"
+                      className="mt-1 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">Length (cm)</Label>
+                    <Input
+                      type="number"
+                      step="0.1"
+                      value={editForm.length_cm}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, length_cm: e.target.value }))}
+                      placeholder="e.g. 20"
+                      className="mt-1 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">Width (cm)</Label>
+                    <Input
+                      type="number"
+                      step="0.1"
+                      value={editForm.width_cm}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, width_cm: e.target.value }))}
+                      placeholder="e.g. 15"
+                      className="mt-1 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">Height (cm)</Label>
+                    <Input
+                      type="number"
+                      step="0.1"
+                      value={editForm.height_cm}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, height_cm: e.target.value }))}
+                      placeholder="e.g. 5"
+                      className="mt-1 text-xs"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* SECTION 6: Warranty & Return Policy */}
+              <div className="space-y-4">
+                <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1.5 border-b pb-2">
+                  <Sparkles className="w-4 h-4 text-orange-500" />
+                  Warranty & Return Policy
+                </h4>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Warranty */}
+                  <div className="p-3 border rounded-lg bg-slate-50/50 dark:bg-slate-800/40 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-xs font-semibold cursor-pointer">Warranty Offered</Label>
+                      <Switch
+                        checked={editForm.has_warranty}
+                        onCheckedChange={(checked) => setEditForm(prev => ({ ...prev, has_warranty: checked }))}
+                      />
+                    </div>
+                    {editForm.has_warranty && (
+                      <div className="grid grid-cols-2 gap-2 pt-1">
+                        <div>
+                          <Label className="text-[11px] text-muted-foreground">Duration</Label>
+                          <Input
+                            type="number"
+                            value={editForm.warranty_period}
+                            onChange={(e) => setEditForm(prev => ({ ...prev, warranty_period: e.target.value }))}
+                            placeholder="e.g. 12"
+                            className="mt-1 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <Label className="text-[11px] text-muted-foreground">Unit</Label>
+                          <Select
+                            value={editForm.warranty_unit || "months"}
+                            onValueChange={(val: any) => setEditForm(prev => ({ ...prev, warranty_unit: val }))}
+                          >
+                            <SelectTrigger className="mt-1 text-xs">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="months" className="text-xs">Months</SelectItem>
+                              <SelectItem value="years" className="text-xs">Years</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Return Policy */}
+                  <div className="p-3 border rounded-lg bg-slate-50/50 dark:bg-slate-800/40 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-xs font-semibold cursor-pointer">Eligible for Returns</Label>
+                      <Switch
+                        checked={editForm.return_eligible}
+                        onCheckedChange={(checked) => setEditForm(prev => ({ ...prev, return_eligible: checked }))}
+                      />
+                    </div>
+                    {editForm.return_eligible ? (
+                      <div>
+                        <Label className="text-[11px] text-muted-foreground">Return Policy Guidelines (Optional)</Label>
+                        <Input
+                          value={editForm.return_policy_guidelines}
+                          onChange={(e) => setEditForm(prev => ({ ...prev, return_policy_guidelines: e.target.value }))}
+                          placeholder="e.g. 7-day hassle-free returns with original tags"
+                          className="mt-1 text-xs"
+                        />
+                      </div>
+                    ) : (
+                      <div>
+                        <Label className="text-[11px] text-muted-foreground">Non-Returnable Reason</Label>
+                        <Input
+                          value={editForm.return_policy_reason}
+                          onChange={(e) => setEditForm(prev => ({ ...prev, return_policy_reason: e.target.value }))}
+                          placeholder="e.g. Intimates / Personal hygiene product"
+                          className="mt-1 text-xs"
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* SECTION 7: Electronics Specifications (If applicable) */}
+              <div className="space-y-4">
+                <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1.5 border-b pb-2">
+                  <Sparkles className="w-4 h-4 text-orange-500" />
+                  Electronics / Technical Specifications (Optional)
+                </h4>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div>
+                    <Label className="text-[11px] text-slate-700 dark:text-slate-300">RAM</Label>
+                    <Input
+                      value={editForm.ram}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, ram: e.target.value }))}
+                      placeholder="e.g. 8GB"
+                      className="mt-1 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-[11px] text-slate-700 dark:text-slate-300">Storage</Label>
+                    <Input
+                      value={editForm.storage}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, storage: e.target.value }))}
+                      placeholder="e.g. 256GB SSD"
+                      className="mt-1 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-[11px] text-slate-700 dark:text-slate-300">Processor</Label>
+                    <Input
+                      value={editForm.processor}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, processor: e.target.value }))}
+                      placeholder="e.g. Intel Core i7 / M2"
+                      className="mt-1 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-[11px] text-slate-700 dark:text-slate-300">Display Size</Label>
+                    <Input
+                      value={editForm.display_size}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, display_size: e.target.value }))}
+                      placeholder="e.g. 6.7 inch"
+                      className="mt-1 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-[11px] text-slate-700 dark:text-slate-300">Resolution</Label>
+                    <Input
+                      value={editForm.display_resolution}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, display_resolution: e.target.value }))}
+                      placeholder="e.g. 1080 x 2400"
+                      className="mt-1 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-[11px] text-slate-700 dark:text-slate-300">Plug Type</Label>
+                    <Input
+                      value={editForm.plug_type}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, plug_type: e.target.value }))}
+                      placeholder="e.g. UK 3-Pin / Type G"
+                      className="mt-1 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-[11px] text-slate-700 dark:text-slate-300">Voltage</Label>
+                    <Input
+                      value={editForm.voltage}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, voltage: e.target.value }))}
+                      placeholder="e.g. 220-240V"
+                      className="mt-1 text-xs"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* SECTION 8: Description */}
               <div className="space-y-2">
                 <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
                   Product Description *

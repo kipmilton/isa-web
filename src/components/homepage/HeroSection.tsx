@@ -201,12 +201,6 @@ export default function HeroSection({
                 subtitle=""
               />
             </div>
-
-            {/* Origin & Trust Statement */}
-            <div className="mt-4 flex items-center gap-2 text-xs sm:text-sm font-medium text-[#64748b]">
-              <span className="text-lg leading-none">🇰🇪</span>
-              <span>Developed in Kenya · Built for African shoppers</span>
-            </div>
           </div>
 
           {/* ======================================================== */}
@@ -247,10 +241,10 @@ export default function HeroSection({
 
               {/* Chat Message Stream */}
               <div className="space-y-2.5 bg-[#fffdfa] px-3.5 py-3">
-                {/* 1. Sophia message (No avatar photo - ONLY name label) */}
+                {/* 1. You message (No avatar photo - ONLY name label) */}
                 <div className="flex flex-col items-end">
                   <div className="mb-0.5 text-[10px] sm:text-[11px] font-semibold text-[#8a6110] pr-1">
-                    Sophia
+                    You
                   </div>
                   <div className="max-w-[88%] rounded-2xl rounded-tr-xs bg-[#f0edfa] px-3 py-2 text-[11px] sm:text-xs leading-relaxed text-[#2c3345] shadow-2xs">
                     I'm looking for stylish fashion for myself.
@@ -270,7 +264,7 @@ export default function HeroSection({
                       MyPlug
                     </div>
                     <div className="rounded-2xl rounded-tl-xs bg-[#f1f5f9] px-3 py-2 text-[11px] sm:text-xs leading-relaxed text-[#334155]">
-                      Great! I've got you, Sophia. 😊 What's your style vibe? Casual, chic, sporty, or something else?
+                      Great! I've got you. 😊 What's your style vibe? Casual, chic, sporty, or something else?
                     </div>
                     <div className="mt-0.5 text-[9px] text-gray-400">
                       10:25 AM
@@ -278,10 +272,10 @@ export default function HeroSection({
                   </div>
                 </div>
 
-                {/* 3. Sophia message (No avatar photo - ONLY name label) */}
+                {/* 3. You message (No avatar photo - ONLY name label) */}
                 <div className="flex flex-col items-end">
                   <div className="mb-0.5 text-[10px] sm:text-[11px] font-semibold text-[#8a6110] pr-1">
-                    Sophia
+                    You
                   </div>
                   <div className="max-w-[88%] rounded-2xl rounded-tr-xs bg-[#f0edfa] px-3 py-2 text-[11px] sm:text-xs leading-relaxed text-[#2c3345] shadow-2xs">
                     Chic & casual. I love dresses, tops and nice accessories.

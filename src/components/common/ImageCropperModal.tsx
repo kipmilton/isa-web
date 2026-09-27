@@ -223,8 +223,8 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && !processing && onClose()}>
-      <DialogContent className="max-w-md sm:max-w-lg p-0 overflow-hidden bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-2xl z-[9999]">
-        <DialogHeader className="p-4 border-b border-slate-200 dark:border-slate-800">
+      <DialogContent className="w-[95vw] sm:w-full max-w-md sm:max-w-lg p-0 overflow-hidden bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-2xl z-[9999] max-h-[92vh] flex flex-col rounded-2xl">
+        <DialogHeader className="p-3.5 sm:p-4 border-b border-slate-200 dark:border-slate-800 shrink-0">
           <div className="flex items-center justify-between">
             <DialogTitle className="text-base font-semibold text-slate-800 dark:text-slate-100 flex items-center gap-2">
               <Crop className="w-5 h-5 text-orange-500" />
@@ -236,7 +236,7 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
           </p>
         </DialogHeader>
 
-        <div className="p-4 space-y-4">
+        <div className="p-3.5 sm:p-4 space-y-3.5 overflow-y-auto flex-1">
           {/* Aspect Ratio Selector */}
           <div className="flex items-center justify-between bg-slate-100 dark:bg-slate-800/80 p-1.5 rounded-lg">
             <span className="text-xs font-medium text-slate-600 dark:text-slate-300 ml-2">Crop Shape:</span>
@@ -263,7 +263,7 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
           </div>
 
           {/* Interactive Crop Viewport */}
-          <div className="flex items-center justify-center bg-slate-950/90 rounded-xl p-3 overflow-hidden">
+          <div className="flex items-center justify-center bg-slate-950/90 rounded-xl p-2.5 sm:p-3 overflow-hidden">
             <div
               ref={containerRef}
               onMouseDown={handleMouseDown}
@@ -275,7 +275,7 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
               onTouchEnd={handleTouchEnd}
               onWheel={handleWheel}
               className={`relative overflow-hidden cursor-grab active:cursor-grabbing border-2 border-orange-500/80 rounded-lg shadow-inner bg-slate-900 transition-all ${
-                selectedRatio === '1:1' ? 'w-64 h-64 sm:w-72 sm:h-72' : 'w-60 h-75 sm:w-68 sm:h-85'
+                selectedRatio === '1:1' ? 'w-56 h-56 sm:w-64 sm:h-64' : 'w-48 h-60 sm:w-56 sm:h-70'
               }`}
             >
               {/* Overlay grid lines */}
@@ -341,7 +341,7 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
           </div>
         </div>
 
-        <DialogFooter className="p-4 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2">
+        <DialogFooter className="p-3.5 sm:p-4 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2 shrink-0">
           <Button
             type="button"
             variant="outline"

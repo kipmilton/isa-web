@@ -329,9 +329,6 @@ const ImageUpload = ({
             <p className="text-sm text-gray-600">
               Drag and drop images here, or click to browse
             </p>
-            <p className="text-xs text-blue-600 font-medium mt-1">
-              ✨ Interactive Image Cropper included: Center product in 1:1 Square or 4:5 Portrait
-            </p>
             <p className="text-xs text-gray-500 mt-1">
               {images.length}/{maxImages} images uploaded
             </p>

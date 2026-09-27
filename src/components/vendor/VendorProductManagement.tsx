@@ -17,7 +17,18 @@ import {
   Search, 
   Package, 
   Loader2,
-  AlertCircle
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  Sparkles,
+  Info,
+  ShieldCheck,
+  Truck,
+  RotateCcw,
+  Tag,
+  DollarSign
 } from "lucide-react";
 import { Product, ProductAttribute, ProductImage } from "@/types/product";
 import { ProductService } from "@/services/productService";
@@ -42,6 +53,7 @@ interface ProductFormData {
   original_price?: number;
   category: string;
   subcategory?: string;
+  sub_subcategory?: string;
   brand?: string;
   brand_level?: "entry" | "medium" | "high";
   stock_quantity: number;
@@ -246,180 +258,11 @@ export const CATEGORY_TREE: CategoryNode[] = [
         sub: [
           { name: "Camping" }, { name: "Hiking" }, { name: "Cycling" }
         ] 
-      },
-      { 
-        name: "Water Sports", 
-        sub: [
-          { name: "Swimming" }, { name: "Fishing" }
-        ] 
       }
     ] 
   },
   { 
-    name: "Books & Media", 
-    sub: [
-      { 
-        name: "Books", 
-        sub: [
-          { name: "Fiction" }, { name: "Non-Fiction" }, { name: "Academic" }, { name: "Children's Books" }
-        ] 
-      },
-      { 
-        name: "Music", 
-        sub: [
-          { name: "CDs" }, { name: "Vinyl Records" }
-        ] 
-      },
-      { 
-        name: "Movies & TV", 
-        sub: [
-          { name: "DVDs" }, { name: "Blu-rays" }
-        ] 
-      },
-      { 
-        name: "Gaming", 
-        sub: [
-          { name: "Video Games" }, { name: "Board Games" }
-        ] 
-      }
-    ] 
-  },
-  { 
-    name: "Toys & Games", 
-    sub: [
-      { 
-        name: "Educational Toys", 
-        sub: [
-          { name: "STEM Toys" }, { name: "Learning Toys" }
-        ] 
-      },
-      { 
-        name: "Action Figures", 
-        sub: [
-          { name: "Superheroes" }, { name: "Anime & Manga" }
-        ] 
-      },
-      { 
-        name: "Dolls", 
-        sub: [
-          { name: "Fashion Dolls" }, { name: "Baby Dolls" }
-        ] 
-      },
-      { 
-        name: "Building Sets", 
-        sub: [
-          { name: "LEGO" }, { name: "Other Building Sets" }
-        ] 
-      },
-      { 
-        name: "Arts & Crafts", 
-        sub: [
-          { name: "Drawing & Painting" }, { name: "Craft Kits" }
-        ] 
-      },
-      { 
-        name: "Outdoor Toys", 
-        sub: [
-          { name: "Ride-On Toys" }, { name: "Play Equipment" }
-        ] 
-      }
-    ] 
-  },
-  { 
-    name: "Health & Wellness", 
-    sub: [
-      { 
-        name: "Vitamins & Supplements", 
-        sub: [
-          { name: "Multivitamins" }, { name: "Protein Supplements" }, { name: "Herbal Supplements" }
-        ] 
-      },
-      { 
-        name: "Medical Devices", 
-        sub: [
-          { name: "Blood Pressure Monitors" }, { name: "Thermometers" }, { name: "First Aid" }
-        ] 
-      },
-      { 
-        name: "Fitness Equipment", 
-        sub: [
-          { name: "Cardio Equipment" }, { name: "Strength Training" }, { name: "Yoga Equipment" }
-        ] 
-      },
-      { 
-        name: "Personal Care", 
-        sub: [
-          { name: "Hair Removal" }, { name: "Oral Care" }, { name: "Skin Care" }
-        ] 
-      }
-    ] 
-  },
-  { 
-    name: "Baby & Kids", 
-    sub: [
-      { 
-        name: "Baby Clothing", 
-        sub: [
-          { name: "Newborn (0-3 months)" }, { name: "3-6 months" }, { name: "6-12 months" }, { name: "12-24 months" }
-        ] 
-      },
-      { 
-        name: "Kids Clothing", 
-        sub: [
-          { name: "Boys (2-8 years)" }, { name: "Girls (2-8 years)" }, { name: "Boys (8-16 years)" }, { name: "Girls (8-16 years)" }
-        ] 
-      },
-      { 
-        name: "Baby Care", 
-        sub: [
-          { name: "Diapers & Wipes" }, { name: "Baby Food" }, { name: "Baby Bath & Skincare" }
-        ] 
-      },
-      { 
-        name: "Baby Gear", 
-        sub: [
-          { name: "Strollers" }, { name: "Car Seats" }, { name: "High Chairs" }
-        ] 
-      },
-      { 
-        name: "Toys", 
-        sub: [
-          { name: "Baby Toys" }, { name: "Educational Toys" }, { name: "Outdoor Toys" }
-        ] 
-      }
-    ] 
-  },
-  { 
-    name: "Pet Supplies", 
-    sub: [
-      { 
-        name: "Dogs", 
-        sub: [
-          { name: "Food" }, { name: "Toys" }, { name: "Grooming" }, { name: "Health & Care" }
-        ] 
-      },
-      { 
-        name: "Cats", 
-        sub: [
-          { name: "Food" }, { name: "Toys" }, { name: "Grooming" }, { name: "Health & Care" }
-        ] 
-      },
-      { 
-        name: "Other Pets", 
-        sub: [
-          { name: "Birds" }, { name: "Fish" }, { name: "Small Animals" }
-        ] 
-      },
-      { 
-        name: "Pet Accessories", 
-        sub: [
-          { name: "Beds & Furniture" }, { name: "Collars & Leashes" }, { name: "Carriers & Travel" }
-        ] 
-      }
-    ] 
-  },
-  { 
-    name: "Beauty & Personal Care", 
+    name: "Health & Beauty", 
     sub: [
       { 
         name: "Skincare", 
@@ -428,21 +271,15 @@ export const CATEGORY_TREE: CategoryNode[] = [
         ] 
       },
       { 
+        name: "Haircare", 
+        sub: [
+          { name: "Shampoo & Conditioner" }, { name: "Styling" }, { name: "Hair Treatments" }
+        ] 
+      },
+      { 
         name: "Makeup", 
         sub: [
-          { name: "Face Makeup" }, { name: "Eye Makeup" }, { name: "Lip Makeup" }
-        ] 
-      },
-      { 
-        name: "Hair Care", 
-        sub: [
-          { name: "Shampoo & Conditioner" }, { name: "Hair Styling" }, { name: "Hair Accessories" }
-        ] 
-      },
-      { 
-        name: "Fragrances", 
-        sub: [
-          { name: "Men's Fragrances" }, { name: "Women's Fragrances" }
+          { name: "Face" }, { name: "Eyes" }, { name: "Lips" }
         ] 
       },
       { 
@@ -554,6 +391,15 @@ export const CATEGORY_TREE: CategoryNode[] = [
   }
 ];
 
+const FORM_STEPS = [
+  { id: 0, label: "Basics", sub: "Name & description" },
+  { id: 1, label: "Category", sub: "Tags & placement" },
+  { id: 2, label: "Images", sub: "Photos" },
+  { id: 3, label: "Pricing", sub: "Price & stock" },
+  { id: 4, label: "Shipping", sub: "Delivery & returns" },
+  { id: 5, label: "Review", sub: "Publish" },
+];
+
 const INITIAL_FORM_STATE: ProductFormData = {
   name: "",
   description: "",
@@ -561,6 +407,7 @@ const INITIAL_FORM_STATE: ProductFormData = {
   original_price: undefined,
   category: "",
   subcategory: "",
+  sub_subcategory: "",
   brand: "",
   brand_level: "entry",
   stock_quantity: 0,
@@ -612,6 +459,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
   const [statusFilter, setStatusFilter] = useState('All');
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [currentStep, setCurrentStep] = useState<number>(0);
   
   const { toast } = useToast();
   const { triggerConfetti } = useConfetti();
@@ -630,6 +478,10 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
   const [commissionInfo, setCommissionInfo] = useState<CommissionInfo | null>(null);
   const [banReasonDialogOpen, setBanReasonDialogOpen] = useState(false);
   const [banReasonText, setBanReasonText] = useState("");
+
+  const formatPrice = (price: number) => {
+    return `KSh ${price.toLocaleString()}`;
+  };
 
   const formatMoneyValue = (value?: number | null) => (typeof value === "number" ? value : 0).toFixed(2);
 
@@ -699,10 +551,12 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
     setProductAttributes([]);
     setProductImages([]);
     setCommissionInfo(null);
+    setCurrentStep(0);
   };
 
   const handleEdit = (product: Product) => {
     setEditingProduct(product);
+    setCurrentStep(0);
 
     // Normalize images from product
     let initialImages: string[] = [];
@@ -740,6 +594,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
       original_price: product.original_price || undefined,
       category: product.category || "",
       subcategory: product.subcategory || "",
+      sub_subcategory: product.sub_subcategory || "",
       brand: product.brand || "",
       brand_level: (product.brand_level as any) || "entry",
       stock_quantity: product.stock_quantity || 0,
@@ -968,43 +823,89 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
     });
   };
 
+  // Step validation
+  const validateStep = (stepIndex: number): boolean => {
+    if (stepIndex === 0) {
+      if (!formData.name.trim()) {
+        toast({
+          title: "Product Name Required",
+          description: "Please enter a product name to continue.",
+          variant: "destructive"
+        });
+        return false;
+      }
+    } else if (stepIndex === 1) {
+      if (!mainCategory) {
+        toast({
+          title: "Category Required",
+          description: "Please select a main category to continue.",
+          variant: "destructive"
+        });
+        return false;
+      }
+    } else if (stepIndex === 2) {
+      if (!formData.images || formData.images.length < 3) {
+        toast({
+          title: "3 Images Required",
+          description: `Please upload at least 3 images (currently ${formData.images?.length || 0}/3).`,
+          variant: "destructive"
+        });
+        return false;
+      }
+    } else if (stepIndex === 3) {
+      if (!formData.price || formData.price <= 0) {
+        toast({
+          title: "Valid Price Required",
+          description: "Please enter a valid selling price.",
+          variant: "destructive"
+        });
+        return false;
+      }
+      if (formData.stock_quantity === undefined || formData.stock_quantity < 0) {
+        toast({
+          title: "Stock Required",
+          description: "Please specify your stock quantity.",
+          variant: "destructive"
+        });
+        return false;
+      }
+    }
+    return true;
+  };
+
+  const handleNextStep = () => {
+    if (validateStep(currentStep)) {
+      if (currentStep < FORM_STEPS.length - 1) {
+        setCurrentStep(prev => prev + 1);
+      }
+    }
+  };
+
+  const handlePrevStep = () => {
+    if (currentStep > 0) {
+      setCurrentStep(prev => prev - 1);
+    }
+  };
+
+  const handleStepClick = (stepIndex: number) => {
+    // If skipping forward, validate current step
+    if (stepIndex > currentStep) {
+      for (let s = currentStep; s < stepIndex; s++) {
+        if (!validateStep(s)) return;
+      }
+    }
+    setCurrentStep(stepIndex);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!formData.name.trim()) {
-      toast({
-        title: "Missing Name",
-        description: "Please provide a product name",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    if (!mainCategory) {
-      toast({
-        title: "Missing Category",
-        description: "Please select a main category",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    if (!formData.price || formData.price <= 0) {
-      toast({
-        title: "Invalid Price",
-        description: "Please enter a valid selling price",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    if (!formData.images || formData.images.length < 3) {
-      toast({
-        title: "Images Required",
-        description: "Please upload at least 3 product images",
-        variant: "destructive"
-      });
-      return;
+    // Validate all core steps
+    for (let s = 0; s < 4; s++) {
+      if (!validateStep(s)) {
+        setCurrentStep(s);
+        return;
+      }
     }
 
     setSubmitting(true);
@@ -1098,62 +999,57 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
         if (result.error) throw new Error(result.error.message);
         productId = result.data[0]?.id;
         
-        triggerConfetti({
-          duration: 3500,
-          particleCount: 100,
-          colors: ['#4B5563', '#9CA3AF', '#D1D5DB', '#F3F4F6', '#111827']
-        });
+        // Trigger celebration confetti on creation
+        triggerConfetti();
 
         toast({
           title: "Product Created",
-          description: "Your product has been submitted for review"
+          description: "Your product has been submitted for approval"
         });
       }
 
-      if (mainCategory !== 'Electronics' && productId) {
-        await ProductService.updateProductAttributes(productId, productAttributes);
-      }
-
-      if (orderedImages.length > 0 && productId) {
-        const syncImages = orderedImages.map((url, index) => ({
-          image_url: url,
-          image_description: `Image ${index + 1}`,
-          display_order: index,
-          is_main_image: index === 0 || url === validMainImage
-        }));
-        await ProductService.updateProductImages(productId, syncImages);
-      }
-
-      setProducts(prev => prev.map(p => {
-        if (p.id === productId) {
-          return {
-            ...p,
-            ...productData,
-            main_image: validMainImage,
-            images: orderedImages,
-            product_images: orderedImages.map((url, idx) => ({
-              id: `sync-${idx}`,
-              product_id: productId,
-              image_url: url,
-              is_main_image: idx === 0 || url === validMainImage,
-              display_order: idx,
-              image_description: `Image ${idx + 1}`
-            }))
-          };
+      // Handle product attributes (variations)
+      if (productAttributes.length > 0 && productId) {
+        try {
+          await ProductService.deleteProductAttributes(productId);
+          const attributesToCreate = productAttributes.map(attr => ({
+            ...attr,
+            product_id: productId
+          }));
+          await ProductService.createProductAttributes(attributesToCreate);
+        } catch (attrError) {
+          console.error("Error saving product attributes:", attrError);
         }
-        return p;
-      }));
+      }
 
-      setShowAddDialog(false);
-      setEditingProduct(null);
-      resetForm();
-      fetchProducts();
-      fetchProducts();
+      // Handle product images in product_images table
+      if (productId && orderedImages.length > 0) {
+        try {
+          await ProductService.deleteProductImages(productId);
+          const imagesToCreate = orderedImages.map((imageUrl, idx) => ({
+            product_id: productId,
+            image_url: imageUrl,
+            image_description: `Image ${idx + 1}`,
+            display_order: idx,
+            is_main_image: idx === 0
+          }));
+          await ProductService.createProductImages(imagesToCreate);
+        } catch (imgError) {
+          console.error("Error syncing product_images table:", imgError);
+        }
+      }
 
       if (isFullPage) {
         navigate('/vendor-dashboard?section=products');
+      } else {
+        setShowAddDialog(false);
+        setEditingProduct(null);
+        resetForm();
       }
+      
+      fetchProducts();
     } catch (error) {
+      console.error("Error saving product:", error);
       toast({
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to save product",
@@ -1165,691 +1061,928 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
   };
 
   const filteredProducts = products.filter(product => {
-    const matchesSearch = product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         product.description?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         product.brand?.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesSearch = (product.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         (product.brand || '').toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCategory = selectedCategory === "All" || product.category === selectedCategory;
     const matchesStatus = statusFilter === 'All' || product.status === statusFilter;
     return matchesSearch && matchesCategory && matchesStatus;
   });
 
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('en-KE', {
-      style: 'currency',
-      currency: 'KES',
-      currencyDisplay: 'symbol',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(price).replace('KSh', 'Ksh');
-  };
+  const discountPercent = (formData.original_price && formData.original_price > formData.price && formData.price > 0)
+    ? Math.round(((formData.original_price - formData.price) / formData.original_price) * 100)
+    : 0;
 
-  const renderProductForm = () => (
-    <form onSubmit={handleSubmit} className="space-y-8">
-      {/* 1. Basic Information */}
-      <div className="space-y-4">
-        <div>
-          <h3 className="text-base font-semibold text-gray-900">Basic Information</h3>
-          <p className="text-xs text-gray-500">Provide the primary name, brand, and details for your item</p>
-        </div>
+  // Step-by-Step Modern UI Renderer
+  const renderProductWizard = () => (
+    <form onSubmit={handleSubmit} className="w-full">
+      <div className="grid grid-cols-1 md:grid-cols-[220px_1fr] gap-6 lg:gap-8 items-start">
+        
+        {/* ================= LEFT RAIL: STEP TIMELINE ================= */}
+        <nav className="sticky top-4 hidden md:flex flex-col select-none" aria-label="Form steps">
+          {FORM_STEPS.map((step, idx) => {
+            const isCurrent = currentStep === idx;
+            const isDone = idx < currentStep;
+            return (
+              <div key={step.id} className="flex flex-col">
+                <button
+                  type="button"
+                  onClick={() => handleStepClick(idx)}
+                  className={`flex items-start gap-3 py-2 text-left transition-all duration-150 rounded-lg px-2 hover:bg-slate-100/70 dark:hover:bg-slate-800/50 ${
+                    isCurrent ? "text-slate-900 dark:text-white font-semibold" : "text-slate-500 dark:text-slate-400"
+                  }`}
+                  aria-current={isCurrent}
+                >
+                  <span 
+                    className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold flex-shrink-0 mt-0.5 transition-all ${
+                      isCurrent
+                        ? "bg-orange-600 text-white shadow-sm ring-2 ring-orange-200 dark:ring-orange-950"
+                        : isDone
+                        ? "border-1.5 border-orange-600 text-orange-600 bg-orange-50/50 dark:bg-orange-950/30"
+                        : "border border-slate-300 dark:border-slate-700 text-slate-400"
+                    }`}
+                  >
+                    {isDone ? <Check className="w-3.5 h-3.5 stroke-[2.5]" /> : idx + 1}
+                  </span>
+                  <div>
+                    <span className="text-sm block leading-tight">{step.label}</span>
+                    <span className="text-[11px] text-slate-400 dark:text-slate-500 block leading-tight mt-0.5 font-normal">
+                      {step.sub}
+                    </span>
+                  </div>
+                </button>
+                {idx < FORM_STEPS.length - 1 && (
+                  <div className="w-[1.5px] h-3.5 bg-slate-200 dark:bg-slate-700 ml-5 my-0.5" />
+                )}
+              </div>
+            );
+          })}
+        </nav>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <Label htmlFor="name" className="text-sm font-medium">Product Name *</Label>
-            <Input
-              id="name"
-              value={formData.name}
-              onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-              placeholder="e.g. Wireless Noise-Cancelling Headphones"
-              required
-              className="mt-1"
-            />
-          </div>
-          <div>
-            <Label htmlFor="brand" className="text-sm font-medium">Brand Name</Label>
-            <Input
-              id="brand"
-              value={formData.brand}
-              onChange={(e) => setFormData(prev => ({ ...prev, brand: e.target.value }))}
-              placeholder="e.g. Sony, Generic, In-House"
-              className="mt-1"
-            />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <Label htmlFor="brand_level" className="text-sm font-medium">Brand Tier</Label>
-            <Select 
-              value={formData.brand_level || "entry"} 
-              onValueChange={(value: "entry" | "medium" | "high") => setFormData(prev => ({ ...prev, brand_level: value }))}
-            >
-              <SelectTrigger className="mt-1">
-                <SelectValue placeholder="Select tier" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="entry">Budget / Entry Level</SelectItem>
-                <SelectItem value="medium">Mid-Range Quality</SelectItem>
-                <SelectItem value="high">Premium / High-End</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-
-        <div>
-          <Label htmlFor="description" className="text-sm font-medium">Product Description</Label>
-          <Textarea
-            id="description"
-            value={formData.description}
-            onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-            placeholder="Describe key features, specs, materials, and condition..."
-            rows={4}
-            className="mt-1"
-          />
-        </div>
-      </div>
-
-      <div className="border-t border-gray-200" />
-
-      {/* 2. Category & Specifications */}
-      <div className="space-y-4">
-        <div>
-          <h3 className="text-base font-semibold text-gray-900">Category & Specifications</h3>
-          <p className="text-xs text-gray-500">Categorize your product accurately to ensure customers find it</p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div>
-            <Label className="text-sm font-medium">Main Category *</Label>
-            <Select 
-              value={mainCategory} 
-              onValueChange={(value) => {
-                setMainCategory(value);
-                setSubCategory("");
-                setSubSubCategory("");
-                setFormData(prev => ({ ...prev, category: value }));
-              }}
-            >
-              <SelectTrigger className="mt-1">
-                <SelectValue placeholder="Select Category" />
-              </SelectTrigger>
-              <SelectContent>
-                {CATEGORY_TREE.map(cat => (
-                  <SelectItem key={cat.name} value={cat.name}>{cat.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {mainCategory && getSubcategories(mainCategory).length > 0 && (
-            <div>
-              <Label className="text-sm font-medium">Subcategory</Label>
-              <Select 
-                value={subCategory} 
-                onValueChange={(value) => {
-                  setSubCategory(value);
-                  setSubSubCategory("");
-                  setFormData(prev => ({ ...prev, subcategory: value }));
-                }}
-              >
-                <SelectTrigger className="mt-1">
-                  <SelectValue placeholder="Select Subcategory" />
-                </SelectTrigger>
-                <SelectContent>
-                  {getSubcategories(mainCategory).map(sub => (
-                    <SelectItem key={sub.name} value={sub.name}>{sub.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+        {/* Mobile Horizontal Step Bar */}
+        <div className="md:hidden flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-700">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-6 h-6 rounded-full bg-orange-600 text-white flex items-center justify-center text-xs font-bold shrink-0">
+              {currentStep + 1}
+            </span>
+            <div className="min-w-0">
+              <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                Step {currentStep + 1} of {FORM_STEPS.length}: {FORM_STEPS[currentStep].label}
+              </div>
+              <div className="text-[10px] text-slate-500 truncate">
+                {FORM_STEPS[currentStep].sub}
+              </div>
             </div>
-          )}
-
-          {mainCategory && subCategory && getSubSubcategories(mainCategory, subCategory).length > 0 && (
-            <div>
-              <Label className="text-sm font-medium">Sub-Subcategory</Label>
-              <Select 
-                value={subSubCategory} 
-                onValueChange={(value) => setSubSubCategory(value)}
-              >
-                <SelectTrigger className="mt-1">
-                  <SelectValue placeholder="Select Sub-Subcategory" />
-                </SelectTrigger>
-                <SelectContent>
-                  {getSubSubcategories(mainCategory, subCategory).map(subsub => (
-                    <SelectItem key={subsub.name} value={subsub.name}>{subsub.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
+          </div>
+          <div className="flex gap-1 shrink-0 ml-2">
+            {FORM_STEPS.map((_, i) => (
+              <span
+                key={i}
+                onClick={() => handleStepClick(i)}
+                className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                  i === currentStep ? "w-4 bg-orange-600" : i < currentStep ? "w-2 bg-orange-300" : "w-2 bg-slate-200 dark:bg-slate-700"
+                }`}
+              />
+            ))}
+          </div>
         </div>
 
-        {/* Electronics Specifications */}
-        {mainCategory === 'Electronics' && (
-          <div className="space-y-4 pt-2 border-t border-gray-100">
-            <Label className="text-sm font-semibold text-gray-800">Electronics Specifications</Label>
-            
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-              {getExtraFields(mainCategory).map(field => (
-                <div key={field}>
-                  <Label className="text-xs text-gray-600">{field}</Label>
+        {/* ================= RIGHT CARD: ACTIVE STEP CONTENT ================= */}
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-7 shadow-xs">
+
+          {/* STEP 0: BASICS */}
+          {currentStep === 0 && (
+            <div className="space-y-5 animate-in fade-in duration-200">
+              <div>
+                <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+                  Basic information
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                  Give buyers a clear, accurate title and comprehensive description.
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="product_name" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Product name <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  id="product_name"
+                  value={formData.name}
+                  onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+                  placeholder="e.g. Wireless Noise-Cancelling Headphones"
+                  required
+                  className="bg-slate-50/50 dark:bg-slate-800/50"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="brand" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Brand name <span className="text-slate-400 font-normal">(optional)</span>
+                  </Label>
                   <Input
-                    type="text"
-                    value={extraFields[field] || ''}
-                    onChange={e => setExtraFields(prev => ({ ...prev, [field]: e.target.value }))}
-                    placeholder={`e.g. ${field}`}
-                    className="mt-1"
+                    id="brand"
+                    value={formData.brand || ""}
+                    onChange={(e) => setFormData(prev => ({ ...prev, brand: e.target.value }))}
+                    placeholder="e.g. Sony, Generic, In-House"
+                    className="bg-slate-50/50 dark:bg-slate-800/50"
                   />
                 </div>
-              ))}
-              
-              <div>
-                <Label htmlFor="display_resolution" className="text-xs text-gray-600">Display Resolution</Label>
+
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Brand tier
+                  </Label>
+                  <Select 
+                    value={formData.brand_level || "entry"} 
+                    onValueChange={(val: any) => setFormData(prev => ({ ...prev, brand_level: val }))}
+                  >
+                    <SelectTrigger className="bg-slate-50/50 dark:bg-slate-800/50">
+                      <SelectValue placeholder="Select tier" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="entry">Budget / Entry level</SelectItem>
+                      <SelectItem value="medium">Mid-Range / Popular</SelectItem>
+                      <SelectItem value="high">Premium / Luxury</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="sku" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  SKU / Stock ID <span className="text-slate-400 font-normal">(optional - auto-generated if left blank)</span>
+                </Label>
                 <Input
-                  id="display_resolution"
-                  value={formData.display_resolution || ""}
-                  onChange={e => setFormData(prev => ({ ...prev, display_resolution: e.target.value }))}
-                  placeholder="e.g. 1080p, 4K"
-                  className="mt-1"
+                  id="sku"
+                  value={formData.sku || ""}
+                  onChange={(e) => setFormData(prev => ({ ...prev, sku: e.target.value }))}
+                  placeholder="e.g. HDPH-SNY-001"
+                  className="bg-slate-50/50 dark:bg-slate-800/50 font-mono text-xs"
                 />
               </div>
 
-              <div>
-                <Label htmlFor="display_size_inch" className="text-xs text-gray-600">Display Size (inches)</Label>
-                <Input
-                  id="display_size_inch"
-                  type="number"
-                  step="0.1"
-                  value={formData.display_size_inch || ""}
-                  onChange={e => setFormData(prev => ({ ...prev, display_size_inch: parseFloat(e.target.value) || undefined }))}
-                  placeholder="e.g. 6.5, 55"
-                  className="mt-1"
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="battery_capacity_mah" className="text-xs text-gray-600">Battery (mAh)</Label>
-                <Input
-                  id="battery_capacity_mah"
-                  type="number"
-                  value={formData.battery_capacity_mah || ""}
-                  onChange={e => setFormData(prev => ({ ...prev, battery_capacity_mah: parseInt(e.target.value) || undefined }))}
-                  placeholder="e.g. 5000"
-                  className="mt-1"
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="plug_type" className="text-xs text-gray-600">Port / Plug Type</Label>
-                <Select 
-                  value={formData.plug_type || ""} 
-                  onValueChange={(value) => setFormData(prev => ({ ...prev, plug_type: value }))}
-                >
-                  <SelectTrigger className="mt-1">
-                    <SelectValue placeholder="Select type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Type-C">Type-C</SelectItem>
-                    <SelectItem value="USB-A">USB-A</SelectItem>
-                    <SelectItem value="Lightning">Lightning</SelectItem>
-                    <SelectItem value="Micro-USB">Micro-USB</SelectItem>
-                    <SelectItem value="Three-Pin UK">Three-Pin UK</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div>
-                <Label htmlFor="voltage" className="text-xs text-gray-600">Operating Voltage</Label>
-                <Input
-                  id="voltage"
-                  value={formData.voltage || ""}
-                  onChange={e => setFormData(prev => ({ ...prev, voltage: e.target.value }))}
-                  placeholder="e.g. 220V - 240V"
-                  className="mt-1"
+              <div className="space-y-1.5">
+                <Label htmlFor="description" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Description
+                </Label>
+                <Textarea
+                  id="description"
+                  value={formData.description || ""}
+                  onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+                  placeholder="Describe key features, specs, materials, and condition…"
+                  rows={4}
+                  className="bg-slate-50/50 dark:bg-slate-800/50"
                 />
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Product Attributes (Size, Color, Style, Material, Gender, etc.) */}
-        {mainCategory && mainCategory !== 'Electronics' && (
-          <div className="pt-2 border-t border-gray-100">
-            <ProductAttributes
-              category={mainCategory}
-              subcategory={subCategory}
-              attributes={productAttributes as any}
-              onAttributesChange={setProductAttributes}
-            />
-          </div>
-        )}
+          {/* STEP 1: CATEGORY & SPECS */}
+          {currentStep === 1 && (
+            <div className="space-y-5 animate-in fade-in duration-200">
+              <div>
+                <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+                  Category &amp; Specifications
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                  Choose the category that fits best — extra specification fields appear automatically once you pick one.
+                </p>
+              </div>
 
-        {/* Home & Lifestyle Materials */}
-        {(mainCategory === 'Home & Garden' || mainCategory === 'Furniture') && (
-          <div className="space-y-2 pt-2 border-t border-gray-100">
-            <Label className="text-sm font-semibold text-gray-800">Materials Used</Label>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
-              {['Wood', 'Metal', 'Steel', 'Plastic', 'Glass', 'Fabric', 'Leather', 'Ceramic', 'Stone', 'Other'].map(material => (
-                <label key={material} className="flex items-center space-x-2 text-sm text-gray-700 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    id={`material-${material}`}
-                    checked={formData.materials?.includes(material) || false}
-                    onChange={(e) => {
-                      const materials = formData.materials || [];
-                      if (e.target.checked) {
-                        setFormData(prev => ({ ...prev, materials: [...materials, material] }));
-                      } else {
-                        setFormData(prev => ({ ...prev, materials: materials.filter(m => m !== material) }));
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Main category <span className="text-red-500">*</span>
+                  </Label>
+                  <Select 
+                    value={mainCategory} 
+                    onValueChange={(value) => {
+                      setMainCategory(value);
+                      setSubCategory("");
+                      setSubSubCategory("");
+                      setFormData(prev => ({ ...prev, category: value, subcategory: "" }));
+                      if (value !== 'Electronics') {
+                        setExtraFields({});
                       }
                     }}
-                    className="rounded border-gray-300"
+                  >
+                    <SelectTrigger className="bg-slate-50/50 dark:bg-slate-800/50">
+                      <SelectValue placeholder="Select category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {CATEGORY_TREE.map(cat => (
+                        <SelectItem key={cat.name} value={cat.name}>{cat.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {mainCategory && getSubcategories(mainCategory).length > 0 && (
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      Subcategory <span className="text-slate-400 font-normal">(optional)</span>
+                    </Label>
+                    <Select 
+                      value={subCategory} 
+                      onValueChange={(value) => {
+                        setSubCategory(value);
+                        setSubSubCategory("");
+                        setFormData(prev => ({ ...prev, subcategory: value }));
+                      }}
+                    >
+                      <SelectTrigger className="bg-slate-50/50 dark:bg-slate-800/50">
+                        <SelectValue placeholder="Select subcategory" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {getSubcategories(mainCategory).map(sub => (
+                          <SelectItem key={sub.name} value={sub.name}>{sub.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+
+                {mainCategory && subCategory && getSubSubcategories(mainCategory, subCategory).length > 0 && (
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      Sub-Subcategory
+                    </Label>
+                    <Select 
+                      value={subSubCategory} 
+                      onValueChange={(value) => {
+                        setSubSubCategory(value);
+                        setFormData(prev => ({ ...prev, sub_subcategory: value }));
+                      }}
+                    >
+                      <SelectTrigger className="bg-slate-50/50 dark:bg-slate-800/50">
+                        <SelectValue placeholder="Select sub-subcategory" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {getSubSubcategories(mainCategory, subCategory).map(subsub => (
+                          <SelectItem key={subsub.name} value={subsub.name}>{subsub.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+              </div>
+
+              {/* Search Tags */}
+              <div className="space-y-1.5 pt-2">
+                <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Search tags <span className="text-slate-400 font-normal">(helps buyers discover your product in search &amp; chat)</span>
+                </Label>
+                <div className="flex gap-2">
+                  <Input
+                    value={tagInput}
+                    onChange={(e) => setTagInput(e.target.value)}
+                    placeholder="e.g. wireless, bluetooth, rechargeable"
+                    onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
+                    className="bg-slate-50/50 dark:bg-slate-800/50"
                   />
-                  <span>{material}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
+                  <Button type="button" onClick={addTag} variant="outline" className="shrink-0 text-xs">
+                    + Add Tag
+                  </Button>
+                </div>
+                {formData.tags.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1.5">
+                    {formData.tags.map((tag, index) => (
+                      <Badge 
+                        key={index} 
+                        variant="secondary" 
+                        className="bg-slate-100 hover:bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200 cursor-pointer text-xs gap-1 py-1"
+                        onClick={() => removeTag(tag)}
+                      >
+                        {tag} <span className="text-slate-400">&times;</span>
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
 
-      <div className="border-t border-gray-200" />
+              {/* Category-driven Specifications Card */}
+              {mainCategory === 'Electronics' && (
+                <div className="border border-slate-200 dark:border-slate-700 rounded-xl p-4 sm:p-5 bg-slate-50/60 dark:bg-slate-800/40 space-y-4">
+                  <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-700 pb-2">
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-orange-600" /> Electronics Specifications
+                    </h3>
+                    <span className="text-[11px] bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300 px-2.5 py-0.5 rounded-full font-semibold">
+                      Electronics
+                    </span>
+                  </div>
 
-      {/* 3. Media & Images */}
-      <div className="space-y-4">
-        <div>
-          <h3 className="text-base font-semibold text-gray-900">Product Images & Tags</h3>
-          <p className="text-xs text-gray-500">Upload at least 3 clear images. The first image is the primary display image.</p>
-        </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
+                    {getExtraFields(mainCategory).map(field => (
+                      <div key={field} className="space-y-1">
+                        <Label className="text-xs text-slate-600 dark:text-slate-400">{field}</Label>
+                        <Input
+                          type="text"
+                          value={extraFields[field] || ''}
+                          onChange={e => setExtraFields(prev => ({ ...prev, [field]: e.target.value }))}
+                          placeholder={`e.g. 8GB / 256GB`}
+                          className="bg-white dark:bg-slate-900"
+                        />
+                      </div>
+                    ))}
+                    
+                    <div className="space-y-1">
+                      <Label htmlFor="display_resolution" className="text-xs text-slate-600 dark:text-slate-400">Display Resolution</Label>
+                      <Input
+                        id="display_resolution"
+                        value={formData.display_resolution || ""}
+                        onChange={e => setFormData(prev => ({ ...prev, display_resolution: e.target.value }))}
+                        placeholder="e.g. 1080p, 4K OLED"
+                        className="bg-white dark:bg-slate-900"
+                      />
+                    </div>
 
-        <ImageUpload
-          onImageUpload={handleImageUpload}
-          onImageRemove={handleImageRemove}
-          onSetMainImage={handleSetMainImage}
-          onReorderImages={handleReorderImages}
-          existingImages={formData.images || []}
-          mainImage={formData.main_image}
-          multiple={true}
-          maxImages={5}
-        />
-        {formData.images && formData.images.length > 0 && formData.images.length < 3 && (
-          <p className="text-xs text-red-600">
-            Please upload at least {3 - formData.images.length} more image(s) to reach the minimum of 3.
-          </p>
-        )}
+                    <div className="space-y-1">
+                      <Label htmlFor="display_size_inch" className="text-xs text-slate-600 dark:text-slate-400">Display Size (inches)</Label>
+                      <Input
+                        id="display_size_inch"
+                        type="number"
+                        step="0.1"
+                        value={formData.display_size_inch || ""}
+                        onChange={e => setFormData(prev => ({ ...prev, display_size_inch: parseFloat(e.target.value) || undefined }))}
+                        placeholder="e.g. 6.5, 55"
+                        className="bg-white dark:bg-slate-900"
+                      />
+                    </div>
 
-        <div className="pt-2">
-          <Label className="text-sm font-medium">Search Tags</Label>
-          <div className="flex gap-2 mt-1 mb-2">
-            <Input
-              value={tagInput}
-              onChange={(e) => setTagInput(e.target.value)}
-              placeholder="e.g. wireless, bluetooth, rechargeable"
-              onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
-            />
-            <Button type="button" onClick={addTag} variant="outline" className="shrink-0">
-              Add Tag
-            </Button>
-          </div>
-          {formData.tags.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {formData.tags.map((tag, index) => (
-                <Badge 
-                  key={index} 
-                  variant="outline" 
-                  className="bg-gray-50 border-gray-300 text-gray-800 cursor-pointer hover:bg-gray-100"
-                  onClick={() => removeTag(tag)}
-                >
-                  {tag} ×
-                </Badge>
-              ))}
+                    <div className="space-y-1">
+                      <Label htmlFor="battery_capacity_mah" className="text-xs text-slate-600 dark:text-slate-400">Battery (mAh)</Label>
+                      <Input
+                        id="battery_capacity_mah"
+                        type="number"
+                        value={formData.battery_capacity_mah || ""}
+                        onChange={e => setFormData(prev => ({ ...prev, battery_capacity_mah: parseInt(e.target.value) || undefined }))}
+                        placeholder="e.g. 5000 mAh"
+                        className="bg-white dark:bg-slate-900"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <Label htmlFor="plug_type" className="text-xs text-slate-600 dark:text-slate-400">Port / Plug Type</Label>
+                      <Select 
+                        value={formData.plug_type || ""} 
+                        onValueChange={(value) => setFormData(prev => ({ ...prev, plug_type: value }))}
+                      >
+                        <SelectTrigger className="bg-white dark:bg-slate-900">
+                          <SelectValue placeholder="Select type" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Type-C">Type-C</SelectItem>
+                          <SelectItem value="USB-A">USB-A</SelectItem>
+                          <SelectItem value="Lightning">Lightning</SelectItem>
+                          <SelectItem value="Micro-USB">Micro-USB</SelectItem>
+                          <SelectItem value="Three-Pin UK">Three-Pin UK</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <Label htmlFor="voltage" className="text-xs text-slate-600 dark:text-slate-400">Operating Voltage</Label>
+                      <Input
+                        id="voltage"
+                        value={formData.voltage || ""}
+                        onChange={e => setFormData(prev => ({ ...prev, voltage: e.target.value }))}
+                        placeholder="e.g. 220V - 240V"
+                        className="bg-white dark:bg-slate-900"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Product Attributes (Size, Color, Style, Material, Gender, etc.) */}
+              {mainCategory && mainCategory !== 'Electronics' && (
+                <div className="pt-2">
+                  <ProductAttributes
+                    category={mainCategory}
+                    subcategory={subCategory}
+                    attributes={productAttributes as any}
+                    onAttributesChange={setProductAttributes}
+                  />
+                </div>
+              )}
+
+              {/* Home & Lifestyle Materials */}
+              {(mainCategory === 'Home & Garden' || mainCategory === 'Furniture') && (
+                <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Materials Used</Label>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
+                    {['Wood', 'Metal', 'Steel', 'Plastic', 'Glass', 'Fabric', 'Leather', 'Ceramic', 'Stone', 'Other'].map(material => (
+                      <label key={material} className="flex items-center space-x-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          id={`material-${material}`}
+                          checked={formData.materials?.includes(material) || false}
+                          onChange={(e) => {
+                            const materials = formData.materials || [];
+                            if (e.target.checked) {
+                              setFormData(prev => ({ ...prev, materials: [...materials, material] }));
+                            } else {
+                              setFormData(prev => ({ ...prev, materials: materials.filter(m => m !== material) }));
+                            }
+                          }}
+                          className="rounded border-slate-300 text-orange-600"
+                        />
+                        <span>{material}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
-        </div>
-      </div>
 
-      <div className="border-t border-gray-200" />
-
-      {/* 4. Pricing & Payout */}
-      <div className="space-y-4">
-        <div>
-          <h3 className="text-base font-semibold text-gray-900">Pricing & Payout</h3>
-          <p className="text-xs text-gray-500">Set the selling price and view your calculated earnings</p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <Label htmlFor="price" className="text-sm font-medium">Selling Price (Ksh) *</Label>
-            <div className="relative mt-1">
-              <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 font-medium text-sm">Ksh</span>
-              <Input
-                id="price"
-                type="number"
-                min={0}
-                value={formData.price || ""}
-                onChange={e => setFormData(prev => ({ ...prev, price: parseFloat(e.target.value) || 0 }))}
-                required
-                placeholder="e.g. 2500"
-                className="pl-12"
-              />
-            </div>
-            {!mainCategory ? (
-              <p className="text-xs text-amber-700 mt-1.5 font-medium">
-                Select category above to view commission and payout amount.
-              </p>
-            ) : formData.price > 0 && commissionInfo ? (
-              <p className="text-xs text-gray-700 mt-1.5">
-                Amount you will receive: <span className="font-semibold text-gray-900">Ksh {formatMoneyValue(commissionInfo.vendor_earnings)}</span> (after {commissionInfo.rate}% commission)
-              </p>
-            ) : null}
-          </div>
-          <div>
-            <Label htmlFor="original_price" className="text-sm font-medium">Original / Strikethrough Price (Ksh)</Label>
-            <div className="relative mt-1">
-              <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 font-medium text-sm">Ksh</span>
-              <Input
-                id="original_price"
-                type="number"
-                min={0}
-                value={formData.original_price ?? ''}
-                onChange={e => setFormData(prev => ({ ...prev, original_price: e.target.value ? parseFloat(e.target.value) : undefined }))}
-                placeholder="e.g. 3000 (optional)"
-                className="pl-12"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Clean Plain Earnings Breakdown Box */}
-        {mainCategory && formData.price > 0 && commissionInfo ? (
-          <div className="border border-gray-200 bg-gray-50 rounded-lg p-4 space-y-2">
-            <div className="text-sm font-medium text-gray-900">Earnings Breakdown</div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm pt-1">
-              <div className="bg-white border border-gray-200 rounded p-2.5">
-                <span className="text-xs text-gray-500 block">Product Price</span>
-                <span className="font-semibold text-gray-900">Ksh {formData.price.toLocaleString()}</span>
-              </div>
-              <div className="bg-white border border-gray-200 rounded p-2.5">
-                <span className="text-xs text-gray-500 block">Platform Commission ({commissionInfo.rate}%)</span>
-                <span className="font-semibold text-gray-900">Ksh {formatMoneyValue(commissionInfo.myplug_commission)}</span>
-              </div>
-              <div className="bg-white border border-gray-200 rounded p-2.5">
-                <span className="text-xs text-gray-500 block">Your Payout</span>
-                <span className="font-semibold text-gray-900">Ksh {formatMoneyValue(commissionInfo.vendor_earnings)}</span>
-              </div>
-            </div>
-          </div>
-        ) : !mainCategory ? (
-          <div className="border border-dashed border-gray-200 rounded-lg p-3 text-xs text-gray-500 bg-gray-50">
-            Please select a main category above to view commission rates and your payout.
-          </div>
-        ) : null}
-      </div>
-
-      <div className="border-t border-gray-200" />
-
-      {/* 5. Inventory & Shipping Specs */}
-      <div className="space-y-4">
-        <div>
-          <h3 className="text-base font-semibold text-gray-900">Inventory & Package Dimensions</h3>
-          <p className="text-xs text-gray-500">Specify stock availability and parcel physical measurements</p>
-        </div>
-
-        <div>
-          <Label htmlFor="stock_quantity" className="text-sm font-medium">Stock Quantity *</Label>
-          <Input
-            id="stock_quantity"
-            type="number"
-            min={0}
-            value={formData.stock_quantity || ""}
-            onChange={e => setFormData(prev => ({ ...prev, stock_quantity: parseInt(e.target.value) || 0 }))}
-            required
-            placeholder="e.g. 20"
-            className="mt-1"
-          />
-        </div>
-
-        <div>
-          <Label className="text-sm font-medium block mb-1">Package Dimensions & Weight</Label>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div>
-              <Label htmlFor="length_cm" className="text-xs text-gray-500">Length (cm)</Label>
-              <Input
-                id="length_cm"
-                type="number"
-                step="0.1"
-                min={0}
-                value={formData.length_cm || ""}
-                onChange={e => setFormData(prev => ({ ...prev, length_cm: parseFloat(e.target.value) || undefined }))}
-                placeholder="L"
-                className="mt-1"
-              />
-            </div>
-            <div>
-              <Label htmlFor="width_cm" className="text-xs text-gray-500">Width (cm)</Label>
-              <Input
-                id="width_cm"
-                type="number"
-                step="0.1"
-                min={0}
-                value={formData.width_cm || ""}
-                onChange={e => setFormData(prev => ({ ...prev, width_cm: parseFloat(e.target.value) || undefined }))}
-                placeholder="W"
-                className="mt-1"
-              />
-            </div>
-            <div>
-              <Label htmlFor="height_cm" className="text-xs text-gray-500">Height (cm)</Label>
-              <Input
-                id="height_cm"
-                type="number"
-                step="0.1"
-                min={0}
-                value={formData.height_cm || ""}
-                onChange={e => setFormData(prev => ({ ...prev, height_cm: parseFloat(e.target.value) || undefined }))}
-                placeholder="H"
-                className="mt-1"
-              />
-            </div>
-            <div>
-              <Label htmlFor="weight_kg" className="text-xs text-gray-500">Weight (kg)</Label>
-              <Input
-                id="weight_kg"
-                type="number"
-                step="0.01"
-                min={0}
-                value={formData.weight_kg || ""}
-                onChange={e => setFormData(prev => ({ ...prev, weight_kg: parseFloat(e.target.value) || undefined }))}
-                placeholder="kg"
-                className="mt-1"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <Label className="text-sm font-medium block mb-1">Preferred Delivery Method</Label>
-          <Select
-            value={formData.delivery_methods?.[0] || ''}
-            onValueChange={value => {
-              setFormData(prev => ({
-                ...prev,
-                delivery_methods: value ? [value] : []
-              }));
-            }}
-          >
-            <SelectTrigger className="mt-1">
-              <SelectValue placeholder="Select delivery method" />
-            </SelectTrigger>
-            <SelectContent>
-              {[
-                { value: 'motorcycle', label: 'Motorcycle (Boda Boda) - Parcels, Food, Electronics, Fashion' },
-                { value: 'bicycle', label: 'Bicycle Delivery - Small documents & lightweight items' },
-                { value: 'car', label: 'Private Car / Taxi - Fragile or medium items' },
-                { value: 'pickup', label: 'Pickup Truck - Bulky products & home furniture' },
-                { value: 'truck', label: 'Commercial Truck - Heavy hardware & appliances' },
-                { value: 'matatu', label: 'Matatu / Bus Parcel - Inter-county deliveries' }
-              ].map(method => (
-                <SelectItem key={method.value} value={method.value}>
-                  {method.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
-      <div className="border-t border-gray-200" />
-
-      {/* 6. Warranty & Return Policy */}
-      <div className="space-y-4">
-        <div>
-          <h3 className="text-base font-semibold text-gray-900">Warranty & Returns</h3>
-          <p className="text-xs text-gray-500">Define warranty cover and return eligibility for your buyers</p>
-        </div>
-
-        {/* Warranty */}
-        <div className="space-y-3">
-          <label className="flex items-center space-x-2 text-sm text-gray-800 cursor-pointer">
-            <input
-              type="checkbox"
-              id="has_warranty"
-              checked={formData.has_warranty || false}
-              onChange={e => setFormData(prev => ({ ...prev, has_warranty: e.target.checked }))}
-              className="rounded border-gray-300 w-4 h-4"
-            />
-            <span className="font-medium">This product includes a warranty</span>
-          </label>
-          
-          {formData.has_warranty && (
-            <div className="grid grid-cols-2 gap-3 pl-6">
+          {/* STEP 2: IMAGES */}
+          {currentStep === 2 && (
+            <div className="space-y-5 animate-in fade-in duration-200">
               <div>
-                <Label htmlFor="warranty_period" className="text-xs text-gray-500">Duration Number</Label>
+                <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+                  Product images
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                  Upload at least 3 clear images. The first image is your cover photo. Drag to re-order rankings, or click the crop button to center any photo.
+                </p>
+              </div>
+
+              <ImageUpload
+                onImageUpload={handleImageUpload}
+                onImageRemove={handleImageRemove}
+                onSetMainImage={handleSetMainImage}
+                onReorderImages={handleReorderImages}
+                existingImages={formData.images || []}
+                mainImage={formData.main_image}
+                multiple={true}
+                maxImages={8}
+              />
+
+              {formData.images && formData.images.length > 0 && formData.images.length < 3 && (
+                <div className="flex items-center gap-2 p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-lg text-xs text-red-700 dark:text-red-300">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>Please upload at least {3 - formData.images.length} more image(s) to reach the minimum requirement of 3 images.</span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* STEP 3: PRICING & INVENTORY */}
+          {currentStep === 3 && (
+            <div className="space-y-5 animate-in fade-in duration-200">
+              <div>
+                <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+                  Pricing &amp; inventory
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                  Set your price and let buyers see the value.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="price" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Selling price <span className="text-red-500">*</span>
+                  </Label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-medium text-xs">
+                      Ksh
+                    </span>
+                    <Input
+                      id="price"
+                      type="number"
+                      min={0}
+                      value={formData.price || ""}
+                      onChange={e => setFormData(prev => ({ ...prev, price: parseFloat(e.target.value) || 0 }))}
+                      required
+                      placeholder="2,500"
+                      className="pl-11 bg-slate-50/50 dark:bg-slate-800/50"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="original_price" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Original / Strikethrough price <span className="text-slate-400 font-normal">(optional)</span>
+                  </Label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-medium text-xs">
+                      Ksh
+                    </span>
+                    <Input
+                      id="original_price"
+                      type="number"
+                      min={0}
+                      value={formData.original_price ?? ''}
+                      onChange={e => setFormData(prev => ({ ...prev, original_price: e.target.value ? parseFloat(e.target.value) : undefined }))}
+                      placeholder="3,000"
+                      className="pl-11 bg-slate-50/50 dark:bg-slate-800/50"
+                    />
+                  </div>
+                  {discountPercent > 0 && (
+                    <div className="text-xs text-orange-600 font-medium mt-1">
+                      Shows as {discountPercent}% off to buyers
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Real-time Earnings Breakdown Card */}
+              {mainCategory && formData.price > 0 && commissionInfo ? (
+                <div className="border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 rounded-xl p-4 space-y-2">
+                  <div className="text-xs font-semibold text-slate-900 dark:text-white uppercase tracking-wider">
+                    Earnings Breakdown
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm pt-1">
+                    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg p-3">
+                      <span className="text-[11px] text-slate-500 block">Selling Price</span>
+                      <span className="font-bold text-slate-900 dark:text-white">Ksh {formData.price.toLocaleString()}</span>
+                    </div>
+                    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg p-3">
+                      <span className="text-[11px] text-slate-500 block">Commission ({commissionInfo.rate}%)</span>
+                      <span className="font-bold text-slate-900 dark:text-white">Ksh {formatMoneyValue(commissionInfo.myplug_commission)}</span>
+                    </div>
+                    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg p-3">
+                      <span className="text-[11px] text-slate-500 block">Your Payout</span>
+                      <span className="font-bold text-emerald-600 dark:text-emerald-400">Ksh {formatMoneyValue(commissionInfo.vendor_earnings)}</span>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+
+              <div className="space-y-1.5">
+                <Label htmlFor="stock_quantity" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Stock quantity <span className="text-red-500">*</span>
+                </Label>
                 <Input
-                  id="warranty_period"
+                  id="stock_quantity"
                   type="number"
-                  min={1}
-                  value={formData.warranty_period || ""}
-                  onChange={e => setFormData(prev => ({ ...prev, warranty_period: parseInt(e.target.value) || undefined }))}
-                  placeholder="e.g. 6, 12"
-                  className="mt-1"
+                  min={0}
+                  value={formData.stock_quantity ?? ""}
+                  onChange={e => setFormData(prev => ({ ...prev, stock_quantity: parseInt(e.target.value) || 0 }))}
+                  required
+                  placeholder="e.g. 20 units"
+                  className="bg-slate-50/50 dark:bg-slate-800/50 max-w-xs"
                 />
               </div>
-              <div>
-                <Label htmlFor="warranty_unit" className="text-xs text-gray-500">Unit</Label>
-                <Select 
-                  value={formData.warranty_unit || "months"} 
-                  onValueChange={(value: 'months' | 'years') => setFormData(prev => ({ ...prev, warranty_unit: value }))}
-                >
-                  <SelectTrigger className="mt-1">
-                    <SelectValue placeholder="Select unit" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="months">Months</SelectItem>
-                    <SelectItem value="years">Years</SelectItem>
-                  </SelectContent>
-                </Select>
+
+              {/* Package Dimensions & Weight */}
+              <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Package dimensions &amp; weight <span className="text-slate-400 font-normal">(for delivery logistics)</span>
+                </Label>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <Input
+                    type="number"
+                    step="0.1"
+                    min={0}
+                    value={formData.length_cm || ""}
+                    onChange={e => setFormData(prev => ({ ...prev, length_cm: parseFloat(e.target.value) || undefined }))}
+                    placeholder="L (cm)"
+                    className="bg-slate-50/50 dark:bg-slate-800/50 text-xs"
+                  />
+                  <Input
+                    type="number"
+                    step="0.1"
+                    min={0}
+                    value={formData.width_cm || ""}
+                    onChange={e => setFormData(prev => ({ ...prev, width_cm: parseFloat(e.target.value) || undefined }))}
+                    placeholder="W (cm)"
+                    className="bg-slate-50/50 dark:bg-slate-800/50 text-xs"
+                  />
+                  <Input
+                    type="number"
+                    step="0.1"
+                    min={0}
+                    value={formData.height_cm || ""}
+                    onChange={e => setFormData(prev => ({ ...prev, height_cm: parseFloat(e.target.value) || undefined }))}
+                    placeholder="H (cm)"
+                    className="bg-slate-50/50 dark:bg-slate-800/50 text-xs"
+                  />
+                  <Input
+                    type="number"
+                    step="0.01"
+                    min={0}
+                    value={formData.weight_kg || ""}
+                    onChange={e => setFormData(prev => ({ ...prev, weight_kg: parseFloat(e.target.value) || undefined }))}
+                    placeholder="Weight (kg)"
+                    className="bg-slate-50/50 dark:bg-slate-800/50 text-xs"
+                  />
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  Helps delivery riders and customers calculate accurate same-day doorstep shipping fees.
+                </p>
               </div>
             </div>
           )}
-        </div>
 
-        {/* Return Policy */}
-        <div className="space-y-3 pt-2">
-          <div className="flex items-center justify-between border border-gray-200 rounded-lg p-3 bg-white">
-            <div>
-              <Label htmlFor="return_eligible" className="text-sm font-medium cursor-pointer">Return Eligible</Label>
-              <p className="text-xs text-gray-500">Allow customers to request returns within the standard policy window</p>
+          {/* STEP 4: SHIPPING & RETURNS */}
+          {currentStep === 4 && (
+            <div className="space-y-5 animate-in fade-in duration-200">
+              <div>
+                <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+                  Shipping &amp; returns
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                  Set expectations up front regarding warranty coverage and return eligibility to avoid disputes.
+                </p>
+              </div>
+
+              {/* Warranty Toggle Card */}
+              <div className="border border-slate-200 dark:border-slate-700 rounded-xl p-4 bg-slate-50/50 dark:bg-slate-800/30 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Label htmlFor="has_warranty" className="text-sm font-semibold text-slate-900 dark:text-white cursor-pointer">
+                      Includes a warranty
+                    </Label>
+                    <p className="text-xs text-slate-500">
+                      Buyers can see warranty duration on the product page
+                    </p>
+                  </div>
+                  <Switch
+                    id="has_warranty"
+                    checked={formData.has_warranty || false}
+                    onCheckedChange={checked => setFormData(prev => ({ ...prev, has_warranty: checked }))}
+                  />
+                </div>
+
+                {formData.has_warranty && (
+                  <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-200 dark:border-slate-700 animate-in fade-in duration-150">
+                    <div className="space-y-1">
+                      <Label htmlFor="warranty_period" className="text-xs text-slate-600 dark:text-slate-400">Duration Number</Label>
+                      <Input
+                        id="warranty_period"
+                        type="number"
+                        min={1}
+                        value={formData.warranty_period || ""}
+                        onChange={e => setFormData(prev => ({ ...prev, warranty_period: parseInt(e.target.value) || undefined }))}
+                        placeholder="e.g. 6, 12"
+                        className="bg-white dark:bg-slate-900"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="warranty_unit" className="text-xs text-slate-600 dark:text-slate-400">Unit</Label>
+                      <Select 
+                        value={formData.warranty_unit || "months"} 
+                        onValueChange={(value: 'months' | 'years') => setFormData(prev => ({ ...prev, warranty_unit: value }))}
+                      >
+                        <SelectTrigger className="bg-white dark:bg-slate-900">
+                          <SelectValue placeholder="Select unit" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="months">Months</SelectItem>
+                          <SelectItem value="years">Years</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Returns Toggle Card */}
+              <div className="border border-slate-200 dark:border-slate-700 rounded-xl p-4 bg-slate-50/50 dark:bg-slate-800/30 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Label htmlFor="return_eligible" className="text-sm font-semibold text-slate-900 dark:text-white cursor-pointer">
+                      Accept returns
+                    </Label>
+                    <p className="text-xs text-slate-500">
+                      Allow requests within your standard return policy window
+                    </p>
+                  </div>
+                  <Switch
+                    id="return_eligible"
+                    checked={formData.return_eligible ?? true}
+                    onCheckedChange={(checked) => setFormData(prev => ({ ...prev, return_eligible: checked }))}
+                  />
+                </div>
+
+                {formData.return_eligible ? (
+                  <div className="space-y-1 pt-3 border-t border-slate-200 dark:border-slate-700 animate-in fade-in duration-150">
+                    <Label htmlFor="return_policy_guidelines" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      Return Guidelines
+                    </Label>
+                    <Textarea
+                      id="return_policy_guidelines"
+                      value={formData.return_policy_guidelines || ''}
+                      onChange={(e) => setFormData(prev => ({ ...prev, return_policy_guidelines: e.target.value }))}
+                      placeholder="e.g. Must be unused, in original packaging with tags attached."
+                      rows={2}
+                      className="bg-white dark:bg-slate-900 text-xs"
+                    />
+                  </div>
+                ) : (
+                  <div className="space-y-1 pt-3 border-t border-slate-200 dark:border-slate-700 animate-in fade-in duration-150">
+                    <Label htmlFor="return_policy_reason" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      Reason for No Returns
+                    </Label>
+                    <Textarea
+                      id="return_policy_reason"
+                      value={formData.return_policy_reason || ''}
+                      onChange={(e) => setFormData(prev => ({ ...prev, return_policy_reason: e.target.value }))}
+                      placeholder="e.g. Personal hygiene item, perishable grocery, or custom-made item."
+                      rows={2}
+                      className="bg-white dark:bg-slate-900 text-xs"
+                    />
+                  </div>
+                )}
+              </div>
             </div>
-            <Switch
-              id="return_eligible"
-              checked={formData.return_eligible ?? true}
-              onCheckedChange={(checked) => setFormData(prev => ({ ...prev, return_eligible: checked }))}
-            />
+          )}
+
+          {/* STEP 5: REVIEW & PUBLISH */}
+          {currentStep === 5 && (
+            <div className="space-y-5 animate-in fade-in duration-200">
+              <div>
+                <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+                  Review &amp; {editingProduct ? "update" : "publish"}
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                  Check the summary below before your product is saved to the marketplace.
+                </p>
+              </div>
+
+              <div className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                <div className="flex justify-between py-2.5">
+                  <span className="text-slate-500">Product Name</span>
+                  <span className="font-semibold text-slate-900 dark:text-white text-right max-w-[60%]">{formData.name}</span>
+                </div>
+                <div className="flex justify-between py-2.5">
+                  <span className="text-slate-500">Category</span>
+                  <span className="font-medium text-slate-800 dark:text-slate-200">
+                    {mainCategory} {subCategory ? `> ${subCategory}` : ''} {subSubCategory ? `> ${subSubCategory}` : ''}
+                  </span>
+                </div>
+                <div className="flex justify-between py-2.5">
+                  <span className="text-slate-500">Brand</span>
+                  <span className="font-medium text-slate-800 dark:text-slate-200">
+                    {formData.brand || 'In-House / Generic'} ({formData.brand_level || 'entry'})
+                  </span>
+                </div>
+                <div className="flex justify-between items-center py-2.5">
+                  <span className="text-slate-500">Images</span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      {formData.images?.length || 0} uploaded
+                    </span>
+                    {formData.images && formData.images.length > 0 && (
+                      <div className="flex gap-1 ml-2">
+                        {formData.images.slice(0, 3).map((url, i) => (
+                          <img key={i} src={url} alt="" className="w-6 h-6 rounded object-cover border border-slate-200" />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div className="flex justify-between py-2.5">
+                  <span className="text-slate-500">Selling Price</span>
+                  <div className="text-right">
+                    <span className="font-bold text-slate-900 dark:text-white">Ksh {formData.price.toLocaleString()}</span>
+                    {discountPercent > 0 && (
+                      <span className="text-xs text-orange-600 ml-1.5 font-medium">({discountPercent}% off)</span>
+                    )}
+                  </div>
+                </div>
+                <div className="flex justify-between py-2.5">
+                  <span className="text-slate-500">Estimated Payout</span>
+                  <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                    Ksh {formatMoneyValue(commissionInfo?.vendor_earnings || formData.price)}
+                  </span>
+                </div>
+                <div className="flex justify-between py-2.5">
+                  <span className="text-slate-500">Stock Quantity</span>
+                  <span className="font-medium text-slate-800 dark:text-slate-200">{formData.stock_quantity} units</span>
+                </div>
+                <div className="flex justify-between py-2.5">
+                  <span className="text-slate-500">Warranty</span>
+                  <span className="font-medium text-slate-800 dark:text-slate-200">
+                    {formData.has_warranty ? `${formData.warranty_period} ${formData.warranty_unit || 'months'}` : 'None'}
+                  </span>
+                </div>
+                <div className="flex justify-between py-2.5">
+                  <span className="text-slate-500">Returns</span>
+                  <span className="font-medium text-slate-800 dark:text-slate-200">
+                    {formData.return_eligible ? 'Eligible' : 'Non-returnable'}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-2.5 p-3.5 bg-orange-50/70 dark:bg-orange-950/30 border border-orange-200 dark:border-orange-900 rounded-xl text-xs text-orange-800 dark:text-orange-300">
+                <ShieldCheck className="w-4 h-4 mt-0.5 shrink-0 text-orange-600" />
+                <span>
+                  {editingProduct
+                    ? "Updated listings will be synced to your store and catalog immediately."
+                    : "New product listings are submitted for admin quality verification before appearing to public shoppers."
+                  }
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* ================= BOTTOM NAVIGATION ACTIONS ================= */}
+          <div className="flex items-center justify-between pt-6 mt-6 border-t border-slate-200 dark:border-slate-800">
+            {currentStep > 0 ? (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={handlePrevStep}
+                className="text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900"
+              >
+                <ArrowLeft className="w-3.5 h-3.5 mr-1.5" /> Back
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  if (isFullPage) {
+                    navigate('/vendor-dashboard?section=products');
+                  } else {
+                    setShowAddDialog(false);
+                    setEditingProduct(null);
+                    resetForm();
+                  }
+                }}
+                className="text-xs text-slate-500"
+              >
+                Cancel
+              </Button>
+            )}
+
+            <div className="flex gap-2.5">
+              {currentStep < FORM_STEPS.length - 1 ? (
+                <Button
+                  type="button"
+                  onClick={handleNextStep}
+                  className="bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold px-5"
+                >
+                  Continue <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
+                </Button>
+              ) : (
+                <Button
+                  type="submit"
+                  disabled={submitting}
+                  className="bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold px-6 shadow-sm"
+                >
+                  {submitting ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 mr-2 animate-spin" />
+                      Saving...
+                    </>
+                  ) : editingProduct ? (
+                    "Update Product"
+                  ) : (
+                    "Publish Product"
+                  )}
+                </Button>
+              )}
+            </div>
           </div>
 
-          {formData.return_eligible ? (
-            <div>
-              <Label htmlFor="return_policy_guidelines" className="text-xs text-gray-600">Return Guidelines</Label>
-              <Textarea
-                id="return_policy_guidelines"
-                value={formData.return_policy_guidelines || ''}
-                onChange={(e) => setFormData(prev => ({ ...prev, return_policy_guidelines: e.target.value }))}
-                placeholder="e.g. Must be undamaged in original packaging with all tags attached."
-                rows={2}
-                className="mt-1"
-              />
-            </div>
-          ) : (
-            <div>
-              <Label htmlFor="return_policy_reason" className="text-xs text-gray-600">Reason for No Returns</Label>
-              <Textarea
-                id="return_policy_reason"
-                value={formData.return_policy_reason || ''}
-                onChange={(e) => setFormData(prev => ({ ...prev, return_policy_reason: e.target.value }))}
-                placeholder="e.g. Personal hygiene item, perishable grocery, or custom-made item."
-                rows={2}
-                className="mt-1"
-              />
-            </div>
-          )}
         </div>
-      </div>
-
-      {/* Form Action Buttons */}
-      <div className="flex justify-end gap-3 pt-4 border-t border-gray-200">
-        <Button 
-          type="button" 
-          variant="outline" 
-          disabled={submitting}
-          onClick={() => {
-            if (isFullPage) {
-              navigate('/vendor-dashboard?section=products');
-            } else {
-              setShowAddDialog(false);
-              setEditingProduct(null);
-              resetForm();
-            }
-          }}
-        >
-          Cancel
-        </Button>
-        <Button type="submit" disabled={submitting} className="bg-gray-900 hover:bg-black text-white px-6">
-          {submitting ? (
-            <>
-              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              Saving...
-            </>
-          ) : (
-            editingProduct ? "Update Product" : "Create Product"
-          )}
-        </Button>
       </div>
     </form>
   );
 
   return (
-    <div className="min-h-screen bg-white p-3 sm:p-6">
-      <div className="max-w-4xl mx-auto">
+    <div className="min-h-screen bg-slate-50/60 dark:bg-slate-950 p-3 sm:p-6 font-sans">
+      <div className="max-w-6xl mx-auto">
+        
         {/* Full Page Add/Edit Product Mode */}
         {isFullPage ? (
-          <div className="border border-gray-200 rounded-lg bg-white p-4 sm:p-8 shadow-sm">
-            <div className="mb-6">
-              <h1 className="text-xl sm:text-2xl font-bold text-gray-900">
-                {editingProduct ? "Edit Product" : "Add New Product"}
-              </h1>
-              <p className="text-sm text-gray-500 mt-1">
-                Fill in the details below to publish your product to the marketplace.
-              </p>
+          <div className="space-y-6">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
+              <div>
+                <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                  {editingProduct ? "Edit Product" : "Add new product"}
+                </h1>
+                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                  {editingProduct
+                    ? "Update your listing information and save changes"
+                    : "Fill in the details below to publish your product to the marketplace"
+                  }
+                </p>
+              </div>
+              <span className="text-xs text-slate-500 border border-slate-200 dark:border-slate-700 px-3 py-1 rounded-full bg-white dark:bg-slate-900">
+                {editingProduct ? "Edit mode" : "Step " + (currentStep + 1) + " of 6"}
+              </span>
             </div>
-            {renderProductForm()}
+            {renderProductWizard()}
           </div>
         ) : (
           /* Products List View */
           <div>
             <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6 gap-3">
               <div>
-                <h1 className="text-2xl font-bold text-gray-900">Product Management</h1>
-                <p className="text-gray-500 text-sm">Manage your inventory and product listings</p>
+                <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                  Product Management
+                </h1>
+                <p className="text-slate-500 text-xs sm:text-sm mt-0.5">
+                  Manage your inventory, listings, and catalog
+                </p>
               </div>
               <Button 
                 onClick={() => {
@@ -1857,9 +1990,9 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                   resetForm();
                   setShowAddDialog(true);
                 }} 
-                className="bg-gray-900 hover:bg-black text-white"
+                className="bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm"
               >
-                <Plus className="w-4 h-4 mr-2" />
+                <Plus className="w-4 h-4 mr-1.5" />
                 Add Product
               </Button>
             </div>
@@ -1867,16 +2000,16 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
             {/* Filter Bar */}
             <div className="flex flex-col sm:flex-row gap-3 mb-6">
               <div className="flex-1 relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <Input
                   placeholder="Search products by name or brand..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9"
+                  className="pl-9 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800"
                 />
               </div>
               <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                <SelectTrigger className="w-full sm:w-48">
+                <SelectTrigger className="w-full sm:w-48 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
                   <SelectValue placeholder="Category" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1887,7 +2020,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                 </SelectContent>
               </Select>
               <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-full sm:w-40">
+                <SelectTrigger className="w-full sm:w-40 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
                   <SelectValue placeholder="Status" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1902,14 +2035,14 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
             {/* Products Grid */}
             {loading ? (
               <div className="flex items-center justify-center py-16">
-                <Loader2 className="w-6 h-6 animate-spin text-gray-500" />
-                <span className="ml-2 text-sm text-gray-500">Loading products...</span>
+                <Loader2 className="w-6 h-6 animate-spin text-orange-600" />
+                <span className="ml-2 text-sm text-slate-500">Loading products...</span>
               </div>
             ) : filteredProducts.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {filteredProducts.map((product) => (
-                  <Card key={product.id} className="border border-gray-200 bg-white overflow-hidden shadow-none hover:border-gray-300 transition-colors">
-                    <div className="relative aspect-video bg-gray-100">
+                  <Card key={product.id} className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs hover:border-slate-300 dark:hover:border-slate-700 transition-colors">
+                    <div className="relative aspect-video bg-slate-100 dark:bg-slate-800">
                       <ProductImageFallback
                         product={product}
                         alt={product.name}
@@ -1919,7 +2052,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                         <Button
                           size="icon"
                           variant="secondary"
-                          className="w-7 h-7 bg-white/90 hover:bg-white text-gray-700"
+                          className="w-7 h-7 bg-white/90 dark:bg-slate-900/90 hover:bg-white text-slate-700 dark:text-slate-200 shadow-sm"
                           onClick={() => handleEdit(product)}
                         >
                           <Edit className="w-3.5 h-3.5" />
@@ -1927,7 +2060,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                         <Button
                           size="icon"
                           variant="secondary"
-                          className="w-7 h-7 bg-white/90 hover:bg-white text-red-600"
+                          className="w-7 h-7 bg-white/90 dark:bg-slate-900/90 hover:bg-white text-red-600 shadow-sm"
                           onClick={() => handleDelete(product.id)}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -1949,11 +2082,11 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                       </div>
                     </div>
                     <CardContent className="p-3.5 space-y-1.5">
-                      <h4 className="font-medium text-gray-900 line-clamp-1 text-sm">{product.name}</h4>
-                      <p className="text-xs text-gray-500">{product.category || 'Uncategorized'}</p>
+                      <h4 className="font-semibold text-slate-900 dark:text-white line-clamp-1 text-sm">{product.name}</h4>
+                      <p className="text-xs text-slate-500">{product.category || 'Uncategorized'}</p>
                       <div className="flex items-center justify-between pt-1">
-                        <span className="font-semibold text-sm text-gray-900">{formatPrice(product.price)}</span>
-                        <span className="text-xs text-gray-500">Stock: {product.stock_quantity || 0}</span>
+                        <span className="font-bold text-sm text-slate-900 dark:text-white">{formatPrice(product.price)}</span>
+                        <span className="text-xs text-slate-500">Stock: {product.stock_quantity || 0}</span>
                       </div>
                       {product.banned && product.banned_reason && (
                         <Button
@@ -1974,10 +2107,10 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                 ))}
               </div>
             ) : (
-              <div className="text-center py-16 border border-dashed border-gray-200 rounded-lg">
-                <Package className="w-10 h-10 text-gray-400 mx-auto mb-3" />
-                <h3 className="text-base font-medium text-gray-900 mb-1">No products found</h3>
-                <p className="text-gray-500 text-sm mb-4">
+              <div className="text-center py-16 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900">
+                <Package className="w-10 h-10 text-slate-400 mx-auto mb-3" />
+                <h3 className="text-base font-semibold text-slate-900 dark:text-white mb-1">No products found</h3>
+                <p className="text-slate-500 text-xs sm:text-sm mb-4">
                   {searchQuery || selectedCategory !== "All" || statusFilter !== "All"
                     ? "Try adjusting your search or filter criteria."
                     : "You have not listed any products yet."
@@ -1988,10 +2121,10 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                     setEditingProduct(null);
                     resetForm();
                     setShowAddDialog(true);
-                  }}
-                  className="bg-gray-900 hover:bg-black text-white"
+                  }} 
+                  className="bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold"
                 >
-                  <Plus className="w-4 h-4 mr-2" />
+                  <Plus className="w-4 h-4 mr-1.5" />
                   Add Your First Product
                 </Button>
               </div>
@@ -1999,33 +2132,44 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
           </div>
         )}
 
-        {/* Modal Dialog for Add/Edit (when invoked from products list) */}
+        {/* Modal Dialog for Step-by-Step Add & Edit Product */}
         {!isFullPage && (
           <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
-            <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto bg-white p-6">
+            <DialogContent className="w-[96vw] sm:w-full max-w-4xl lg:max-w-5xl max-h-[92vh] overflow-y-auto bg-slate-50/90 dark:bg-slate-950 p-3.5 sm:p-7 border border-slate-200 dark:border-slate-800 rounded-2xl">
               <DialogHeader className="mb-4">
-                <DialogTitle className="text-xl font-bold text-gray-900">
-                  {editingProduct ? "Edit Product" : "Add New Product"}
-                </DialogTitle>
-                <DialogDescription className="text-xs text-gray-500">
-                  Fill in all required fields below to publish or update your listing.
-                </DialogDescription>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <DialogTitle className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                      {editingProduct ? "Edit product" : "Add new product"}
+                    </DialogTitle>
+                    <DialogDescription className="text-xs text-slate-500 mt-0.5">
+                      {editingProduct
+                        ? "Update details and save changes to your listing"
+                        : "Fill in the details below to publish your product to the marketplace"
+                      }
+                    </DialogDescription>
+                  </div>
+                  <span className="hidden sm:inline-block text-xs text-slate-500 border border-slate-200 dark:border-slate-700 px-3 py-1 rounded-full bg-white dark:bg-slate-900">
+                    {editingProduct ? "Edit mode" : "Step " + (currentStep + 1) + " of 6"}
+                  </span>
+                </div>
               </DialogHeader>
-              {renderProductForm()}
+
+              {renderProductWizard()}
             </DialogContent>
           </Dialog>
         )}
 
         {/* Ban Reason Dialog */}
         <Dialog open={banReasonDialogOpen} onOpenChange={setBanReasonDialogOpen}>
-          <DialogContent className="bg-white">
+          <DialogContent className="bg-white dark:bg-slate-900">
             <DialogHeader>
-              <DialogTitle className="text-gray-900">Ban Reason</DialogTitle>
+              <DialogTitle className="text-slate-900 dark:text-white">Ban Reason</DialogTitle>
               <DialogDescription className="sr-only">
                 Details regarding why this product was disabled.
               </DialogDescription>
             </DialogHeader>
-            <div className="py-2 text-sm text-red-700 whitespace-pre-line">
+            <div className="py-2 text-sm text-red-700 dark:text-red-400 whitespace-pre-line">
               {banReasonText}
             </div>
             <div className="flex justify-end pt-2">

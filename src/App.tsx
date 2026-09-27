@@ -208,6 +208,7 @@ const App = () => {
                       } />
                       <Route path="/auth" element={<Auth />} />
                       <Route path="/auth/callback" element={<AuthCallback />} />
+                      <Route path="/callback" element={<AuthCallback />} />
                       <Route path="/auth/verify" element={<EmailVerification />} />
                       <Route path="/auth/reset-password" element={<ResetPassword />} />
                       <Route path="/verify" element={<VerifyEmail />} />

@@ -167,7 +167,7 @@ export default function GetTheAppSection() {
                 </div>
                 <div className="mt-2 rounded-lg bg-[#F7F5F2] p-2.5">
                   <p className="text-[9px] font-medium text-[#1F1B16]">
-                    Hey Sophia! I'm MyPlug, your personal shopping assistant.
+                    Hey there! I'm MyPlug, your personal shopping assistant.
                   </p>
                   <p className="mt-1 text-[8.5px] leading-snug text-[#6B645C]">
                     I can compare products, find the best prices, and help you make smarter buying decisions. Tell me what you're shopping for.

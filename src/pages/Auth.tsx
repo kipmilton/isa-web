@@ -654,7 +654,7 @@ export default function Auth() {
                       <Input
                         id="firstName"
                         required
-                        placeholder="Sophia"
+                        placeholder="Jane"
                         value={firstName}
                         onChange={(e) => setFirstName(e.target.value)}
                         className="h-9 rounded-lg border-slate-200 text-xs"

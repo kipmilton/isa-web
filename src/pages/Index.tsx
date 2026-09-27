@@ -22,6 +22,8 @@ import GetTheAppSection from "@/components/homepage/GetTheAppSection";
 import HeroSection from "@/components/homepage/HeroSection";
 import safeSessionStorage from "@/lib/safeSessionStorage";
 import safeStorage from "@/lib/safeStorage";
+import { getActiveAdminRoleForUser } from "@/lib/adminAccess";
+import { WAITLIST_MODE } from "@/config/waitlistMode";
 
 const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.myplugshopke.app";
 const APP_STORE_URL = "https://apps.apple.com/us/app/myplug-shop-through-chat/id6762205728";
@@ -75,57 +77,20 @@ const Index = () => {
         return true;
       }
 
-      return false;
-    };
-
-    const checkUserStatus = async () => {
-      try {
-        if (!safeStorage.isAvailable()) return;
-
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
-          const { data: profile } = await supabase
-            .from('profiles')
-            .select('user_type, status')
-            .eq('id', user.id)
-            .single();
-          
-          if (profile?.user_type === 'vendor' && profile.status === 'rejected') {
-            navigate('/vendor-rejection');
-          } else if (profile?.user_type === 'delivery') {
-            console.log('Index - Delivery user detected, checking status...');
-            // Check delivery personnel status
-            const { data: deliveryProfile, error: deliveryError } = await supabase
-              .from('delivery_personnel')
-              .select('status')
-              .eq('user_id', user.id)
-              .single();
-
-            console.log('Index - Delivery profile:', deliveryProfile);
-            console.log('Index - Delivery error:', deliveryError);
-
-            if (!deliveryError && deliveryProfile) {
-              console.log('Index - Delivery status:', deliveryProfile.status);
-              if (deliveryProfile.status === 'approved') {
-                console.log('Index - Redirecting to delivery dashboard');
-                navigate('/delivery-dashboard');
-              } else if (deliveryProfile.status === 'rejected') {
-                console.log('Index - Redirecting to delivery rejection');
-                navigate('/delivery-rejection');
-              } else {
-                console.log('Index - Redirecting to delivery pending');
-                navigate('/delivery-pending');
-              }
-            } else {
-              console.log('Index - Delivery profile not found, redirecting to pending');
-              // Fallback to pending if delivery profile not found
-              navigate('/delivery-pending');
-            }
-          }
-        }
-      } catch (error) {
-        console.error('Error checking user status:', error);
+      // If OAuth tokens or code land on root, immediately pass to /auth/callback
+      if (hasAccessToken || hasCode) {
+        navigate(
+          {
+            pathname: '/auth/callback',
+            search: window.location.search || '',
+            hash: window.location.hash || ''
+          },
+          { replace: true }
+        );
+        return true;
       }
+
+      return false;
     };
 
     // Only run redirect flows and trending posts on initial mount
@@ -144,34 +109,49 @@ const Index = () => {
       try {
         if (!safeStorage.isAvailable()) return;
 
+        const activeAdminRole = await getActiveAdminRoleForUser(user.id);
         const { data: profile } = await supabase
           .from('profiles')
           .select('user_type, status')
           .eq('id', user.id)
           .single();
         
-        if (profile?.user_type === 'vendor' && profile.status === 'rejected') {
-          navigate('/vendor-rejection', { replace: true });
-        } else if (profile?.user_type === 'delivery') {
-          console.log('Index - Delivery user detected, checking status...');
-          const { data: deliveryProfile, error: deliveryError } = await supabase
+        if (activeAdminRole || profile?.user_type === 'admin') {
+          navigate('/admin', { replace: true });
+          return;
+        }
+
+        if (profile?.user_type === 'vendor') {
+          if (profile.status === 'approved') {
+            navigate('/vendor-dashboard', { replace: true });
+          } else if (profile.status === 'rejected') {
+            navigate('/vendor-rejection', { replace: true });
+          } else {
+            navigate('/vendor-onboarding', { replace: true });
+          }
+          return;
+        }
+
+        if (profile?.user_type === 'delivery') {
+          const { data: deliveryProfile } = await supabase
             .from('delivery_personnel')
             .select('status')
             .eq('user_id', user.id)
             .single();
 
-          if (!deliveryError && deliveryProfile) {
-            console.log('Index - Delivery status:', deliveryProfile.status);
-            if (deliveryProfile.status === 'approved') {
-              navigate('/delivery-dashboard', { replace: true });
-            } else if (deliveryProfile.status === 'rejected') {
-              navigate('/delivery-rejection', { replace: true });
-            } else {
-              navigate('/delivery-pending', { replace: true });
-            }
+          if (deliveryProfile?.status === 'approved') {
+            navigate('/delivery-dashboard', { replace: true });
+          } else if (deliveryProfile?.status === 'rejected') {
+            navigate('/delivery-rejection', { replace: true });
           } else {
             navigate('/delivery-pending', { replace: true });
           }
+          return;
+        }
+
+        if (profile?.user_type === 'customer' && WAITLIST_MODE) {
+          navigate('/waitlist', { replace: true });
+          return;
         }
       } catch (error) {
         console.error('Error checking user status:', error);
