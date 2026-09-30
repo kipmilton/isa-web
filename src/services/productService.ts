@@ -119,7 +119,19 @@ export class ProductService {
       .eq('banned', false)
       .order('created_at', { ascending: false });
     if (category && category !== 'All') {
-      query = query.eq('category', category);
+      const catLower = category.toLowerCase();
+      if (catLower.includes('beauty') || catLower.includes('personal care') || catLower.includes('health')) {
+        query = query.in('category', [
+          'Beauty & Personal Care', 
+          'Health & Beauty', 
+          'Beauty', 
+          'Health and Beauty', 
+          'Beauty & Health',
+          'Beauty & Personal care'
+        ]);
+      } else {
+        query = query.eq('category', category);
+      }
     }
     if (search && search.trim() !== '') {
       query = query.ilike('name', `%${search.trim()}%`);

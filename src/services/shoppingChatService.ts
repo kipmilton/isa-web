@@ -64,7 +64,19 @@ export class ShoppingChatService {
       .eq('banned', false);
 
     if (productQuery.filters.main_category) {
-      query = query.eq('main_category', productQuery.filters.main_category);
+      const cat = productQuery.filters.main_category;
+      const catLower = cat.toLowerCase();
+      if (catLower.includes('beauty') || catLower.includes('personal care') || catLower.includes('health')) {
+        query = query.in('main_category', [
+          'Beauty & Personal Care', 
+          'Health & Beauty', 
+          'Beauty', 
+          'Health and Beauty', 
+          'Beauty & Health'
+        ]);
+      } else {
+        query = query.eq('main_category', cat);
+      }
     }
     if (productQuery.filters.sub_category) {
       query = query.eq('subcategory', productQuery.filters.sub_category);

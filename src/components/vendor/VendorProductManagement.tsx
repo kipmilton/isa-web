@@ -262,7 +262,7 @@ export const CATEGORY_TREE: CategoryNode[] = [
     ] 
   },
   { 
-    name: "Health & Beauty", 
+    name: "Beauty & Personal Care", 
     sub: [
       { 
         name: "Skincare", 
@@ -844,10 +844,10 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
         return false;
       }
     } else if (stepIndex === 2) {
-      if (!formData.images || formData.images.length < 3) {
+      if (!formData.images || formData.images.length < 1) {
         toast({
-          title: "3 Images Required",
-          description: `Please upload at least 3 images (currently ${formData.images?.length || 0}/3).`,
+          title: "Image Required",
+          description: "Please upload at least 1 image for your product to continue.",
           variant: "destructive"
         });
         return false;
@@ -1506,7 +1506,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                   Product images
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-                  Upload at least 3 clear images. The first image is your cover photo. Drag to re-order rankings, or click the crop button to center any photo.
+                  Upload at least 1 image (3+ recommended for better customer trust). The first image is your cover photo. Drag to re-order rankings, or click the crop button to center any photo.
                 </p>
               </div>
 
@@ -1522,9 +1522,11 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
               />
 
               {formData.images && formData.images.length > 0 && formData.images.length < 3 && (
-                <div className="flex items-center gap-2 p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-lg text-xs text-red-700 dark:text-red-300">
-                  <AlertCircle className="w-4 h-4 shrink-0" />
-                  <span>Please upload at least {3 - formData.images.length} more image(s) to reach the minimum requirement of 3 images.</span>
+                <div className="flex items-center gap-2.5 p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-lg text-xs text-amber-800 dark:text-amber-300 animate-in fade-in duration-150">
+                  <Sparkles className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                  <span>
+                    <strong>Recommendation:</strong> Products with 3 or more photos get significantly higher buyer trust and sales. You can proceed with {formData.images.length} image{formData.images.length > 1 ? 's' : ''}, but adding at least 3 is recommended.
+                  </span>
                 </div>
               )}
             </div>

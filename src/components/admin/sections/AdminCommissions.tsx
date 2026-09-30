@@ -445,7 +445,7 @@ export default function AdminCommissions() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-amber-600">{stats.maxRate}%</div>
-            <p className="text-xs text-slate-500 mt-1">e.g. Health & Beauty, Fragrances</p>
+            <p className="text-xs text-slate-500 mt-1">e.g. Beauty & Personal Care, Fragrances</p>
           </CardContent>
         </Card>
       </div>
@@ -669,7 +669,7 @@ export default function AdminCommissions() {
               <Input
                 value={formData.main_category}
                 onChange={e => setFormData(prev => ({ ...prev, main_category: e.target.value }))}
-                placeholder="e.g. Electronics, Fashion, Health & Beauty"
+                placeholder="e.g. Electronics, Fashion, Beauty & Personal Care"
                 className="mt-1"
               />
             </div>

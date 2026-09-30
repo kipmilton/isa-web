@@ -406,7 +406,7 @@ const HelpCenter: React.FC = () => {
               { category: 'Electronics', days: 7, note: 'Unopened, sealed items only after 24hrs' },
               { category: 'Fashion & Apparel', days: 7, note: 'Tags must be attached' },
               { category: 'Home & Living', days: 7, note: 'Must be in original packaging' },
-              { category: 'Beauty & Health', days: 7, note: 'Sealed items only' },
+              { category: 'Beauty & Personal Care', days: 7, note: 'Sealed items only' },
               { category: 'Sports & Outdoors', days: 7, note: 'Unused condition required' },
               { category: 'Defective Items', days: 30, note: 'Photo evidence required' },
             ].map((item, index) => (
