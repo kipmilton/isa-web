@@ -21,6 +21,8 @@ export const WAITLIST_BYPASS_ROLES = [
   'venus_admin',
   'vendor_manager',
   'digital_marketing_manager',
+  'vendor',
+  'delivery',
 ];
 
 /** Profile user types that bypass the customer waitlist gate. */
@@ -29,3 +31,33 @@ export const WAITLIST_BYPASS_USER_TYPES = [
   'vendor',
   'delivery',
 ];
+
+/**
+ * Pre-launch test accounts for customer demos and QA.
+ * Allowed full marketplace, chat, gift, and checkout access while WAITLIST_MODE is true.
+ */
+export const WAITLIST_TEST_ACCOUNT_EMAILS = new Set<string>([
+  'sophia@gmail.com',
+  'maharaja@gmail.com',
+]);
+
+/**
+ * Check if a user (by profile and/or email) bypasses the waitlist gate.
+ */
+export const isWaitlistBypassedUser = (
+  profile: { user_type?: string; role?: string } | null | undefined,
+  email?: string | null,
+): boolean => {
+  const normalizedEmail = email?.trim().toLowerCase();
+  if (normalizedEmail && WAITLIST_TEST_ACCOUNT_EMAILS.has(normalizedEmail)) {
+    return true;
+  }
+  if (!profile) return false;
+  const userType = (profile.user_type || '').toLowerCase();
+  const role = (profile.role || '').toLowerCase();
+  return (
+    WAITLIST_BYPASS_USER_TYPES.includes(userType) ||
+    WAITLIST_BYPASS_ROLES.includes(role) ||
+    WAITLIST_BYPASS_ROLES.includes(userType)
+  );
+};

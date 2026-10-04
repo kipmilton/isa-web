@@ -23,7 +23,7 @@ import HeroSection from "@/components/homepage/HeroSection";
 import safeSessionStorage from "@/lib/safeSessionStorage";
 import safeStorage from "@/lib/safeStorage";
 import { getActiveAdminRoleForUser } from "@/lib/adminAccess";
-import { WAITLIST_MODE } from "@/config/waitlistMode";
+import { WAITLIST_MODE, isWaitlistBypassedUser } from "@/config/waitlistMode";
 
 const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.myplugshopke.app";
 const APP_STORE_URL = "https://apps.apple.com/us/app/myplug-shop-through-chat/id6762205728";
@@ -150,8 +150,10 @@ const Index = () => {
         }
 
         if (profile?.user_type === 'customer' && WAITLIST_MODE) {
-          navigate('/waitlist', { replace: true });
-          return;
+          if (!isWaitlistBypassedUser(profile, user.email)) {
+            navigate('/waitlist', { replace: true });
+            return;
+          }
         }
       } catch (error) {
         console.error('Error checking user status:', error);

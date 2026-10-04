@@ -18,7 +18,14 @@ export interface DeliveryEstimateResult {
 
 export async function fetchDeliveryEstimate(input: EstimateInput): Promise<DeliveryEstimateResult> {
   const { data, error } = await supabase.functions.invoke("little-cab-estimate", { body: input });
-  if (error) throw error;
+  if (error) {
+    let message = 'Unable to get delivery quote. Please try again.';
+    const response = (error as { context?: Response }).context;
+    if (response && typeof response.clone === 'function') {
+      try { const details = await response.clone().json(); if (typeof details?.error === 'string') message = details.error; } catch { /* Keep generic fallback. */ }
+    }
+    throw new Error(message);
+  }
   return {
     estimateId: data?.estimateId,
     fee: Number(data?.fee ?? 0),
@@ -52,3 +59,4 @@ export async function resolveVendorPickup(productIds: string[]) {
     address: pickup.address as string,
   };
 }
+

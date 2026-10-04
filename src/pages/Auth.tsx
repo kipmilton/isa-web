@@ -12,7 +12,7 @@ import { PasswordStrengthChecklist } from "@/components/auth/PasswordStrengthChe
 import { loginRateLimiter } from "@/lib/rateLimiter";
 import { getPreviousLocation, clearPreviousLocation } from "@/lib/navigationHistory";
 import { getActiveAdminRoleForUser } from "@/lib/adminAccess";
-import { WAITLIST_MODE } from "@/config/waitlistMode";
+import { WAITLIST_MODE, isWaitlistBypassedUser } from "@/config/waitlistMode";
 import { TurnstileComponent } from "@/components/ui/turnstile";
 import { 
   Eye, 
@@ -178,10 +178,13 @@ export default function Auth() {
       } else if (profile?.user_type === 'delivery') {
         navigate('/delivery-dashboard');
       } else {
+        const isBypassed = isWaitlistBypassedUser(profile, authData.user?.email);
         const prev = getPreviousLocation();
-        if (prev && prev.pathname !== '/auth') {
+        if (prev && prev.pathname !== '/auth' && (isBypassed || !WAITLIST_MODE || prev.pathname === '/waitlist')) {
           clearPreviousLocation();
           navigate(prev.pathname + prev.search + prev.hash, { replace: true });
+        } else if (WAITLIST_MODE && !isBypassed) {
+          navigate('/waitlist');
         } else {
           navigate('/shop');
         }

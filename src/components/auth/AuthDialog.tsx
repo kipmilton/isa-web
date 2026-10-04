@@ -22,7 +22,7 @@ import { loginRateLimiter } from "@/lib/rateLimiter";
 import { PasswordStrengthChecklist } from "./PasswordStrengthChecklist";
 import { clearPreviousLocation } from "@/lib/navigationHistory";
 import { getActiveAdminRoleForUser } from "@/lib/adminAccess";
-import { WAITLIST_MODE } from "@/config/waitlistMode";
+import { WAITLIST_MODE, isWaitlistBypassedUser } from "@/config/waitlistMode";
 
 interface AuthDialogProps {
   open: boolean;
@@ -478,7 +478,12 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
           toast.success("Signed in successfully!");
           onOpenChange(false);
           clearPreviousLocation();
-          navigate('/chat');
+          const isBypassed = isWaitlistBypassedUser(profile, authData.user?.email);
+          if (WAITLIST_MODE && !isBypassed) {
+            navigate('/waitlist');
+          } else {
+            navigate('/chat');
+          }
         }
       }
     } catch (error) {
@@ -640,7 +645,12 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
           else navigate('/delivery-pending');
         } else {
           clearPreviousLocation();
-          navigate('/chat');
+          const isBypassed = isWaitlistBypassedUser(profile, authData.user?.email);
+          if (WAITLIST_MODE && !isBypassed) {
+            navigate('/waitlist');
+          } else {
+            navigate('/chat');
+          }
         }
       }
     } catch (err) {

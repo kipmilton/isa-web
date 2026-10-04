@@ -13,6 +13,7 @@ import AdminSubscriptions from "./sections/AdminSubscriptions";
 import AdminStyleQuiz from "./sections/AdminStyleQuiz";
 import AdminReturns from "./sections/AdminReturns";
 import AdminDelivery from "./sections/AdminDelivery";
+import AdminDeliveries from "./sections/AdminDeliveries";
 import AdminRoles from "./sections/AdminRoles";
 import AdminTraining from "./sections/AdminTraining";
 import AdminNotifications from "./sections/AdminNotifications";
@@ -150,6 +151,8 @@ const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminD
         return <AdminStyleQuiz />;
       case "returns":
         return <AdminReturns />;
+      case "deliveries":
+        return <AdminDeliveries />;
       case "delivery":
         return <AdminDelivery />;
       case "roles":
@@ -312,3 +315,4 @@ const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminD
 };
 
 export default AdminDashboard;
+

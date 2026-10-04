@@ -3,7 +3,7 @@ import { useEffect, useState, ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import { WAITLIST_MODE, WAITLIST_BYPASS_ROLES, WAITLIST_BYPASS_USER_TYPES } from '@/config/waitlistMode';
+import { WAITLIST_MODE, WAITLIST_BYPASS_ROLES, WAITLIST_BYPASS_USER_TYPES, isWaitlistBypassedUser } from '@/config/waitlistMode';
 import { getActiveAdminRoleForUser } from '@/lib/adminAccess';
 import { Loader2 } from 'lucide-react';
 
@@ -13,7 +13,7 @@ interface WaitlistGuardProps {
 
 /**
  * While WAITLIST_MODE is on:
- *  - signed-in customers are sent to /waitlist
+ *  - signed-in customers are sent to /waitlist (unless bypassed e.g. test accounts)
  *  - guests are sent to /signup
  *  - admins, vendors, and delivery users pass through unchanged
  * When WAITLIST_MODE is off this is a no-op.
@@ -59,6 +59,14 @@ const WaitlistGuard = ({ children }: WaitlistGuardProps) => {
           setBypass(false);
           return;
         }
+
+        // Check if user email or role bypasses waitlist (e.g. sophia@gmail.com, maharaja@gmail.com)
+        if (isWaitlistBypassedUser(profile, user.email)) {
+          setRedirectTo(null);
+          setBypass(true);
+          return;
+        }
+
         const isPrivileged = WAITLIST_BYPASS_USER_TYPES.includes(ut);
         setRedirectTo(null);
         setBypass(Boolean(activeAdminRole) || isAdmin || isPrivileged);

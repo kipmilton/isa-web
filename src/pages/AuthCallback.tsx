@@ -6,7 +6,7 @@ import { useVendor } from '@/contexts/VendorContext';
 import { toast } from 'sonner';
 import { clearPreviousLocation } from '@/lib/navigationHistory';
 import { getActiveAdminRoleForUser } from '@/lib/adminAccess';
-import { WAITLIST_MODE } from '@/config/waitlistMode';
+import { WAITLIST_MODE, isWaitlistBypassedUser } from '@/config/waitlistMode';
 import { Loader2 } from 'lucide-react';
 
 const AuthCallback = () => {
@@ -21,7 +21,6 @@ const AuthCallback = () => {
     const handleAuthCallback = async () => {
       try {
         const nextParam = searchParams.get('next');
-        const customerLanding = WAITLIST_MODE ? '/waitlist' : (nextParam || '/chat');
 
         // 1. Handle PKCE authorization code exchange if present
         const code = searchParams.get('code');
@@ -201,6 +200,9 @@ const AuthCallback = () => {
 
         // Customer landing
         clearPreviousLocation();
+        const isBypassed = isWaitlistBypassedUser(profile, activeUser?.email);
+        const customerNext = isBypassed && nextParam === '/waitlist' ? '/chat' : nextParam;
+        const customerLanding = (WAITLIST_MODE && !isBypassed) ? '/waitlist' : (customerNext || '/chat');
         navigate(customerLanding, { replace: true });
       } catch (error) {
         console.error('Auth callback exception:', error);

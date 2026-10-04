@@ -84,7 +84,8 @@ const GROUPS: Group[] = [
       { id: "categories", label: "Categories", icon: FolderTree },
       { id: "sku_search", label: "SKU Search", icon: Search },
       { id: "returns", label: "Item Returns", icon: RotateCcw },
-      { id: "delivery", label: "Manage Delivery", icon: Truck },
+      { id: "deliveries", label: "Deliveries", icon: Truck },
+      { id: "delivery", label: "Pickup Locations", icon: Truck },
     ],
   },
   {
@@ -248,3 +249,4 @@ export function AdminSidebar({
 }
 
 export default AdminSidebar;
+
