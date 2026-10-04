@@ -1,7 +1,4 @@
--- Add ward field to profiles and delivery_personnel tables
--- This migration adds support for ward-level location data for delivery cost calculation
 
--- Add ward field to profiles table
 ALTER TABLE public.profiles 
 ADD COLUMN IF NOT EXISTS ward TEXT;
 

@@ -1,5 +1,4 @@
--- Add product attributes and enhanced image support (Corrected version)
--- Only create missing tables since product_reviews already exists
+
 
 -- Create product_attributes table for fashion items
 CREATE TABLE IF NOT EXISTS public.product_attributes (

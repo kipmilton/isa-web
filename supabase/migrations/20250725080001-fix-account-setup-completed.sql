@@ -1,5 +1,3 @@
--- Fix account_setup_completed status for existing profiles
--- Only mark as completed if they have all required customer fields
 
 UPDATE profiles 
 SET account_setup_completed = true 
