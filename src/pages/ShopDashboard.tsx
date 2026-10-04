@@ -288,20 +288,48 @@ const ShopDashboard = () => {
     try {
       const { data, error } = await supabase
         .from('product_reviews')
-        .select(`
-          *,
-          comment:review_text,
-          profiles!product_reviews_customer_id_fkey (
-            first_name,
-            last_name
-          )
-        `)
+        .select('*')
         .eq('product_id', productId)
         .order('created_at', { ascending: false });
 
-      if (!error) {
-        setProductReviews(data || []);
+      if (error) throw error;
+
+      const userIds = [...new Set((data || []).map((r: any) => r.user_id || r.customer_id).filter(Boolean))];
+      const reviewIds = (data || []).map((r: any) => r.id).filter(Boolean);
+
+      let profilesMap: Record<string, any> = {};
+      let repliesMap: Map<string, any> = new Map();
+
+      const [profilesRes, repliesRes] = await Promise.all([
+        userIds.length > 0
+          ? supabase.from('profiles').select('id, first_name, last_name').in('id', userIds)
+          : Promise.resolve({ data: [] }),
+        reviewIds.length > 0
+          ? (supabase as any).from('product_review_replies').select('id, review_id, vendor_id, body, is_flagged, created_at, updated_at').in('review_id', reviewIds)
+          : Promise.resolve({ data: [] })
+      ]);
+
+      if (profilesRes.data) {
+        profilesMap = Object.fromEntries(profilesRes.data.map((p: any) => [p.id, p]));
       }
+      if (repliesRes.data) {
+        repliesMap = new Map((repliesRes.data as any[]).map((reply: any) => [reply.review_id, reply]));
+      }
+
+      const formattedReviews = (data || []).map((r: any) => {
+        const profile = profilesMap[r.user_id || r.customer_id] || { first_name: 'Customer', last_name: '' };
+        return {
+          ...r,
+          comment: r.comment || r.review_text,
+          profiles: {
+            first_name: profile.first_name || 'Customer',
+            last_name: profile.last_name || ''
+          },
+          vendor_reply: repliesMap.get(r.id) || null
+        };
+      });
+
+      setProductReviews(formattedReviews);
     } catch (error) {
       console.error('Error loading reviews:', error);
     }
@@ -315,9 +343,9 @@ const ShopDashboard = () => {
         .from('product_reviews')
         .insert({
           product_id: productId,
-          customer_id: user.id,
+          user_id: user.id,
           rating: reviewRating,
-          review_text: reviewText,
+          comment: reviewText,
           title: `${reviewRating} star review`
         });
 
@@ -1335,21 +1363,42 @@ const ShopDashboard = () => {
                 <p className="text-gray-500 text-center py-8">No reviews yet. Be the first to review!</p>
               ) : (
                 productReviews.map((review) => (
-                  <div key={review.id} className="border rounded-lg p-4 space-y-2">
+                  <div key={review.id} className="border border-gray-100 rounded-xl p-4 space-y-2.5 bg-white shadow-xs">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <span className="font-medium">{review.profiles?.first_name || 'Anonymous'}</span>
-                        <div className="flex gap-1">
+                        <span className="font-semibold text-sm text-gray-900">{review.profiles?.first_name || 'Anonymous'}</span>
+                        <div className="flex gap-0.5">
                           {[1, 2, 3, 4, 5].map(rating => (
-                            <Star key={rating} className={`w-3 h-3 ${rating <= review.rating ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'}`} />
+                            <Star key={rating} className={`w-3 h-3 ${rating <= review.rating ? 'fill-amber-400 text-amber-400' : 'text-gray-200'}`} />
                           ))}
                         </div>
                       </div>
-                      <span className="text-sm text-gray-500">
-                        {new Date(review.created_at).toLocaleDateString()}
+                      <span className="text-xs text-gray-400">
+                        {review.created_at ? new Date(review.created_at).toLocaleDateString() : ''}
                       </span>
                     </div>
-                    <p className="text-gray-700">{review.comment}</p>
+                    {review.title && (
+                      <h5 className="font-medium text-xs text-gray-800">{review.title}</h5>
+                    )}
+                    <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">{review.comment}</p>
+
+                    {review.vendor_reply && (
+                      <div className="mt-2.5 pt-2.5 border-t border-gray-100 pl-3 border-l-2 border-orange-500 bg-orange-50/40 rounded-r-lg p-2.5 space-y-1">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold text-orange-950 flex items-center gap-1">
+                            Store Response
+                          </span>
+                          {review.vendor_reply.created_at && (
+                            <span className="text-[10px] text-gray-400">
+                              {new Date(review.vendor_reply.created_at).toLocaleDateString()}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-gray-800 leading-relaxed whitespace-pre-wrap">
+                          {review.vendor_reply.body}
+                        </p>
+                      </div>
+                    )}
                   </div>
                 ))
               )}

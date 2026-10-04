@@ -225,11 +225,7 @@ export class ProductService {
   static async getProductReviews(productId: string) {
     const { data, error } = await supabase
       .from('product_reviews')
-      .select(`
-        *,
-        comment:review_text,
-        user:profiles!product_reviews_customer_id_fkey(first_name, last_name, email)
-      `)
+      .select('*')
       .eq('product_id', productId)
       .order('created_at', { ascending: false });
     
@@ -237,15 +233,44 @@ export class ProductService {
       console.error('Error fetching product reviews:', error);
       return [];
     }
-    return data || [];
+
+    const userIds = [...new Set((data || []).map((r: any) => r.user_id || r.customer_id).filter(Boolean))];
+    const reviewIds = (data || []).map((r: any) => r.id).filter(Boolean);
+
+    let profilesMap: Record<string, any> = {};
+    let repliesMap: Map<string, any> = new Map();
+
+    const [profilesRes, repliesRes] = await Promise.all([
+      userIds.length > 0
+        ? supabase.from('profiles').select('id, first_name, last_name, email').in('id', userIds)
+        : Promise.resolve({ data: [] }),
+      reviewIds.length > 0
+        ? (supabase as any).from('product_review_replies').select('id, review_id, vendor_id, body, is_flagged, created_at, updated_at').in('review_id', reviewIds)
+        : Promise.resolve({ data: [] })
+    ]);
+
+    if (profilesRes.data) {
+      profilesMap = Object.fromEntries(profilesRes.data.map((p: any) => [p.id, p]));
+    }
+    if (repliesRes.data) {
+      repliesMap = new Map((repliesRes.data as any[]).map((reply: any) => [reply.review_id, reply]));
+    }
+
+    return (data || []).map((r: any) => ({
+      ...r,
+      comment: r.comment || r.review_text,
+      user: profilesMap[r.user_id || r.customer_id] || null,
+      vendor_reply: repliesMap.get(r.id) || null
+    }));
   }
 
   static async createProductReview(review: Omit<ProductReview, 'id' | 'created_at' | 'updated_at'>) {
     const payload = {
       product_id: review.product_id,
-      customer_id: review.customer_id || review.user_id,
+      user_id: review.user_id || review.customer_id,
       rating: review.rating,
-      review_text: review.comment,
+      comment: review.comment || review.review_text,
+      title: review.title || `${review.rating} star review`
     };
 
     return await supabase
@@ -257,7 +282,8 @@ export class ProductService {
   static async updateProductReview(id: string, updates: Partial<ProductReview>) {
     const payload: Record<string, any> = {};
     if (typeof updates.rating !== 'undefined') payload.rating = updates.rating;
-    if (typeof updates.comment !== 'undefined') payload.review_text = updates.comment;
+    if (typeof updates.comment !== 'undefined') payload.comment = updates.comment;
+    if (typeof updates.title !== 'undefined') payload.title = updates.title;
 
     return await supabase
       .from('product_reviews')
@@ -271,22 +297,26 @@ export class ProductService {
       .from('product_reviews')
       .delete()
       .eq('id', id)
-      .eq('customer_id', userId);
+      .or(`user_id.eq.${userId},customer_id.eq.${userId}`);
   }
 
   static async getUserReview(productId: string, userId: string) {
     const { data, error } = await supabase
       .from('product_reviews')
-      .select('*, comment:review_text')
+      .select('*')
       .eq('product_id', productId)
-      .eq('customer_id', userId)
-      .single();
+      .or(`user_id.eq.${userId},customer_id.eq.${userId}`)
+      .maybeSingle();
     
     if (error && error.code !== 'PGRST116') { // PGRST116 is "not found"
       console.error('Error fetching user review:', error);
       return null;
     }
-    return data;
+    if (!data) return null;
+    return {
+      ...data,
+      comment: data.comment || data.review_text
+    };
   }
 
   static async fetchNotificationsByVendor(vendorId: string) {
