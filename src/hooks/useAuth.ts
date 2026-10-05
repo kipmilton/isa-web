@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { captureIpLocation } from '@/services/ipLocationCapture';
 import { useState, useEffect } from 'react';
 import { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
@@ -18,20 +19,8 @@ export const useAuth = () => {
         setIsEmailVerified(sessionUser?.email_confirmed_at ? true : false);
         setLoading(false);
 
-        // Fire-and-forget silent IP-location capture once per browser session.
         if (sessionUser && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) {
-          try {
-            const key = `mp_ip_capture_${sessionUser.id}`;
-            if (typeof window !== 'undefined' && !sessionStorage.getItem(key)) {
-              sessionStorage.setItem(key, '1');
-              // Defer so it never blocks auth UI
-              setTimeout(() => {
-                supabase.functions
-                  .invoke('capture-ip-location', { body: { source: event === 'SIGNED_IN' ? 'signin' : 'session' } })
-                  .catch(() => {});
-              }, 0);
-            }
-          } catch { /* storage blocked – skip */ }
+          setTimeout(() => { void captureIpLocation(sessionUser.id, event === 'SIGNED_IN' ? 'signin' : 'session'); }, 0);
         }
       }
     );

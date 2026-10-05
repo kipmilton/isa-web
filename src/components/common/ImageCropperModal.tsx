@@ -1,5 +1,6 @@
+import { downloadProductImage } from "@/services/remoteImageService";
 import React, { useState, useRef, useEffect, useCallback } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { RotateCw, ZoomIn, ZoomOut, Check, X, Crop, Sparkles } from "lucide-react";
@@ -34,7 +35,31 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
   const [processing, setProcessing] = useState<boolean>(false);
   const [imageLoaded, setImageLoaded] = useState<boolean>(false);
 
-  const containerRef = useRef<HTMLDivElement>(null);
+  const [previewSrc, setPreviewSrc] = useState<string | null>(null);
+  const [imageError, setImageError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    let objectUrl: string | undefined;
+    setPreviewSrc(null);
+    setImageError(null);
+    setImageLoaded(false);
+    if (open && imageSrc) {
+      downloadProductImage(imageSrc).then(blob => {
+        if (cancelled) return;
+        objectUrl = URL.createObjectURL(blob);
+        setPreviewSrc(objectUrl);
+      }).catch(error => {
+        if (!cancelled) setImageError(error instanceof Error ? error.message : 'Unable to load image.');
+      });
+    }
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [open, imageSrc]);
+
+  const [cropContainer, setCropContainer] = useState<HTMLDivElement | null>(null);
   const imageRef = useRef<HTMLImageElement>(null);
 
   // Reset transform state when a new image is loaded
@@ -92,24 +117,29 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
     setIsDragging(false);
   };
 
-  // Handle Scroll Wheel Zoom
-  const handleWheel = (e: React.WheelEvent) => {
-    e.preventDefault();
-    const delta = e.deltaY * -0.0015;
-    setZoom(prev => Math.min(Math.max(0.5, prev + delta), 3.5));
-  };
+  // React delegates wheel events passively; zoom needs a cancellable listener.
+  useEffect(() => {
+    const container = cropContainer;
+    if (!open || !container) return;
+    const handleWheel = (event: WheelEvent) => {
+      if (event.cancelable) event.preventDefault();
+      const delta = event.deltaY * -0.0015;
+      setZoom(prev => Math.min(Math.max(0.5, prev + delta), 3.5));
+    };
+    container.addEventListener('wheel', handleWheel, { passive: false });
+    return () => container.removeEventListener('wheel', handleWheel);
+  }, [open, cropContainer]);
 
   const handleRotate = () => {
     setRotation(prev => (prev + 90) % 360);
   };
 
   const handleApplyCrop = async () => {
-    if (!imageRef.current || !containerRef.current) return;
+    if (!imageRef.current || !cropContainer) return;
     setProcessing(true);
 
     try {
       const img = imageRef.current;
-      const cropContainer = containerRef.current;
       const containerRect = cropContainer.getBoundingClientRect();
 
       // Determine aspect ratio dimensions for canvas
@@ -231,9 +261,9 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
               {title}
             </DialogTitle>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <DialogDescription className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             Drag photo to center your product. Use the slider or pinch to zoom.
-          </p>
+          </DialogDescription>
         </DialogHeader>
 
         <div className="p-3.5 sm:p-4 space-y-3.5 overflow-y-auto flex-1">
@@ -265,7 +295,7 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
           {/* Interactive Crop Viewport */}
           <div className="flex items-center justify-center bg-slate-950/90 rounded-xl p-2.5 sm:p-3 overflow-hidden">
             <div
-              ref={containerRef}
+              ref={setCropContainer}
               onMouseDown={handleMouseDown}
               onMouseMove={handleMouseMove}
               onMouseUp={handleMouseUp}
@@ -273,7 +303,6 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
               onTouchStart={handleTouchStart}
               onTouchMove={handleTouchMove}
               onTouchEnd={handleTouchEnd}
-              onWheel={handleWheel}
               className={`relative overflow-hidden cursor-grab active:cursor-grabbing border-2 border-orange-500/80 rounded-lg shadow-inner bg-slate-900 transition-all ${
                 selectedRatio === '1:1' ? 'w-56 h-56 sm:w-64 sm:h-64' : 'w-48 h-60 sm:w-56 sm:h-70'
               }`}
@@ -300,18 +329,21 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
                   transition: isDragging ? "none" : "transform 0.05s ease-out"
                 }}
               >
-                <img
+                {previewSrc && <img
                   ref={imageRef}
-                  src={imageSrc}
+                  src={previewSrc}
                   alt="Crop preview"
                   onLoad={() => setImageLoaded(true)}
                   className="max-w-none w-full h-full object-contain pointer-events-none"
-                  crossOrigin="anonymous"
+                  onError={() => { setImageLoaded(false); setImageError('Unable to decode this image. Please replace it.'); }}
                   draggable={false}
-                />
+                />}
               </div>
             </div>
           </div>
+
+          {imageError ? <p role="alert" className="text-sm text-red-600">{imageError}</p> :
+            !imageLoaded && <p role="status" className="text-sm text-slate-500">Loading image...</p>}
 
           {/* Controls: Zoom & Rotate */}
           <div className="space-y-3 px-1">

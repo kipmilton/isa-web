@@ -391,6 +391,22 @@ export const CATEGORY_TREE: CategoryNode[] = [
   }
 ];
 
+
+// Keep the full taxonomy for existing products; offer only these categories to vendors.
+const homeCategory = CATEGORY_TREE.find(category => category.name === "Home & Garden");
+if (!CATEGORY_TREE.some(category => category.name === "Home & Living")) {
+  CATEGORY_TREE.push({ name: "Home & Living", sub: homeCategory?.sub || [] });
+}
+if (!CATEGORY_TREE.some(category => category.name === "Baby & Kids")) {
+  CATEGORY_TREE.push({ name: "Baby & Kids", sub: [
+    { name: "Baby Clothing" }, { name: "Kids Clothing" }, { name: "Diapers & Wipes" },
+    { name: "Baby Care" }, { name: "Baby Gear" }, { name: "Toys" }
+  ] });
+}
+export const VENDOR_CATEGORY_TREE = [
+  "Fashion", "Electronics", "Beauty & Personal Care", "Swimwear", "Home & Living", "Baby & Kids"
+].map(name => CATEGORY_TREE.find(category => category.name === name)!);
+
 const FORM_STEPS = [
   { id: 0, label: "Basics", sub: "Name & description" },
   { id: 1, label: "Category", sub: "Tags & placement" },
@@ -1271,7 +1287,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                       <SelectValue placeholder="Select category" />
                     </SelectTrigger>
                     <SelectContent>
-                      {CATEGORY_TREE.map(cat => (
+                      {VENDOR_CATEGORY_TREE.map(cat => (
                         <SelectItem key={cat.name} value={cat.name}>{cat.name}</SelectItem>
                       ))}
                     </SelectContent>
@@ -2016,7 +2032,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="All">All Categories</SelectItem>
-                  {CATEGORY_TREE.map(category => (
+                  {VENDOR_CATEGORY_TREE.map(category => (
                     <SelectItem key={category.name} value={category.name}>{category.name}</SelectItem>
                   ))}
                 </SelectContent>

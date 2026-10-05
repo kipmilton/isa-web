@@ -27,6 +27,8 @@ const AdminProducts = () => {
   const [approvalProduct, setApprovalProduct] = useState<any>(null);
   const [rejectionDialogOpen, setRejectionDialogOpen] = useState(false);
   const [rejectionReason, setRejectionReason] = useState("");
+  const [pendingProduct, setPendingProduct] = useState<any>(null);
+  const [returningToPending, setReturningToPending] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -265,6 +267,39 @@ const AdminProducts = () => {
     }
   };
 
+  const handleReturnToPending = async () => {
+    if (!pendingProduct || returningToPending) return;
+
+    setReturningToPending(true);
+    try {
+      const { error } = await supabase
+        .from('products')
+        .update({ status: 'pending', is_active: false, rejection_reason: null })
+        .eq('id', pendingProduct.id)
+        .eq('status', 'approved')
+        .select('id')
+        .single();
+
+      if (error) throw error;
+
+      toast({
+        title: 'Product Returned to Pending',
+        description: 'The product is inactive and can be edited before approving it again.'
+      });
+      setPendingProduct(null);
+      await fetchProducts();
+    } catch (error) {
+      console.error('Error returning product to pending:', error);
+      toast({
+        title: 'Unable to Return Product to Pending',
+        description: 'The product may have changed or you may not have permission. Refresh and try again.',
+        variant: 'destructive'
+      });
+    } finally {
+      setReturningToPending(false);
+    }
+  };
+
   const handleRejectProduct = async () => {
     if (!approvalProduct || !rejectionReason.trim()) return;
     try {
@@ -494,6 +529,8 @@ const AdminProducts = () => {
                     <TableCell>
                       {product.status === 'pending' ? (
                         <Button size="sm" variant="outline" onClick={() => { setApprovalProduct(product); setApprovalDialogOpen(true); }}>View Details</Button>
+                      ) : product.status === 'approved' ? (
+                        <Button size="sm" variant="outline" onClick={() => setPendingProduct(product)}>Return to Pending</Button>
                       ) : null}
                     </TableCell>
                     <TableCell>
@@ -539,6 +576,24 @@ const AdminProducts = () => {
           )}
         </CardContent>
       </Card>
+
+      <Dialog open={!!pendingProduct} onOpenChange={(open) => { if (!open && !returningToPending) setPendingProduct(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Return Product to Pending</DialogTitle>
+            <DialogDescription>
+              Return "{pendingProduct?.name}" to pending? This will deactivate the product.
+              The vendor can edit it, and an admin can review and approve it again.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex gap-2 justify-end">
+            <Button variant="outline" disabled={returningToPending} onClick={() => setPendingProduct(null)}>Cancel</Button>
+            <Button disabled={returningToPending} onClick={handleReturnToPending}>
+              {returningToPending ? 'Returning...' : 'Return to Pending'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Ban Reason Dialog */}
       <Dialog open={banDialogOpen} onOpenChange={setBanDialogOpen}>

@@ -18,7 +18,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ProductImportService, ImportedProduct } from "@/services/productImportService";
 import { VendorPlanService } from "@/services/vendorPlanService";
 import { CategoryService, Category } from "@/services/categoryService";
-import { CATEGORY_TREE } from "./VendorProductManagement";
+import { CATEGORY_TREE, VENDOR_CATEGORY_TREE } from "./VendorProductManagement";
 import * as XLSX from "xlsx";
 
 interface VendorProductImportProps {
@@ -72,26 +72,10 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
   const remainingSlots = planLimit === Infinity ? Infinity : planLimit - currentCount;
   const canSelectMore = planLimit === Infinity || selectedCount < remainingSlots;
 
-  const mainCategories = useMemo(() => {
-    const fromDb = CategoryService.getMainCategories(categories) || [];
-    const dbNames = new Set(fromDb.map(c => (c.name || '').toLowerCase()));
-    const fromTree = CATEGORY_TREE.map(c => ({
-      id: c.name,
-      name: c.name,
-      parent_id: null,
-      level: 0,
-      is_active: true,
-      sort_order: 0,
-      created_at: ''
-    }));
-    const result = [...fromDb];
-    fromTree.forEach(tc => {
-      if (!dbNames.has(tc.name.toLowerCase())) {
-        result.push(tc as any);
-      }
-    });
-    return result;
-  }, [categories]);
+  const mainCategories = useMemo(() => VENDOR_CATEGORY_TREE.map(category => ({
+    id: category.name, name: category.name, parent_id: null, level: 0,
+    is_active: true, sort_order: 0, created_at: ''
+  })), []);
 
   const subcategoriesOf = useCallback((parentName: string) => {
     if (!parentName) return [];

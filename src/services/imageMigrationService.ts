@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { supabase } from '@/integrations/supabase/client';
+import { downloadProductImage } from './remoteImageService';
 import { ImageUploadService } from './imageUploadService';
 
 export interface ImageMigrationResult {
@@ -17,7 +18,6 @@ export interface ImageMigrationProgress {
 }
 
 export class ImageMigrationService {
-  private static readonly REQUEST_TIMEOUT_MS = 30000;
   private static readonly SUPABASE_DOMAINS = ['supabase.co', 'supabase.in'];
 
   static isSupabaseUrl(url: string): boolean {
@@ -43,37 +43,7 @@ export class ImageMigrationService {
   }
 
   static async downloadImage(url: string): Promise<Blob> {
-    const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), this.REQUEST_TIMEOUT_MS);
-
-    try {
-      const response = await fetch(url, {
-        signal: controller.signal,
-        mode: 'cors',
-        credentials: 'omit',
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36'
-        }
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      }
-
-      const contentType = response.headers.get('content-type') || '';
-      if (!contentType.startsWith('image/')) {
-        throw new Error(`Unsupported content type: ${contentType}`);
-      }
-
-      const blob = await response.blob();
-      if (!blob || blob.size === 0) {
-        throw new Error('Downloaded image is empty');
-      }
-
-      return blob;
-    } finally {
-      window.clearTimeout(timeoutId);
-    }
+    return downloadProductImage(url);
   }
 
   static blobToFile(blob: Blob, filename: string): File {
@@ -154,10 +124,15 @@ export class ImageMigrationService {
       const updatedImages = Array.isArray(product.images) ? [...product.images] : [];
       const productImageUpdates: Array<{ id: string; image_url: string }> = [];
       let updatedMainImage: string | undefined;
+      const migratedUrls = new Map<string, ImageMigrationResult>();
 
       for (const item of migrationItems) {
         progress.current = item.url;
-        const result = await this.migrateImageUrl(item.url);
+        let result = migratedUrls.get(item.url);
+        if (!result) {
+          result = await this.migrateImageUrl(item.url);
+          migratedUrls.set(item.url, result);
+        }
 
         if (result.error || !result.url) {
           progress.failed += 1;

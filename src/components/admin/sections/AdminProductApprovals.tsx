@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -34,6 +34,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { ImageMigrationService } from "@/services/imageMigrationService";
 import { ImageUploadService } from "@/services/imageUploadService";
 import ImageCropperModal from "@/components/common/ImageCropperModal";
+import { resolveProductGallery } from "@/utils/productGallery";
 import { CATEGORY_TREE } from "@/components/vendor/VendorProductManagement";
 
 interface EditProductForm {
@@ -135,13 +136,7 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
   // When a product is selected for review, load full form fields and attributes
   useEffect(() => {
     if (viewProduct) {
-      const allImgs: string[] = [];
-      if (viewProduct.main_image) allImgs.push(viewProduct.main_image);
-      if (Array.isArray(viewProduct.images)) {
-        viewProduct.images.forEach((img: string) => {
-          if (img && !allImgs.includes(img)) allImgs.push(img);
-        });
-      }
+      const allImgs = resolveProductGallery(viewProduct).map(image => image.image_url);
       setEditingImages(allImgs);
 
       // Extract existing attributes or specifications
@@ -191,10 +186,7 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
         .order('display_order', { ascending: true })
         .then(({ data: imgData }) => {
           if (imgData && imgData.length > 0) {
-            const tableImgs = imgData.map((row: any) => row.image_url).filter(Boolean);
-            if (tableImgs.length > 0) {
-              setEditingImages(tableImgs);
-            }
+            setEditingImages(resolveProductGallery(viewProduct, imgData).map(image => image.image_url));
           }
         });
 
@@ -287,7 +279,8 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
     } else {
       toast({
         title: 'Product Approved',
-        description: 'Product approved successfully.'
+        description: 'The product is live with its original image links. Image copying failed; use Retry Migration.',
+        variant: 'destructive'
       });
     }
 
@@ -605,7 +598,16 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
       // 4. If auto-approving, trigger image migration to Supabase storage & vendor notification
       if (autoApprove) {
         try {
-          await ImageMigrationService.migrateProductImages(productId);
+          const migration = await ImageMigrationService.migrateProductImages(productId);
+          setMigrationReports(prev => ({ ...prev, [productId]: {
+            status: migration.status === 'completed' ? 'success' : migration.completed > 0 ? 'partial' : 'failed',
+            completed: migration.completed,
+            failed: migration.failed,
+            errors: migration.errors.map(item => `${item.url}: ${item.error}`)
+          } }));
+          if (migration.status === 'error') {
+            toast({ title: 'Some images could not be copied', description: 'The product was approved with its original image links. Use Retry Migration after resolving the image source issue.', variant: 'destructive' });
+          }
         } catch (migErr) {
           console.error("Migration error on auto-approve:", migErr);
         }
@@ -665,10 +667,9 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
         <CardContent>
           {loading ? (
             <div className="flex justify-center p-8"><Loader2 className="w-8 h-8 animate-spin" /></div>
-          ) : products.length === 0 ? (
-            <div className="text-center p-8 text-muted-foreground">No pending products to review</div>
           ) : (
             <div className="space-y-4">
+              {products.length === 0 && <div className="text-center p-8 text-muted-foreground">No pending products to review</div>}
               {Object.keys(migrationReports).length > 0 && (
                 <Card className="p-3 bg-muted/40 border-dashed">
                   <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">Image Migration Status</div>
@@ -681,6 +682,11 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
                             {report.status === 'success' ? 'Migrated' : report.status === 'partial' ? 'Partial' : 'Failed'}
                           </Badge>
                           <span className="text-muted-foreground">({report.completed}/{report.completed + report.failed})</span>
+                          {report.status !== 'success' && (
+                            <Button variant="outline" size="sm" disabled={processing} onClick={() => retryMigration(prodId)}>
+                              Retry Migration
+                            </Button>
+                          )}
                         </div>
                         {report.errors.length > 0 && (
                           <div className="text-[11px] text-destructive mt-1">
@@ -776,6 +782,7 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
                 Pending Approval
               </Badge>
             </div>
+            <DialogDescription>Review product details and photos, then save changes or approve the product.</DialogDescription>
           </DialogHeader>
 
           {viewProduct && (
@@ -1459,7 +1466,7 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
       {/* Reject Dialog */}
       <Dialog open={rejectDialog} onOpenChange={setRejectDialog}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Reject Product</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Reject Product</DialogTitle><DialogDescription>Provide a rejection reason for the vendor.</DialogDescription></DialogHeader>
           <div className="space-y-4">
             <Textarea placeholder="Reason for rejection..." value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} rows={3} />
             <div className="flex gap-2">
