@@ -5,7 +5,7 @@ import "@/styles/storefront.css";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserProfile } from "@/contexts/UserProfileContext";
-import { Send, Plus, History, ShoppingBag, Sparkles, Trash2 } from "lucide-react";
+import { Send, Plus, History, ShoppingBag, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -861,13 +861,7 @@ const Chat = () => {
                         rows={3}
                         className="w-full resize-none bg-transparent border-0 focus:outline-none focus:ring-0 text-sm md:text-base text-foreground placeholder:text-muted-foreground/70"
                       />
-                      <div className="flex items-center justify-between pt-3 border-t border-border/40 mt-1">
-                        <div className="flex items-center gap-1.5">
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-orange-50 text-orange-700 border border-orange-200/60">
-                            <Sparkles className="w-3.5 h-3.5 text-orange-500" />
-                            Ask MyPlug
-                          </span>
-                        </div>
+                      <div className="flex items-center justify-end pt-3 border-t border-border/40 mt-1">
                         <Button
                           type="button"
                           onClick={() => handleSendMessage()}
@@ -881,7 +875,7 @@ const Chat = () => {
                       </div>
                     </div>
                     <p className="text-[11px] md:text-xs text-muted-foreground text-center mt-3">
-                      MPLUG can make mistakes, kindly review products before checkout
+                      MyPlug can make mistakes, kindly review products before checkout
                     </p>
                   </div>
                 </div>
@@ -999,7 +993,7 @@ const Chat = () => {
                       </Button>
                     </div>
                     <p className="text-[11px] md:text-xs text-muted-foreground text-center">
-                      MPLUG can make mistakes, kindly review products before checkout
+                      MyPlug can make mistakes, kindly review products before checkout
                     </p>
                   </div>
                 </div>
