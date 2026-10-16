@@ -42,6 +42,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
   const [userType, setUserType] = useState<'customer' | 'vendor' | null>(null);
   const { setIsVendor, setVendorStatus } = useVendor();
   const navigate = useNavigate();
+  const oauthRedirectTo = `${window.location.origin}/auth/callback`;
 
   useEffect(() => {
     if (!open) return;
@@ -153,7 +154,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/auth/callback?next=${WAITLIST_MODE ? '/waitlist' : '/chat'}`
+          redirectTo: `${oauthRedirectTo}?next=${encodeURIComponent(WAITLIST_MODE ? '/waitlist' : '/shop')}`
         }
       });
 
@@ -175,7 +176,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'apple',
         options: {
-          redirectTo: `${window.location.origin}/auth/callback?next=${WAITLIST_MODE ? '/waitlist' : '/chat'}`
+          redirectTo: `${oauthRedirectTo}?next=${encodeURIComponent(WAITLIST_MODE ? '/waitlist' : '/shop')}`
         }
       });
 

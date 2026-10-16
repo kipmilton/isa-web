@@ -12,6 +12,8 @@ import { loginRateLimiter } from "@/lib/rateLimiter";
 import { getPreviousLocation, clearPreviousLocation } from "@/lib/navigationHistory";
 import { getActiveAdminRoleForUser } from "@/lib/adminAccess";
 import { WAITLIST_MODE, isWaitlistBypassedUser } from "@/config/waitlistMode";
+import { useAuth } from "@/hooks/useAuth";
+import { useUserProfile } from "@/contexts/UserProfileContext";
 import { TurnstileComponent } from "@/components/ui/turnstile";
 import { 
   Eye, 
@@ -29,6 +31,9 @@ export default function Auth() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
+  const oauthRedirectTo = `${window.location.origin}/auth/callback`;
+  const { user, loading: authLoading } = useAuth();
+  const { profile, loading: profileLoading } = useUserProfile();
 
   // Core Flow States
   // 'email' -> 'signin' (if email exists) OR 'signup' (if email is new) OR 'forgot'
@@ -73,6 +78,30 @@ export default function Auth() {
   const videoRef = useRef<HTMLVideoElement>(null);
 
   const { setIsVendor, setVendorStatus } = useVendor();
+
+  useEffect(() => {
+    if (authLoading || !user) return;
+    if (profileLoading) return;
+
+    const activeAdminRoleCheck = async () => {
+      const adminRole = await getActiveAdminRoleForUser(user.id);
+      if (adminRole || profile?.user_type === 'admin') {
+        navigate('/admin', { replace: true });
+      } else if (profile?.user_type === 'vendor') {
+        const status = profile.status || 'pending';
+        setIsVendor(true);
+        setVendorStatus(status);
+        navigate(status === 'approved' ? '/vendor-dashboard' : status === 'rejected' ? '/vendor-rejection' : '/vendor-onboarding', { replace: true });
+      } else if (profile?.user_type === 'delivery') {
+        navigate('/delivery-dashboard', { replace: true });
+      } else {
+        const isBypassed = isWaitlistBypassedUser(profile, user.email);
+        navigate(WAITLIST_MODE && !isBypassed ? '/waitlist' : '/shop', { replace: true });
+      }
+    };
+
+    void activeAdminRoleCheck();
+  }, [authLoading, user?.id, profileLoading, profile, navigate, setIsVendor, setVendorStatus]);
 
   // Check rate limit on load
   useEffect(() => {
@@ -375,7 +404,7 @@ export default function Auth() {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`
+          redirectTo: `${oauthRedirectTo}?next=${encodeURIComponent(nextPath)}`
         }
       });
       if (error) toast.error(error.message);
@@ -398,7 +427,7 @@ export default function Auth() {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'apple',
         options: {
-          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`
+          redirectTo: `${oauthRedirectTo}?next=${encodeURIComponent(nextPath)}`
         }
       });
       if (error) toast.error(error.message);

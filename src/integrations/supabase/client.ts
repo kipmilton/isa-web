@@ -22,25 +22,51 @@ const cookieDefaults: {
 
 const readCookie = (name: string): string | null => {
   if (typeof document === 'undefined') return null;
-  const match = document.cookie.match(new RegExp(`(?:^|; )${encodeURIComponent(name)}=([^;]*)`));
-  return match ? decodeURIComponent(match[1]) : null;
+  const cookies = document.cookie ? document.cookie.split('; ') : [];
+  const direct = cookies.find((cookie) => cookie.startsWith(`${encodeURIComponent(name)}=`));
+  if (direct) return decodeURIComponent(direct.slice(direct.indexOf('=') + 1));
+
+  // Supabase SSR stores oversized values as numbered cookie chunks. The PKCE
+  // verifier is small, but using the same chunk handling keeps every auth key
+  // readable through this custom cookie adapter.
+  const chunks: string[] = [];
+  for (let index = 0; ; index += 1) {
+    const chunkName = `${encodeURIComponent(name)}.${index}`;
+    const chunk = cookies.find((cookie) => cookie.startsWith(`${chunkName}=`));
+    if (!chunk) break;
+    chunks.push(decodeURIComponent(chunk.slice(chunk.indexOf('=') + 1)));
+  }
+  return chunks.length ? chunks.join('') : null;
 };
 
 const writeCookie = (name: string, value: string, options?: Partial<typeof cookieDefaults> & { maxAge?: number }) => {
   if (typeof document === 'undefined') return;
   const opts = { ...cookieDefaults, ...options };
-  const parts = [
-    `${encodeURIComponent(name)}=${encodeURIComponent(value)}`,
-    `Path=${opts.path ?? '/'}`,
-    `SameSite=${opts.sameSite ?? 'Lax'}`,
-  ];
-  if (typeof opts.maxAge === 'number') {
-    parts.push(`Max-Age=${opts.maxAge}`);
+  const cookieNames = document.cookie.split(';').map((cookie) => cookie.trim().split('=')[0]);
+  const baseName = encodeURIComponent(name);
+  const existingNames = cookieNames.filter((cookieName) => cookieName === baseName || new RegExp(`^${baseName}\\.\\d+$`).test(cookieName));
+  const encoded = encodeURIComponent(value);
+  const chunks: string[] = [];
+  for (let offset = 0; offset < encoded.length; offset += 3000) chunks.push(encoded.slice(offset, offset + 3000));
+
+  const write = (cookieName: string, cookieValue: string, maxAge = opts.maxAge) => {
+    const parts = [
+      `${cookieName}=${cookieValue}`,
+      `Path=${opts.path ?? '/'}`,
+      `SameSite=${opts.sameSite ?? 'Lax'}`,
+    ];
+    if (typeof maxAge === 'number') parts.push(`Max-Age=${maxAge}`);
+    if (opts.secure) parts.push('Secure');
+    document.cookie = parts.join('; ');
+  };
+
+  // Remove stale direct/numbered values before writing the current value.
+  existingNames.forEach((cookieName) => write(cookieName, '', 0));
+  if (chunks.length <= 1) {
+    write(baseName, chunks[0] || '');
+  } else {
+    chunks.forEach((chunk, index) => write(`${baseName}.${index}`, chunk));
   }
-  if (opts.secure) {
-    parts.push('Secure');
-  }
-  document.cookie = parts.join('; ');
 };
 
 // create a wrapper around fetch that always requests JSON.

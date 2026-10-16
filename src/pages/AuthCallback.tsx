@@ -32,7 +32,7 @@ const AuthCallback = () => {
           const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
           if (exchangeError) {
             console.error('PKCE exchange failed:', exchangeError.message);
-            toast.error('Could not complete Google sign-in. Please try again.');
+            toast.error(`Could not complete Google sign-in: ${exchangeError.message}`);
             navigate('/auth', { replace: true });
             return;
           }
@@ -69,7 +69,8 @@ const AuthCallback = () => {
 
         if (!activeUser || isCancelled) {
           console.warn('No active session after callback, navigating to home');
-          navigate('/', { replace: true });
+          toast.error('Sign-in completed but the session was not restored. Please try again.');
+          navigate('/auth', { replace: true });
           return;
         }
 
