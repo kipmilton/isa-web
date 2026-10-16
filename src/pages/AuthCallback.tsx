@@ -1,6 +1,6 @@
 // @ts-nocheck
-import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useVendor } from '@/contexts/VendorContext';
 import { toast } from 'sonner';
@@ -11,35 +11,43 @@ import { Loader2 } from 'lucide-react';
 
 const AuthCallback = () => {
   const [loading, setLoading] = useState(true);
+  const callbackStarted = useRef(false);
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const location = useLocation();
   const { setIsVendor, setVendorStatus } = useVendor();
 
   useEffect(() => {
+    if (callbackStarted.current) return;
+    callbackStarted.current = true;
     let isCancelled = false;
 
     const handleAuthCallback = async () => {
       try {
-        const nextParam = searchParams.get('next');
+        const callbackParams = new URLSearchParams(location.search);
+        const nextParam = callbackParams.get('next');
 
         // 1. Handle PKCE authorization code exchange if present
-        const code = searchParams.get('code');
+        const code = callbackParams.get('code');
         if (code) {
-          try {
-            await supabase.auth.exchangeCodeForSession(code);
-          } catch (codeErr) {
-            console.warn('PKCE exchange error (may already be processed):', codeErr);
+          const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+          if (exchangeError) {
+            console.error('PKCE exchange failed:', exchangeError.message);
+            toast.error('Could not complete Google sign-in. Please try again.');
+            navigate('/auth', { replace: true });
+            return;
           }
         }
 
         // 2. Handle token_hash verification for email / OTP flows
-        const token_hash = searchParams.get('token_hash');
-        const type = searchParams.get('type');
+        const token_hash = callbackParams.get('token_hash');
+        const type = callbackParams.get('type');
         if (token_hash && type) {
-          try {
-            await supabase.auth.verifyOtp({ token_hash, type: type as any });
-          } catch (otpErr) {
-            console.warn('verifyOtp error:', otpErr);
+          const { error: otpError } = await supabase.auth.verifyOtp({ token_hash, type: type as any });
+          if (otpError) {
+            console.error('OTP verification failed:', otpError.message);
+            toast.error('Could not verify this sign-in link. Please request a new one.');
+            navigate('/auth', { replace: true });
+            return;
           }
         }
 
@@ -232,7 +240,7 @@ const AuthCallback = () => {
     return () => {
       isCancelled = true;
     };
-  }, [navigate, searchParams, setIsVendor, setVendorStatus]);
+  }, [navigate, location.search, setIsVendor, setVendorStatus]);
 
   return (
     <div className="flex h-screen w-full items-center justify-center bg-slate-50">
