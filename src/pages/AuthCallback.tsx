@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useVendor } from '@/contexts/VendorContext';
@@ -8,17 +8,14 @@ import { getPreviousLocation, clearPreviousLocation } from '@/lib/navigationHist
 import { getActiveAdminRoleForUser } from '@/lib/adminAccess';
 import { WAITLIST_MODE, isWaitlistBypassedUser } from '@/config/waitlistMode';
 import { Loader2 } from 'lucide-react';
+import { customerAuthDestination } from '@/lib/postAuthDestination';
 
 const AuthCallback = () => {
-  const [loading, setLoading] = useState(true);
-  const callbackStarted = useRef(false);
   const navigate = useNavigate();
   const location = useLocation();
   const { setIsVendor, setVendorStatus } = useVendor();
 
   useEffect(() => {
-    if (callbackStarted.current) return;
-    callbackStarted.current = true;
     let isCancelled = false;
 
     const handleAuthCallback = async () => {
@@ -26,17 +23,12 @@ const AuthCallback = () => {
         const callbackParams = new URLSearchParams(location.search);
         const nextParam = callbackParams.get('next');
 
-        // 1. Handle PKCE authorization code exchange if present
-        const code = callbackParams.get('code');
-        if (code) {
-          const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
-          if (exchangeError) {
-            console.error('PKCE exchange failed:', exchangeError.message);
-            toast.error(`Could not complete Google sign-in: ${exchangeError.message}`);
-            navigate('/auth', { replace: true });
-            return;
-          }
-        }
+        // The browser client owns PKCE/implicit callback hydration. getSession
+        // waits for that initialization; exchanging the one-use code again fails.
+        const { data: initialSession, error: sessionError } = await supabase.auth.getSession();
+        if (isCancelled) return;
+        const providerError = callbackParams.get('error_description') || callbackParams.get('error');
+        if (providerError || sessionError) throw new Error(providerError || sessionError.message);
 
         // 2. Handle token_hash verification for email / OTP flows
         const token_hash = callbackParams.get('token_hash');
@@ -52,8 +44,8 @@ const AuthCallback = () => {
         }
 
         // 3. Poll for session hydration (up to 2 seconds)
-        let activeUser = null;
-        for (let attempt = 0; attempt < 6; attempt++) {
+        let activeUser = token_hash && type ? null : initialSession?.session?.user || null;
+        for (let attempt = 0; !activeUser && !isCancelled && attempt < 6; attempt++) {
           const { data: sessionData } = await supabase.auth.getSession();
           if (sessionData?.session?.user) {
             activeUser = sessionData.session.user;
@@ -67,7 +59,8 @@ const AuthCallback = () => {
           activeUser = userData?.user;
         }
 
-        if (!activeUser || isCancelled) {
+        if (isCancelled) return;
+        if (!activeUser) {
           console.warn('No active session after callback, navigating to home');
           toast.error('Sign-in completed but the session was not restored. Please try again.');
           navigate('/auth', { replace: true });
@@ -91,6 +84,7 @@ const AuthCallback = () => {
           .eq('id', activeUser.id)
           .single();
 
+        if (isCancelled) return;
         if (profileError && profileError.code === 'PGRST116') {
           const md = activeUser.user_metadata || {};
           let signupData: any = {};
@@ -144,44 +138,35 @@ const AuthCallback = () => {
                 : Boolean(firstName && lastName && phoneNumber && brandName && location),
             });
 
-          if (!insertError) {
-            // Also create user_profiles record for chat tracking
-            await supabase.from('user_profiles').insert({
-              id: activeUser.id,
-              full_name: `${firstName} ${lastName}`.trim() || 'User',
-              gender: gender || null,
-              email: activeUser.email,
-              role: userType === 'admin' ? 'admin' : 'user',
-              total_chats: 0,
-              last_chat_at: null,
-            }).catch(() => {});
-
-            profile = {
-              id: activeUser.id,
-              user_type: userType,
-              status: userType === 'customer' ? 'approved' : 'pending',
-            };
-          }
+          // A signup trigger or another tab may have created it concurrently.
+          if (insertError && insertError.code !== '23505') throw insertError;
+          const refreshed = await supabase.from('profiles').select('*').eq('id', activeUser.id).single();
+          if (refreshed.error) throw refreshed.error;
+          profile = refreshed.data;
+          profileError = null;
+          // Chat tracking is optional and must not interrupt successful login.
+          try {
+            await supabase.from('user_profiles').upsert({
+              id: activeUser.id, full_name: (firstName + ' ' + lastName).trim() || 'User',
+              gender: gender || null, email: activeUser.email, role: userType === 'admin' ? 'admin' : 'user',
+              total_chats: 0, last_chat_at: null,
+            }, { onConflict: 'id', ignoreDuplicates: true });
+          } catch (error) { console.warn('Could not initialize chat profile'); }
         }
+        if (profileError || !profile) throw profileError || new Error('Your profile could not be loaded. Please try again.');
+        window.dispatchEvent(new Event('myplug:profile-updated'));
 
         if (isCancelled) return;
 
         // 5. Direct user to their respective destination
-        let decodedNext = nextParam;
-        if (nextParam) {
-          try {
-            decodedNext = decodeURIComponent(nextParam);
-          } catch {
-            decodedNext = nextParam;
-          }
-        }
-
+        // URLSearchParams already decodes next; do not decode it twice.
         const prev = getPreviousLocation();
         clearPreviousLocation();
         const prevTarget = prev && prev.pathname !== '/auth' && prev.pathname !== '/signup' ? (prev.pathname + (prev.search || '') + (prev.hash || '')) : null;
-        const resolvedTarget = decodedNext || prevTarget;
+        const resolvedTarget = customerAuthDestination(nextParam || prevTarget);
 
         const activeAdminRole = await getActiveAdminRoleForUser(activeUser.id);
+        if (isCancelled) return;
         if (activeAdminRole || profile?.user_type === 'admin') {
           navigate('/admin', { replace: true });
           return;
@@ -192,11 +177,7 @@ const AuthCallback = () => {
           const vendorStatus = (profile.status as 'pending' | 'approved' | 'rejected') || 'pending';
           setVendorStatus(vendorStatus);
           if (vendorStatus === 'approved') {
-            if (resolvedTarget && !resolvedTarget.startsWith('/auth') && !resolvedTarget.startsWith('/signup') && (resolvedTarget.startsWith('/vendor') || resolvedTarget === '/shop' || resolvedTarget === '/gift' || resolvedTarget === '/chat')) {
-              navigate(resolvedTarget, { replace: true });
-            } else {
-              navigate('/vendor-dashboard', { replace: true });
-            }
+            navigate('/vendor-dashboard', { replace: true });
           } else if (vendorStatus === 'rejected') {
             navigate('/vendor-rejection', { replace: true });
           } else {
@@ -212,6 +193,7 @@ const AuthCallback = () => {
             .eq('user_id', activeUser.id)
             .single();
 
+          if (isCancelled) return;
           if (deliveryProfile?.status === 'approved') {
             navigate('/delivery-dashboard', { replace: true });
           } else if (deliveryProfile?.status === 'rejected') {
@@ -228,18 +210,19 @@ const AuthCallback = () => {
         const customerLanding = (WAITLIST_MODE && !isBypassed) ? '/waitlist' : (customerNext || '/shop');
         navigate(customerLanding, { replace: true });
       } catch (error) {
+        if (isCancelled) return;
         console.error('Auth callback exception:', error);
         toast.error('Authentication error occurred');
-        navigate('/', { replace: true });
-      } finally {
-        if (!isCancelled) setLoading(false);
+        navigate('/auth', { replace: true });
       }
     };
 
-    handleAuthCallback();
+    // Cancel the deferred start on effect cleanup (including Strict Mode replay).
+    const start = window.setTimeout(() => { void handleAuthCallback(); }, 0);
 
     return () => {
       isCancelled = true;
+      window.clearTimeout(start);
     };
   }, [navigate, location.search, setIsVendor, setVendorStatus]);
 

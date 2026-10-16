@@ -1,5 +1,5 @@
 import ReturnRequestPanel from '@/components/ReturnRequestPanel';
-import SupportTicketDialog from '@/components/support/SupportTicketDialog';
+import ReturnWindowAction from '@/components/ReturnWindowAction';
 // @ts-nocheck
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
@@ -360,17 +360,10 @@ const MyOrders = () => {
                         </Button>
                           
                         {['paid', 'completed'].includes(order.payment_status || '') && (
-                          <Button 
-                            variant="outline" 
-                            size="sm"
-                            onClick={() => {
-                              setSelectedOrder(order);
-                              setShowReturnForm(true);
-                            }}
-                          >
-                            <RotateCcw className="w-4 h-4 mr-2" />
-                            Returns / support
-                          </Button>
+                          <ReturnWindowAction orderId={order.id} userId={user.id} onRequest={() => {
+                            setSelectedOrder(order);
+                            setShowReturnForm(true);
+                          }} />
                         )}
                         
                         {order.status === 'delivered' && returnRequest && (
@@ -601,7 +594,7 @@ const MyOrders = () => {
               </DialogDescription>
             </DialogHeader>
             {selectedOrder && user && <ReturnRequestPanel orderId={selectedOrder.id} onSuccess={() => { fetchOrderReturns(); }}
-              supportButton={<SupportTicketDialog userId={user.id}><Button variant="outline">Contact support</Button></SupportTicketDialog>} />}
+              supportButton={<Button variant="outline" onClick={() => navigate('/app-support')}>Contact support</Button>} />}
           </DialogContent>
         </Dialog>
       </div>

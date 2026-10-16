@@ -22,6 +22,12 @@ export const UserProfileProvider = ({ children }: { children: ReactNode }) => {
   const { user, loading: authLoading } = useAuth();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    const refresh = () => setRevision(value => value + 1);
+    window.addEventListener('myplug:profile-updated', refresh);
+    return () => window.removeEventListener('myplug:profile-updated', refresh);
+  }, []);
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
@@ -39,6 +45,8 @@ export const UserProfileProvider = ({ children }: { children: ReactNode }) => {
       return;
     }
 
+    let active = true;
+    setLoading(true);
     const fetchProfile = async () => {
       try {
         const { data, error: fetchError } = await supabase
@@ -47,19 +55,22 @@ export const UserProfileProvider = ({ children }: { children: ReactNode }) => {
           .eq('id', user.id)
           .single();
 
+        if (!active) return;
         if (fetchError) throw fetchError;
         setProfile(data);
         setError(null);
       } catch (err) {
+        if (!active) return;
         setError(err instanceof Error ? err : new Error('Unknown error'));
         setProfile(null);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
     fetchProfile();
-  }, [user?.id, authLoading]);
+    return () => { active = false; };
+  }, [user?.id, authLoading, revision]);
 
   return (
     <UserProfileContext.Provider value={{ profile, loading, error }}>

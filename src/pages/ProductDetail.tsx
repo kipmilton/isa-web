@@ -32,7 +32,7 @@ import {
 import { Product, ProductAttribute, ProductImage, ProductReview } from "@/types/product";
 import { ProductService } from "@/services/productService";
 import { OrderService } from "@/services/orderService";
-import { DeliveryCostService, DeliveryCostCalculation } from "@/services/deliveryCostService";
+import ProductDeliveryEstimate from "@/components/ProductDeliveryEstimate";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -41,7 +41,7 @@ import { useUISound } from "@/contexts/SoundContext";
 import EnhancedShareButton from "@/components/sharing/EnhancedShareButton";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { SocialShareService } from "@/services/socialShareService";
-import LocationSelect from "@/components/auth/LocationSelect";
+import { useUserProfile } from "@/contexts/UserProfileContext";
 import useSEO from "@/hooks/useSEO";
 import { PAGE_SEO } from "@/utils/seo/seoConfig";
 import { generateProductSchema, generateBreadcrumbSchema } from "@/utils/seo/schemaMarkup";
@@ -57,6 +57,9 @@ const ProductDetail = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { user } = useAuth();
+  const { profile } = useUserProfile();
+  const productRequest = useRef(0);
+  const interactionRequest = useRef(0);
   
   const [product, setProduct] = useState<Product | null>(null);
   const [productImages, setProductImages] = useState<ProductImage[]>([]);
@@ -69,10 +72,6 @@ const ProductDetail = () => {
   const [showReviewDialog, setShowReviewDialog] = useState(false);
   const [reviewText, setReviewText] = useState("");
   const [reviewRating, setReviewRating] = useState(5);
-  const [deliveryCost, setDeliveryCost] = useState<DeliveryCostCalculation | null>(null);
-  const [customerLocation, setCustomerLocation] = useState<{county: string, constituency?: string, ward?: string} | null>(null);
-  const [deliveryCostLoading, setDeliveryCostLoading] = useState(false);
-  const [showLocationEdit, setShowLocationEdit] = useState(false);
   const [userReview, setUserReview] = useState<ProductReview | null>(null);
   const [isInCart, setIsInCart] = useState(false);
   const [isLiked, setIsLiked] = useState(false);
@@ -90,13 +89,13 @@ const ProductDetail = () => {
   const [quantity, setQuantity] = useState(1);
 
   // Generate share metadata for this product
-  const shareMetadata = product ? SocialShareService.generateProductMetadata(product, window.location.href) : undefined;
+  const shareMetadata = useMemo(() => product ? SocialShareService.generateProductMetadata(product, window.location.href) : undefined, [product]);
   
   // Update page meta tags
   usePageMeta(shareMetadata);
 
   // SEO for product page
-  useSEO(product ? {
+  const productSEO = useMemo(() => product ? {
     title: PAGE_SEO.product(product.name, product.category || 'Product', product.price).title,
     description: PAGE_SEO.product(product.name, product.category || 'Product', product.price).description,
     keywords: PAGE_SEO.product(product.name, product.category || 'Product', product.price).keywords,
@@ -128,22 +127,31 @@ const ProductDetail = () => {
         { name: product.name }
       ])
     ]
-  } : {});
+  } : {}, [product, vendorInfo]);
+  useSEO(productSEO);
+
+  // Session/token refreshes must not reload the whole product screen.
+  useEffect(() => {
+    setProduct(null); setVendorInfo(null); setProductAttributes([]); setSimilarProducts([]);
+    setCurrentImageIndex(0); setSelectedSize(null); setSelectedColor(null); setSelectedStyle(null);
+    if (productId) void loadProductDetails();
+    return () => { productRequest.current += 1; };
+  }, [productId]);
 
   useEffect(() => {
-    if (productId) {
-      loadProductDetails();
-      if (user) {
-        checkUserInteractions();
-      }
-    }
-  }, [productId, user]);
+    if (productId && user?.id) void checkUserInteractions();
+    else { setIsInCart(false); setIsLiked(false); setUserReview(null); setSimilarProductsLiked(new Set()); setSimilarProductsInCart(new Set()); }
+    return () => { interactionRequest.current += 1; };
+  }, [productId, user?.id]);
 
   useEffect(() => {
-    if (product) {
-      loadSimilarProducts();
-    }
-  }, [product]);
+    if (!product?.id) return;
+    let active = true;
+    ProductService.getSimilarProducts(product.id).then(products => {
+      if (active) setSimilarProducts(products as Product[]);
+    }).catch(error => console.error('Error loading similar products:', error));
+    return () => { active = false; };
+  }, [product?.id]);
 
   // Extract Size, Color, and Style options from product_attributes or product.specifications
   const sizeAttribute = useMemo(() => {
@@ -239,83 +247,16 @@ const ProductDetail = () => {
     }
   };
 
-  // Check for rejected vendors on page load
   useEffect(() => {
-    const checkUserStatus = async () => {
-      try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
-          const { data: profile } = await supabase
-            .from('profiles')
-            .select('user_type, status')
-            .eq('id', user.id)
-            .single();
-          
-          if (profile?.user_type === 'vendor' && profile.status === 'rejected') {
-            navigate('/vendor-rejection');
-          }
-        }
-      } catch (error) {
-        console.error('Error checking user status:', error);
-      }
-    };
+    if (profile?.user_type === 'vendor' && profile.status === 'rejected') navigate('/vendor-rejection');
+  }, [profile?.user_type, profile?.status, navigate]);
 
-    checkUserStatus();
-  }, [navigate]);
-
-  useEffect(() => {
-    if (user) {
-      fetchCustomerLocation();
-    }
-  }, [user]);
-
-  useEffect(() => {
-    if (product && customerLocation) {
-      calculateDeliveryCost();
-    }
-  }, [product, customerLocation]);
-
-  const fetchCustomerLocation = async () => {
-    try {
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('county, constituency, ward')
-        .eq('id', user?.id)
-        .single();
-
-      if (profile) {
-        setCustomerLocation({
-          county: profile.county || '',
-          constituency: profile.constituency || undefined,
-          ward: profile.ward || undefined
-        });
-      }
-    } catch (error) {
-      console.error('Error fetching customer location:', error);
-    }
-  };
-
-  const calculateDeliveryCost = async () => {
-    if (!product || !customerLocation) return;
-
-    setDeliveryCostLoading(true);
-    try {
-      const cost = await DeliveryCostService.calculateProductDeliveryCost(
-        product.id,
-        customerLocation
-      );
-      setDeliveryCost(cost);
-    } catch (error) {
-      console.error('Error calculating delivery cost:', error);
-    } finally {
-      setDeliveryCostLoading(false);
-    }
-  };
-
-  const loadProductDetails = async () => {
-    setLoading(true);
+  const loadProductDetails = async (showLoader = true) => {
+    const request = ++productRequest.current;
+    if (showLoader) setLoading(true);
     try {
       const productResult = await ProductService.getProduct(productId!);
+      if (request !== productRequest.current) return;
       if (productResult.error || !productResult.data) throw new Error("Product not found");
       
       const pData = productResult.data as Product;
@@ -343,14 +284,14 @@ const ProductDetail = () => {
             // Debug: log product fetch result to help diagnose missing vendor info
             try { console.debug('ProductService.getProduct result:', productResult.data); } catch (e) {}
 
-            const imagesResult = await ProductService.getProductImages(productId!);
-       setProductImages(imagesResult as unknown as ProductImage[]);
-
-       const attributesResult = await ProductService.getProductAttributes(productId!);
-       setProductAttributes(attributesResult as unknown as ProductAttribute[]);
-
-       const reviewsResult = await ProductService.getProductReviews(productId!);
-       setProductReviews(reviewsResult as unknown as ProductReview[]);
+      const [imagesResult, attributesResult, reviewsResult] = await Promise.all([
+        ProductService.getProductImages(productId!), ProductService.getProductAttributes(productId!),
+        ProductService.getProductReviews(productId!),
+      ]);
+      if (request !== productRequest.current) return;
+      setProductImages(imagesResult as ProductImage[]);
+      setProductAttributes(attributesResult as ProductAttribute[]);
+      setProductReviews(reviewsResult as ProductReview[]);
 
        // Get vendor information from the product data
        if (productResult.data.vendor) {
@@ -363,6 +304,7 @@ const ProductDetail = () => {
            .eq('id', productResult.data.vendor_id)
            .single();
 
+         if (request !== productRequest.current) return;
          if (vendorProfile && !vendorError) {
            setVendorInfo(vendorProfile as any);
           try { console.debug('Vendor info fetched from profiles fallback:', vendorProfile); } catch (e) {}
@@ -384,6 +326,7 @@ const ProductDetail = () => {
         }]);
       }
     } catch (error) {
+      if (request !== productRequest.current) return;
       toast({
         title: "Error",
         description: "Failed to load product details",
@@ -391,60 +334,26 @@ const ProductDetail = () => {
       });
       navigate('/shop');
     } finally {
-      setLoading(false);
+      if (request === productRequest.current) setLoading(false);
     }
   };
 
   const checkUserInteractions = async () => {
-    if (!user || !productId) return;
+    if (!user?.id || !productId) return;
+    const request = ++interactionRequest.current;
     try {
-      const cartItems = await OrderService.getCartItems(user.id);
-      setIsInCart(cartItems.some((item: any) => item.product_id === productId));
-
-      const wishlistItems = await OrderService.getWishlistItems(user.id);
-      setIsLiked(wishlistItems.some((item: any) => item.product_id === productId));
-
-      const userReviewResult = await ProductService.getUserReview(productId, user.id);
-      setUserReview(userReviewResult);
-      
-      // Pre-populate review dialog if user has already reviewed
-      if (userReviewResult) {
-        setReviewRating(userReviewResult.rating);
-        setReviewText(userReviewResult.comment || '');
-      }
-    } catch (error) {
-      console.error("Error checking user interactions:", error);
-    }
-  };
-
-  const loadSimilarProducts = async () => {
-    if (!productId) return;
-    try {
-      const products = await ProductService.getSimilarProducts(productId);
-      setSimilarProducts(products as any);
-      
-      if (user) {
-        checkSimilarProductsInteractions(products as any);
-      }
-    } catch (error) {
-      console.error("Error loading similar products:", error);
-    }
-  };
-
-  const checkSimilarProductsInteractions = async (products: Product[]) => {
-    if (!user) return;
-    try {
-      const cartItems = await OrderService.getCartItems(user.id);
-      const wishlistItems = await OrderService.getWishlistItems(user.id);
-      
-      const cartProductIds = new Set(cartItems.map((item: any) => item.product_id));
-      const wishlistProductIds = new Set(wishlistItems.map((item: any) => item.product_id));
-      
-      setSimilarProductsInCart(cartProductIds);
-      setSimilarProductsLiked(wishlistProductIds);
-    } catch (error) {
-      console.error("Error checking similar products interactions:", error);
-    }
+      const [cartItems, wishlistItems, review] = await Promise.all([
+        OrderService.getCartItems(user.id), OrderService.getWishlistItems(user.id),
+        ProductService.getUserReview(productId, user.id),
+      ]);
+      if (request !== interactionRequest.current) return;
+      const cartIds = new Set(cartItems.map((item: any) => item.product_id));
+      const likedIds = new Set(wishlistItems.map((item: any) => item.product_id));
+      setIsInCart(cartIds.has(productId)); setIsLiked(likedIds.has(productId));
+      setSimilarProductsInCart(cartIds); setSimilarProductsLiked(likedIds);
+      setUserReview(review);
+      if (review) { setReviewRating(review.rating); setReviewText(review.comment || ''); }
+    } catch (error) { console.error('Error checking user interactions:', error); }
   };
 
   const handleAddToCart = async () => {
@@ -581,7 +490,7 @@ const ProductDetail = () => {
       setReviewText("");
       setReviewRating(5);
       // Refresh product details to update rating and review count
-      await loadProductDetails();
+      await loadProductDetails(false);
     } catch (error) {
       toast({
         title: "Error",
@@ -802,86 +711,7 @@ const ProductDetail = () => {
               )}
             </div>
 
-            {/* Delivery Cost */}
-            {deliveryCost && (
-              <div className="space-y-2 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-100 dark:border-blue-800">
-                <div className="flex items-center justify-between">
-                  <span className="text-lg font-semibold text-gray-900 dark:text-white">
-                    Delivery: {DeliveryCostService.formatDeliveryCost(deliveryCost)}
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShowLocationEdit(true)}
-                  >
-                    Edit Location
-                  </Button>
-                </div>
-                <p className="text-sm text-gray-600 dark:text-gray-300">
-                  It costs {DeliveryCostService.formatDeliveryCost(deliveryCost)} to deliver to your location ({customerLocation?.county}
-                  {customerLocation?.constituency && `, ${customerLocation.constituency}`}
-                  {customerLocation?.ward && `, ${customerLocation.ward}`})
-                </p>
-              </div>
-            )}
-
-            {deliveryCostLoading && (
-              <div className="space-y-2 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                <div className="flex items-center gap-2">
-                  <span className="text-lg font-semibold text-gray-900 dark:text-white">
-                    Calculating delivery cost...
-                  </span>
-                </div>
-              </div>
-            )}
-
-            {!deliveryCost && !deliveryCostLoading && customerLocation && (
-              <div className="space-y-2 p-4 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg border border-yellow-100 dark:border-yellow-800">
-                <div className="flex items-center justify-between">
-                  <span className="text-lg font-semibold text-gray-900 dark:text-white">
-                    Delivery cost not available
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShowLocationEdit(true)}
-                  >
-                    Update Location
-                  </Button>
-                </div>
-                <p className="text-sm text-gray-600 dark:text-gray-300">
-                  Unable to calculate delivery cost for your location. Try updating your location.
-                </p>
-              </div>
-            )}
-
-            {!customerLocation && user && (
-              <div className="space-y-2 p-4 bg-orange-50 dark:bg-orange-900/20 rounded-lg border border-orange-100 dark:border-orange-800">
-                <div className="flex items-center justify-between">
-                  <span className="text-lg font-semibold text-gray-900 dark:text-white">
-                    Set your location
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShowLocationEdit(true)}
-                  >
-                    Add Location
-                  </Button>
-                </div>
-                <p className="text-sm text-gray-600 dark:text-gray-300">
-                  Add your location to see delivery costs
-                </p>
-              </div>
-            )}
-
-            {!user && (
-              <div className="space-y-2 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                <p className="text-sm text-gray-600 dark:text-gray-300">
-                  Sign in to see delivery costs to your location
-                </p>
-              </div>
-            )}
+            <ProductDeliveryEstimate key={product.id + ':' + (user?.id || 'guest')} vendorId={product.vendor_id} userId={user?.id} />
 
             {/* Product Attributes */}
             {productAttributes.length > 0 && (
@@ -1472,61 +1302,7 @@ const ProductDetail = () => {
 
       <CartModal isOpen={showProductCart} onClose={() => setShowProductCart(false)} user={user} />
 
-      {/* Location Edit Dialog */}
-      <Dialog open={showLocationEdit} onOpenChange={setShowLocationEdit}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Update Delivery Location</DialogTitle>
-            <DialogDescription>
-              Update your delivery location to see accurate delivery costs
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <LocationSelect
-              onLocationChange={async (county, constituency, ward) => {
-                // Update customer profile with new location
-                if (user) {
-                  try {
-                    await supabase
-                      .from('profiles')
-                      .update({
-                        county,
-                        constituency,
-                        ward: ward || null
-                      })
-                      .eq('id', user.id);
-                    
-                    setCustomerLocation({ county, constituency, ward });
-                    setShowLocationEdit(false);
-                    toast({
-                      title: "Location Updated",
-                      description: "Your delivery location has been updated successfully"
-                    });
-                  } catch (error) {
-                    console.error('Error updating location:', error);
-                    toast({
-                      title: "Error",
-                      description: "Failed to update your location",
-                      variant: "destructive"
-                    });
-                  }
-                }
-              }}
-              initialLocation={{
-                county: customerLocation?.county || '',
-                constituency: customerLocation?.constituency || '',
-                ward: customerLocation?.ward || ''
-              }}
-              required
-            />
-          </div>
-          <div className="flex justify-end gap-2 mt-4">
-            <Button variant="outline" onClick={() => setShowLocationEdit(false)}>
-              Cancel
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+
     </div>
   );
 };

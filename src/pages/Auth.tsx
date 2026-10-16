@@ -399,7 +399,7 @@ export default function Auth() {
       const redirectParam = searchParams.get('redirect');
       const stateFrom = (location.state as any)?.from;
       const target = stateFrom || redirectParam || (prev && prev.pathname !== '/auth' && prev.pathname !== '/signup' ? (prev.pathname + (prev.search || '') + (prev.hash || '')) : null);
-      const nextPath = target || (WAITLIST_MODE ? '/waitlist' : '/chat');
+      const nextPath = target || (WAITLIST_MODE ? '/waitlist' : '/shop');
 
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
@@ -422,7 +422,7 @@ export default function Auth() {
       const redirectParam = searchParams.get('redirect');
       const stateFrom = (location.state as any)?.from;
       const target = stateFrom || redirectParam || (prev && prev.pathname !== '/auth' && prev.pathname !== '/signup' ? (prev.pathname + (prev.search || '') + (prev.hash || '')) : null);
-      const nextPath = target || (WAITLIST_MODE ? '/waitlist' : '/chat');
+      const nextPath = target || (WAITLIST_MODE ? '/waitlist' : '/shop');
 
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'apple',

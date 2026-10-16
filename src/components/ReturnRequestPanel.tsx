@@ -32,7 +32,7 @@ export default function ReturnRequestPanel({ orderId, onSuccess, supportButton }
         p_order_id: orderId, p_item_id: itemId, p_reason: reason.trim(), p_message: message.trim(), p_return_type: returnType,
       });
       if (error) throw error;
-      setSaved(true); await load(); onSuccess?.();
+      setSaved(true); window.dispatchEvent(new Event('myplug:return-updated')); await load(); onSuccess?.();
     } catch (e: any) { setError(e.message || 'Unable to file the return. Kindly contact support.'); }
     finally { setBusy(false); }
   };

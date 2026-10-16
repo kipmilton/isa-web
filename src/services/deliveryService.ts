@@ -64,7 +64,8 @@ export const DeliveryService = {
   /** Calls the `little-cab-estimate` edge function. */
   async getEstimate(params: {
     vendorId: string;
-    pickup: { lat: number; lng: number; address?: string };
+    // The server resolves the authoritative pickup; checkout may also provide a snapshot.
+    pickup?: { lat: number; lng: number; address?: string };
     dropoff: PickedLocation;
     cartRef?: string;
     orderId?: string;
@@ -74,11 +75,11 @@ export const DeliveryService = {
         vendorId: params.vendorId,
         orderId: params.orderId,
         cartRef: params.cartRef,
-        pickup: {
+        pickup: params.pickup ? {
           lat: params.pickup.lat,
           lng: params.pickup.lng,
           address: params.pickup.address || '',
-        },
+        } : undefined,
         dropoff: {
           lat: params.dropoff.latitude,
           lng: params.dropoff.longitude,
