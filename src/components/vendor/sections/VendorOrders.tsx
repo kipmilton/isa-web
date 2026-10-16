@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { DeliveryService } from "@/services/deliveryService";
 import { OrderService } from "@/services/orderService";
 import { OrderWithDetails } from "@/types/order";
 import { format } from "date-fns";
@@ -91,14 +92,7 @@ const VendorOrders = ({ vendorId }: VendorOrdersProps) => {
       const vendorOrders = await OrderService.getVendorOrders(vendorId);
       setOrders(vendorOrders);
 
-      const orderIds = vendorOrders.map(o => o.id);
-      if (orderIds.length) {
-        const { data: deliveries } = await supabase
-          .from('deliveries')
-          .select('order_id,status,driver_name,driver_phone')
-          .in('order_id', orderIds);
-        setDeliveryByOrder(Object.fromEntries((deliveries ?? []).map((d: any) => [d.order_id, d])));
-      }
+      setDeliveryByOrder(Object.fromEntries(vendorOrders.map((order: any) => [order.id, { status: order.status }])));
     } catch (error) {
       console.error('Error fetching orders:', error);
     } finally {
@@ -127,46 +121,27 @@ const VendorOrders = ({ vendorId }: VendorOrdersProps) => {
     setConfirmAcceptOpen(true);
   };
 
-  // Vendor accepts a paid order -> starts preparing it.
   const acceptForPreparation = async (orderId: string) => {
+    setDispatchingId(orderId);
     try {
-      await supabase
-        .from('orders')
-        .update({ status: 'preparing', vendor_accepted_at: new Date().toISOString() })
-        .eq('id', orderId);
-      toast({ title: 'Order accepted', description: 'Prepare the package, then tap "Ready for Pickup".' });
+      await DeliveryService.acceptVendorOrder(orderId);
+      toast({ title: 'Order accepted', description: 'Prepare the package. Delivery will be arranged for this parcel.' });
       await fetchOrders();
-    } catch (e: any) {
-      toast({ title: 'Error', description: e?.message ?? 'Could not accept order', variant: 'destructive' });
+    } catch (error: any) {
+      toast({ title: 'Could not accept order', description: error.message, variant: 'destructive' });
+    } finally {
+      setDispatchingId(null);
     }
   };
 
   const rejectOrder = async (orderId: string) => {
-    const reason = window.prompt('Why are you rejecting this order?') ?? '';
-    if (!reason.trim()) return;
-    try {
-      await supabase
-        .from('orders')
-        .update({ status: 'vendor_rejected', vendor_rejection_reason: reason })
-        .eq('id', orderId);
-      toast({ title: 'Order rejected', description: 'Our team will follow up with the customer.' });
-      await fetchOrders();
-    } catch (e: any) {
-      toast({ title: 'Error', description: e?.message ?? 'Could not reject order', variant: 'destructive' });
-    }
-  };
-
-  // The only action that books the Little Cab rider.
-  const markReadyForPickup = async (orderId: string) => {
     setDispatchingId(orderId);
     try {
-      const { data, error } = await supabase.functions.invoke('little-cab-book', { body: { orderId } });
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
-      toast({ title: 'Rider requested', description: 'Little Cab is assigning a rider for this order.' });
+      await DeliveryService.acceptVendorOrder(orderId, 'reject');
+      toast({ title: 'Order rejected', description: 'Our team will follow up with the customer.' });
       await fetchOrders();
-    } catch (e: any) {
-      toast({ title: 'Dispatch failed', description: e?.message ?? 'Could not request a rider', variant: 'destructive' });
+    } catch (error: any) {
+      toast({ title: 'Could not reject order', description: error.message, variant: 'destructive' });
     } finally {
       setDispatchingId(null);
     }
@@ -176,10 +151,10 @@ const VendorOrders = ({ vendorId }: VendorOrdersProps) => {
     if (!selectedOrderId) return;
 
     try {
-      await OrderService.updateOrderStatus(selectedOrderId, 'out_for_delivery');
+      await DeliveryService.acceptVendorOrder(selectedOrderId);
       toast({
         title: "Order Accepted",
-        description: "Order status updated to 'Out for Delivery'. Customer has been notified. Start packaging now!"
+        description: "Start packaging. Delivery will be arranged for this parcel."
       });
       await fetchOrders();
     } catch (error) {
@@ -211,7 +186,7 @@ const VendorOrders = ({ vendorId }: VendorOrdersProps) => {
       orderNumber: order.order_number,
       orderDate: order.created_at ? format(new Date(order.created_at), 'MMM dd, yyyy HH:mm') : 'N/A',
       status: order.status,
-      paymentStatus: order.payment_status || 'pending',
+      paymentStatus: order.payment_status || 'paid',
       items,
       subtotal,
       deliveryFee: order.shipping_amount || 0,
@@ -397,26 +372,16 @@ const VendorOrders = ({ vendorId }: VendorOrdersProps) => {
                               <Button
                                 size="sm"
                                 className="bg-green-600 hover:bg-green-700"
+                                disabled={dispatchingId === order.id}
                                 onClick={() => acceptForPreparation(order.id)}
                               >
                                 <CheckCircle className="w-3 h-3 mr-1" />
                                 Accept
                               </Button>
-                              <Button size="sm" variant="outline" onClick={() => rejectOrder(order.id)}>
+                              <Button size="sm" variant="outline" disabled={dispatchingId === order.id} onClick={() => rejectOrder(order.id)}>
                                 Reject
                               </Button>
                             </>
-                          )}
-                          {order.status === 'preparing' && (
-                            <Button
-                              size="sm"
-                              className="bg-primary"
-                              disabled={dispatchingId === order.id}
-                              onClick={() => markReadyForPickup(order.id)}
-                            >
-                              <Truck className="w-3 h-3 mr-1" />
-                              {dispatchingId === order.id ? 'Requesting rider…' : 'Ready for Pickup'}
-                            </Button>
                           )}
                           {deliveryByOrder[order.id] && (
                             <Badge variant="outline" className="self-center">
@@ -455,7 +420,7 @@ const VendorOrders = ({ vendorId }: VendorOrdersProps) => {
             </div>
             <p className="text-sm text-muted-foreground mt-4">
               By confirming, you agree that the delivery personnel will pick up the order from this location.
-              The order status will change to "Out for Delivery".
+              Acceptance starts preparation and records the delivery request.
             </p>
           </div>
 

@@ -1,3 +1,6 @@
+import { useAuth } from '@/hooks/useAuth';
+import SupportTicketDialog from '@/components/support/SupportTicketDialog';
+import { Button } from '@/components/ui/button';
 import React from "react";
 import { Link } from "react-router-dom";
 import Header from "@/components/layout/Header";
@@ -9,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=co.ke.myplug.twa";
 
 const AppSupportPage: React.FC = () => {
+  const { user } = useAuth();
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
       <SEOHead
@@ -39,6 +43,7 @@ const AppSupportPage: React.FC = () => {
               <section className="grid gap-4 md:grid-cols-2">
                 <div className="rounded-3xl border border-slate-200 bg-slate-50 p-6 shadow-sm dark:border-slate-700 dark:bg-slate-900">
                   <h2 className="text-xl font-semibold">Contact MyPlug support</h2>
+                  {user ? <SupportTicketDialog userId={user.id}><Button className="mt-3">Open a support ticket</Button></SupportTicketDialog> : <Link className="underline" to="/auth">Sign in to open a support ticket</Link>}
                   <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
                     We help with login issues, account settings, order questions, payments, returns, delivery updates, privacy requests, and app troubleshooting.
                   </p>

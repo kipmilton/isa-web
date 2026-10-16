@@ -1,7 +1,11 @@
 // @ts-nocheck
-import { useState, useEffect, useRef } from "react";
+import NameCollectionDialog from "@/components/shop/NameCollectionDialog";
+import { withTimeout } from "@/lib/withTimeout";
+import "@/styles/storefront.css";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useAuth } from "@/hooks/useAuth";
-import { Send, Plus, History, ShoppingBag } from "lucide-react";
+import { useUserProfile } from "@/contexts/UserProfileContext";
+import { Send, Plus, History, ShoppingBag, Sparkles, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -128,8 +132,104 @@ const normalizeChatProduct = (product: any): ChatProduct => {
   };
 };
 
+const getDynamicGreeting = (firstName: string) => {
+  const now = new Date();
+  const day = now.getDay(); // 0 = Sun, 1 = Mon, ..., 5 = Fri, 6 = Sat
+  const hour = now.getHours();
+  const name = firstName ? firstName.trim() : "";
+
+  // Late night / Moonlit (10 PM to 4:59 AM)
+  if (hour >= 22 || hour < 5) {
+    if (name) {
+      const lateNight = [
+        `Moonlit shopping, ${name}?`,
+        `${name}, late night shopping? Let's find what you need.`,
+        `Night owl hours, ${name}. What can we find for you?`,
+      ];
+      return lateNight[now.getDate() % lateNight.length];
+    }
+    return "Moonlit shopping? Let's find what you need.";
+  }
+
+  // Friday specials
+  if (day === 5) {
+    if (hour < 12) {
+      return name
+        ? `Good morning ${name}, what can we do to make your Friday lit?`
+        : `Good morning, what can we do to make your Friday lit?`;
+    }
+    return name
+      ? `${name}, what can we do to make your Friday lit?`
+      : `What can we do to make your Friday lit?`;
+  }
+
+  // Saturday / Sunday weekend specials
+  if (day === 6 || day === 0) {
+    const weekendOptions = name
+      ? [
+          `Happy weekend ${name}, let's make your weekend better.`,
+          `${name}, let's find you something for the weekend.`,
+          `Happy weekend ${name}! What are you shopping for today?`,
+        ]
+      : [
+          `Happy weekend, let's make your weekend better.`,
+          `Let's find you something for the weekend.`,
+          `Happy weekend! What are you shopping for today?`,
+        ];
+    return weekendOptions[now.getDate() % weekendOptions.length];
+  }
+
+  // Monday morning
+  if (day === 1 && hour < 12) {
+    return name
+      ? `Good morning ${name}, let's kick off your week in style.`
+      : `Good morning! Let's kick off your week in style.`;
+  }
+
+  // Morning general (5 AM - 11:59 AM)
+  if (hour >= 5 && hour < 12) {
+    return name
+      ? `Good morning ${name}, what are you shopping for today?`
+      : `Good morning, what are you shopping for today?`;
+  }
+
+  // Afternoon general (12 PM - 4:59 PM)
+  if (hour >= 12 && hour < 17) {
+    return name
+      ? `Good afternoon ${name}, what are you shopping for today?`
+      : `Good afternoon, what are you shopping for today?`;
+  }
+
+  // Evening general (5 PM - 9:59 PM)
+  return name
+    ? `Good evening ${name}, what can we help you find tonight?`
+    : `Good evening, what can we help you find tonight?`;
+};
+
 const Chat = () => {
   const { user, loading } = useAuth();
+  const { profile } = useUserProfile();
+
+  const userFirstName = useMemo(() => {
+    const raw =
+      profile?.first_name ||
+      user?.user_metadata?.first_name ||
+      user?.user_metadata?.full_name ||
+      profile?.name ||
+      user?.email?.split('@')[0];
+    if (!raw) return '';
+    const first = raw.trim().split(/\s+/)[0];
+    return first.charAt(0).toUpperCase() + first.slice(1);
+  }, [profile?.first_name, profile?.name, user]);
+
+  const dynamicGreeting = useMemo(() => {
+    return getDynamicGreeting(userFirstName);
+  }, [userFirstName]);
+
+  const [isSending, setIsSending] = useState(false);
+  const sendingRef = useRef(false);
+  const conversationGeneration = useRef(0);
+  useEffect(() => () => { conversationGeneration.current += 1; }, []);
   const [messages, setMessages] = useState<Message[]>([]);
   const [currentMessage, setCurrentMessage] = useState("");
   const navigate = useNavigate();
@@ -277,6 +377,7 @@ const Chat = () => {
   };
 
   const loadConversationMessages = async (conversationId: string) => {
+    const generation = conversationGeneration.current;
     try {
       const dbMessages = await ConversationService.getConversationMessages(conversationId);
       const formattedMessages: Message[] = dbMessages.map(msg => {
@@ -322,6 +423,7 @@ const Chat = () => {
           products
         };
       });
+      if (generation !== conversationGeneration.current) return;
       setMessages(formattedMessages);
       
       // conversationHistory not needed on frontend now
@@ -332,150 +434,68 @@ const Chat = () => {
       // setConversationHistory(historyForGPT);
     } catch (error) {
       console.error('Error loading conversation messages:', error);
-      toast.error('Failed to load conversation');
+      if (generation === conversationGeneration.current) toast.error('Failed to load conversation');
     }
   };
 
-  const handleSendMessage = async () => {
-    if (!currentMessage.trim() || !user) return;
-
-    const newUserMessage: Message = {
-      id: Date.now(),
-      type: 'user',
-      content: currentMessage,
-      timestamp: new Date()
-    };
-
-    setMessages(prev => [...prev, newUserMessage]);
-
-    // ensure conversation exists
-    let conversationId = currentConversationId;
-    if (!conversationId) {
-      try {
-        const conv = await ConversationService.newConversation(user.id);
-        conversationId = conv?.id || null;
-        setCurrentConversationId(conversationId);
-        if (conv) setChatHistory(prev => [conv, ...prev]);
-      } catch (err) {
-        console.error('Error creating conversation:', err);
-        toast.error('Failed to create conversation');
-      }
-    }
-
-    // Clear input for UX
-    const messageToSend = currentMessage;
-    setCurrentMessage("");
-
-    // show typing
-    const typingMessage: Message = { id: Date.now() + 1, type: 'isa', content: '...', timestamp: new Date() };
-    setMessages(prev => [...prev, typingMessage]);
-
+  const handleSendMessage = async (retryText?: string) => {
+    const text = (typeof retryText === 'string' ? retryText : currentMessage).trim();
+    if (!text || !user || sendingRef.current) return;
+    sendingRef.current = true;
+    setIsSending(true);
+    const generation = conversationGeneration.current;
+    const typingId = Date.now() + 1;
+    setCurrentMessage('');
+    setMessages(prev => [...prev, { id: Date.now(), type: 'user', content: text, timestamp: new Date() },
+      { id: typingId, type: 'isa', content: 'Looking into that...', timestamp: new Date() }]);
     try {
-      // call chat API with a 20s timeout so a hung request can't lock the input
-      const { data: { user: authUser } } = await supabase.auth.getUser();
-      const invokePromise = supabase.functions.invoke('myplug-chat', {
-        body: {
-          action: 'chat',
-          message: messageToSend,
-          userId: authUser?.id,
-          conversationId
-        }
-      });
-      const timeoutPromise = new Promise<{ data: any; error: any }>((resolve) =>
-        setTimeout(() => resolve({ data: null, error: { message: 'timeout', __timeout: true } }), 20000)
-      );
-      const { data: chatResult, error: chatError } = (await Promise.race([
-        invokePromise,
-        timeoutPromise,
-      ])) as any;
-
-      if (chatError) {
-        if (chatError.__timeout) {
-          setMessages(prev => prev.filter(m => m.id !== typingMessage.id));
-          setMessages(prev => [...prev, {
-            id: Date.now() + 4,
-            type: 'isa',
-            content: "Something went wrong generating a reply. Please try again.",
-            timestamp: new Date(),
-            retryable: true,
-            retryText: messageToSend,
-          } as any]);
-          return;
-        }
-        throw chatError;
+      let conversationId = currentConversationId;
+      if (!conversationId) {
+        const conversation = await ConversationService.newConversation(user.id);
+        if (!conversation?.id) throw new Error('Could not create conversation');
+        conversationId = conversation.id;
+        if (generation !== conversationGeneration.current) return;
+        setCurrentConversationId(conversationId);
+        setChatHistory(prev => [conversation, ...prev]);
       }
-
-      const assistantText = chatResult?.response || "I'm sorry, I couldn't process that.";
-      const isaResponse: Message = {
-        id: Date.now() + 2,
-        type: 'isa',
-        content: assistantText,
-        timestamp: new Date(),
-        products: Array.isArray(chatResult?.products) ? chatResult.products.map(normalizeChatProduct) : []
-      };
-
-      // Normalize full product snapshot at send time so reopen/share doesn't need re-fetch
-      const rawProducts: any[] = Array.isArray(chatResult?.products) ? chatResult.products : [];
-      const productSnapshot = rawProducts.map((p: any) => ({
-        id: p.id ?? p.product_id,
-        name: p.name,
-        price: p.price,
-        original_price: p.original_price ?? p.originalPrice ?? null,
-        main_image: p.main_image ?? p.image_url ?? p.imageUrl ?? null,
-        image_url: p.image_url ?? p.main_image ?? p.imageUrl ?? null,
-        description: p.description ?? p.short_description ?? null,
-        short_description: p.short_description ?? p.description ?? null,
-        rating: p.rating ?? null,
-        review_count: p.review_count ?? p.reviewCount ?? null,
-        main_category: p.main_category ?? null,
-        subcategory: p.subcategory ?? p.sub_category ?? null,
-        sub_subcategory: p.sub_subcategory ?? p.sub_sub_category ?? null,
-        brand: p.brand ?? null,
+      const { data, error } = await withTimeout(supabase.functions.invoke('myplug-chat', {
+        body: { action: 'chat', message: text, userId: user.id, conversationId },
       }));
-
-      if (chatResult?.response) {
-        const isaResponse: Message = {
-          id: Date.now() + 2,
-          type: 'isa',
-          content: chatResult.response,
-          timestamp: new Date(),
-          products: productSnapshot as any,
-        };
-        setMessages(prev => prev.filter(m => m.id !== typingMessage.id));
-        setMessages(prev => [...prev, isaResponse]);
-      } else {
-        // Edge function returned 200 but no usable response — give user a clear fallback
-        setMessages(prev => prev.filter(m => m.id !== typingMessage.id));
-        setMessages(prev => [...prev, {
-          id: Date.now() + 2,
-          type: 'isa',
-          content: "Something went wrong generating a reply. Please try again.",
-          timestamp: new Date(),
-        }]);
-      }
-
-      // refresh conversation history state if needed (not required for backend)
+      if (generation !== conversationGeneration.current) return;
+      if (error || !data?.response) throw error || new Error('Empty response');
+      const seen = new Set<string>();
+      const products = (Array.isArray(data.products) ? data.products : []).map(normalizeChatProduct).filter(product => {
+        if (!product.id || !product.name || !Number.isFinite(Number(product.price)) || seen.has(product.id)) return false;
+        seen.add(product.id);
+        return true;
+      });
+      setMessages(prev => [...prev.filter(message => message.id !== typingId), {
+        id: Date.now(), type: 'isa', content: data.response, timestamp: new Date(), products,
+      }]);
       await loadConversations();
-    } catch (err) {
-      console.error('Chat send error:', err);
-      setMessages(prev => prev.filter(m => m.id !== typingMessage.id));
-      setMessages(prev => [...prev, { id: Date.now()+3, type: 'isa', content: "An error occurred. Please try again.", timestamp: new Date() }]);
+    } catch (error) {
+      if (generation !== conversationGeneration.current) return;
+      setMessages(prev => [...prev.filter(message => message.id !== typingId), {
+        id: Date.now(), type: 'isa', content: 'Could not get a reply. Please try again.',
+        timestamp: new Date(), retryable: true, retryText: text,
+      }]);
+    } finally {
+      sendingRef.current = false;
+      setIsSending(false);
     }
   };
 
-  const retrySend = (text: string) => {
-    setCurrentMessage(text);
-    setTimeout(() => handleSendMessage(), 0);
-  };
+  const retrySend = (text: string) => { void handleSendMessage(text); };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       handleSendMessage();
     }
   };
 
   const startNewChat = async () => {
+    conversationGeneration.current += 1;
     setMessages([]);
     setCurrentConversationId(null);
     // conversationHistory is no longer used client-side
@@ -502,6 +522,7 @@ const Chat = () => {
   };
 
   const selectConversation = async (conversationId: string) => {
+    conversationGeneration.current += 1;
     setCurrentConversationId(conversationId);
     await loadConversationMessages(conversationId);
   };
@@ -655,108 +676,122 @@ const Chat = () => {
   }
 
   return (
-    <SidebarProvider>
+    <SidebarProvider className="storefront chat-page">
       <div className="min-h-[var(--app-height,100dvh)] flex w-full bg-background overflow-hidden">
-        <Sidebar className="border-r border-border">
-          <SidebarHeader className="p-3 md:p-4 border-b border-border">
+        <Sidebar className="border-r border-border bg-[#fbfbfa] dark:bg-sidebar">
+          <SidebarHeader className="p-3 md:p-4 border-b border-border/70">
             <div className="flex items-center space-x-2">
-              <img src="/MyPlug.png" alt="MyPlug Logo" className="h-5 w-5 md:h-6 md:w-6" />
-              <span className="font-semibold text-foreground text-sm md:text-base">MyPlug Chat</span>
+              <img src="/myplug-uploads/icon-orange-transparent.png" alt="MyPlug Logo" className="h-5 w-5 md:h-6 md:w-6" />
+              <span className="font-bold text-foreground text-sm md:text-base tracking-tight">MyPlug</span>
             </div>
             <Button 
               onClick={startNewChat}
-              className="w-full mt-3 bg-orange-500 hover:bg-orange-600 text-white text-xs md:text-sm"
+              className="w-full mt-3 bg-orange-500 hover:bg-orange-600 text-white text-xs md:text-sm font-medium rounded-xl h-9 md:h-10 shadow-xs transition-all flex items-center justify-center gap-2"
               size="sm"
             >
-              <Plus className="h-3 w-3 md:h-4 md:w-4 mr-2" />
+              <Plus className="h-4 w-4" />
               New Chat
             </Button>
           </SidebarHeader>
           
-          <SidebarContent>
-            <div className="p-3 md:p-4">
-              <div className="flex items-center space-x-2 text-xs md:text-sm text-muted-foreground mb-3">
-                <History className="h-3 w-3 md:h-4 md:w-4" />
-                <span>Recent Chats</span>
+          <SidebarContent className="overflow-x-hidden overflow-y-auto px-2 py-3">
+            <div className="w-full space-y-1">
+              <div className="flex items-center justify-between px-2.5 py-1 text-xs font-semibold text-muted-foreground/80">
+                <div className="flex items-center gap-1.5">
+                  <History className="h-3.5 w-3.5 text-muted-foreground/70" />
+                  <span>Recent Chats</span>
+                </div>
                 <button
+                  type="button"
                   onClick={startNewChat}
-                  className="ml-auto text-gray-400 hover:text-gray-600"
+                  className="text-muted-foreground hover:text-orange-600 p-1 rounded-md transition-colors"
                   title="New chat"
                 >
-                  <Plus className="h-3 w-3 md:h-4 md:w-4" />
+                  <Plus className="h-3.5 w-3.5" />
                 </button>
               </div>
               
-              <SidebarMenu>
+              <div className="space-y-1 pt-1 w-full">
                 {isLoadingConversations ? (
-                  <div className="text-center py-4 text-muted-foreground text-xs md:text-sm">Loading conversations...</div>
+                  <div className="text-center py-6 text-muted-foreground text-xs">Loading conversations...</div>
                 ) : chatHistory.length === 0 ? (
-                  <div className="text-center py-4 text-muted-foreground text-xs md:text-sm">No conversations yet</div>
+                  <div className="text-center py-6 text-muted-foreground text-xs">No conversations yet</div>
                 ) : (
-                  chatHistory.map((chat) => (
-                    <SidebarMenuItem key={chat.id}>
-                      <div className="flex items-center w-full gap-1">
-                        <div 
-                          className="flex-1 p-2 md:p-3 hover:bg-muted rounded-lg cursor-pointer"
-                          onClick={() => selectConversation(chat.id)}
-                        >
-                          <div className="flex-1 min-w-0">
-                            <div className="font-medium text-xs md:text-sm text-foreground truncate">
-                              {chat.title}
-                            </div>
-                            <div className="text-xs text-muted-foreground truncate mt-1">
-                              {chat.preview}
-                            </div>
-                            <div className="text-xs text-muted-foreground/70 mt-1">
-                              {formatTime(new Date(chat.updated_at))}
-                            </div>
-                          </div>
+                  chatHistory.map((chat) => {
+                    const isActive = currentConversationId === chat.id;
+                    return (
+                      <div
+                        key={chat.id}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            selectConversation(chat.id);
+                          }
+                        }}
+                        onClick={() => selectConversation(chat.id)}
+                        className={`group relative flex items-center justify-between w-full p-2.5 rounded-xl cursor-pointer text-left transition-all ${
+                          isActive
+                            ? "bg-white dark:bg-card border border-orange-200/90 shadow-2xs text-foreground"
+                            : "hover:bg-black/[0.04] dark:hover:bg-white/[0.04] text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        <div className="flex-1 min-w-0 pr-1.5">
+                          <p className={`text-xs truncate ${isActive ? "text-orange-950 dark:text-orange-400 font-semibold" : "font-medium text-foreground"}`}>
+                            {chat.title || "New Chat"}
+                          </p>
+                          <p className="text-[11px] text-muted-foreground/70 mt-0.5">
+                            {formatTime(new Date(chat.updated_at))}
+                          </p>
                         </div>
-                        {currentConversationId === chat.id && (
-                          <div className="flex-shrink-0 flex items-center space-x-1">
-                            <EnhancedShareButton
-                              contentType="conversation"
-                              contentId={chat.id}
-                              contentTitle={chat.title}
-                              contentData={chat}
-                              variant="ghost"
-                              size="sm"
-                              showText={false}
-                            />
-                            <button
-                              onClick={async (e) => {
-                                e.stopPropagation();
-                                if (!user) return;
-                                const confirmed = window.confirm('Are you sure you want to delete this conversation?');
-                                if (!confirmed) return;
-                                try {
-                                  await ConversationService.deleteConversation(chat.id, user.id);
-                                  setChatHistory(prev => prev.filter(c => c.id !== chat.id));
-                                  if (currentConversationId === chat.id) {
-                                    if (chatHistory.length > 1) {
-                                      const next = chatHistory.find(c => c.id !== chat.id);
-                                      if (next) selectConversation(next.id);
-                                    } else {
-                                      startNewChat();
-                                    }
+
+                        {/* Action buttons (Share & Delete) */}
+                        <div className={`flex items-center gap-0.5 shrink-0 transition-opacity ${isActive ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}>
+                          <EnhancedShareButton
+                            contentType="conversation"
+                            contentId={chat.id}
+                            contentTitle={chat.title}
+                            contentData={chat}
+                            variant="ghost"
+                            size="icon"
+                            showText={false}
+                            className="h-7 w-7 text-muted-foreground hover:text-orange-600 hover:bg-orange-50 rounded-lg p-0"
+                          />
+                          <button
+                            type="button"
+                            onClick={async (e) => {
+                              e.stopPropagation();
+                              if (!user) return;
+                              const confirmed = window.confirm('Are you sure you want to delete this conversation?');
+                              if (!confirmed) return;
+                              try {
+                                await ConversationService.deleteConversation(chat.id, user.id);
+                                setChatHistory(prev => prev.filter(c => c.id !== chat.id));
+                                if (currentConversationId === chat.id) {
+                                  if (chatHistory.length > 1) {
+                                    const next = chatHistory.find(c => c.id !== chat.id);
+                                    if (next) selectConversation(next.id);
+                                  } else {
+                                    startNewChat();
                                   }
-                                } catch (err) {
-                                  console.error('Failed to delete conversation', err);
-                                  toast.error('Could not delete conversation');
                                 }
-                              }}
-                              className="text-gray-400 hover:text-red-500"
-                              title="Delete conversation"
-                            >
-                              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-                            </button>
-                          </div>
-                        )}
+                              } catch (err) {
+                                console.error('Failed to delete conversation', err);
+                                toast.error('Could not delete conversation');
+                              }
+                            }}
+                            className="h-7 w-7 flex items-center justify-center text-muted-foreground hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                            title="Delete conversation"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
                       </div>
-                    </SidebarMenuItem>
-                  ))
+                    );
+                  })
                 )}
-              </SidebarMenu>
+              </div>
             </div>
           </SidebarContent>
         </Sidebar>
@@ -768,14 +803,11 @@ const Chat = () => {
               <div className="flex items-center space-x-2 md:space-x-3 min-w-0 flex-1">
                 <SidebarTrigger />
                 <div className="flex items-center space-x-2 min-w-0">
-                  <img src="/MyPlug.png" alt="MyPlug Logo" className="h-5 w-5 md:h-6 md:w-6 flex-shrink-0" />
+                  <img src="/myplug-uploads/icon-orange-transparent.png" alt="MyPlug Logo" className="h-5 w-5 md:h-6 md:w-6 flex-shrink-0" />
                   <h1 className="text-lg md:text-xl font-semibold text-foreground truncate">Ask MyPlug</h1>
                 </div>
               </div>
               <div className="flex items-center space-x-2 md:space-x-4 flex-shrink-0">
-                <div className="text-xs md:text-sm text-muted-foreground hidden md:block">
-                  Your Shopping Assistant
-                </div>
                 {currentConversationId && (
                   <EnhancedShareButton
                     contentType="conversation"
@@ -797,131 +829,182 @@ const Chat = () => {
               </div>
             </div>
 
-            {/* Chat Messages */}
-            <ScrollArea className="flex-1 p-3 md:p-4">
-              {messages.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-full text-center px-4">
-                  <img src="/MyPlug.png" alt="MyPlug Logo" className="h-12 w-12 md:h-16 md:w-16 mb-4" />
-                  <h2 className="text-xl md:text-2xl font-semibold text-foreground mb-2">
-                    Hi! I'm MyPlug 👋
-                  </h2>
-                  <p className="text-sm md:text-base text-muted-foreground mb-6 max-w-md">
-                  Let’s find something you’ll love. Tell me what you’re looking for, and I’ll curate pieces that match your style, mood, and vibe.
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-3 md:space-y-4 max-w-4xl mx-auto px-2 md:px-0">
-                  {messages.map((message) => (
-                    <div
-                      key={message.id}
-                      className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}
-                    >
-                      <div
-                        className={`max-w-[90%] md:max-w-[85%] lg:max-w-md px-3 md:px-4 py-2 md:py-3 rounded-2xl ${
-                          message.type === 'user'
-                            ? 'bg-orange-500 text-white'
-                            : 'bg-card border border-border text-card-foreground'
-                        } ${message.type === 'isa' && message.products?.length ? 'w-full md:w-[90%] lg:w-[88%] lg:max-w-none' : ''}`}
-                      >
-                        {message.type === 'isa' && (
-                          <div className="flex items-center justify-between mb-2">
-                            <div className="flex items-center space-x-2">
-                              <img src="/MyPlug.png" alt="MyPlug Logo" className="h-3 w-3 md:h-4 md:w-4" />
-                              <span className="text-xs font-medium text-primary">MyPlug</span>
-                            </div>
-                            {currentConversationId && (
-                              <div className="opacity-0 group-hover:opacity-100 transition-opacity hidden md:flex">
-                                <EnhancedShareButton
-                                  contentType="conversation"
-                                  contentId={currentConversationId}
-                                  contentTitle={chatHistory.find(c => c.id === currentConversationId)?.title || 'MyPlug Conversation'}
-                                  contentData={chatHistory.find(c => c.id === currentConversationId)}
-                                  variant="ghost"
-                                  size="sm"
-                                  showText={false}
-                                />
-                              </div>
-                            )}
-                          </div>
-                        )}
-                        <p className="text-xs md:text-sm leading-relaxed break-words">
-                          {renderMessageContent(message.content, () => setShowCart(true))}
-                        </p>
-                        <div className="text-xs opacity-70 mt-1 md:mt-2">
-                          {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                        </div>
-                        
-                        {/* Retry affordance for failed/timed-out replies */}
-                        {(message as any).retryable && (message as any).retryText && (
-                          <button
-                            type="button"
-                            onClick={() => retrySend((message as any).retryText)}
-                            className="mt-2 text-xs font-medium text-orange-600 hover:text-orange-700 underline"
-                          >
-                            Retry
-                          </button>
-                        )}
-
-                        {/* Product Cards Display */}
-                        {message.products && message.products.length > 0 && (
-                          <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5 w-full">
-                            {message.products.map((product) => (
-                              <ChatProductCard
-                                key={product.id}
-                                product={product}
-                                onAddToCart={handleRequestAddToCart}
-                                onToggleLike={handleRequestAddToWishlist}
-                                onViewDetails={(p) => {
-                                  setSelectedProduct(p);
-                                  setShowProductQuickView(true);
-                                }}
-                              />
-                            ))}
-                          </div>
-                        )}
-
-                        {/* Empty product grid fallback — assistant text implied products but none arrived */}
-                        {message.type === 'isa'
-                          && (message as any).message_type === 'product_card'
-                          && (!message.products || message.products.length === 0) && (
-                          <div className="mt-3 text-xs text-muted-foreground italic">
-                            Couldn't load product suggestions for this message. Try asking again.
-                          </div>
-                        )}
-
-                      </div>
+            {/* Chat Content: Claude-style centered greeting & input when empty, or thread + docked input when active */}
+            {messages.length === 0 ? (
+              <div className="flex-1 flex flex-col justify-center items-center px-4 py-8 overflow-y-auto min-h-0">
+                <div className="w-full max-w-2xl mx-auto flex flex-col items-center text-center my-auto">
+                  {/* Claude-style Centered Greeting */}
+                  <div className="flex items-center justify-center gap-3 md:gap-4 mb-6 md:mb-8">
+                    <img
+                      src="/myplug-uploads/icon-orange-transparent.png"
+                      alt="MyPlug Logo"
+                      className="h-9 w-9 md:h-12 md:w-12 object-contain"
+                    />
+                    <h2 className="text-2xl sm:text-3xl md:text-4xl font-serif md:font-medium tracking-tight text-foreground">
+                      {dynamicGreeting}
+                    </h2>
                   </div>
-                ))}
-                <div ref={messagesEndRef} />
-              </div>
-            )}
-          </ScrollArea>
 
-            {/* Input Area */}
-            <div className="p-3 md:p-4 border-t border-border bg-card pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-              <div className="max-w-4xl mx-auto">
-                <div className="flex space-x-2 md:space-x-3">
-                  <Input
-                    value={currentMessage}
-                    onChange={(e) => setCurrentMessage(e.target.value)}
-                    onKeyPress={handleKeyPress}
-                    placeholder="Ask MyPlug about products..."
-                    className="flex-1 rounded-full border-border focus:border-primary focus:ring-primary text-sm md:text-base"
-                  />
-                  <Button
-                    onClick={handleSendMessage}
-                    disabled={!currentMessage.trim()}
-                    className="rounded-full bg-orange-500 hover:bg-orange-600 text-white px-3 md:px-4 flex-shrink-0"
-                    size="icon"
-                  >
-                    <Send className="h-4 w-4" />
-                  </Button>
+                  {/* Claude-style Centered Input Box */}
+                  <div className="w-full">
+                    <div className="bg-card border border-border/80 hover:border-orange-300 focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-500/20 rounded-3xl p-4 md:p-5 shadow-sm md:shadow transition-all text-left">
+                      <textarea
+                        value={currentMessage}
+                        onChange={(e) => setCurrentMessage(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                            e.preventDefault();
+                            handleSendMessage();
+                          }
+                        }}
+                        placeholder="How can I help you today? Describe what you're looking for..."
+                        rows={3}
+                        className="w-full resize-none bg-transparent border-0 focus:outline-none focus:ring-0 text-sm md:text-base text-foreground placeholder:text-muted-foreground/70"
+                      />
+                      <div className="flex items-center justify-between pt-3 border-t border-border/40 mt-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-orange-50 text-orange-700 border border-orange-200/60">
+                            <Sparkles className="w-3.5 h-3.5 text-orange-500" />
+                            Ask MyPlug
+                          </span>
+                        </div>
+                        <Button
+                          type="button"
+                          onClick={() => handleSendMessage()}
+                          disabled={isSending || !currentMessage.trim()}
+                          aria-label="Send message"
+                          className="rounded-2xl bg-orange-500 hover:bg-orange-600 text-white h-9 w-9 md:h-10 md:w-10 flex items-center justify-center shadow-sm disabled:opacity-40"
+                          size="icon"
+                        >
+                          <Send className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                    <p className="text-[11px] md:text-xs text-muted-foreground text-center mt-3">
+                      MPLUG can make mistakes, kindly review products before checkout
+                    </p>
+                  </div>
                 </div>
-                <p className="text-xs text-muted-foreground mt-2 text-center hidden md:block">
-                  MyPlug can make mistakes. Please verify important information.
-                </p>
               </div>
-            </div>
+            ) : (
+              <>
+                {/* Chat Messages */}
+                <ScrollArea className="flex-1 min-h-0 p-3 md:p-6">
+                  <div role="log" aria-live="polite" className="space-y-5 md:space-y-6 max-w-4xl mx-auto px-2 md:px-0">
+                    {messages.map((message) => (
+                      <div
+                        key={message.id}
+                        className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}
+                      >
+                        <div
+                          className={`max-w-[90%] md:max-w-[85%] lg:max-w-md px-3 md:px-4 py-2 md:py-3 rounded-2xl ${
+                            message.type === 'user'
+                              ? 'bg-[#FFF4EA] border border-[#FED7AA] text-[#431407] shadow-2xs font-normal'
+                              : 'bg-card border border-border text-card-foreground shadow-sm'
+                          } ${message.type === 'isa' && message.products?.length ? 'w-full md:w-[90%] lg:w-[88%] lg:max-w-none' : ''}`}
+                        >
+                          {message.type === 'isa' && (
+                            <div className="flex items-center justify-between mb-2">
+                              <div className="flex items-center space-x-2">
+                                <img src="/myplug-uploads/icon-orange-transparent.png" alt="MyPlug Logo" className="h-4 w-4" />
+                                <span className="text-xs font-bold text-orange-600">MyPlug</span>
+                              </div>
+                              {currentConversationId && (
+                                <div className="opacity-0 group-hover:opacity-100 transition-opacity hidden md:flex">
+                                  <EnhancedShareButton
+                                    contentType="conversation"
+                                    contentId={currentConversationId}
+                                    contentTitle={chatHistory.find(c => c.id === currentConversationId)?.title || 'MyPlug Conversation'}
+                                    contentData={chatHistory.find(c => c.id === currentConversationId)}
+                                    variant="ghost"
+                                    size="sm"
+                                    showText={false}
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          )}
+                          <p className="text-sm leading-7 whitespace-pre-wrap break-words">
+                            {renderMessageContent(message.content, () => setShowCart(true))}
+                          </p>
+                          <div className={`text-[10px] mt-1 md:mt-2 text-right ${message.type === 'user' ? 'text-[#9A3412]/70 font-medium' : 'opacity-70'}`}>
+                            {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </div>
+                          
+                          {/* Retry affordance for failed/timed-out replies */}
+                          {(message as any).retryable && (message as any).retryText && (
+                            <button
+                              type="button"
+                              onClick={() => retrySend((message as any).retryText)}
+                              className="mt-2 text-xs font-medium text-orange-600 hover:text-orange-700 underline"
+                            >
+                              Retry
+                            </button>
+                          )}
+
+                          {/* Product Cards Display */}
+                          {message.products && message.products.length > 0 && (
+                            <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5 w-full">
+                              {message.products.map((product) => (
+                                <ChatProductCard
+                                  key={product.id}
+                                  product={product}
+                                  onAddToCart={handleRequestAddToCart}
+                                  onToggleLike={handleRequestAddToWishlist}
+                                  onViewDetails={(p) => {
+                                    setSelectedProduct(p);
+                                    setShowProductQuickView(true);
+                                  }}
+                                />
+                              ))}
+                            </div>
+                          )}
+
+                          {/* Empty product grid fallback — assistant text implied products but none arrived */}
+                          {message.type === 'isa'
+                            && (message as any).message_type === 'product_card'
+                            && (!message.products || message.products.length === 0) && (
+                            <div className="mt-3 text-xs text-muted-foreground italic">
+                              Couldn't load product suggestions for this message. Try asking again.
+                            </div>
+                          )}
+
+                        </div>
+                      </div>
+                    ))}
+                    <div ref={messagesEndRef} />
+                  </div>
+                </ScrollArea>
+
+                {/* Docked Input Area when conversation is active */}
+                <div className="p-3 md:p-4 border-t border-border bg-card pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                  <div className="max-w-4xl mx-auto space-y-2">
+                    <div className="flex space-x-2 md:space-x-3">
+                      <Input
+                        value={currentMessage}
+                        onChange={(e) => setCurrentMessage(e.target.value)}
+                        onKeyDown={handleKeyPress}
+                        aria-label="Message MyPlug"
+                        placeholder="Tell us what you have in mind..."
+                        className="flex-1 rounded-full border-border focus:border-orange-500 focus:ring-orange-500 text-sm md:text-base px-4 h-11"
+                      />
+                      <Button
+                        onClick={() => handleSendMessage()}
+                        disabled={isSending || !currentMessage.trim()}
+                        aria-label="Send message"
+                        className="rounded-full bg-orange-500 hover:bg-orange-600 text-white w-11 h-11 flex-shrink-0 shadow-sm disabled:opacity-40"
+                        size="icon"
+                      >
+                        <Send className="h-4 w-4" />
+                      </Button>
+                    </div>
+                    <p className="text-[11px] md:text-xs text-muted-foreground text-center">
+                      MPLUG can make mistakes, kindly review products before checkout
+                    </p>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         </SidebarInset>
       </div>
@@ -950,173 +1033,15 @@ const Chat = () => {
         onUpdateQuantity={() => {}}
       />
 
-      <Dialog open={!!pendingCartProduct} onOpenChange={(open) => {
-        if (!open) {
-          setPendingCartProduct(null);
-          setSelectedExistingCartName('');
-          setNewCartName('');
-        }
-      }}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Name this cart</DialogTitle>
-            <DialogDescription>
-              Add this chat product to an existing named cart or create a fresh one like "For Birthday".
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            {existingCartNames.length > 0 && (
-              <div className="space-y-3">
-                <Label>Choose how to save this item</Label>
-                <div className="grid grid-cols-2 gap-2">
-                  <Button
-                    type="button"
-                    variant={cartNameMode === 'existing' ? 'default' : 'outline'}
-                    onClick={() => setCartNameMode('existing')}
-                  >
-                    Existing cart
-                  </Button>
-                  <Button
-                    type="button"
-                    variant={cartNameMode === 'new' ? 'default' : 'outline'}
-                    onClick={() => setCartNameMode('new')}
-                  >
-                    New cart
-                  </Button>
-                </div>
-              </div>
-            )}
+      {pendingCartProduct && user && (
+        <NameCollectionDialog key={pendingCartProduct.id} userId={user.id} product={pendingCartProduct} type="cart"
+          onClose={() => setPendingCartProduct(null)} onSaved={loadCartItems} />
+      )}
 
-            {cartNameMode === 'existing' && existingCartNames.length > 0 ? (
-              <div className="space-y-2">
-                <Label>Select cart name</Label>
-                <Select value={selectedExistingCartName} onValueChange={setSelectedExistingCartName}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select an existing cart" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {existingCartNames.map((name) => (
-                      <SelectItem key={name} value={name}>
-                        {name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                <Label htmlFor="chat-new-cart-name">New cart name</Label>
-                <Input
-                  id="chat-new-cart-name"
-                  value={newCartName}
-                  onChange={(e) => setNewCartName(e.target.value)}
-                  placeholder='e.g. For Birthday'
-                />
-              </div>
-            )}
-
-            <div className="flex justify-end gap-2">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setPendingCartProduct(null);
-                  setSelectedExistingCartName('');
-                  setNewCartName('');
-                }}
-              >
-                Cancel
-              </Button>
-              <Button onClick={handleConfirmAddToCart}>
-                Add to Cart
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={!!pendingWishlistProduct} onOpenChange={(open) => {
-        if (!open) {
-          setPendingWishlistProduct(null);
-          setSelectedExistingWishlistGroup('');
-          setNewWishlistGroupName('');
-        }
-      }}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Name this wishlist group</DialogTitle>
-            <DialogDescription>
-              Save this liked item to an existing wishlist group or create a fresh one like "Birthday Ideas".
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            {wishlistGroups.length > 0 && (
-              <div className="space-y-3">
-                <Label>Choose how to save this item</Label>
-                <div className="grid grid-cols-2 gap-2">
-                  <Button
-                    type="button"
-                    variant={wishlistGroupMode === 'existing' ? 'default' : 'outline'}
-                    onClick={() => setWishlistGroupMode('existing')}
-                  >
-                    Existing group
-                  </Button>
-                  <Button
-                    type="button"
-                    variant={wishlistGroupMode === 'new' ? 'default' : 'outline'}
-                    onClick={() => setWishlistGroupMode('new')}
-                  >
-                    New group
-                  </Button>
-                </div>
-              </div>
-            )}
-
-            {wishlistGroupMode === 'existing' && wishlistGroups.length > 0 ? (
-              <div className="space-y-2">
-                <Label>Select wishlist group</Label>
-                <Select value={selectedExistingWishlistGroup} onValueChange={setSelectedExistingWishlistGroup}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select an existing group" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {wishlistGroups.map((group) => (
-                      <SelectItem key={group.id} value={group.id}>
-                        {group.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                <Label htmlFor="chat-new-wishlist-group-name">New wishlist group name</Label>
-                <Input
-                  id="chat-new-wishlist-group-name"
-                  value={newWishlistGroupName}
-                  onChange={(e) => setNewWishlistGroupName(e.target.value)}
-                  placeholder='e.g. Birthday Ideas'
-                />
-              </div>
-            )}
-
-            <div className="flex justify-end gap-2">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setPendingWishlistProduct(null);
-                  setSelectedExistingWishlistGroup('');
-                  setNewWishlistGroupName('');
-                }}
-              >
-                Cancel
-              </Button>
-              <Button onClick={handleConfirmAddToWishlist}>
-                Save to Wishlist
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      {pendingWishlistProduct && user && (
+        <NameCollectionDialog key={pendingWishlistProduct.id} userId={user.id} product={pendingWishlistProduct} type="wishlist"
+          onClose={() => setPendingWishlistProduct(null)} onSaved={loadWishlistGroups} />
+      )}
     </SidebarProvider>
   );
 };

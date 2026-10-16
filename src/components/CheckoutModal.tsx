@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { rememberCheckoutCart } from "@/lib/checkoutCartSnapshot";
 import React, { useState, useEffect, useRef } from "react";
 import {
   MapPin,
@@ -18,7 +19,6 @@ import {
   Loader2,
   X,
   Sparkles,
-  Plane,
   Home,
   Briefcase,
   Gift
@@ -105,6 +105,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const [paying, setPaying] = useState(false);
   const [orderId, setOrderId] = useState<string | null>(null);
   const [orderNumber, setOrderNumber] = useState<string | null>(null);
+  const [orderTotal, setOrderTotal] = useState<number | null>(null);
   const [estimateIds, setEstimateIds] = useState<string[]>([]);
   const [showPesaPal, setShowPesaPal] = useState(false);
   const [searchResults, setSearchResults] = useState<PlaceItem[]>(KENYA_POPULAR_PLACES);
@@ -113,10 +114,12 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const [savedAddresses, setSavedAddresses] = useState<CustomerAddress[]>([]);
   const [loadingAddresses, setLoadingAddresses] = useState(false);
   const debounceRef = useRef<any>(null);
+  const quoteRequestRef = useRef(0);
+  const cartSignature = JSON.stringify(cartItems.map(item => [item.product_id, item.quantity, item.product?.price, item.product?.vendor_id]));
 
   const subtotal = cartItems.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   const totalItemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
-  const deliveryFee = selectedLocation?.fee ?? 200;
+  const deliveryFee = selectedLocation?.fee ?? 0;
   const grandTotal = subtotal + deliveryFee;
 
   const formatPrice = (price: number) => {
@@ -141,6 +144,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
       setPaying(false);
       setOrderId(null);
       setOrderNumber(null);
+      setOrderTotal(null);
       setEstimateIds([]);
       setShowPesaPal(false);
       setShowRating(false);
@@ -154,10 +158,27 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
               setLocationMode("saved");
             }
           })
+          .catch(() => { setSavedAddresses([]); toast({ title: "Saved addresses unavailable", description: "Search for your location or use current location." }); })
           .finally(() => setLoadingAddresses(false));
       }
     }
   }, [isOpen, user?.id]);
+
+  // A different cart needs fresh vendor quotes; ignore requests from a closed checkout.
+  useEffect(() => {
+    quoteRequestRef.current += 1;
+    if (step !== 'success') {
+      setSelectedLocation(null);
+      setEstimateIds([]);
+      setOrderId(null);
+      setOrderTotal(null);
+      setShowPesaPal(false);
+      setPaying(false);
+      setLocating(false);
+      setStep('location');
+    }
+    return () => { quoteRequestRef.current += 1; };
+  }, [cartSignature, isOpen, user?.id]);
 
   // Live Location Search (Local + OpenStreetMap Nominatim API for Kenya)
   const handleSearchChange = (text: string) => {
@@ -220,6 +241,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
     countyHint?: string
   ): Promise<{ fee: number; estimateIds: string[]; carrier: CarrierDetails }> => {
     try {
+      if (!cartItems.length || cartItems.some((item: any) => !item.product?.vendor_id)) throw new Error('Refresh your cart: a vendor is missing.');
       const vendorIds = Array.from(
         new Set(cartItems.map((i: any) => i.product?.vendor_id).filter(Boolean))
       ) as string[];
@@ -237,43 +259,45 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
       });
 
       const ids = Object.values(res.perVendor).map((e) => e.estimateId).filter(Boolean);
-      const carrier = determineCourierPartner(res.total, countyHint, label);
+      const carrier = determineCourierPartner(res.total, countyHint, label, res.courierPartner);
+      const quoteTiming = Object.values(res.perVendor).find(estimate => estimate.etaMessage)?.etaMessage;
+      if (quoteTiming && !res.mixedCouriers) carrier.estimatedTime = quoteTiming;
 
       return {
-        fee: res.total || 200,
+        fee: res.total,
         estimateIds: ids,
-        carrier,
+        carrier: res.mixedCouriers ? { ...carrier, name: "Direct Dispatch + Courier (separate parcels)", estimatedTime: "Arrival dates confirmed per parcel" } : carrier,
       };
     } catch (error) {
-      console.warn("[checkout] estimateCart fallback:", error);
-      const fallbackCarrier = determineCourierPartner(200, countyHint, label);
-      return {
-        fee: 200,
-        estimateIds: [],
-        carrier: fallbackCarrier,
-      };
+      throw error;
     }
   };
 
   const useCurrentLocation = async () => {
+    const request = ++quoteRequestRef.current;
+    setSelectedLocation(null);
+    setEstimateIds([]);
     setLocationMode("current");
     setLocating(true);
     try {
       const gps = await getCurrentPosition();
+      if (gps.lowAccuracy) throw new Error("GPS is not precise enough. Search for your delivery address or landmark instead.");
       const geo = await reverseGeocode(gps.latitude, gps.longitude);
       const { fee, estimateIds: ids, carrier } = await calculateFeeForCoords(gps.latitude, gps.longitude, geo.address);
+      if (request !== quoteRequestRef.current) return;
 
       setSelectedLocation({
-        label: `${geo.address} (GPS Detected)`,
+        label: geo.address,
         latitude: gps.latitude,
         longitude: gps.longitude,
-        county: "Nairobi County",
+        county: geo.address,
         fee,
         carrier,
       });
       setEstimateIds(ids);
       setStep("confirm");
     } catch (e: any) {
+      if (request !== quoteRequestRef.current) return;
       toast({
         title: "Location Access",
         description: e?.message || "Could not retrieve GPS location. You can search your estate or town below.",
@@ -281,35 +305,44 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
       });
       setLocationMode("search");
     } finally {
-      setLocating(false);
+      if (request === quoteRequestRef.current) setLocating(false);
     }
   };
 
   const pickPlace = async (p: PlaceItem) => {
+    const request = ++quoteRequestRef.current;
+    setSelectedLocation(null);
+    setEstimateIds([]);
     setLocating(true);
     try {
       const { fee, estimateIds: ids, carrier } = await calculateFeeForCoords(p.latitude, p.longitude, p.label, p.county);
+      if (request !== quoteRequestRef.current) return;
       setSelectedLocation({
         label: p.label,
         latitude: p.latitude,
         longitude: p.longitude,
-        county: p.county || "Nairobi County",
+        county: p.county || p.label,
         fee,
         carrier,
       });
       setEstimateIds(ids);
       setStep("confirm");
     } catch (error: any) {
+      if (request !== quoteRequestRef.current) return;
       toast({
-        title: "Courier Quote Notice",
-        description: error?.message || "Calculated base courier rate for your destination.",
+        title: "Delivery quote unavailable",
+        description: error?.message || "Please try again to get a delivery price.",
+        variant: "destructive",
       });
     } finally {
-      setLocating(false);
+      if (request === quoteRequestRef.current) setLocating(false);
     }
   };
 
   const pickSavedAddress = async (addr: CustomerAddress) => {
+    const request = ++quoteRequestRef.current;
+    setSelectedLocation(null);
+    setEstimateIds([]);
     const picked = addressToPickedLocation(addr);
     if (!picked) {
       toast({
@@ -322,18 +355,26 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
     setLocating(true);
     try {
       const { fee, estimateIds: ids, carrier } = await calculateFeeForCoords(picked.latitude, picked.longitude, picked.address, addr.county);
+      if (request !== quoteRequestRef.current) return;
       setSelectedLocation({
         label: picked.address,
         latitude: picked.latitude,
         longitude: picked.longitude,
-        county: addr.county || "Nairobi County",
+        county: addr.county || picked.address,
         fee,
         carrier,
       });
       setEstimateIds(ids);
       setStep("confirm");
+    } catch (error: any) {
+      if (request !== quoteRequestRef.current) return;
+      toast({
+        title: "Delivery quote unavailable",
+        description: error?.message || "Please try again to get a delivery price.",
+        variant: "destructive",
+      });
     } finally {
-      setLocating(false);
+      if (request === quoteRequestRef.current) setLocating(false);
     }
   };
 
@@ -344,8 +385,12 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
   };
 
   const handleCreateAndPay = async () => {
-    if (!selectedLocation || !user?.id) return;
+    if (!selectedLocation || !user?.id || locating || paying) return;
     setPaying(true);
+    if (orderId) {
+      setShowPesaPal(true);
+      return;
+    }
 
     const fullNotes = [
       `Carrier: ${selectedLocation.carrier?.name || 'Courier'}`,
@@ -365,6 +410,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
     };
 
     try {
+      if (!estimateIds.length || !Number.isFinite(selectedLocation.fee) || selectedLocation.fee < 0) throw new Error('Request a saved delivery quote before payment.');
       const order = await OrderService.createOrder(user.id, {
         items: cartItems.map((item) => ({
           product_id: item.product_id,
@@ -390,7 +436,9 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
       });
 
       if (order?.id) {
+        rememberCheckoutCart(order.id, user.id, cartItems);
         setOrderId(order.id);
+        setOrderTotal(grandTotal);
         setOrderNumber(order.order_number || `ORD-${order.id.slice(0, 8).toUpperCase()}`);
         setShowPesaPal(true);
       } else {
@@ -449,7 +497,9 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
           {step !== "success" && (
             <ProgressBar
               step={step}
+              backDisabled={!!orderId || paying}
               onBack={() => {
+                if (orderId || paying) return;
                 if (step === "confirm") setStep("location");
                 if (step === "instructions") setStep("confirm");
                 if (step === "payment") setStep("instructions");
@@ -505,7 +555,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
               itemCount={totalItemCount}
               deliveryFee={deliveryFee}
               carrier={selectedLocation?.carrier}
-              total={grandTotal}
+              total={orderTotal ?? grandTotal}
               paying={paying}
               formatPrice={formatPrice}
               onPay={handleCreateAndPay}
@@ -516,7 +566,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
           {step === "success" && (
             <SuccessStep
               orderNumber={orderNumber || orderId || "MYPLUG-ORDER"}
-              total={grandTotal}
+              total={orderTotal ?? grandTotal}
               formatPrice={formatPrice}
               carrier={selectedLocation?.carrier}
               showRating={showRating}
@@ -535,15 +585,16 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
       </div>
 
       {/* PesaPal Payment Modal */}
-      {user?.id && (
+      {user?.id && orderId && (
         <PesaPalPayment
+          key={orderId}
           open={showPesaPal}
           onOpenChange={(op) => {
             setShowPesaPal(op);
             if (!op) setPaying(false);
           }}
           userId={user.id}
-          amount={grandTotal}
+          amount={orderTotal ?? grandTotal}
           currency="KES"
           orderId={orderId || undefined}
           description={`MyPlug Order #${orderNumber || ""}`}
@@ -559,7 +610,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
   );
 };
 
-function ProgressBar({ step, onBack }: { step: string; onBack: () => void }) {
+function ProgressBar({ step, onBack, backDisabled = false }: { step: string; onBack: () => void; backDisabled?: boolean }) {
   const order = ["location", "confirm", "instructions", "payment"];
   const labels: Record<string, string> = {
     location: "Location",
@@ -572,7 +623,7 @@ function ProgressBar({ step, onBack }: { step: string; onBack: () => void }) {
   return (
     <div className="mb-6">
       <div className="mb-2 flex items-center gap-2">
-        {idx > 0 && (
+        {idx > 0 && !backDisabled && (
           <button
             onClick={onBack}
             className="rounded-full p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 transition-colors"
@@ -720,7 +771,7 @@ function LocationStep({
           <div className="flex items-start gap-2 rounded-xl bg-orange-500/10 dark:bg-orange-950/30 p-3">
             <Navigation className="mt-0.5 h-4 w-4 text-[#FF6A00] shrink-0" />
             <p className="text-xs leading-snug text-orange-800 dark:text-orange-300">
-              Pick the landmark or estate nearest to you. Local orders are dispatched immediately via <strong>LittleCab</strong>, and countrywide parcels via <strong>DHL Express</strong>.
+              Pick your delivery location. Each vendor parcel receives an instant delivery quote. Delivery is arranged swiftly after payment and vendor acceptance directly to your door.
             </p>
           </div>
 
@@ -761,14 +812,13 @@ function ConfirmStep({
   onChangeLocation: () => void;
   onNext: () => void;
 }) {
-  const isDhl = selected.carrier?.partner === 'dhl';
 
   return (
     <div className="space-y-5">
       <div>
         <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">Confirm delivery details</h3>
         <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-          We matched the optimal courier partner for your destination.
+          Review your destination and delivery estimate before continuing.
         </p>
       </div>
 
@@ -791,26 +841,6 @@ function ConfirmStep({
           </button>
         </div>
 
-        {/* Courier Partner Banner */}
-        <div className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 ${selected.carrier?.badgeColor || 'bg-slate-100'}`}>
-          <div className="flex items-center gap-3">
-            <div className={`p-2 rounded-full ${isDhl ? 'bg-amber-500 text-white' : 'bg-emerald-600 text-white'}`}>
-              {isDhl ? <Plane className="w-4 h-4" /> : <Truck className="w-4 h-4" />}
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold uppercase tracking-wide">
-                  {selected.carrier?.name}
-                </span>
-                <Badge variant="secondary" className="text-[10px] px-1.5 py-0 font-semibold">
-                  {isDhl ? "Countrywide Partner" : "Direct Rider"}
-                </Badge>
-              </div>
-              <p className="text-[11px] opacity-80 mt-0.5">{selected.carrier?.tagline}</p>
-            </div>
-          </div>
-        </div>
-
         {/* Metrics */}
         <div className="grid grid-cols-2 gap-4 border-t border-slate-200 dark:border-slate-800 pt-4">
           <div className="flex items-center gap-2.5">
@@ -824,7 +854,7 @@ function ConfirmStep({
             <Clock className="h-4 w-4 text-[#0F6E56] dark:text-emerald-400 shrink-0" />
             <div>
               <p className="text-xs text-slate-500 dark:text-slate-400">Estimated Delivery</p>
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">{selected.carrier?.estimatedTime || "Within 24 hours"}</p>
+              <p className="text-sm font-semibold text-slate-900 dark:text-white">{selected.carrier?.estimatedTime || "Arrival date confirmed after booking"}</p>
             </div>
           </div>
         </div>
@@ -965,7 +995,7 @@ function PaymentStep({
             Delivery Fee
             {carrier && (
               <Badge variant="outline" className="text-[10px] px-1 py-0 font-normal">
-                {carrier.partner === 'dhl' ? 'DHL Express' : 'LittleCab'}
+                {carrier.partner === 'dhl' ? 'Countrywide Delivery' : 'Standard Delivery'}
               </Badge>
             )}
           </span>

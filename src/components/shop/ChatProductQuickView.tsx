@@ -34,7 +34,6 @@ interface ProductDetails extends ChatProduct {
   attributes?: Record<string, string>;
   vendor_name?: string;
   vendor_logo_url?: string;
-  vendor_county?: string;
   original_price?: number;
   warranty_info?: string;
 }
@@ -80,6 +79,19 @@ const ChatProductQuickView = ({ product, open, onClose, onAddToCart, onToggleLik
 
     checkCart();
   }, [user, product]);
+
+  useEffect(() => {
+    const refresh = async () => {
+      if (!user?.id || !product?.id) return;
+      try {
+        const [cart, wishlist] = await Promise.all([OrderService.getCartItems(user.id), OrderService.getWishlistItems(user.id)]);
+        setIsInCart(cart.some(item => item.product_id === product.id));
+        setIsLiked(wishlist.some(item => item.product_id === product.id));
+      } catch { /* Existing controls still allow a retry. */ }
+    };
+    window.addEventListener('myplug-collections-changed', refresh);
+    return () => window.removeEventListener('myplug-collections-changed', refresh);
+  }, [user?.id, product?.id]);
 
   const fetchProductDetails = async (productId: string) => {
     setLoading(true);
@@ -130,15 +142,31 @@ const ChatProductQuickView = ({ product, open, onClose, onAddToCart, onToggleLik
       const vendorName = vendor?.brand_name || vendor?.company || 
         (vendor?.first_name ? `${vendor.first_name} ${vendor.last_name || ''}`.trim() : 'MyPlug Vendor');
 
+      // Fetch actual rating and review count from database (never show fake ratings)
+      let actualRating: number | null = null;
+      let actualReviewCount = 0;
+      try {
+        const { data: reviewsData } = await supabase
+          .from('product_reviews')
+          .select('rating')
+          .eq('product_id', productId);
+
+        if (reviewsData && reviewsData.length > 0) {
+          actualRating = reviewsData.reduce((sum, r) => sum + r.rating, 0) / reviewsData.length;
+          actualReviewCount = reviewsData.length;
+        }
+      } catch (err) {
+        console.error('Error fetching product reviews for quick view:', err);
+      }
+
       setDetails({
         ...productData,
         images,
         attributes,
         vendor_name: vendorName,
         vendor_logo_url: vendor?.logo_url || '',
-        vendor_county: vendor?.county || productData.pickup_county || '',
-        rating: productData.rating || (3.5 + Math.random() * 1.5),
-        review_count: productData.review_count || Math.floor(Math.random() * 50) + 5
+        rating: actualRating,
+        review_count: actualReviewCount
       });
     } catch (error) {
       console.error('Error fetching product details:', error);
@@ -148,8 +176,8 @@ const ChatProductQuickView = ({ product, open, onClose, onAddToCart, onToggleLik
           ...product,
           images: extractProductImageUrl(product as any) ? [normalizeAppAssetUrl(extractProductImageUrl(product as any))] : [],
           attributes: {},
-          rating: product.rating || 4.0,
-          review_count: product.review_count || 10
+          rating: null,
+          review_count: 0
         });
       }
     } finally {
@@ -336,24 +364,26 @@ const ChatProductQuickView = ({ product, open, onClose, onAddToCart, onToggleLik
                 )}
               </div>
 
-              {/* Rating */}
-              <div className="flex items-center gap-2">
-                <div className="flex">
-                  {[...Array(5)].map((_, i) => (
-                    <Star
-                      key={i}
-                      className={`h-4 w-4 ${
-                        i < Math.floor(details.rating || 0)
-                          ? 'text-yellow-400 fill-yellow-400'
-                          : 'text-gray-300'
-                      }`}
-                    />
-                  ))}
+              {/* Rating - only show if there are actual reviews */}
+              {details.review_count > 0 && details.rating ? (
+                <div className="flex items-center gap-2">
+                  <div className="flex">
+                    {[...Array(5)].map((_, i) => (
+                      <Star
+                        key={i}
+                        className={`h-4 w-4 ${
+                          i < Math.floor(details.rating || 0)
+                            ? 'text-yellow-400 fill-yellow-400'
+                            : 'text-gray-300'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <span className="text-sm text-gray-600">
+                    {details.rating.toFixed(1)} ({details.review_count} {details.review_count === 1 ? 'review' : 'reviews'})
+                  </span>
                 </div>
-                <span className="text-sm text-gray-600">
-                  {(details.rating || 0).toFixed(1)} ({details.review_count || 0} reviews)
-                </span>
-              </div>
+              ) : null}
 
               {/* Price */}
               <div className="flex items-baseline gap-2">
@@ -391,12 +421,6 @@ const ChatProductQuickView = ({ product, open, onClose, onAddToCart, onToggleLik
                     <span className="text-xs font-medium uppercase tracking-wide text-gray-500">Supplier</span>
                     <p className="truncate text-sm font-semibold text-gray-900">{details.vendor_name}</p>
                   </div>
-                </div>
-              )}
-
-              {details.vendor_county && (
-                <div className="text-sm text-gray-600">
-                  Location: <span className="font-medium">{details.vendor_county}</span>
                 </div>
               )}
 

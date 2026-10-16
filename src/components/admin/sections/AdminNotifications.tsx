@@ -1,452 +1,112 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Badge } from '@/components/ui/badge';
-import { Switch } from '@/components/ui/switch';
+import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/components/ui/use-toast';
-import { NotificationService } from '@/services/notificationService';
 
-interface NotificationTemplate {
-  id: string;
-  name: string;
-  title: string;
-  body: string;
-  category: string;
-  icon?: string;
+async function request(body: Record<string, unknown>) {
+  const { data, error } = await supabase.functions.invoke('admin-push', { body });
+  if (error) {
+    let message = error.message;
+    try { message = (await error.context?.json())?.error || message; } catch { /* retain original */ }
+    throw new Error(message);
+  }
+  if (data?.error) throw new Error(data.error);
+  return data;
 }
 
-const notificationTemplates: NotificationTemplate[] = [
-  {
-    id: 'welcome',
-    name: 'Welcome Message',
-    title: 'Welcome to MyPlug! 🎉',
-    body: 'Thank you for joining our community. Start exploring amazing products!',
-    category: 'marketing',
-    icon: '🎉'
-  },
-  {
-    id: 'flash_sale',
-    name: 'Flash Sale Alert',
-    title: 'Flash Sale! ⚡',
-    body: 'Limited time offer! Get up to 70% off on selected items. Don\'t miss out!',
-    category: 'marketing',
-    icon: '⚡'
-  },
-  {
-    id: 'order_shipped',
-    name: 'Order Shipped',
-    title: 'Your Order is on the Way! 📦',
-    body: 'Great news! Your order has been shipped and is on its way to you.',
-    category: 'order',
-    icon: '📦'
-  },
-  {
-    id: 'payment_success',
-    name: 'Payment Success',
-    title: 'Payment Successful! 💰',
-    body: 'Your payment has been processed successfully. Thank you for your purchase!',
-    category: 'payment',
-    icon: '💰'
-  },
-  {
-    id: 'new_message',
-    name: 'New Message',
-    title: 'New Message 💬',
-    body: 'You have received a new message. Tap to read it now!',
-    category: 'chat',
-    icon: '💬'
-  },
-  {
-    id: 'system_maintenance',
-    name: 'System Maintenance',
-    title: 'Scheduled Maintenance 🔧',
-    body: 'We\'ll be performing scheduled maintenance. Some features may be temporarily unavailable.',
-    category: 'system',
-    icon: '🔧'
-  }
-];
-
 export default function AdminNotifications() {
-  const [selectedTemplate, setSelectedTemplate] = useState<string>('');
-  const [customTitle, setCustomTitle] = useState('');
-  const [customBody, setCustomBody] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('marketing');
-  const [targetUsers, setTargetUsers] = useState<string[]>([]);
-  const [userFilter, setUserFilter] = useState({
-    userType: 'all',
-    location: '',
-    lastActive: '7',
-    subscriptionType: 'all'
-  });
-  const [notificationSettings, setNotificationSettings] = useState({
-    priority: 'normal',
-    requireInteraction: false,
-    silent: false,
-    includeImage: false,
-    imageUrl: ''
-  });
-  const [isSending, setIsSending] = useState(false);
-  const [scheduledTime, setScheduledTime] = useState('');
-  const [isScheduled, setIsScheduled] = useState(false);
+  const [title, setTitle] = useState('');
+  const [body, setBody] = useState('');
+  const [actionUrl, setActionUrl] = useState('/dashboard');
+  const [ids, setIds] = useState('');
+  const [userType, setUserType] = useState('all');
+  const [activeDays, setActiveDays] = useState('0');
+  const [silent, setSilent] = useState(false);
+  const [scheduledAt, setScheduledAt] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [campaigns, setCampaigns] = useState<any[]>([]);
+  const [historyError, setHistoryError] = useState('');
+  const pendingRequest = useRef<{ key: string; id: string } | null>(null);
+  const sending = useRef(false);
 
-  const handleTemplateSelect = (templateId: string) => {
-    const template = notificationTemplates.find(t => t.id === templateId);
-    if (template) {
-      setSelectedTemplate(templateId);
-      setCustomTitle(template.title);
-      setCustomBody(template.body);
-      setSelectedCategory(template.category);
-    }
-  };
-
-  const handleSendNotification = async () => {
-    if (!customTitle.trim() || !customBody.trim()) {
-      toast({
-        title: "Error",
-        description: "Please fill in both title and body",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    setIsSending(true);
+  const refresh = async () => {
     try {
-      const notification = {
-        title: customTitle,
-        body: customBody,
-        icon: notificationTemplates.find(t => t.id === selectedTemplate)?.icon,
-        requireInteraction: notificationSettings.requireInteraction,
-        silent: notificationSettings.silent,
-        data: {
-          category: selectedCategory,
-          priority: notificationSettings.priority,
-          admin_sent: true
-        }
-      };
-
-      if (targetUsers.length > 0) {
-        // Send to specific users
-        await NotificationService.sendBulkNotification(targetUsers, notification);
-        toast({
-          title: "Success",
-          description: `Notification sent to ${targetUsers.length} users`
-        });
-      } else {
-        // Send to all users based on filter
-        await NotificationService.sendTargetedNotification(
-          {
-            userType: userFilter.userType === 'all' ? undefined : userFilter.userType as any,
-            location: userFilter.location || undefined,
-            lastActive: userFilter.lastActive ? new Date(Date.now() - parseInt(userFilter.lastActive) * 24 * 60 * 60 * 1000) : undefined,
-            subscriptionType: userFilter.subscriptionType === 'all' ? undefined : userFilter.subscriptionType
-          },
-          notification
-        );
-        toast({
-          title: "Success",
-          description: "Notification sent to filtered users"
-        });
-      }
-    } catch (error) {
-      console.error('Error sending notification:', error);
-      toast({
-        title: "Error",
-        description: "Failed to send notification",
-        variant: "destructive"
-      });
-    } finally {
-      setIsSending(false);
-    }
+      const data = await request({ action: 'list' });
+      setCampaigns(data.campaigns || []); setHistoryError('');
+    } catch (e: any) { setHistoryError(e.message); }
   };
+  useEffect(() => { void refresh(); const timer = setInterval(() => void refresh(), 30000); return () => clearInterval(timer); }, []);
 
-  const handleScheduleNotification = async () => {
-    if (!scheduledTime) {
-      toast({
-        title: "Error",
-        description: "Please select a scheduled time",
-        variant: "destructive"
-      });
-      return;
+  const submit = async (schedule: boolean) => {
+    if (sending.current) return;
+    if (!title.trim() || !body.trim()) {
+      toast({ title: 'Title and message are required', variant: 'destructive' }); return;
     }
-
-    setIsSending(true);
+    if (schedule && (!scheduledAt || new Date(scheduledAt).getTime() < Date.now() + 60000)) {
+      toast({ title: 'Choose a time at least one minute in the future', variant: 'destructive' }); return;
+    }
+    sending.current = true; setBusy(true);
     try {
-      const notification = {
-        title: customTitle,
-        body: customBody,
-        data: {
-          category: selectedCategory,
-          priority: notificationSettings.priority,
-          admin_sent: true
-        }
-      };
-
-      const scheduledDate = new Date(scheduledTime);
-      
-      // For now, we'll just log the scheduled notification
-      // In a real implementation, you'd store this in a database
-      console.log('Scheduled notification:', {
-        notification,
-        scheduledTime: scheduledDate,
-        targetUsers: targetUsers.length > 0 ? targetUsers : 'filtered'
-      });
-
-      toast({
-        title: "Success",
-        description: `Notification scheduled for ${scheduledDate.toLocaleString()}`
-      });
-    } catch (error) {
-      console.error('Error scheduling notification:', error);
-      toast({
-        title: "Error",
-        description: "Failed to schedule notification",
-        variant: "destructive"
-      });
-    } finally {
-      setIsSending(false);
-    }
+      const payload = { notification: { title, body, silent, actionUrl },
+        userIds: ids.split(/[\s,]+/).filter(Boolean), filters: { userType, activeDays: Number(activeDays) },
+        scheduledAt: schedule ? new Date(scheduledAt).toISOString() : undefined };
+      const key = JSON.stringify(payload);
+      if (pendingRequest.current?.key !== key) pendingRequest.current = { key, id: crypto.randomUUID() };
+      const result = await request({ action: 'create', ...payload, requestId: pendingRequest.current.id });
+      toast({ title: result.eligibleUsers ? (schedule ? 'Promotion scheduled' : 'Promotion queued') : 'No eligible recipients',
+        description: result.eligibleUsers ? `${result.eligibleUsers} opted-in users. Delivery results will appear below.` : 'No matching users have opted in and registered a phone for notifications.' });
+      // Retain the ID for retries/double clicks. Editing the message or audience creates a new campaign.
+      await refresh();
+    } catch (e: any) { toast({ title: 'Could not queue promotion', description: e.message, variant: 'destructive' }); }
+    finally { sending.current = false; setBusy(false); }
   };
 
-  return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-3xl font-bold tracking-tight">Notification Management</h2>
-        <Badge variant="secondary">Admin Only</Badge>
+  const cancel = async (id: string) => {
+    setBusy(true);
+    try { await request({ action: 'cancel', id }); await refresh(); }
+    catch (e: any) { toast({ title: 'Could not cancel', description: e.message, variant: 'destructive' }); }
+    finally { setBusy(false); }
+  };
+
+  return <div className="space-y-6">
+    <h2 className="text-3xl font-bold">Phone Promotions</h2>
+    <p className="text-sm text-muted-foreground">Send promotions to Android and iPhone users who have enabled marketing notifications and registered their phone in the app.</p>
+    <Card><CardHeader><CardTitle>Compose promotion</CardTitle></CardHeader><CardContent className="space-y-4">
+      <div><Label htmlFor="promo-title">Title</Label><Input id="promo-title" value={title} onChange={e => setTitle(e.target.value)} maxLength={120} /></div>
+      <div><Label htmlFor="promo-body">Message</Label><Textarea id="promo-body" value={body} onChange={e => setBody(e.target.value)} maxLength={1000} /></div>
+      <div><Label htmlFor="promo-link">App page to open</Label><Input id="promo-link" value={actionUrl} onChange={e => setActionUrl(e.target.value)} placeholder="/dashboard" /></div>
+      <div className="grid gap-4 md:grid-cols-2">
+        <div><Label htmlFor="promo-audience">Audience</Label><select id="promo-audience" className="w-full border rounded p-2" value={userType} onChange={e => setUserType(e.target.value)}>
+          <option value="all">All opted-in users</option><option value="customer">Customers</option><option value="vendor">Vendors</option><option value="admin">Admins</option>
+        </select></div>
+        <div><Label htmlFor="promo-active">Phone registered or refreshed</Label><select id="promo-active" className="w-full border rounded p-2" value={activeDays} onChange={e => setActiveDays(e.target.value)}>
+          <option value="0">Any time</option><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option>
+        </select></div>
       </div>
-
-      <Tabs defaultValue="compose" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="compose">Compose Notification</TabsTrigger>
-          <TabsTrigger value="templates">Templates</TabsTrigger>
-          <TabsTrigger value="scheduled">Scheduled</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="compose" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Compose New Notification</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="title">Notification Title</Label>
-                  <Input
-                    id="title"
-                    value={customTitle}
-                    onChange={(e) => setCustomTitle(e.target.value)}
-                    placeholder="Enter notification title..."
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="category">Category</Label>
-                  <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="marketing">Marketing</SelectItem>
-                      <SelectItem value="order">Order</SelectItem>
-                      <SelectItem value="payment">Payment</SelectItem>
-                      <SelectItem value="chat">Chat</SelectItem>
-                      <SelectItem value="system">System</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="body">Notification Body</Label>
-                <Textarea
-                  id="body"
-                  value={customBody}
-                  onChange={(e) => setCustomBody(e.target.value)}
-                  placeholder="Enter notification message..."
-                  rows={4}
-                />
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="priority">Priority</Label>
-                  <Select value={notificationSettings.priority} onValueChange={(value) => setNotificationSettings(prev => ({ ...prev, priority: value }))}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="low">Low</SelectItem>
-                      <SelectItem value="normal">Normal</SelectItem>
-                      <SelectItem value="high">High</SelectItem>
-                      <SelectItem value="urgent">Urgent</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="flex items-center space-x-2">
-                  <Switch
-                    id="requireInteraction"
-                    checked={notificationSettings.requireInteraction}
-                    onCheckedChange={(checked) => setNotificationSettings(prev => ({ ...prev, requireInteraction: checked }))}
-                  />
-                  <Label htmlFor="requireInteraction">Require Interaction</Label>
-                </div>
-
-                <div className="flex items-center space-x-2">
-                  <Switch
-                    id="silent"
-                    checked={notificationSettings.silent}
-                    onCheckedChange={(checked) => setNotificationSettings(prev => ({ ...prev, silent: checked }))}
-                  />
-                  <Label htmlFor="silent">Silent</Label>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Target Users</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="userType">User Type</Label>
-                  <Select value={userFilter.userType} onValueChange={(value) => setUserFilter(prev => ({ ...prev, userType: value }))}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Users</SelectItem>
-                      <SelectItem value="customer">Customers Only</SelectItem>
-                      <SelectItem value="vendor">Vendors Only</SelectItem>
-                      <SelectItem value="admin">Admins Only</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="lastActive">Last Active (Days)</Label>
-                  <Select value={userFilter.lastActive} onValueChange={(value) => setUserFilter(prev => ({ ...prev, lastActive: value }))}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="1">Last 24 hours</SelectItem>
-                      <SelectItem value="7">Last 7 days</SelectItem>
-                      <SelectItem value="30">Last 30 days</SelectItem>
-                      <SelectItem value="90">Last 90 days</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="specificUsers">Specific User IDs (Optional)</Label>
-                <Textarea
-                  id="specificUsers"
-                  placeholder="Enter user IDs separated by commas..."
-                  onChange={(e) => setTargetUsers(e.target.value.split(',').map(id => id.trim()).filter(id => id))}
-                />
-                <p className="text-sm text-muted-foreground">
-                  Leave empty to send to all users matching the filter criteria above
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-
-          <div className="flex gap-4">
-            <Button 
-              onClick={handleSendNotification} 
-              disabled={isSending}
-              className="flex-1"
-            >
-              {isSending ? 'Sending...' : 'Send Now'}
-            </Button>
-            
-            <div className="flex items-center space-x-2">
-              <Switch
-                id="schedule"
-                checked={isScheduled}
-                onCheckedChange={setIsScheduled}
-              />
-              <Label htmlFor="schedule">Schedule</Label>
-            </div>
-          </div>
-
-          {isScheduled && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Schedule Notification</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="scheduledTime">Scheduled Time</Label>
-                  <Input
-                    id="scheduledTime"
-                    type="datetime-local"
-                    value={scheduledTime}
-                    onChange={(e) => setScheduledTime(e.target.value)}
-                  />
-                </div>
-                <Button 
-                  onClick={handleScheduleNotification} 
-                  disabled={isSending}
-                  variant="outline"
-                >
-                  {isSending ? 'Scheduling...' : 'Schedule Notification'}
-                </Button>
-              </CardContent>
-            </Card>
-          )}
-        </TabsContent>
-
-        <TabsContent value="templates" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Notification Templates</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {notificationTemplates.map((template) => (
-                  <Card 
-                    key={template.id} 
-                    className={`cursor-pointer transition-colors ${
-                      selectedTemplate === template.id ? 'border-primary bg-primary/5' : ''
-                    }`}
-                    onClick={() => handleTemplateSelect(template.id)}
-                  >
-                    <CardContent className="p-4">
-                      <div className="flex items-center space-x-2 mb-2">
-                        <span className="text-2xl">{template.icon}</span>
-                        <Badge variant="secondary">{template.category}</Badge>
-                      </div>
-                      <h3 className="font-semibold mb-1">{template.name}</h3>
-                      <p className="text-sm text-muted-foreground">{template.title}</p>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="scheduled" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Scheduled Notifications</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-muted-foreground">
-                No scheduled notifications found. Schedule notifications will appear here.
-              </p>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
-    </div>
-  );
+      <div><Label htmlFor="promo-users">Specific user IDs (optional)</Label><Textarea id="promo-users" value={ids} onChange={e => setIds(e.target.value)} placeholder="Comma-separated user IDs" />
+        <p className="text-sm text-muted-foreground">Leave empty for the selected audience. Marketing preferences still apply.</p></div>
+      <label className="flex gap-2 items-center"><input type="checkbox" checked={silent} onChange={e => setSilent(e.target.checked)} />Request silent delivery</label>
+      <Button disabled={busy} onClick={() => void submit(false)}>{busy ? 'Please wait…' : 'Send now'}</Button>
+      <div><Label htmlFor="promo-schedule">Schedule in your local time</Label><Input id="promo-schedule" type="datetime-local" value={scheduledAt} onChange={e => setScheduledAt(e.target.value)} /></div>
+      <Button variant="outline" disabled={busy || !scheduledAt} onClick={() => void submit(true)}>Schedule promotion</Button>
+    </CardContent></Card>
+    <Card><CardHeader><CardTitle>Campaign history</CardTitle></CardHeader><CardContent className="space-y-4">
+      <p className="text-sm text-muted-foreground">Updates every 30 seconds. Accepted means Firebase accepted the message, not that it was displayed or read. Pending campaigns are processed in batches each minute. Cancellation stops pending work; messages already in flight may still arrive.</p>
+      <Button variant="outline" onClick={() => void refresh()}>Refresh results</Button>
+      {historyError && <p role="alert" className="text-red-600">Could not load history: {historyError}</p>}
+      {!historyError && !campaigns.length && <p>No campaigns yet.</p>}
+      {campaigns.map(c => <div key={c.id} className="border rounded p-4 space-y-2">
+        <p className="font-semibold">{c.notification.title}</p><p>{c.notification.body}</p>
+        <p className="text-sm">Scheduled: {new Date(c.scheduled_at).toLocaleString()}{c.cancelled_at ? ' • Cancelled' : ''}</p>
+        <p className="text-sm">Users — pending: {c.counts.pending || 0}; processing: {c.counts.processing || 0}; accepted: {c.counts.accepted || 0}; partial: {c.counts.partial || 0}; failed: {c.counts.failed || 0}; skipped: {c.counts.skipped || 0}; unknown: {c.counts.unknown || 0}; cancelled: {c.counts.cancelled || 0}.</p>
+        <p className="text-sm">Devices — accepted: {c.acceptedDevices}; rejected: {c.failedDevices}.</p>
+        {c.errors && Object.entries(c.errors).map(([code, count]) => <p key={code} className="text-sm text-red-600">{code}: {String(count)} users</p>)}
+        {(c.counts.pending || 0) > 0 && !c.cancelled_at && <Button variant="outline" disabled={busy} onClick={() => void cancel(c.id)}>Cancel pending delivery</Button>}
+      </div>)}
+    </CardContent></Card>
+  </div>;
 }

@@ -4,8 +4,9 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserProfile } from "@/contexts/UserProfileContext";
-import { getPreviousLocation, clearPreviousLocation } from "@/lib/navigationHistory";
+import { setPreviousLocation, getPreviousLocation, clearPreviousLocation } from "@/lib/navigationHistory";
 import { Loader2 } from "lucide-react";
+import { canPreviewCustomerRoute } from '@/config/waitlistMode';
 
 interface AuthGuardProps {
   children: ReactNode;
@@ -13,7 +14,7 @@ interface AuthGuardProps {
   requireEmailVerified?: boolean;
   allowedUserTypes?: ('customer' | 'vendor' | 'admin' | 'delivery')[];
   allowedVendorStatuses?: ('pending' | 'approved' | 'rejected')[];
-  // Optional guest teaser config — when provided, render teaser instead of redirecting
+  // Optional guest teaser config
   guestTeaser?: {
     pageTitle: string;
     metaDescription: string;
@@ -24,8 +25,6 @@ interface AuthGuardProps {
   };
   onAuthClick?: () => void;
 }
-
-import GuestTeaser from '@/components/GuestTeaser';
 
 const AuthGuard = ({ 
   children, 
@@ -66,20 +65,29 @@ const AuthGuard = ({
           return;
         }
 
-        // Auth required but no user
+        // Auth required but no user - save destination and redirect directly to sign in
         if (requireAuth && !user) {
-          if (guestTeaser) {
-            setLoading(false);
-            setAuthCheckComplete(true);
-            return;
+          const targetPath = window.location.pathname;
+          if (targetPath && targetPath !== '/auth' && targetPath !== '/signup') {
+            setPreviousLocation(targetPath, window.location.search, window.location.hash);
           }
-          navigate('/', { replace: true });
+          navigate('/auth', { 
+            replace: true, 
+            state: { from: targetPath + window.location.search + window.location.hash } 
+          });
           setLoading(false);
           setAuthCheckComplete(true);
           return;
         }
 
         // User exists, check profile
+        if (user && canPreviewCustomerRoute(user.email, allowedUserTypes)) {
+          clearPreviousLocation();
+          setLoading(false);
+          setAuthCheckComplete(true);
+          return;
+        }
+
         if (user && profile) {
           // Check if user is a rejected vendor
           if (profile.user_type === 'vendor' && profile.status === 'rejected') {
@@ -147,7 +155,11 @@ const AuthGuard = ({
       } catch (error) {
         console.error('Error in auth guard:', error);
         if (requireAuth) {
-          navigate('/', { replace: true });
+          const targetPath = window.location.pathname;
+          if (targetPath && targetPath !== '/auth' && targetPath !== '/signup') {
+            setPreviousLocation(targetPath, window.location.search, window.location.hash);
+          }
+          navigate('/auth', { replace: true });
         }
         setLoading(false);
         setAuthCheckComplete(true);
@@ -155,7 +167,7 @@ const AuthGuard = ({
     };
 
     checkPermissions();
-  }, [authLoading, profileLoading, user, profile, navigate, requireAuth, requireEmailVerified, allowedUserTypes, allowedVendorStatuses, guestTeaser]);
+  }, [authLoading, profileLoading, user, profile, navigate, requireAuth, requireEmailVerified, allowedUserTypes, allowedVendorStatuses]);
 
   if (loading || !authCheckComplete) {
     return (
@@ -165,22 +177,6 @@ const AuthGuard = ({
           <span>Loading...</span>
         </div>
       </div>
-    );
-  }
-
-  // If requireAuth was true, user is not authenticated, and a guestTeaser is provided,
-  // render the teaser (returns 200 and no client-side redirect).
-  if (requireAuth && !user && guestTeaser) {
-    return (
-      <GuestTeaser
-        pageTitle={guestTeaser.pageTitle}
-        metaDescription={guestTeaser.metaDescription}
-        h1={guestTeaser.h1}
-        body={guestTeaser.body}
-        ctaText={guestTeaser.ctaText}
-        canonical={guestTeaser.canonical}
-        onAuthClick={onAuthClick}
-      />
     );
   }
 

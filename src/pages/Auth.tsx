@@ -1,6 +1,5 @@
-// @ts-nocheck
 import { useState, useRef, useEffect } from "react";
-import { useNavigate, useSearchParams, Link } from "react-router-dom";
+import { useNavigate, useSearchParams, useLocation, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,6 +27,7 @@ import {
 
 export default function Auth() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
 
   // Core Flow States
@@ -162,6 +162,13 @@ export default function Auth() {
 
       toast.success("Signed in successfully!");
 
+      // Resolve intended destination
+      const prev = getPreviousLocation();
+      const redirectParam = searchParams.get('redirect');
+      const stateFrom = (location.state as any)?.from;
+      const intendedTarget = stateFrom || redirectParam || (prev && prev.pathname !== '/auth' && prev.pathname !== '/signup' ? (prev.pathname + (prev.search || '') + (prev.hash || '')) : null);
+      clearPreviousLocation();
+
       // Navigation logic
       if (activeAdminRole || profile?.user_type === 'admin') {
         navigate('/admin');
@@ -169,7 +176,11 @@ export default function Auth() {
         setIsVendor(true);
         setVendorStatus((profile?.status as any) || 'pending');
         if (profile?.status === 'approved') {
-          navigate('/vendor-dashboard');
+          if (intendedTarget && !intendedTarget.startsWith('/auth') && !intendedTarget.startsWith('/signup') && (intendedTarget.startsWith('/vendor') || intendedTarget === '/shop' || intendedTarget === '/gift' || intendedTarget === '/chat')) {
+            navigate(intendedTarget, { replace: true });
+          } else {
+            navigate('/vendor-dashboard');
+          }
         } else if (profile?.status === 'rejected') {
           navigate('/vendor-rejection');
         } else {
@@ -179,12 +190,10 @@ export default function Auth() {
         navigate('/delivery-dashboard');
       } else {
         const isBypassed = isWaitlistBypassedUser(profile, authData.user?.email);
-        const prev = getPreviousLocation();
-        if (prev && prev.pathname !== '/auth' && (isBypassed || !WAITLIST_MODE || prev.pathname === '/waitlist')) {
-          clearPreviousLocation();
-          navigate(prev.pathname + prev.search + prev.hash, { replace: true });
-        } else if (WAITLIST_MODE && !isBypassed) {
+        if (WAITLIST_MODE && !isBypassed) {
           navigate('/waitlist');
+        } else if (intendedTarget && !intendedTarget.startsWith('/auth') && !intendedTarget.startsWith('/signup')) {
+          navigate(intendedTarget, { replace: true });
         } else {
           navigate('/shop');
         }
@@ -236,12 +245,21 @@ export default function Auth() {
     setIsLoading(true);
     const cleanEmail = email.trim().toLowerCase();
 
+    const getOAuthCallbackUrl = () => {
+      const prev = getPreviousLocation();
+      const redirectParam = searchParams.get('redirect');
+      const stateFrom = (location.state as any)?.from;
+      const target = stateFrom || redirectParam || (prev && prev.pathname !== '/auth' && prev.pathname !== '/signup' ? (prev.pathname + (prev.search || '') + (prev.hash || '')) : null);
+      const nextPath = target || (WAITLIST_MODE ? '/waitlist' : '/chat');
+      return `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`;
+    };
+
     try {
       const { data: signUpResult, error: signUpError } = await supabase.auth.signUp({
         email: cleanEmail,
         password: password,
         options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback?next=${WAITLIST_MODE ? '/waitlist' : '/chat'}`,
+          emailRedirectTo: getOAuthCallbackUrl(),
           data: {
             user_type: userType,
             signup_data: JSON.stringify({
@@ -348,10 +366,16 @@ export default function Auth() {
   const handleGoogleSignIn = async () => {
     setIsLoading(true);
     try {
+      const prev = getPreviousLocation();
+      const redirectParam = searchParams.get('redirect');
+      const stateFrom = (location.state as any)?.from;
+      const target = stateFrom || redirectParam || (prev && prev.pathname !== '/auth' && prev.pathname !== '/signup' ? (prev.pathname + (prev.search || '') + (prev.hash || '')) : null);
+      const nextPath = target || (WAITLIST_MODE ? '/waitlist' : '/chat');
+
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/auth/callback?next=${WAITLIST_MODE ? '/waitlist' : '/chat'}`
+          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`
         }
       });
       if (error) toast.error(error.message);
@@ -365,10 +389,16 @@ export default function Auth() {
   const handleAppleSignIn = async () => {
     setIsLoading(true);
     try {
+      const prev = getPreviousLocation();
+      const redirectParam = searchParams.get('redirect');
+      const stateFrom = (location.state as any)?.from;
+      const target = stateFrom || redirectParam || (prev && prev.pathname !== '/auth' && prev.pathname !== '/signup' ? (prev.pathname + (prev.search || '') + (prev.hash || '')) : null);
+      const nextPath = target || (WAITLIST_MODE ? '/waitlist' : '/chat');
+
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'apple',
         options: {
-          redirectTo: `${window.location.origin}/auth/callback?next=${WAITLIST_MODE ? '/waitlist' : '/chat'}`
+          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`
         }
       });
       if (error) toast.error(error.message);

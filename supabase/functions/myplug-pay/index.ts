@@ -1,4 +1,5 @@
 // deno-lint-ignore-file no-explicit-any
+import { initiateWebsiteCheckout, reconcileWebsiteCheckout, authorizeWebsiteTransaction } from './websiteCheckout.ts';
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { STATUS_CODE } from "https://deno.land/std@0.224.0/http/status.ts";
 import { routeRequest } from "./utils.ts";
@@ -115,6 +116,11 @@ async function reconcileTransactionStatus(params: {
   const { data: existingTx, error: fetchError } = await txQuery.maybeSingle();
   if (fetchError) throw fetchError;
   if (!existingTx) throw new Error('Transaction not found');
+
+  // New website orders opt in explicitly; the installed app keeps its existing path.
+  if (existingTx.metadata?.checkout_source === 'website') {
+    return reconcileWebsiteCheckout(supabase, existingTx, params);
+  }
 
   const derivedOrderId =
     (existingTx as any).order_id ||
@@ -319,6 +325,10 @@ async function handleInitiate(req: Request): Promise<Response> {
   try {
     const payload = (await req.json()) as InitiateRequestBody;
 
+    if (payload.platform === 'web' && payload.order_id) {
+      return initiateWebsiteCheckout(supabase, req, payload, corsHeaders);
+    }
+
     // rate-limit by IP
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
     const rl = rateLimit(ip, 30, 60_000);
@@ -393,6 +403,24 @@ async function handleStatus(_req: Request, transactionId: string): Promise<Respo
   const { data, error } = await supabase.from('transactions').select('*').eq('id', transactionId).maybeSingle();
   if (error) return corsResponse(JSON.stringify({ error: 'Lookup failed' }), { status: 500 });
   if (!data) return corsResponse(JSON.stringify({ error: 'Not found' }), { status: 404 });
+
+  if (data.metadata?.checkout_source === 'website') {
+    if (!await authorizeWebsiteTransaction(supabase, _req, data.user_id)) {
+      return corsResponse(JSON.stringify({ error: 'Unauthorized' }), { status: 401 });
+    }
+    try {
+      const remote = await getPesapalTransactionStatus(data.reference_id);
+      const current = await reconcileWebsiteCheckout(supabase, data, {
+        referenceId: data.reference_id, status: remote.status,
+        paymentChannel: remote.payment_method, gatewayResponse: remote.raw,
+      });
+      return corsResponse(JSON.stringify({ transaction_id: current.id, status: current.status,
+        order_id: current.order_id, amount: Number(current.amount), currency: current.currency,
+        redirect_url: current.redirect_url, iframe_url: current.redirect_url, provider: current.provider }));
+    } catch {
+      return corsResponse(JSON.stringify({ error: 'Payment verification pending. Please retry.' }), { status: 503 });
+    }
+  }
 
   let currentData = data;
 

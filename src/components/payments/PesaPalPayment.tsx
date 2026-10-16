@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { useEffect, useRef, useState } from "react";
-import { Dialog, DialogContent } from "../ui/dialog";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "../ui/dialog";
 import { useToast } from "../ui/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -59,10 +59,20 @@ export default function PesaPalPayment({
   const [transactionId, setTransactionId] = useState<string | null>(null);
   const [iframeUrl, setIframeUrl] = useState<string | null>(null);
   const [status, setStatus] = useState<'idle' | 'pending' | 'success' | 'failed'>('idle');
+  const generation = useRef(0);
+  const polling = useRef(false);
+  const completed = useRef(false);
+  const [verificationDelayed, setVerificationDelayed] = useState(false);
+  const [initiationError, setInitiationError] = useState('');
   const pollRef = useRef<number | null>(null);
   const { toast } = useToast();
 
   const initiatePayment = async () => {
+    const request = generation.current;
+    completed.current = false;
+    setInitiationError('');
+    setIframeUrl(null);
+    setTransactionId(null);
     try {
       setLoading(true);
       setStatus('pending');
@@ -91,21 +101,26 @@ export default function PesaPalPayment({
         }
       });
 
+      if (request !== generation.current) return;
       if (error) throw error;
 
       const paymentData = normalizeFunctionData(data);
-      console.debug('PesaPal initiate response:', paymentData);
+      const paymentUrl = paymentData?.redirect_url || paymentData?.iframe_url;
+
 
       setTransactionId(paymentData?.transaction_id);
-      if (paymentData?.redirect_url) {
-        setIframeUrl(paymentData.redirect_url);
+      if (paymentUrl && paymentData?.transaction_id) {
+        setIframeUrl(paymentUrl);
         startPolling(paymentData.transaction_id);
       } else {
         throw new Error('We could not open the secure payment page. Please try again.');
       }
     } catch (e: any) {
+      if (request !== generation.current) return;
       console.error('Payment initiation error:', e);
       const message = await getPaymentErrorMessage(e);
+      if (request !== generation.current) return;
+      setInitiationError(message);
       setStatus('failed');
       toast({ 
         title: 'Payment Failed', 
@@ -114,7 +129,7 @@ export default function PesaPalPayment({
       });
       onFailure?.({ transaction_id: transactionId ?? undefined, provider: 'Pesapal', error: message } as any);
     } finally {
-      setLoading(false);
+      if (request === generation.current) setLoading(false);
     }
   };
 
@@ -123,18 +138,25 @@ export default function PesaPalPayment({
       clearInterval(pollRef.current);
     }
 
+    const request = generation.current;
+    polling.current = false;
     pollRef.current = window.setInterval(async () => {
+      if (polling.current || completed.current || request !== generation.current) return;
+      polling.current = true;
       try {
         // Poll using Supabase client method
         const statusResp = await supabase.functions.invoke('myplug-pay/status', {
           body: { transaction_id: txId }
         });
 
+        if (request !== generation.current || completed.current) return;
         if (statusResp.error) throw statusResp.error;
 
-        const txData = statusResp.data;
+        const txData = normalizeFunctionData(statusResp.data);
+        setVerificationDelayed(false);
 
         if (txData?.status === 'success') {
+          completed.current = true;
           setStatus('success');
           stopPolling();
           toast({ 
@@ -143,8 +165,8 @@ export default function PesaPalPayment({
             variant: 'default' 
           });
           onSuccess?.({ transaction_id: txId, provider: 'Pesapal' });
-          setTimeout(() => onOpenChange(false), 2000);
-        } else if (txData?.status === 'failed') {
+          onOpenChange(false);
+        } else if (['failed', 'cancelled', 'declined'].includes(txData?.status)) {
           setStatus('failed');
           stopPolling();
           toast({ 
@@ -155,8 +177,8 @@ export default function PesaPalPayment({
           onFailure?.({ transaction_id: txId, provider: 'Pesapal' });
         }
       } catch (err) {
-        console.error('Polling error:', err);
-      }
+        if (request === generation.current) setVerificationDelayed(true);
+      } finally { if (request === generation.current) polling.current = false; }
     }, 3000);
   };
 
@@ -168,19 +190,22 @@ export default function PesaPalPayment({
   };
 
   useEffect(() => {
-    if (open && !iframeUrl && status !== 'success') {
-      initiatePayment();
+    generation.current += 1;
+    if (open) {
+      if (transactionId && iframeUrl && status === 'pending') startPolling(transactionId);
+      else if (status !== 'success') void initiatePayment();
     }
-    
-    return () => {
-      stopPolling();
-    };
-  }, [open]);
+    return () => { generation.current += 1; stopPolling(); };
+  }, [open, orderId, subscriptionId]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-5xl overflow-hidden p-0 sm:h-[92dvh] [&>button]:z-20 [&>button]:rounded-full [&>button]:bg-white/90 [&>button]:shadow-sm">
+        <DialogTitle className="sr-only">Secure payment</DialogTitle>
+        <DialogDescription className="sr-only">Complete payment with Pesapal. Your order is confirmed only after verification.</DialogDescription>
         <div className="relative h-full min-h-0 bg-white dark:bg-slate-950">
+          {verificationDelayed && <p role="status" className="absolute left-0 right-10 top-0 z-10 bg-amber-50 p-3 text-sm text-amber-900">Payment verification is delayed. We are checking again; please do not pay twice.</p>}
+          {status === 'failed' && !iframeUrl && <div role="alert" className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center"><p>Could not open payment. Your order is saved.</p><p className="max-w-md text-sm text-slate-600">{initiationError}</p><button className="rounded-lg bg-orange-600 px-5 py-3 text-white" onClick={() => initiatePayment()}>Try again</button></div>}
           {loading && !iframeUrl && (
             <div className="flex items-center justify-center h-full">
               <div className="text-center">

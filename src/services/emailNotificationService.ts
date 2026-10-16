@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { supabase } from "@/integrations/supabase/client";
 import { buildOfficialUrl } from "@/lib/appConfig";
 
@@ -25,6 +24,15 @@ export interface OrderEmailPayload {
   totalAmount: number;
   currency?: string;
   createdAt?: string | Date;
+}
+
+export interface VendorOrderEmailPayload {
+  vendorId: string;
+  orderId: string;
+  orderNumber: string;
+  totalAmount: number;
+  items?: OrderEmailItem[];
+  currency?: string;
 }
 
 export class EmailNotificationService {
@@ -130,7 +138,7 @@ export class EmailNotificationService {
 
       const currency = payload.currency || 'KES';
       const itemsHtml = this.renderItemsTableHtml(payload.items, currency);
-      const trackingUrl = buildOfficialUrl(`/order/${payload.orderId}`);
+      const trackingUrl = buildOfficialUrl('/shop');
       const formattedDate = this.formatDate(payload.createdAt);
       const deliveryAddress = payload.deliveryAddress || 'Standard Delivery Address';
 
@@ -270,6 +278,114 @@ export class EmailNotificationService {
       return { success: true, skipped: data?.skipped };
     } catch (err: any) {
       console.error('[EmailService] Exception sending delivered email:', err);
+      return { success: false, error: err?.message || 'Unknown error' };
+    }
+  }
+
+  /**
+   * 4. Send Vendor New Order Notification Email
+   */
+  static async sendVendorNewOrderEmail(payload: VendorOrderEmailPayload): Promise<{ success: boolean; skipped?: boolean; error?: string }> {
+    try {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('email, first_name, last_name, company, brand_name')
+        .eq('id', payload.vendorId)
+        .maybeSingle();
+
+      const email = profile?.email;
+      if (!email) {
+        console.warn('[EmailService] Cannot send vendor new order email: No email found for vendor', payload.vendorId);
+        return { success: false, error: 'No vendor email' };
+      }
+
+      const vendorName = profile?.brand_name || profile?.company || profile?.first_name || 'Vendor Partner';
+      const currency = payload.currency || 'KES';
+      const itemsHtml = payload.items && payload.items.length > 0 ? this.renderItemsTableHtml(payload.items, currency) : '';
+      const ordersUrl = buildOfficialUrl('/vendor-dashboard?section=orders');
+
+      const variables = {
+        vendor_name: vendorName,
+        order_number: payload.orderNumber,
+        total_amount: this.formatCurrency(payload.totalAmount, currency),
+        items_table_html: itemsHtml,
+        orders_url: ordersUrl,
+        dedup_key: `order-${payload.orderId}-vendor-${payload.vendorId}-new`,
+      };
+
+      const { data, error } = await supabase.functions.invoke('send-email', {
+        body: {
+          to: email,
+          subject: `🛒 New Order Received: #${payload.orderNumber} - MyPlug Vendor`,
+          templateName: 'vendor_new_order',
+          variables,
+          userId: payload.vendorId,
+          dedupKey: `order-${payload.orderId}-vendor-${payload.vendorId}-new`,
+        },
+      });
+
+      if (error) {
+        console.error('[EmailService] Failed to invoke send-email for vendor new order:', error);
+        return { success: false, error: error.message };
+      }
+
+      console.log('[EmailService] Vendor new order email sent successfully:', data);
+      return { success: true, skipped: data?.skipped };
+    } catch (err: any) {
+      console.error('[EmailService] Exception sending vendor new order email:', err);
+      return { success: false, error: err?.message || 'Unknown error' };
+    }
+  }
+
+  /**
+   * 5. Send Vendor Order Completed / Payout Ready Email
+   */
+  static async sendVendorOrderCompletedEmail(payload: VendorOrderEmailPayload): Promise<{ success: boolean; skipped?: boolean; error?: string }> {
+    try {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('email, first_name, last_name, company, brand_name')
+        .eq('id', payload.vendorId)
+        .maybeSingle();
+
+      const email = profile?.email;
+      if (!email) {
+        console.warn('[EmailService] Cannot send vendor completed email: No email for vendor', payload.vendorId);
+        return { success: false, error: 'No vendor email' };
+      }
+
+      const vendorName = profile?.brand_name || profile?.company || profile?.first_name || 'Vendor Partner';
+      const currency = payload.currency || 'KES';
+      const walletUrl = buildOfficialUrl('/vendor-dashboard?section=wallet');
+
+      const variables = {
+        vendor_name: vendorName,
+        order_number: payload.orderNumber,
+        vendor_earnings: this.formatCurrency(payload.totalAmount, currency),
+        wallet_url: walletUrl,
+        dedup_key: `order-${payload.orderId}-vendor-${payload.vendorId}-completed`,
+      };
+
+      const { data, error } = await supabase.functions.invoke('send-email', {
+        body: {
+          to: email,
+          subject: `✅ Order #${payload.orderNumber} Completed - Earnings Credited - MyPlug`,
+          templateName: 'vendor_order_completed',
+          variables,
+          userId: payload.vendorId,
+          dedupKey: `order-${payload.orderId}-vendor-${payload.vendorId}-completed`,
+        },
+      });
+
+      if (error) {
+        console.error('[EmailService] Failed to invoke send-email for vendor completed:', error);
+        return { success: false, error: error.message };
+      }
+
+      console.log('[EmailService] Vendor completed email sent successfully:', data);
+      return { success: true, skipped: data?.skipped };
+    } catch (err: any) {
+      console.error('[EmailService] Exception sending vendor completed email:', err);
       return { success: false, error: err?.message || 'Unknown error' };
     }
   }

@@ -1,7 +1,9 @@
 {
   "lock": false,
-  "imports": {},
-  "tasks": {},
+  "compilerOptions": {
+    "lib": ["deno.window"],
+    "strict": false
+  },
   "deploy": {
     "permissions": {
       "env": true,

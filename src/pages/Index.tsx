@@ -13,6 +13,7 @@ import { MessageCircle, Search, ShoppingBag, Smartphone, Apple, Play, Quote, Sta
 import DeliverySignupDialog from "@/components/auth/DeliverySignupDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useUserProfile } from "@/contexts/UserProfileContext";
 import { TrendingPostsService, TrendingPost } from "@/services/trendingPostsService";
 import useSEO from "@/hooks/useSEO";
 import { PAGE_SEO } from "@/utils/seo/seoConfig";
@@ -22,6 +23,7 @@ import GetTheAppSection from "@/components/homepage/GetTheAppSection";
 import HeroSection from "@/components/homepage/HeroSection";
 import safeSessionStorage from "@/lib/safeSessionStorage";
 import safeStorage from "@/lib/safeStorage";
+import { setPreviousLocation } from "@/lib/navigationHistory";
 import { getActiveAdminRoleForUser } from "@/lib/adminAccess";
 import { WAITLIST_MODE, isWaitlistBypassedUser } from "@/config/waitlistMode";
 
@@ -30,6 +32,7 @@ const APP_STORE_URL = "https://apps.apple.com/us/app/myplug-shop-through-chat/id
 
 const Index = () => {
   const { user, loading } = useAuth();
+  const { profile } = useUserProfile();
   const [isDarkTheme, setIsDarkTheme] = useState(false);
   const [showTryFreeDialog, setShowTryFreeDialog] = useState(false);
   const [showDeliverySignup, setShowDeliverySignup] = useState(false);
@@ -181,8 +184,12 @@ const Index = () => {
   };
 
   const handleTryFree = () => {
-    // Guests should see the SEO-friendly Ask MyPlug teaser; signed-in users go to SPA chat
-    window.location.href = '/ask-myplug';
+    if (user) {
+      navigate('/chat');
+    } else {
+      setPreviousLocation('/chat');
+      navigate('/auth', { state: { from: '/chat' } });
+    }
   };
 
   const handleSignIn = () => {
@@ -190,11 +197,13 @@ const Index = () => {
   };
 
   const handleVendorSignUp = () => {
-    navigate('/auth');
+    setPreviousLocation('/vendor-dashboard');
+    navigate('/auth', { state: { from: '/vendor-dashboard' } });
   };
 
   const handleVendorSignIn = () => {
-    navigate('/auth');
+    setPreviousLocation('/vendor-dashboard');
+    navigate('/auth', { state: { from: '/vendor-dashboard' } });
   };
 
   const handleDeliverySignup = () => {
@@ -206,12 +215,29 @@ const Index = () => {
     navigate('/shop');
   };
 
+  const handleDashboardClick = () => {
+    if (!user) {
+      handleSignIn();
+      return;
+    }
+    if (profile?.user_type === 'vendor') {
+      navigate('/vendor-dashboard');
+    } else if (profile?.user_type === 'delivery') {
+      navigate('/delivery-dashboard');
+    } else if (profile?.user_type === 'admin') {
+      navigate('/admin');
+    } else {
+      // For customer, clicking 'my dashboard' on the home page opens /shop and not profile
+      navigate('/shop');
+    }
+  };
+
   const handleTryMyPlug = () => {
     if (user) {
       navigate('/chat');
     } else {
-      // For guests, send to static Ask MyPlug teaser (server-served 200)
-      window.location.href = '/chat';
+      setPreviousLocation('/chat');
+      navigate('/auth', { state: { from: '/chat' } });
     }
   };
 
@@ -219,8 +245,8 @@ const Index = () => {
     if (user) {
       navigate('/gift');
     } else {
-      // Send guests to the static gift teaser
-      window.location.href = '/gift';
+      setPreviousLocation('/gift');
+      navigate('/auth', { state: { from: '/gift' } });
     }
   };
 
@@ -321,10 +347,10 @@ const Index = () => {
 
             {user ? (
               <button
-                onClick={() => navigate('/profile')}
+                onClick={handleDashboardClick}
                 className="rounded-lg border border-[#ff7600] px-5 py-2.5 text-sm font-bold text-[#ff7600] transition hover:bg-orange-50"
               >
-                My Account
+                My Dashboard
               </button>
             ) : (
               <button
@@ -410,10 +436,10 @@ const Index = () => {
                   Start Shopping Through Chat
                 </button>
                 <button
-                  onClick={() => { setMobileMenuOpen(false); user ? navigate('/profile') : handleSignIn(); }}
+                  onClick={() => { setMobileMenuOpen(false); user ? handleDashboardClick() : handleSignIn(); }}
                   className="w-full py-2.5 rounded-lg border border-[#ff7600] text-[#ff7600] font-bold text-center hover:bg-orange-50"
                 >
-                  {user ? 'My Account' : 'Sign In'}
+                  {user ? 'My Dashboard' : 'Sign In'}
                 </button>
               </div>
             </div>

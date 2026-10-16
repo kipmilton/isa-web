@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { withTimeout } from "@/lib/withTimeout";
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -35,7 +36,11 @@ import { useUISound } from "@/contexts/SoundContext";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { GPTShoppingService } from "@/services/gptShoppingService";
+import { OrderService } from "@/services/orderService";
+import ProductImageFallback from "@/components/ProductImageFallback";
+import NameCollectionDialog from "@/components/shop/NameCollectionDialog";
+import CartModal from "@/components/CartModal";
+import "@/styles/storefront.css";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
@@ -90,11 +95,13 @@ const INTERESTS = [
 ];
 
 const BUDGETS = [
-  { id: "u1k", label: "Under KSh 1,000", min: 0, max: 1000 },
-  { id: "1_3k", label: "KSh 1,000 – 3,000", min: 1000, max: 3000 },
-  { id: "3_5k", label: "KSh 3,000 – 5,000", min: 3000, max: 5000 },
-  { id: "5_10k", label: "KSh 5,000 – 10,000", min: 5000, max: 10000 },
-  { id: "10k_plus", label: "KSh 10,000+", min: 10000, max: 100000 },
+  { id: "u1k", label: "Under KSh 1,000", min: 0, max: 999.99 },
+  { id: "1_5k", label: "KSh 1,000 - 5,000", min: 1000, max: 5000 },
+  { id: "5_10k", label: "KSh 5,000 - 10,000", min: 5000, max: 10000 },
+  { id: "10_30k", label: "KSh 10,000 - 30,000", min: 10000, max: 30000 },
+  { id: "30_100k", label: "KSh 30,000 - 100,000", min: 30000, max: 100000 },
+  // Use the gift service's supported upper price limit for the open-ended tier.
+  { id: "100k_plus", label: "KSh 100,000+", min: 100000, max: 10000000 },
 ];
 
 interface GiftCartItem {
@@ -145,7 +152,7 @@ export default function GiftPage() {
   }, [navigate]);
 
   return (
-    <div className="min-h-screen bg-slate-50 py-6 sm:py-10">
+    <div className="storefront gift-page min-h-screen bg-[#faf9f6] py-6 sm:py-10">
       {!started ? (
         <IntroView username={username} imageSrc="/gifting-hero.jpg" onStart={() => setStarted(true)} />
       ) : (
@@ -157,46 +164,64 @@ export default function GiftPage() {
 
 function IntroView({ username, imageSrc, onStart }) {
   return (
-    <div className="mx-auto flex min-h-[85vh] w-full max-w-xl flex-col justify-center px-4 py-4 sm:px-0 sm:py-6" style={{ backgroundColor: "transparent" }}>
+    <div className="mx-auto flex min-h-[80vh] w-full max-w-4xl lg:max-w-5xl flex-col justify-center px-4 py-6 sm:py-8" style={{ backgroundColor: "transparent" }}>
+      {/* Top Header with Home Arrow */}
+      <div className="mb-4 sm:mb-6 flex items-center justify-between">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-orange-600 transition-colors group"
+        >
+          <div className="w-9 h-9 rounded-full border border-slate-200 flex items-center justify-center bg-white shadow-2xs group-hover:border-orange-500 group-hover:bg-orange-50 transition-all">
+            <ArrowLeft className="h-4 w-4" />
+          </div>
+          <span>Back to Home</span>
+        </Link>
+        <div className="flex items-center gap-2">
+          <img src="/myplug-uploads/icon-orange-transparent.png" alt="MyPlug" className="h-5 w-5 object-contain" />
+          <span className="text-sm font-bold text-slate-800">Gift Finder</span>
+        </div>
+      </div>
+
       <div
-        className="flex flex-col justify-between gap-4 overflow-hidden rounded-3xl border p-5 shadow-xl sm:gap-6 sm:p-8"
+        className="overflow-hidden rounded-3xl border p-6 shadow-sm sm:p-10"
         style={{ backgroundColor: T.cardBg, borderColor: T.border }}
       >
-        <div>
-          <span
-            className="inline-block rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider text-white shadow-sm"
-            style={{ backgroundColor: ORANGE }}
-          >
-            Gift a loved one
-          </span>
-          <p className="mt-3 text-sm font-semibold sm:text-base" style={{ color: T.subtext }}>
-            Hey {username}!
-          </p>
-          <h2 className="text-xl font-bold leading-snug sm:text-2xl text-slate-900">
-            Ready to make someone's day special?
-          </h2>
-        </div>
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+          <div className="md:col-span-7 space-y-4">
+            <span
+              className="inline-block rounded-full px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-white shadow-sm"
+              style={{ backgroundColor: ORANGE }}
+            >
+              THE GIFT EDIT
+            </span>
+            <p className="text-sm font-semibold sm:text-base" style={{ color: T.subtext }}>
+              Hey {username}!
+            </p>
+            <h2 className="text-2xl sm:text-4xl font-extrabold leading-tight text-slate-900">
+              A little thought. A lovely gift.
+            </h2>
+            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+              Tell us a little about them. We will help you find something that fits their interests and your budget, from the MyPlug collection.
+            </p>
+            <div className="pt-2">
+              <button
+                onClick={onStart}
+                className="inline-flex items-center justify-center gap-2.5 rounded-full px-8 py-4 text-base font-bold text-white shadow-sm transition-all duration-200 hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-orange-400"
+                style={{ backgroundColor: ORANGE }}
+              >
+                <Gift className="h-5 w-5" />
+                Find a gift
+              </button>
+            </div>
+          </div>
 
-        <div className="relative overflow-hidden rounded-2xl border border-orange-100 shadow-inner group">
-          <img
-            src={imageSrc}
-            alt="Make their day special - Gift with MyPlug"
-            className="w-full h-auto max-h-[380px] object-cover object-center transition-transform duration-500 group-hover:scale-105"
-          />
-        </div>
-
-        <div className="text-center pt-2">
-          <p className="text-base font-bold sm:text-lg text-slate-800">
-            Find the perfect gift with MyPlug
-          </p>
-          <button
-            onClick={onStart}
-            className="mt-3 inline-flex items-center justify-center gap-2 rounded-full px-8 py-3.5 text-base font-bold text-white shadow-lg transition-transform duration-200 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-orange-400"
-            style={{ backgroundColor: ORANGE }}
-          >
-            <Gift className="h-5 w-5" />
-            Start Gift Finder
-          </button>
+          <div className="md:col-span-5 relative overflow-hidden rounded-2xl border border-orange-100 shadow-sm group">
+            <img
+              src={imageSrc}
+              alt="Make their day special - Gift with MyPlug"
+              className="w-full h-auto max-h-[360px] object-cover object-center transition-transform duration-700 group-hover:opacity-90"
+            />
+          </div>
         </div>
       </div>
     </div>
@@ -204,6 +229,9 @@ function IntroView({ username, imageSrc, onStart }) {
 }
 
 function GiftQuestionnaire({ user, onRestartIntro }) {
+  const navigate = useNavigate();
+  const [collectionItem, setCollectionItem] = useState<{ product: any; type: "cart" | "wishlist" } | null>(null);
+  const [savingCart, setSavingCart] = useState(false);
   const playAddToCart = useUISound("add_to_cart");
   const playLike = useUISound("like_toggle");
 
@@ -217,6 +245,8 @@ function GiftQuestionnaire({ user, onRestartIntro }) {
   const [budget, setBudget] = useState(null);
   const [stepIndex, setStepIndex] = useState(0);
 
+  const requestGeneration = useRef(0);
+  useEffect(() => () => { requestGeneration.current += 1; }, []);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
   const [suggestions, setSuggestions] = useState<any[]>([]);
@@ -281,14 +311,17 @@ function GiftQuestionnaire({ user, onRestartIntro }) {
   }
 
   const handleFetchRecommendations = async () => {
+    if (submitting) return;
+    const generation = ++requestGeneration.current;
     setSubmitting(true);
     setSubmittedGiftContext(null);
 
     const selectedBudgetObj = BUDGETS.find((b) => b.id === budget) || BUDGETS[1];
     const giftContext = {
+      recipient,
       age: age.toString(),
       gender: GENDERS.find((g) => g.id === gender)?.label || 'Not specified',
-      relationship: RELATIONSHIPS.find((r) => r.id === relationship)?.label || 'Not specified',
+      relationship: recipient === 'myself' ? 'Self' : RELATIONSHIPS.find((r) => r.id === relationship)?.label || 'Not specified',
       hobbies: interests.join(", "),
       additionalInfo: notes || undefined,
       budgetMin: selectedBudgetObj.min.toString(),
@@ -297,66 +330,26 @@ function GiftQuestionnaire({ user, onRestartIntro }) {
     };
 
     try {
-      const gptResponse = await GPTShoppingService.getGiftRecommendations(
-        user ? user.id : 'guest',
-        giftContext
-      );
-
-      if (gptResponse.success && gptResponse.products && gptResponse.products.length > 0) {
-        const giftProducts = gptResponse.products.map(p => ({
-          id: p.id,
-          name: p.name,
-          price: p.price,
-          main_image: p.main_image,
-          main_category: p.main_category,
-          subcategory: p.subcategory,
-          brand: p.brand,
-          description: p.description,
-          rating: p.rating || 4.8
-        }));
-        setSuggestions(giftProducts);
-        setSubmittedGiftContext(giftContext);
-        toast.success(`Found ${giftProducts.length} perfect gift suggestions! 🎁`);
-      } else {
-        // Direct catalog query fallback
-        let query = supabase
-          .from('products')
-          .select('id, name, price, main_image, main_category, subcategory, sub_subcategory, brand, description')
-          .eq('status', 'approved')
-          .eq('is_active', true)
-          .eq('banned', false);
-
-        if (selectedBudgetObj.min) query = query.gte('price', selectedBudgetObj.min);
-        if (selectedBudgetObj.max) query = query.lte('price', selectedBudgetObj.max);
-
-        const { data: fallbackProducts } = await query.limit(12);
-
-        if (fallbackProducts && fallbackProducts.length > 0) {
-          setSuggestions(fallbackProducts);
-          setSubmittedGiftContext(giftContext);
-          toast.success(`Found ${fallbackProducts.length} gift suggestions! 🎁`);
-        } else {
-          toast.info("No products found in the exact range. Showing top picks!");
-          const { data: topPicks } = await supabase
-            .from('products')
-            .select('id, name, price, main_image, main_category, subcategory, brand, description')
-            .eq('status', 'approved')
-            .limit(8);
-          setSuggestions(topPicks || []);
-          setSubmittedGiftContext(giftContext);
-        }
+      const { data, error } = await withTimeout(supabase.functions.invoke('gift-finder', { body: giftContext }));
+      if (generation !== requestGeneration.current) return;
+      if (error || !data?.success || !Array.isArray(data.products)) {
+        throw error || new Error('Invalid gift recommendations response');
       }
+      setSuggestions(data.products);
+      setSubmittedGiftContext(giftContext);
+      if (!data.products.length) toast.info('No suitable gifts in this range. Try changing your interests or budget.');
       setDone(true);
     } catch (error) {
+      if (generation !== requestGeneration.current) return;
       console.error('Error fetching gift suggestions:', error);
-      toast.error("Unable to connect to MyPlug AI right now. Please try again.");
+      toast.error("Could not load gifts. Your answers are saved; please try again.");
     } finally {
-      setSubmitting(false);
+      if (generation === requestGeneration.current) setSubmitting(false);
     }
   };
 
   function next() {
-    spawnBurst(isLast);
+
     if (isLast) {
       handleFetchRecommendations();
       return;
@@ -365,6 +358,8 @@ function GiftQuestionnaire({ user, onRestartIntro }) {
   }
 
   function back() {
+    requestGeneration.current += 1;
+    setSubmitting(false);
     setStepIndex((i) => Math.max(i - 1, 0));
   }
 
@@ -375,6 +370,8 @@ function GiftQuestionnaire({ user, onRestartIntro }) {
   }
 
   function restart() {
+    requestGeneration.current += 1;
+    setSubmitting(false);
     setRecipient(null);
     setAge(25);
     setGender(null);
@@ -388,48 +385,29 @@ function GiftQuestionnaire({ user, onRestartIntro }) {
     setDone(false);
   }
 
-  // Cart Management
+  const refreshGiftCollections = async () => {
+    if (!user?.id) return;
+    const [cart, wishlist] = await Promise.all([OrderService.getCartItems(user.id), OrderService.getWishlistItems(user.id)]);
+    setGiftCart(cart.map(item => ({ product: item.product, quantity: item.quantity })));
+    setLikedItems(new Set(wishlist.map(item => item.product_id)));
+  };
+  useEffect(() => { void refreshGiftCollections().catch(() => toast.error('Could not load your saved items.')); }, [user?.id]);
+
   const handleAddToCart = (product: any) => {
-    if (playAddToCart) playAddToCart();
-    setGiftCart((prev) => {
-      const existing = prev.find((item) => item.product.id === product.id);
-      if (existing) {
-        return prev.map((item) =>
-          item.product.id === product.id ? { ...item, quantity: item.quantity + 1 } : item
-        );
-      }
-      return [...prev, { product, quantity: 1 }];
-    });
-    toast.success(`Added ${product.name} to gift cart! 🛒`);
+    if (!user?.id) { navigate('/auth'); return; }
+    setCollectionItem({ product, type: 'cart' });
   };
-
-  const handleUpdateQuantity = (productId: string, delta: number) => {
-    setGiftCart((prev) =>
-      prev
-        .map((item) => {
-          if (item.product.id === productId) {
-            const newQty = item.quantity + delta;
-            return newQty > 0 ? { ...item, quantity: newQty } : null;
-          }
-          return item;
-        })
-        .filter(Boolean) as GiftCartItem[]
-    );
-  };
-
-  const handleToggleLike = (productId: string) => {
-    if (playLike) playLike();
-    setLikedItems((prev) => {
-      const next = new Set(prev);
-      if (next.has(productId)) {
-        next.delete(productId);
-        toast.info("Removed from saved items");
+  const handleToggleLike = async (productId: string) => {
+    if (!user?.id) { navigate('/auth'); return; }
+    try {
+      if (likedItems.has(productId)) {
+        await OrderService.removeFromWishlist(user.id, productId);
+        await refreshGiftCollections();
       } else {
-        next.add(productId);
-        toast.success("Saved to your favorites! ❤️");
+        const product = suggestions.find(item => item.id === productId);
+        if (product) setCollectionItem({ product, type: 'wishlist' });
       }
-      return next;
-    });
+    } catch { toast.error('Could not update your wishlist.'); }
   };
 
   const handleDismissProduct = (productId: string) => {
@@ -442,7 +420,7 @@ function GiftQuestionnaire({ user, onRestartIntro }) {
   };
 
   return (
-    <div className="mx-auto w-full max-w-xl px-4 py-4 sm:px-0">
+    <div className="mx-auto w-full max-w-4xl lg:max-w-5xl px-4 py-6 sm:px-6">
       <style>{`
         @keyframes floatUp {
           0% { transform: translate(-50%, 0) scale(0.5) rotate(0deg); opacity: 0; }
@@ -474,12 +452,29 @@ function GiftQuestionnaire({ user, onRestartIntro }) {
         }
       `}</style>
 
+      {/* Top Header with Back Arrow to Home */}
+      <div className="mb-6 flex items-center justify-between pb-3 border-b border-border/60">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-orange-600 transition-colors group"
+        >
+          <div className="w-8 h-8 rounded-full border border-border flex items-center justify-center bg-card group-hover:border-orange-500 group-hover:bg-orange-50 transition-all shadow-2xs">
+            <ArrowLeft className="h-4 w-4" />
+          </div>
+          <span>Back to Home</span>
+        </Link>
+        <div className="flex items-center gap-2">
+          <img src="/myplug-uploads/icon-orange-transparent.png" alt="MyPlug" className="h-5 w-5 object-contain" />
+          <span className="text-sm font-bold text-foreground">Gift Finder</span>
+        </div>
+      </div>
+
       {/* Floating Gift Cart Bar if items added */}
       {giftCart.length > 0 && !showGiftCart && (
-        <div className="fixed bottom-6 right-6 z-50 animate-bounce">
+        <div className="fixed bottom-6 right-6 z-50 ">
           <button
-            onClick={() => setShowGiftCart(true)}
-            className="flex items-center gap-2 rounded-full px-5 py-3 text-sm font-bold text-white shadow-2xl transition-transform hover:scale-105"
+            onClick={() => setShowCheckout(true)}
+            className="flex items-center gap-2 rounded-full px-5 py-3 text-sm font-bold text-white shadow-sm transition-transform hover:opacity-90"
             style={{ backgroundColor: ORANGE }}
           >
             <ShoppingCart className="h-5 w-5" />
@@ -501,7 +496,7 @@ function GiftQuestionnaire({ user, onRestartIntro }) {
           onToggleLike={handleToggleLike}
           onAddToCart={handleAddToCart}
           onDismiss={handleDismissProduct}
-          onOpenCart={() => setShowGiftCart(true)}
+          onOpenCart={() => setShowCheckout(true)}
           onRestart={restart}
         />
       ) : (
@@ -514,7 +509,7 @@ function GiftQuestionnaire({ user, onRestartIntro }) {
               <ArrowLeft className="h-4 w-4" /> Restart
             </button>
             <div className="text-xs font-semibold text-orange-600 flex items-center gap-1">
-              <Gift className="h-4 w-4" /> AI Gift Finder
+              <Gift className="h-4 w-4" /> Gift finder
             </div>
           </div>
 
@@ -571,7 +566,7 @@ function GiftQuestionnaire({ user, onRestartIntro }) {
 
                 {current === "gender" && (
                   <StepShell title="Gender" subtitle="So we can fine-tune suggestions.">
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                       {GENDERS.map((g) => (
                         <PillOption key={g.id} active={gender === g.id} onClick={() => setGender(g.id)} label={g.label} />
                       ))}
@@ -581,7 +576,7 @@ function GiftQuestionnaire({ user, onRestartIntro }) {
 
                 {current === "relationship" && (
                   <StepShell title="What's your relationship?" subtitle="Gifts for a partner hit differently than gifts for a colleague.">
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
                       {RELATIONSHIPS.map((r) => (
                         <PillOption key={r.id} active={relationship === r.id} onClick={() => setRelationship(r.id)} label={r.label} />
                       ))}
@@ -591,7 +586,7 @@ function GiftQuestionnaire({ user, onRestartIntro }) {
 
                 {current === "occasion" && (
                   <StepShell title="What's the occasion?" subtitle="Pick the one closest to it.">
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
                       {OCCASIONS.map((o) => (
                         <OptionCard key={o.id} active={occasion === o.id} onClick={() => setOccasion(o.id)} icon={o.icon} label={o.label} compact />
                       ))}
@@ -601,7 +596,7 @@ function GiftQuestionnaire({ user, onRestartIntro }) {
 
                 {current === "interests" && (
                   <StepShell title="What do they love?" subtitle={`Pick up to 5 — you've chosen ${interests.length}/5.`}>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap gap-2.5">
                       {INTERESTS.map((item) => (
                         <Chip key={item} active={interests.includes(item)} onClick={() => toggleInterest(item)} label={item} />
                       ))}
@@ -635,12 +630,12 @@ function GiftQuestionnaire({ user, onRestartIntro }) {
 
                 {current === "budget" && (
                   <StepShell title="What's your budget?" subtitle="We'll stay within this range.">
-                    <div className="flex flex-col gap-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                       {BUDGETS.map((b) => (
                         <button
                           key={b.id}
                           onClick={() => setBudget(b.id)}
-                          className="flex items-center justify-between rounded-xl border px-4 py-3.5 text-left text-sm font-semibold transition hover:border-orange-300"
+                          className="flex items-center justify-between rounded-2xl border px-4 py-4 text-left text-sm font-semibold transition hover:border-orange-300"
                           style={{
                             borderColor: budget === b.id ? ORANGE : T.border,
                             backgroundColor: budget === b.id ? T.activeBg : T.cardBg,
@@ -698,7 +693,7 @@ function GiftQuestionnaire({ user, onRestartIntro }) {
                   <button
                     onClick={next}
                     disabled={!canAdvance}
-                    className="flex items-center gap-2 rounded-full px-7 py-3 text-sm font-bold text-white shadow-md transition-all hover:scale-105 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="flex items-center gap-2 rounded-full px-7 py-3 text-sm font-bold text-white shadow-md transition-all hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
                     style={{ backgroundColor: isLast ? TEAL : ORANGE }}
                   >
                     {isLast ? "Find gifts" : "Next"}
@@ -712,117 +707,10 @@ function GiftQuestionnaire({ user, onRestartIntro }) {
       )}
 
       {/* Gift Cart Modal */}
-      <Dialog open={showGiftCart} onOpenChange={setShowGiftCart}>
-        <DialogContent className="max-w-md bg-white rounded-2xl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center justify-between text-lg font-bold text-slate-900">
-              <span className="flex items-center gap-2">
-                <ShoppingCart className="h-5 w-5 text-orange-500" />
-                Your Gift Cart
-              </span>
-              <Badge className="bg-orange-100 text-orange-700 hover:bg-orange-100">
-                {giftCart.reduce((sum, item) => sum + item.quantity, 0)} Items
-              </Badge>
-            </DialogTitle>
-          </DialogHeader>
-
-          <div className="mt-4 space-y-3 max-h-72 overflow-y-auto pr-1">
-            {giftCart.length === 0 ? (
-              <div className="py-8 text-center text-slate-500 text-sm">
-                Your gift cart is empty. Explore suggestions and add gifts! 🎁
-              </div>
-            ) : (
-              giftCart.map(({ product, quantity }) => (
-                <div key={product.id} className="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-slate-50">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <img src={product.main_image || '/myplug-loading.png'} alt={product.name} className="w-12 h-12 rounded-lg object-cover flex-shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-slate-900 truncate">{product.name}</p>
-                      <p className="text-xs text-orange-600 font-semibold mt-0.5">KES {Number(product.price).toLocaleString()}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button onClick={() => handleUpdateQuantity(product.id, -1)} className="p-1 rounded-md bg-white border text-slate-600 hover:bg-slate-100">
-                      <Minus className="h-3 w-3" />
-                    </button>
-                    <span className="text-xs font-bold text-slate-900 w-4 text-center">{quantity}</span>
-                    <button onClick={() => handleUpdateQuantity(product.id, 1)} className="p-1 rounded-md bg-white border text-slate-600 hover:bg-slate-100">
-                      <Plus className="h-3 w-3" />
-                    </button>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-
-          {giftCart.length > 0 && (
-            <div className="mt-4 border-t pt-4 space-y-3">
-              <div className="flex justify-between items-center text-sm font-bold text-slate-900">
-                <span>Total:</span>
-                <span className="text-orange-600 text-base">KES {getTotalCartPrice().toLocaleString()}</span>
-              </div>
-
-              <div className="space-y-2">
-                <Label className="text-xs font-bold text-slate-700">Delivery Preference</Label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    onClick={() => setDeliveryOption('self')}
-                    className={`py-2 px-3 rounded-xl text-xs font-bold border transition ${deliveryOption === 'self' ? 'border-orange-500 bg-orange-50 text-orange-700' : 'border-slate-200 text-slate-600'}`}
-                  >
-                    Deliver to Me
-                  </button>
-                  <button
-                    onClick={() => setDeliveryOption('isa')}
-                    className={`py-2 px-3 rounded-xl text-xs font-bold border transition ${deliveryOption === 'isa' ? 'border-orange-500 bg-orange-50 text-orange-700' : 'border-slate-200 text-slate-600'}`}
-                  >
-                    Send to Recipient 🎁
-                  </button>
-                </div>
-              </div>
-
-              {deliveryOption === 'isa' && (
-                <div className="space-y-2 bg-amber-50/50 p-3 rounded-xl border border-amber-200">
-                  <Input
-                    placeholder="Recipient's Name *"
-                    value={recipientDetails.name}
-                    onChange={(e) => setRecipientDetails({ ...recipientDetails, name: e.target.value })}
-                    className="h-8 text-xs bg-white"
-                  />
-                  <Input
-                    placeholder="Recipient's Phone / WhatsApp *"
-                    value={recipientDetails.phone}
-                    onChange={(e) => setRecipientDetails({ ...recipientDetails, phone: e.target.value })}
-                    className="h-8 text-xs bg-white"
-                  />
-                  <Input
-                    placeholder="Delivery Address *"
-                    value={recipientDetails.address}
-                    onChange={(e) => setRecipientDetails({ ...recipientDetails, address: e.target.value })}
-                    className="h-8 text-xs bg-white"
-                  />
-                  <Textarea
-                    placeholder="Gift Message Card Note (Optional)"
-                    value={recipientDetails.message}
-                    onChange={(e) => setRecipientDetails({ ...recipientDetails, message: e.target.value })}
-                    className="text-xs bg-white h-16 resize-none"
-                  />
-                </div>
-              )}
-
-              <Button
-                onClick={() => {
-                  setShowGiftCart(false);
-                  toast.success("Proceeding to checkout!");
-                  navigate('/shop');
-                }}
-                className="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 rounded-xl"
-              >
-                Proceed to Checkout (KES {getTotalCartPrice().toLocaleString()})
-              </Button>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      {collectionItem && user && <NameCollectionDialog key={`${collectionItem.type}-${collectionItem.product.id}`}
+        userId={user.id} product={collectionItem.product} type={collectionItem.type}
+        onClose={() => setCollectionItem(null)} onSaved={refreshGiftCollections} />}
+      <CartModal isOpen={showCheckout} onClose={() => { setShowCheckout(false); void refreshGiftCollections().catch(() => {}); }} user={user} onRemoveFromCart={() => {}} onUpdateQuantity={() => {}} />
     </div>
   );
 }
@@ -841,6 +729,7 @@ function OptionCard({ active, onClick, icon: Icon, label, compact }) {
   return (
     <button
       onClick={onClick}
+      aria-pressed={active}
       className={`flex flex-col items-center justify-center gap-2 rounded-2xl border-2 text-center transition ${compact ? "px-3 py-4" : "px-4 py-7"}`}
       style={{ borderColor: active ? ORANGE : T.border, backgroundColor: active ? T.activeBg : T.cardBg }}
     >
@@ -854,6 +743,7 @@ function PillOption({ active, onClick, label }) {
   return (
     <button
       onClick={onClick}
+      aria-pressed={active}
       className="rounded-2xl border-2 px-4 py-3.5 text-xs sm:text-sm font-bold transition hover:border-orange-300"
       style={{ borderColor: active ? ORANGE : T.border, backgroundColor: active ? T.activeBg : T.cardBg, color: active ? T.activeText : T.text }}
     >
@@ -866,7 +756,8 @@ function Chip({ active, onClick, label }) {
   return (
     <button
       onClick={onClick}
-      className="rounded-full border-2 px-4 py-2 text-xs sm:text-sm font-bold transition hover:scale-105"
+      aria-pressed={active}
+      className="rounded-full border-2 px-4 py-2 text-xs sm:text-sm font-bold transition hover:opacity-90"
       style={{ borderColor: active ? TEAL : T.border, backgroundColor: active ? TEAL : T.cardBg, color: active ? "white" : T.text }}
     >
       {label}
@@ -887,7 +778,7 @@ function LoadingView() {
   return (
     <div className="flex flex-col items-center justify-center gap-4 py-14 text-center">
       <div className="h-14 w-14 animate-spin rounded-full border-[3.5px] border-t-transparent" style={{ borderColor: ORANGE, borderTopColor: "transparent" }} />
-      <p className="text-sm font-bold text-slate-700">MyPlug AI is matching your preferences to top African gift items…</p>
+      <p className="text-sm font-bold text-slate-700">MyPlug is matching your preferences to top African gift items…</p>
     </div>
   );
 }
@@ -915,7 +806,7 @@ function ResultsView({
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const drops = Array.from({ length: 24 }).map((_, i) => ({
+    const drops = Array.from({ length: 0 }).map((_, i) => ({
       id: i,
       emoji: BURST_EMOJIS[Math.floor(Math.random() * BURST_EMOJIS.length)],
       left: Math.random() * 100,
@@ -943,8 +834,8 @@ function ResultsView({
     setLoadingChat(true);
 
     try {
-      const productContextString = suggestions.slice(0, 8).map((p, i) => `${i + 1}. ${p.name} (KES ${Number(p.price).toLocaleString()})`).join('\n');
-      const { data: result, error } = await supabase.functions.invoke('gpt-shopping', {
+      const productContextString = suggestions.slice(0, 8).map((p, i) => `${i + 1}. ${p.name} (KES ${Number(p.price).toLocaleString()}). ${p.gift_reason || ""}`).join('\n');
+      const { data: result, error } = await withTimeout(supabase.functions.invoke('gpt-shopping', {
         body: {
           userId: user ? user.id : 'guest',
           message: text,
@@ -953,9 +844,9 @@ function ResultsView({
           giftProductContext: productContextString,
           conversationHistory: messages.slice(-4),
         }
-      });
+      }));
 
-      if (error) throw error;
+      if (error || !result?.message) throw error || new Error("Empty reply");
       setMessages((m) => [
         ...m,
         {
@@ -967,7 +858,7 @@ function ResultsView({
       console.error("Gift chat error:", err);
       setMessages((m) => [
         ...m,
-        { role: "assistant", content: "I'm here to help compare your recommendations or recommend accessories!" }
+        { role: "assistant", content: "Could not get a reply. Please send your question again." }
       ]);
     } finally {
       setLoadingChat(false);
@@ -975,7 +866,7 @@ function ResultsView({
   };
 
   return (
-    <div className="relative overflow-hidden rounded-3xl border p-5 shadow-xl sm:p-8" style={{ backgroundColor: T.cardBg, borderColor: T.border }}>
+    <div className="relative overflow-hidden rounded-3xl border p-5 shadow-sm sm:p-8" style={{ backgroundColor: T.cardBg, borderColor: T.border }}>
       {/* Floating confetti rain */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden select-none">
         {rain.map((d) => (
@@ -1004,13 +895,13 @@ function ResultsView({
           {suggestions.length === 0 ? (
             <div className="py-12 text-center text-slate-500">
               <Package className="h-10 w-10 mx-auto text-slate-400 mb-2" />
-              <p className="text-sm font-semibold">All suggestions cleared.</p>
+              <p className="text-sm font-semibold">No gifts to show just yet.</p>
               <button onClick={onRestart} className="mt-3 text-xs font-bold text-orange-600 underline">
                 Start over to find new gifts
               </button>
             </div>
           ) : (
-            <div className="max-h-[500px] space-y-3.5 overflow-y-auto pr-1 scrollbar-none">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {suggestions.map((item) => {
                 const isExpanded = expandedId === item.id;
                 const isLiked = likedItems.has(item.id);
@@ -1036,14 +927,14 @@ function ResultsView({
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <button
               onClick={() => setChatOpen(true)}
-              className="flex flex-1 items-center justify-center gap-2 rounded-full py-3.5 px-4 text-sm font-bold text-white shadow-lg transition-transform hover:scale-105"
+              className="flex flex-1 items-center justify-center gap-2 rounded-full py-3.5 px-4 text-sm font-bold text-white shadow-lg transition-transform hover:opacity-90"
               style={{ backgroundColor: ORANGE }}
             >
               <MessageCircle className="h-4 w-4" /> Ask about these gifts
             </button>
             <button
               onClick={onRestart}
-              className="flex-1 rounded-full py-3.5 px-4 text-sm font-bold text-white shadow-md transition-transform hover:scale-105"
+              className="flex-1 rounded-full py-3.5 px-4 text-sm font-bold text-white shadow-md transition-transform hover:opacity-90"
               style={{ backgroundColor: NAVY }}
             >
               Start over
@@ -1113,7 +1004,7 @@ function ResultsView({
             <button
               onClick={() => handleSendMessage()}
               disabled={loadingChat || !input.trim()}
-              className="flex h-10 w-10 items-center justify-center rounded-full text-white shadow-md transition hover:scale-105 disabled:opacity-40"
+              className="flex h-10 w-10 items-center justify-center rounded-full text-white shadow-md transition hover:opacity-90 disabled:opacity-40"
               style={{ backgroundColor: TEAL }}
             >
               <Send className="h-4 w-4" />
@@ -1168,21 +1059,19 @@ function SwipeableProductCard({
 
   return (
     <div
-      onTouchStart={onTouchStart}
-      onTouchMove={onTouchMove}
-      onTouchEnd={onTouchEnd}
+
       className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm transition-all duration-200 hover:shadow-md"
     >
       {/* Top Header Row */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <img
-            src={item.main_image || '/myplug-loading.png'}
+          <ProductImageFallback
+            product={item}
             alt={item.name}
-            className="h-16 w-16 rounded-xl object-cover border border-slate-100 flex-shrink-0"
+            className="h-28 w-24 sm:h-36 sm:w-32 rounded-xl object-cover border border-slate-100 flex-shrink-0"
           />
           <div className="min-w-0">
-            <p className="text-sm font-extrabold text-slate-900 truncate leading-snug">{item.name}</p>
+            <p className="text-base font-semibold text-slate-900 line-clamp-2 leading-snug">{item.name}</p>
             <div className="flex items-center gap-2 mt-1">
               <span className="text-sm font-bold text-orange-600">KES {Number(item.price || 0).toLocaleString()}</span>
               {item.main_category && (
@@ -1204,6 +1093,7 @@ function SwipeableProductCard({
         </button>
       </div>
 
+      {item.gift_reason && <p className="mt-3 text-sm leading-relaxed text-slate-600">{item.gift_reason}</p>}
       {/* Expandable Dropdown Content */}
       {isExpanded && (
         <div className="mt-3 border-t border-slate-100 pt-3 text-xs text-slate-600 space-y-2 animate-fade-in">
@@ -1238,6 +1128,7 @@ function SwipeableProductCard({
           {/* Like Button */}
           <button
             onClick={onToggleLike}
+            aria-label={isLiked ? "Unsave gift" : "Save gift"} aria-pressed={isLiked}
             className={`p-2 rounded-xl border transition ${isLiked ? 'bg-rose-50 border-rose-200 text-rose-500' : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'}`}
           >
             <Heart className={`h-4 w-4 ${isLiked ? 'fill-current' : ''}`} />
@@ -1246,7 +1137,7 @@ function SwipeableProductCard({
           {/* Add to Cart Button */}
           <button
             onClick={onAddToCart}
-            className="flex items-center gap-1.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs px-3.5 py-2 shadow-sm transition hover:scale-105"
+            className="flex items-center gap-1.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs px-3.5 py-2 shadow-sm transition hover:opacity-90"
           >
             <ShoppingCart className="h-3.5 w-3.5" />
             <span>{cartQty > 0 ? `In Cart (${cartQty})` : "Add to Cart"}</span>

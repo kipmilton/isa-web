@@ -1,15 +1,7 @@
 import { supabase } from './supabaseClient.ts';
 import { renderTemplate } from './templateRenderer.ts';
-import { SmtpClient } from "https://deno.land/x/smtp@v0.7.0/mod.ts";
-
-async function loadTemplate(name: string): Promise<string> {
-  const dir = new URL('../emailTemplates/', import.meta.url).pathname;
-  try {
-    return await Deno.readTextFile(`${dir}${name}`);
-  } catch {
-    return '{{ body_html }}';
-  }
-}
+import { getTemplate } from './templates.ts';
+import nodemailer from "npm:nodemailer@6.9.16";
 
 export async function sendEmail({ to, subject, templateName, variables = {}, userId, dedupKey }: {
   to: string;
@@ -19,6 +11,7 @@ export async function sendEmail({ to, subject, templateName, variables = {}, use
   userId?: string | null;
   dedupKey?: string | null;
 }) {
+  variables = { ...variables, ...(dedupKey ? { dedup_key: dedupKey } : {}) };
   // idempotency check
   if (dedupKey) {
     const { data: existing } = await supabase
@@ -30,10 +23,10 @@ export async function sendEmail({ to, subject, templateName, variables = {}, use
     if (existing && existing.length) return { skipped: true };
   }
 
-  const tplRaw = await loadTemplate(`${templateName}.html`);
+  const tplRaw = getTemplate(templateName);
   const bodyHtml = renderTemplate(tplRaw, variables);
 
-  const baseHtml = await loadTemplate('base.html');
+  const baseHtml = getTemplate('base');
   const html = renderTemplate(baseHtml, { ...variables, body_html: bodyHtml });
 
   const host = Deno.env.get('SMTP_HOST') || Deno.env.get('TRUEHOST_SMTP_HOST') || Deno.env.get('ZOHO_SMTP_HOST') || 'mail.myplug.co.ke';
@@ -44,33 +37,38 @@ export async function sendEmail({ to, subject, templateName, variables = {}, use
 
   if (!user || !pass) throw new Error('SMTP_USER/SMTP_PASS (or TRUEHOST/ZOHO SMTP secrets) required');
 
-  const client = new SmtpClient();
+  const transporter = nodemailer.createTransport({
+    host,
+    port,
+    connectionTimeout: 15000,
+    greetingTimeout: 15000,
+    socketTimeout: 30000,
+    secure: port === 465,
+    auth: {
+      user,
+      pass,
+    },
+    tls: {
+      rejectUnauthorized: false // Avoid certificate mismatches on custom mail subdomains
+    }
+  });
 
-  if (port === 465) {
-    await client.connectTLS({ hostname: host, port });
-  } else {
-    await client.connect({ hostname: host, port });
-  }
-
-  await client.send({
-    from: fromAddress!,
+  const info = await transporter.sendMail({
+    from: fromAddress,
     to,
     subject,
-    content: '',
     html,
   });
 
-  await client.close();
-
-  // log email
+  // log email in email_logs table
   await supabase.from('email_logs').insert({
     user_id: userId,
     to_address: to,
     subject,
     template: templateName,
     variables,
-    message_id: null,
+    message_id: info?.messageId || null,
   });
 
-  return { ok: true };
+  return { ok: true, messageId: info?.messageId };
 }

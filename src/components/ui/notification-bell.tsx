@@ -114,6 +114,8 @@ const NotificationBell = ({ userId, className }: NotificationBellProps) => {
       <Button
         variant="ghost"
         size="icon"
+        aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`}
+        title="Notifications"
         onClick={() => setShowDialog(true)}
         className={`relative ${className}`}
       >

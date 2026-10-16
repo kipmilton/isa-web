@@ -44,6 +44,19 @@ const ChatProductCard = ({ product, onAddToCart, onToggleLike, onViewDetails }: 
   const productId = product.id || (product as any).product_id;
   const resolvedImageUrl = normalizeAppAssetUrl(extractProductImageUrl(product as any) || '/placeholder.svg');
 
+  useEffect(() => {
+    const refresh = async () => {
+      if (!user?.id || !product?.id) return;
+      try {
+        const [cart, wishlist] = await Promise.all([OrderService.getCartItems(user.id), OrderService.getWishlistItems(user.id)]);
+        setIsInCart(cart.some(item => item.product_id === product.id));
+        setIsLiked(wishlist.some(item => item.product_id === product.id));
+      } catch { /* Existing controls still allow a retry. */ }
+    };
+    window.addEventListener('myplug-collections-changed', refresh);
+    return () => window.removeEventListener('myplug-collections-changed', refresh);
+  }, [user?.id, product?.id]);
+
   // Fetch actual rating and review count from database
   useEffect(() => {
     const fetchProductRating = async () => {

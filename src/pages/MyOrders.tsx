@@ -1,3 +1,5 @@
+import ReturnRequestPanel from '@/components/ReturnRequestPanel';
+import SupportTicketDialog from '@/components/support/SupportTicketDialog';
 // @ts-nocheck
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
@@ -186,47 +188,6 @@ const MyOrders = () => {
     return hoursSinceDelivery <= 24;
   };
 
-  const submitReturn = async () => {
-    if (!selectedOrder || !returnFormData.reason) {
-      toast({
-        title: "Error",
-        description: "Please fill in all required fields",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    try {
-      const { error } = await supabase
-        .from('order_returns')
-        .insert({
-          order_id: selectedOrder.id,
-          customer_id: user?.id,
-          reason: returnFormData.reason,
-          return_type: returnFormData.return_type,
-          customer_message: returnFormData.customer_message
-        });
-
-      if (error) throw error;
-
-      toast({
-        title: "Return Request Submitted",
-        description: "Successfully submitted, expect a call from MyPlug soon"
-      });
-
-      setShowReturnForm(false);
-      setReturnFormData({ reason: '', return_type: 'refund', customer_message: '' });
-      fetchOrderReturns();
-    } catch (error) {
-      console.error('Error submitting return:', error);
-      toast({
-        title: "Error",
-        description: "Failed to submit return request",
-        variant: "destructive"
-      });
-    }
-  };
-
   const submitRating = async (orderId: string) => {
     const rating = orderRatings[orderId];
     if (!rating || !rating.product_rating || !rating.delivery_rating) {
@@ -377,25 +338,6 @@ const MyOrders = () => {
                     <DeliveryTracker orderId={order.id} />
 
                     <div className="mt-4 pt-4 border-t">
-                      {/* Return Window Countdown */}
-                      {order.status === 'delivered' && order.actual_delivery_date && isReturnEligible(order) && !returnRequest && (
-                        <div className="mb-3 p-3 bg-orange-50 border border-orange-200 rounded-lg">
-                          <div className="flex items-center gap-2 text-orange-700">
-                            <Clock className="w-4 h-4" />
-                            <span className="text-sm font-medium">
-                              Return window: {(() => {
-                                const deliveryDate = new Date(order.actual_delivery_date!);
-                                const deadline = new Date(deliveryDate.getTime() + 24 * 60 * 60 * 1000);
-                                const now = new Date();
-                                const hoursLeft = Math.max(0, Math.floor((deadline.getTime() - now.getTime()) / (1000 * 60 * 60)));
-                                const minutesLeft = Math.max(0, Math.floor(((deadline.getTime() - now.getTime()) % (1000 * 60 * 60)) / (1000 * 60)));
-                                return `${hoursLeft}h ${minutesLeft}m remaining`;
-                              })()}
-                            </span>
-                          </div>
-                        </div>
-                      )}
-
                       <div className="flex flex-wrap gap-2">
                         {isIncompleteOrder(order) && (
                           <Button 
@@ -417,7 +359,7 @@ const MyOrders = () => {
                           View Details
                         </Button>
                           
-                        {order.status === 'delivered' && isReturnEligible(order) && !returnRequest && (
+                        {['paid', 'completed'].includes(order.payment_status || '') && (
                           <Button 
                             variant="outline" 
                             size="sm"
@@ -427,7 +369,7 @@ const MyOrders = () => {
                             }}
                           >
                             <RotateCcw className="w-4 h-4 mr-2" />
-                            Return Item
+                            Returns / support
                           </Button>
                         )}
                         
@@ -449,11 +391,7 @@ const MyOrders = () => {
                         )}
                       </div>
                       
-                      {order.status === 'delivered' && !isReturnEligible(order) && order.actual_delivery_date && !returnRequest && (
-                        <p className="text-xs text-gray-500 mt-2">
-                          Return period expired (24hrs after delivery)
-                        </p>
-                      )}
+
                     </div>
                   </CardContent>
                 </Card>
@@ -662,70 +600,8 @@ const MyOrders = () => {
                 Submit a return request for your order. Please provide details about why you want to return the item.
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-4">
-              <div>
-                <Label>Reason for Return</Label>
-                <Select 
-                  value={returnFormData.reason} 
-                  onValueChange={(value) => setReturnFormData(prev => ({ ...prev, reason: value }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a reason" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {returnReasons.map((reason) => (
-                      <SelectItem key={reason} value={reason}>
-                        {reason}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div>
-                <Label>What would you like in return?</Label>
-                <Select 
-                  value={returnFormData.return_type} 
-                  onValueChange={(value: 'replacement' | 'exchange' | 'refund') => 
-                    setReturnFormData(prev => ({ ...prev, return_type: value }))
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="replacement">Replacement</SelectItem>
-                    <SelectItem value="exchange">Exchange</SelectItem>
-                    <SelectItem value="refund">Refund (to MyPlug Wallet)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div>
-                <Label>Additional Message (Optional)</Label>
-                <Textarea
-                  placeholder="Provide any additional details about your return..."
-                  value={returnFormData.customer_message}
-                  onChange={(e) => setReturnFormData(prev => ({ ...prev, customer_message: e.target.value }))}
-                />
-              </div>
-
-              <div className="flex space-x-2">
-                <Button 
-                  variant="outline" 
-                  onClick={() => setShowReturnForm(false)}
-                  className="flex-1"
-                >
-                  Cancel
-                </Button>
-                <Button 
-                  onClick={submitReturn}
-                  className="flex-1"
-                >
-                  Submit Request
-                </Button>
-              </div>
-            </div>
+            {selectedOrder && user && <ReturnRequestPanel orderId={selectedOrder.id} onSuccess={() => { fetchOrderReturns(); }}
+              supportButton={<SupportTicketDialog userId={user.id}><Button variant="outline">Contact support</Button></SupportTicketDialog>} />}
           </DialogContent>
         </Dialog>
       </div>

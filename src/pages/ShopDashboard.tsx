@@ -1,5 +1,7 @@
 // @ts-nocheck
-import { useState, useEffect } from "react";
+import NameCollectionDialog from "@/components/shop/NameCollectionDialog";
+import "@/styles/storefront.css";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,10 +13,11 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
-import { Heart, ShoppingCart, Search, LogOut, Star, MessageCircle, User, Gift, Filter, TrendingUp, Plus, Minus, Eye, UserCheck, Menu, X, Truck, Settings, Wallet, CreditCard, Crown, Globe, MessageSquare, Package, Play } from "lucide-react";
+import { Heart, ShoppingCart, Search, LogOut, Star, MessageCircle, User, Gift, Filter, TrendingUp, Plus, Minus, Eye, UserCheck, Menu, X, Truck, Settings, Wallet, CreditCard, Crown, Globe, MessageSquare, Package, Play, Shirt, Laptop, Waves, Baby, Home, Store, ChevronLeft, ChevronRight, CheckCircle2, Sparkles, Zap, ShieldCheck, ArrowRight } from "lucide-react";
 import { ProductService } from "@/services/productService";
 import { OrderService } from "@/services/orderService";
 import { SubscriptionService } from "@/services/subscriptionService";
+import { PromotionService, Promotion, DEFAULT_PROMOTIONS } from "@/services/promotionService";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import CartModal from "@/components/CartModal";
@@ -30,7 +33,63 @@ import useSEO from "@/hooks/useSEO";
 import { PAGE_SEO } from "@/utils/seo/seoConfig";
 import { generateItemListSchema } from "@/utils/seo/schemaMarkup";
 
-const categories = ["All", "Electronics", "Fashion", "Home", "Beauty", "Sports", "Books"];
+const SHOWCASE_CATEGORIES = [
+  {
+    name: "Electronics",
+    headline: "Smart Tech & Electronics",
+    tagline: "Computing, audio, smart accessories & verified tech gear",
+    badge: "Trending Tech",
+    icon: Laptop,
+    surface: "#edf1f6",
+    ink: "#32465f",
+  },
+  {
+    name: "Fashion",
+    headline: "Wardrobe & Everyday Fits",
+    tagline: "Curated apparel, shoes & trending fits for every occasion",
+    badge: "Popular Fashion",
+    icon: Shirt,
+    surface: "#f3eee8",
+    ink: "#705442",
+  },
+  {
+    name: "Beauty & Personal Care",
+    headline: "Glow & Self-Care Routine",
+    tagline: "Skincare, cosmetics, perfumes & grooming essentials",
+    badge: "Beauty & Wellness",
+    icon: Heart,
+    surface: "#f5edf0",
+    ink: "#86516a",
+  },
+  {
+    name: "Swimwear",
+    headline: "Resort & Beachwear Styles",
+    tagline: "Modern sets, modest swimwear, trunks & pool accessories",
+    badge: "Resort Pick",
+    icon: Waves,
+    surface: "#e9f2f2",
+    ink: "#326769",
+  },
+  {
+    name: "Home & Living",
+    headline: "Comfortable Modern Spaces",
+    tagline: "Kitchenware, decor, organizers & cozy living essentials",
+    badge: "Cozy Home",
+    icon: Home,
+    surface: "#edf0e7",
+    ink: "#586447",
+  },
+  {
+    name: "Baby & Kids",
+    headline: "Little Ones & Family Finds",
+    tagline: "Gentle clothing, toys, baby care & nursery essentials",
+    badge: "Kids & Family",
+    icon: Baby,
+    surface: "#f3efdf",
+    ink: "#776539",
+  },
+];
+
 const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.myplugshopke.app";
 
 const ShopDashboard = () => {
@@ -39,13 +98,23 @@ const ShopDashboard = () => {
   const playOpenReviews = useUISound("open_reviews");
   const playSubmitReview = useUISound("submit_review");
   const [user, setUser] = useState<any>(null);
+  const [greetingHour, setGreetingHour] = useState(() => new Date().getHours());
+  useEffect(() => {
+    const timer = window.setInterval(() => setGreetingHour(new Date().getHours()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [loading, setLoading] = useState(true);
   const [showCart, setShowCart] = useState(false);
   const [showLikedItems, setShowLikedItems] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
+  const [isSearchPopupOpen, setIsSearchPopupOpen] = useState(false);
+  const productsSearchInputRef = useRef<HTMLInputElement>(null);
   const [products, setProducts] = useState<any[]>([]);
+  const productGeneration = useRef(0);
+  const [productError, setProductError] = useState(false);
+  const [sortOrder, setSortOrder] = useState("recommended");
   const [productLoading, setProductLoading] = useState(false);
   const [cartItems, setCartItems] = useState<any[]>([]);
   const [likedItems, setLikedItems] = useState<any[]>([]);
@@ -71,6 +140,77 @@ const ShopDashboard = () => {
   const [selectedExistingWishlistGroup, setSelectedExistingWishlistGroup] = useState('');
   const [newWishlistGroupName, setNewWishlistGroupName] = useState('');
   const navigate = useNavigate();
+
+  // Promotions Banner state
+  const [promotions, setPromotions] = useState<Promotion[]>(DEFAULT_PROMOTIONS);
+  const [promoIndex, setPromoIndex] = useState(0);
+
+  useEffect(() => {
+    PromotionService.getActivePromotions().then(data => {
+      if (data && data.length > 0) {
+        setPromotions(data);
+      }
+    }).catch(err => {
+      console.warn("Could not load promotions:", err);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (promotions.length <= 1) return;
+    const interval = setInterval(() => {
+      setPromoIndex(prev => (prev + 1) % promotions.length);
+    }, 6000);
+    return () => clearInterval(interval);
+  }, [promotions.length]);
+
+  // Category Showcase state (Amazon-inspired horizontal category & products carousel)
+  const [showcaseCategoryIndex, setShowcaseCategoryIndex] = useState(0);
+  const categoryProductsRowRef = useRef<HTMLDivElement>(null);
+  // Reset row scroll position when category changes
+  useEffect(() => {
+    if (categoryProductsRowRef.current) {
+      categoryProductsRowRef.current.scrollTo({ left: 0, behavior: 'smooth' });
+    }
+  }, [showcaseCategoryIndex]);
+
+  const activeShowcase = SHOWCASE_CATEGORIES[showcaseCategoryIndex];
+
+  // Filter products for the active showcase category
+  const activeShowcaseProducts = products.filter((p: any) => {
+    const cat = (p.category || '').toLowerCase().trim();
+    const target = activeShowcase.name.toLowerCase().trim();
+    if (target === 'beauty & personal care') {
+      return cat === 'beauty & personal care' || cat === 'health & beauty' || cat === 'beauty' || cat.includes('beauty');
+    }
+    return cat === target || cat.includes(target);
+  });
+
+  const handleSelectAndScrollCategory = (categoryName: string) => {
+    setSelectedCategory(categoryName);
+    const el = document.getElementById('products-section');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const handlePrevShowcaseCategory = () => {
+    const index = (showcaseCategoryIndex - 1 + SHOWCASE_CATEGORIES.length) % SHOWCASE_CATEGORIES.length;
+    setShowcaseCategoryIndex(index);
+    setSelectedCategory(SHOWCASE_CATEGORIES[index].name);
+  };
+
+  const handleNextShowcaseCategory = () => {
+    const index = (showcaseCategoryIndex + 1) % SHOWCASE_CATEGORIES.length;
+    setShowcaseCategoryIndex(index);
+    setSelectedCategory(SHOWCASE_CATEGORIES[index].name);
+  };
+
+  const scrollProductsRow = (direction: 'left' | 'right') => {
+    if (categoryProductsRowRef.current) {
+      const offset = direction === 'left' ? -320 : 320;
+      categoryProductsRowRef.current.scrollBy({ left: offset, behavior: 'smooth' });
+    }
+  };
 
   useEffect(() => {
     const getSession = async () => {
@@ -169,18 +309,15 @@ const ShopDashboard = () => {
     }))) : undefined
   });
 
-  // Load products when component mounts and when filters change (allow guests to view products)
   useEffect(() => {
-    // Products should be visible to guests as well
-    loadProducts();
+    const timer = window.setTimeout(() => { void loadProducts(); }, 250);
+    return () => { window.clearTimeout(timer); productGeneration.current += 1; };
+  }, [selectedCategory, searchQuery, priceRange]);
 
-    // Only load user-specific data when authenticated
-    if (user) {
-      loadCart();
-      loadWishlist();
-      loadSubscription();
-    }
-  }, [user, selectedCategory, searchQuery, priceRange]);
+  useEffect(() => {
+    if (user) { loadCart(); loadWishlist(); loadSubscription(); }
+    else { setCartItems([]); setLikedItems([]); }
+  }, [user]);
 
   // Load user subscription
   const loadSubscription = async () => {
@@ -194,8 +331,12 @@ const ShopDashboard = () => {
   };
 
   const loadProducts = async () => {
+    const generation = ++productGeneration.current;
     setProductLoading(true);
-    let data = await ProductService.getProductsFiltered(selectedCategory, searchQuery);
+    setProductError(false);
+    try {
+    const effectiveCategory = searchQuery.trim() !== '' ? 'All' : selectedCategory;
+    let data = await ProductService.getProductsFiltered(effectiveCategory, searchQuery);
     // Only show approved, active, unbanned products
     data = data.filter((product: any) => product.status === 'approved' && !product.banned && product.is_active !== false);
     
@@ -230,12 +371,19 @@ const ShopDashboard = () => {
       })
     );
     
-    // Shuffle the products array to randomize the order
-    const shuffledProducts = [...productsWithRatings].sort(() => Math.random() - 0.5);
-    
-    setProducts(shuffledProducts);
-    setProductLoading(false);
+    if (generation === productGeneration.current) setProducts(productsWithRatings);
+    } catch {
+      if (generation === productGeneration.current) setProductError(true);
+    } finally {
+      if (generation === productGeneration.current) setProductLoading(false);
+    }
   };
+
+  const sortedProducts = [...products].sort((a, b) => {
+    if (sortOrder === 'price-low') return Number(a.price) - Number(b.price);
+    if (sortOrder === 'price-high') return Number(b.price) - Number(a.price);
+    return (b.rating || 0) - (a.rating || 0) || (b.review_count || 0) - (a.review_count || 0) || a.name.localeCompare(b.name);
+  });
 
   const loadCart = async () => {
     if (!user?.id) return;
@@ -376,10 +524,6 @@ const ShopDashboard = () => {
       loadWishlistGroups();
     }
   }, [user]);
-
-  useEffect(() => {
-    loadProducts();
-  }, [selectedCategory, searchQuery, priceRange]);
 
   const handleAddToCart = async (product: any) => {
     if (!user?.id) {
@@ -546,6 +690,23 @@ const ShopDashboard = () => {
     }
   };
 
+  const handleToggleNavSearch = () => {
+    setIsSearchPopupOpen(prev => {
+      const willOpen = !prev;
+      if (willOpen) {
+        // Automatically scroll down past categories section straight to main all products
+        const el = document.getElementById('products-section');
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        setTimeout(() => {
+          productsSearchInputRef.current?.focus();
+        }, 250);
+      }
+      return willOpen;
+    });
+  };
+
   const formatPrice = (price: number, currency: string) => {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
@@ -560,101 +721,75 @@ const ShopDashboard = () => {
   };
 
   const isGuest = !user;
+  const profileName = userProfile?.id === user?.id ? userProfile?.first_name : '';
+  const rawName = String(profileName || user?.user_metadata?.first_name || user?.user_metadata?.full_name?.split(' ')[0] || '').trim();
+  const firstName = rawName ? rawName.charAt(0).toLocaleUpperCase() + rawName.slice(1) : '';
+  const greeting = greetingHour < 12 ? 'Good morning' : greetingHour < 17 ? 'Good afternoon' : 'Good evening';
+  const avatarUrl = (userProfile?.id === user?.id && userProfile?.avatar_url) || user?.user_metadata?.avatar_url;
+  const avatarInitial = firstName.charAt(0) || user?.email?.charAt(0)?.toUpperCase() || 'U';
 
   if (loading) {
     return <div className="min-h-screen flex items-center justify-center text-xl">Loading...</div>;
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-blue-50">
+    <div className="storefront shop-page min-h-screen bg-[#faf9f6]">
       {/* Header */}
-      <header className="bg-white/80 backdrop-blur-md shadow-lg border-b border-orange-200 sticky top-0 z-40">
+      <header className="shop-navbar bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8">
-          <div className="flex items-center justify-between gap-2 h-14 sm:h-16">
+          <div className="flex items-center justify-between gap-3 h-16 lg:h-20">
             {/* Logo and Title */}
-            <Link to="/" className="flex min-w-0 flex-1 items-center space-x-2 sm:space-x-4 hover:scale-105 transition-transform">
+            <Link to="/" className="flex min-w-0 flex-1 items-center space-x-2 sm:space-x-4 hover:opacity-90 transition-transform">
               <img 
-                src="/MyPlug.png" 
+                src="/myplug-uploads/icon-orange-transparent.png"
                 alt="MyPlug Logo" 
-                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full shadow-md"
+                className="w-9 h-9 sm:w-11 sm:h-11 object-contain"
               />
               <div className="min-w-0">
                 <h1 className="truncate text-base sm:text-xl font-bold text-orange-600">MyPlug <span className="hidden sm:inline">Shop</span></h1>
-                <p className="text-xs text-gray-500 hidden sm:block">Smart Shopping Assistant</p>
+                <p className="text-[10px] sm:text-xs text-slate-500">Shop Through Chat</p>
               </div>
             </Link>
             
-            {/* Desktop Navigation Icons */}
-              <div className="hidden md:flex items-center space-x-2 lg:space-x-3">
-              {/* Currency Selector */}
-              <div className="flex items-center space-x-2">
-                <Globe className="w-4 h-4 text-gray-600" />
-                <Select value={selectedCurrency} onValueChange={setSelectedCurrency}>
-                  <SelectTrigger className="w-20 h-9">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="KES">KES</SelectItem>
-                    <SelectItem value="USD">USD</SelectItem>
-                    <SelectItem value="EUR">EUR</SelectItem>
-                    <SelectItem value="GBP">GBP</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+            {/* Discovery actions, then personal shopping tools. */}
+            <nav aria-label="Shop navigation" className="hidden lg:flex items-center gap-2 xl:gap-3">
+              {/* Search button before 'Shop through chat' button - opens search popup at top of products and scrolls down */}
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={handleToggleNavSearch}
+                className={`shop-nav-icon relative h-10 w-10 rounded-full transition-colors ${
+                  isSearchPopupOpen ? 'bg-slate-100 text-slate-900' : 'text-slate-700 hover:bg-slate-100'
+                }`}
+                aria-label="Search all products"
+                aria-expanded={isSearchPopupOpen}
+                title="Search all products"
+              >
+                <Search className="w-5 h-5" />
+                {searchQuery && (
+                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-slate-900" />
+                )}
+              </Button>
 
-              {user ? (
-                <Link to="/chat">
-
-          <Button 
-            // Use 'outline' variant for a clean, professional look
-            variant="outline" 
-            className="flex items-center space-x-2 
-                      border-gray-300 text-gray-700 
-                      hover:bg-orange-50 hover:border-orange-500 hover:text-orange-600 
-                      transition-colors duration-200 
-                      px-4 py-2 rounded-lg shadow-sm"
-          >
-            <MessageCircle className="w-4 h-4" /> {/* Slightly smaller icon */}
-            <span className="text-sm font-semibold">Ask MyPlug</span>
-          </Button>
-        </Link>
-              ) : (
-                <a href="/chat">
-                  <Button 
-                    variant="outline" 
-                    className="flex items-center space-x-2 
-                      border-gray-300 text-gray-700 
-                      hover:bg-orange-50 hover:border-orange-500 hover:text-orange-600 
-                      transition-colors duration-200 
-                      px-4 py-2 rounded-lg shadow-sm"
-                  >
-                    <MessageCircle className="w-4 h-4" />
-                    <span className="text-sm font-semibold">Ask MyPlug</span>
-                  </Button>
-                </a>
-              )}
-              
-              
-              
-              <Link to="/gift">
-  <Button 
-    // Use 'default' or a solid color for the primary action
-    className="flex items-center space-x-2 
-               bg-orange-500 text-white 
-               hover:bg-orange-600 
-               transition-colors duration-200 
-               px-4 py-2 rounded-lg shadow-md"
-  >
-    <Gift className="w-4 h-4" /> {/* Slightly smaller icon */}
-    <span className="text-sm font-semibold">Gift Someone</span>
-  </Button>
-</Link>
-              
+              <Button asChild className="h-10 rounded-full bg-[#263c35] px-4 text-white shadow-none hover:bg-[#344f45]">
+                <Link to="/chat"><MessageCircle className="mr-2 h-4 w-4" />Shop through chat</Link>
+              </Button>
+              <Button asChild variant="ghost" className="h-10 rounded-full px-4 text-slate-700 hover:bg-slate-100">
+                <Link to="/gift"><Gift className="mr-2 h-4 w-4" />Find a gift</Link>
+              </Button>
+              <div className="mx-1 h-6 w-px bg-slate-200" aria-hidden="true" />
+              <Select value={selectedCurrency} onValueChange={setSelectedCurrency}>
+                <SelectTrigger aria-label="Display currency" className="h-9 w-[76px] rounded-full border-0 bg-slate-50 text-xs shadow-none"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="KES">KES</SelectItem><SelectItem value="USD">USD</SelectItem>
+                  <SelectItem value="EUR">EUR</SelectItem><SelectItem value="GBP">GBP</SelectItem>
+                </SelectContent>
+              </Select>
               {/* Notification Bell */}
               {user ? (
                 <NotificationBell 
                   userId={user.id} 
-                  className="text-orange-600 hover:bg-orange-50 hover:text-orange-700"
+                  className="shop-nav-icon text-slate-600 hover:bg-slate-100"
                 />
               ) : null}
               
@@ -662,7 +797,9 @@ const ShopDashboard = () => {
                 variant="ghost" 
                 size="icon" 
                 onClick={() => setShowLikedItems(true)}
-                className="text-red-500 hover:bg-red-50 hover:text-red-600 relative group"
+                aria-label={`Open wishlist, ${likedItems.length} items`}
+                title="Wishlist"
+                className="shop-nav-icon text-slate-600 hover:bg-slate-100 relative"
               >
                 <Heart className="w-5 h-5" />
                 {likedItems.length > 0 && (
@@ -670,14 +807,15 @@ const ShopDashboard = () => {
                     {likedItems.length}
                   </Badge>
                 )}
-                <span className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity">Wishlist</span>
               </Button>
               
               <Button 
                 variant="ghost" 
                 size="icon" 
                 onClick={() => setShowCart(true)}
-                className="text-green-600 hover:bg-green-50 hover:text-green-700 relative group"
+                aria-label={`Open cart, ${cartItems.length} items`}
+                title="Cart"
+                className="shop-nav-icon text-slate-600 hover:bg-slate-100 relative"
               >
                 <ShoppingCart className="w-5 h-5" />
                 {cartItems.length > 0 && (
@@ -685,7 +823,6 @@ const ShopDashboard = () => {
                     {cartItems.length}
                   </Badge>
                 )}
-                <span className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity">Cart</span>
               </Button>
               
               {user ? (
@@ -693,13 +830,17 @@ const ShopDashboard = () => {
                   <DropdownMenuTrigger asChild>
                     <Button 
                       variant="ghost" 
-                      className="flex items-center space-x-2 text-gray-700 hover:bg-gray-50" 
+                      aria-label="Open account menu"
+                      className="ml-1 flex h-12 items-center gap-2 rounded-full pl-2 pr-3 text-slate-700 hover:bg-slate-50"
                     >
-                      <Avatar className="w-8 h-8 border-2 border-orange-200">
-                        <AvatarImage src={user?.avatar_url} />
-                        <AvatarFallback className="bg-orange-100 text-orange-600">{user?.email?.charAt(0)?.toUpperCase() || 'U'}</AvatarFallback>
+                      <Avatar className="w-9 h-9 border border-slate-200">
+                        <AvatarImage src={avatarUrl} />
+                        <AvatarFallback className="bg-[#edf0e7] text-[#586447]">{avatarInitial}</AvatarFallback>
                       </Avatar>
-                      <span className="text-sm font-medium hidden lg:inline">{user?.email?.split('@')[0] || 'User'}</span>
+                      <span className="block text-left leading-tight">
+                        <span className="block text-[11px] font-normal text-slate-500">{greeting}{firstName ? ',' : ''}</span>
+                        <span className="block max-w-[120px] truncate text-sm font-semibold">{firstName || 'My account'}</span>
+                      </span>
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-56">
@@ -759,29 +900,17 @@ const ShopDashboard = () => {
                   <button onClick={() => navigate('/auth')} className="text-sm text-orange-600 hover:text-orange-700">Register</button>
                 </div>
               )}
-            </div>
+            </nav>
 
             {/* Mobile Navigation */}
-            <div className="md:hidden flex shrink-0 items-center justify-end gap-1">
-              {/* Currency Selector for Mobile */}
-              <Select value={selectedCurrency} onValueChange={setSelectedCurrency}>
-                <SelectTrigger className="h-9 w-[72px] text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="KES">KES</SelectItem>
-                  <SelectItem value="USD">USD</SelectItem>
-                  <SelectItem value="EUR">EUR</SelectItem>
-                  <SelectItem value="GBP">GBP</SelectItem>
-                </SelectContent>
-              </Select>
-
+            <div className="lg:hidden flex shrink-0 items-center justify-end gap-1">
+              {user && <NotificationBell userId={user.id} className="shop-nav-icon text-slate-600" />}
               {/* Cart and Wishlist buttons for quick access */}
               <Button 
                 variant="ghost" 
                 size="icon" 
                 onClick={() => user ? setShowCart(true) : navigate('/auth')}
-                className="relative h-9 w-9 shrink-0 text-green-600 hover:bg-green-50 hover:text-green-700"
+                className="shop-nav-icon relative h-9 w-9 shrink-0 text-slate-600 hover:bg-slate-100"
                 aria-label="Open cart"
               >
                 <ShoppingCart className="w-5 h-5" />
@@ -796,7 +925,7 @@ const ShopDashboard = () => {
                 variant="ghost" 
                 size="icon" 
                 onClick={() => user ? setShowLikedItems(true) : navigate('/auth')}
-                className="relative h-9 w-9 shrink-0 text-red-500 hover:bg-red-50 hover:text-red-600"
+                className="shop-nav-icon relative h-9 w-9 shrink-0 text-slate-600 hover:bg-slate-100"
                 aria-label="Open wishlist"
               >
                 <Heart className="w-5 h-5" />
@@ -813,6 +942,8 @@ const ShopDashboard = () => {
                 size="icon"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 className="h-9 w-9 shrink-0 text-gray-600 hover:bg-gray-50 hover:text-gray-800"
+                aria-expanded={mobileMenuOpen}
+                aria-controls="shop-mobile-menu"
                 aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
               >
                 {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -820,10 +951,45 @@ const ShopDashboard = () => {
             </div>
           </div>
 
+          <div className="lg:hidden flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 py-2.5">
+            <p className="min-w-0 max-w-full truncate text-xs font-medium text-slate-600">{user ? greeting + (firstName ? ', ' + firstName : '') : 'Welcome to MyPlug'}</p>
+            <nav aria-label="Shopping shortcuts" className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                onClick={handleToggleNavSearch}
+                className={`relative flex items-center justify-center rounded-full h-8 w-8 transition-colors ${
+                  isSearchPopupOpen ? 'bg-slate-100 text-slate-900 border border-slate-300' : 'text-slate-700 hover:bg-slate-100 border border-slate-200'
+                }`}
+                aria-label="Search all products"
+                title="Search all products"
+              >
+                <Search className="h-3.5 w-3.5" />
+                {searchQuery && (
+                  <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-slate-900" />
+                )}
+              </button>
+              <Link to="/chat" className="flex items-center gap-1.5 rounded-full bg-[#263c35] px-3 py-2 text-xs font-medium text-white"><MessageCircle className="h-3.5 w-3.5" />Chat to shop</Link>
+              <Link to="/gift" className="flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"><Gift className="h-3.5 w-3.5" />Find a gift</Link>
+            </nav>
+          </div>
           {/* Mobile Menu Dropdown */}
           {mobileMenuOpen && (
-            <div className="md:hidden border-t border-gray-200 bg-white/95 backdrop-blur-md">
+            <div id="shop-mobile-menu" className="lg:hidden border-t border-slate-100 bg-white">
               <div className="py-4 space-y-3">
+                <div className="flex items-center justify-between px-4"><span className="text-sm text-slate-500">Display currency</span>              {/* Currency Selector for Mobile */}
+              <Select value={selectedCurrency} onValueChange={setSelectedCurrency}>
+                <SelectTrigger aria-label="Display currency" className="h-9 w-[72px] text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="KES">KES</SelectItem>
+                  <SelectItem value="USD">USD</SelectItem>
+                  <SelectItem value="EUR">EUR</SelectItem>
+                  <SelectItem value="GBP">GBP</SelectItem>
+                </SelectContent>
+              </Select>
+
+</div>
                 {user ? (
                   <Link 
                     to="/chat"
@@ -865,9 +1031,9 @@ const ShopDashboard = () => {
                       onClick={() => { navigate('/profile?tab=profile'); setMobileMenuOpen(false); }}
                       className="flex items-center space-x-3 px-4 py-3 text-gray-700 hover:bg-gray-50 rounded-lg transition-colors w-full"
                     >
-                      <Avatar className="w-8 h-8 border-2 border-orange-200">
-                        <AvatarImage src={user?.avatar_url} />
-                        <AvatarFallback className="bg-orange-100 text-orange-600">{user?.email?.charAt(0)?.toUpperCase() || 'U'}</AvatarFallback>
+                      <Avatar className="w-9 h-9 border border-slate-200">
+                        <AvatarImage src={avatarUrl} />
+                        <AvatarFallback className="bg-[#edf0e7] text-[#586447]">{avatarInitial}</AvatarFallback>
                       </Avatar>
                       <span className="font-medium">View Profile</span>
                     </button>
@@ -1076,38 +1242,382 @@ const ShopDashboard = () => {
 
 
 
-        {/* Categories and Search */}
-        <div className="mb-6 sm:mb-8 space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold text-gray-800">Shop by Category</h3>
+        {/* Category navigation and collection preview */}
+        <div className="mb-8 rounded-3xl border border-slate-200 bg-white p-4 sm:p-6 lg:p-7">
+          {/* Top Category Tabs Bar with Category Carousel Controls */}
+          <div className="relative z-10 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 mb-5 pb-3.5 border-b border-slate-100">
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 max-w-full">
+              <button
+                type="button"
+                aria-pressed={selectedCategory === 'All'}
+                onClick={() => setSelectedCategory('All')}
+                className={`shrink-0 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors ${selectedCategory === 'All' ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}
+              >All categories</button>
+              {SHOWCASE_CATEGORIES.map((cat, idx) => {
+                const IconComponent = cat.icon;
+                const isActive = selectedCategory === cat.name;
+                return (
+                  <button
+                    key={cat.name}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => { setShowcaseCategoryIndex(idx); setSelectedCategory(cat.name); }}
+                    className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all shrink-0 cursor-pointer ${
+                      isActive
+                        ? "bg-slate-900 text-white border border-slate-900"
+                        : "bg-white text-slate-600 hover:bg-slate-50 border border-slate-200"
+                    }`}
+                  >
+                    <IconComponent className={`w-3.5 h-3.5 ${isActive ? "text-white" : "text-slate-500"}`} />
+                    <span>{cat.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Next / Previous Category Arrow Steppers */}
+            <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+              <button
+                onClick={handlePrevShowcaseCategory}
+                className="w-8 h-8 rounded-full bg-white hover:bg-orange-50 border border-slate-200 text-slate-700 hover:text-orange-600 flex items-center justify-center shadow-xs transition"
+                aria-label="Previous Category"
+                title="Previous Category"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <span className="text-xs font-semibold text-slate-500 px-1">
+                {showcaseCategoryIndex + 1} / {SHOWCASE_CATEGORIES.length}
+              </span>
+              <button
+                onClick={handleNextShowcaseCategory}
+                className="w-8 h-8 rounded-full bg-white hover:bg-orange-50 border border-slate-200 text-slate-700 hover:text-orange-600 flex items-center justify-center shadow-xs transition"
+                aria-label="Next Category"
+                title="Next Category"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Main Showcase Grid: Left Spotlight Card + Right Products Row */}
+          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            {/* Each collection has its own muted palette and category illustration. */}
+            <section
+              className="lg:col-span-4 rounded-2xl p-5 sm:p-6 flex flex-col min-h-[340px]"
+              style={{ backgroundColor: activeShowcase.surface, color: activeShowcase.ink }}
+              aria-label={activeShowcase.name + ' collection'}
+            >
+              <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.18em]">
+                <span>The {activeShowcase.name === 'Beauty & Personal Care' ? 'beauty' : activeShowcase.name.toLowerCase()} edit</span>
+                <span className="tabular-nums opacity-60">0{showcaseCategoryIndex + 1}</span>
+              </div>
+              <div className="flex items-center justify-center py-7" aria-hidden="true">
+                <div className="flex h-24 w-24 items-center justify-center rounded-[28px] border border-current/10 bg-white/60 shadow-sm">
+                  <activeShowcase.icon className="h-12 w-12" strokeWidth={1.25} />
+                </div>
+              </div>
+              <h3 className="text-2xl sm:text-3xl font-semibold tracking-tight leading-tight">{activeShowcase.name}</h3>
+              <p className="mt-3 text-sm leading-relaxed opacity-80">{activeShowcase.tagline}</p>
+              <div className="mt-auto pt-6">
+                <p className="mb-3 text-xs opacity-70">{activeShowcaseProducts.length} items to discover</p>
+                <button
+                  type="button"
+                  onClick={() => handleSelectAndScrollCategory(activeShowcase.name)}
+                  className="group flex w-full items-center justify-between gap-3 rounded-xl border border-white/80 bg-white/90 px-4 py-3 text-sm font-semibold transition-colors hover:bg-white"
+                >
+                  <span>Explore collection</span>
+                  <ArrowRight className="h-4 w-4 transition-transform motion-safe:group-hover:translate-x-1" />
+                </button>
+              </div>
+            </section>
+
+            {/* Right: Products Row for this Category */}
+            <div className="lg:col-span-8 flex flex-col justify-between min-w-0">
+              {/* Row Subheader with row scroll buttons */}
+              <div className="flex items-center justify-between mb-3 px-1">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                    Popular in {activeShowcase.name}
+                  </span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-orange-500" />
+                  <span className="text-xs font-semibold text-orange-600 hidden sm:inline">
+                    Authentic Kenyan Sellers
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={() => scrollProductsRow('left')}
+                    className="w-7 h-7 rounded-full bg-white hover:bg-orange-50 border border-slate-200 text-slate-600 hover:text-orange-600 flex items-center justify-center transition shadow-xs"
+                    aria-label="Scroll products left"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    onClick={() => scrollProductsRow('right')}
+                    className="w-7 h-7 rounded-full bg-white hover:bg-orange-50 border border-slate-200 text-slate-600 hover:text-orange-600 flex items-center justify-center transition shadow-xs"
+                    aria-label="Scroll products right"
+                  >
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Horizontal Scrollable Product Track */}
+              <div
+                ref={categoryProductsRowRef}
+                className="flex items-stretch gap-3.5 overflow-x-auto no-scrollbar scroll-smooth py-1 px-0.5"
+              >
+                {activeShowcaseProducts.length > 0 ? (
+                  activeShowcaseProducts.slice(0, 8).map((prod: any) => {
+                    const discount = prod.original_price && prod.original_price > prod.price
+                      ? Math.round(((prod.original_price - prod.price) / prod.original_price) * 100)
+                      : null;
+                    const liked = likedItems.some(i => i.product_id === prod.id);
+                    const inCart = cartItems.some(i => i.product_id === prod.id);
+
+                    return (
+                      <div
+                        key={prod.id}
+                        onClick={() => navigate(`/product/${prod.id}`)}
+                        className="w-44 sm:w-48 shrink-0 bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer group"
+                      >
+                        {/* Image Container */}
+                        <div className="relative aspect-square w-full bg-slate-50 overflow-hidden">
+                          <ProductImageFallback
+                            product={prod}
+                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                            alt={prod.name}
+                          />
+
+                          {/* Discount / Verified badge */}
+                          {discount ? (
+                            <span className="absolute top-2 left-2 bg-rose-500 text-white font-black text-[10px] px-2 py-0.5 rounded-full shadow-sm">
+                              -{discount}%
+                            </span>
+                          ) : (
+                            <span className="absolute top-2 left-2 bg-emerald-500 text-white font-bold text-[10px] px-2 py-0.5 rounded-full shadow-sm">
+                              Verified
+                            </span>
+                          )}
+
+                          {/* Wishlist Heart */}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleToggleLike(prod);
+                            }}
+                            className={`absolute top-2 right-2 w-7 h-7 rounded-full flex items-center justify-center backdrop-blur-md shadow-xs transition-transform active:scale-90 ${
+                              liked
+                                ? "bg-rose-50 text-rose-500 hover:bg-rose-100"
+                                : "bg-white/90 text-slate-500 hover:text-rose-500 hover:bg-white"
+                            }`}
+                            aria-label="Wishlist"
+                          >
+                            <Heart className={`w-3.5 h-3.5 ${liked ? "fill-current text-rose-500" : ""}`} />
+                          </button>
+                        </div>
+
+                        {/* Product Info */}
+                        <div className="p-3 flex flex-col flex-1 justify-between gap-2">
+                          <div className="space-y-1">
+                            <span className="text-[10px] font-semibold uppercase tracking-wider text-orange-600 block truncate">
+                              {prod.category}
+                            </span>
+                            <h5 className="font-bold text-xs text-slate-800 line-clamp-2 leading-snug group-hover:text-orange-600 transition-colors">
+                              {prod.name}
+                            </h5>
+                          </div>
+
+                          <div className="pt-1">
+                            <div className="flex items-baseline gap-1.5 flex-wrap">
+                              <span className="font-black text-sm text-slate-900">
+                                {formatPrice(getConvertedPrice(prod.price || 0), selectedCurrency)}
+                              </span>
+                              {prod.original_price && prod.original_price > prod.price && (
+                                <span className="text-[10px] text-slate-400 line-through">
+                                  {formatPrice(getConvertedPrice(prod.original_price), selectedCurrency)}
+                                </span>
+                              )}
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleAddToCart(prod);
+                              }}
+                              className={`mt-2 w-full py-1.5 px-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                                inCart
+                                  ? "bg-emerald-600 text-white hover:bg-emerald-700"
+                                  : "bg-orange-50 text-orange-600 hover:bg-orange-500 hover:text-white border border-orange-200"
+                              }`}
+                            >
+                              <ShoppingCart className="w-3 h-3" />
+                              <span>{inCart ? "In Cart ✓" : "Add to Cart"}</span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div className="w-full py-8 text-center bg-white/70 rounded-2xl border border-dashed border-orange-200 p-6 flex flex-col items-center justify-center gap-2">
+                    <Package className="w-8 h-8 text-orange-400" />
+                    <p className="text-xs font-bold text-slate-700">Explore items across all categories below</p>
+                    <p className="text-[11px] text-slate-500 max-w-sm">
+                      Vendors frequently upload new stock. Check out all products currently listed.
+                    </p>
+                    <Button
+                      size="sm"
+                      onClick={() => handleSelectAndScrollCategory("All")}
+                      className="mt-2 bg-orange-500 hover:bg-orange-600 text-white text-xs rounded-full font-bold"
+                    >
+                      Browse All Products
+                    </Button>
+                  </div>
+                )}
+
+                {/* 'View All in Category' Card at end of row */}
+                {activeShowcaseProducts.length > 0 && (
+                  <div
+                    onClick={() => handleSelectAndScrollCategory(activeShowcase.name)}
+                    className="w-36 sm:w-40 shrink-0 bg-white/90 hover:bg-orange-50 rounded-2xl border border-dashed border-orange-300 hover:border-orange-500 shadow-xs flex flex-col items-center justify-center p-4 text-center cursor-pointer transition-all group"
+                  >
+                    <div className="w-10 h-10 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center mb-2 group-hover:scale-110 group-hover:bg-orange-500 group-hover:text-white transition-all">
+                      <ArrowRight className="w-5 h-5" />
+                    </div>
+                    <span className="font-bold text-xs text-slate-800 group-hover:text-orange-600">
+                      View All
+                    </span>
+                    <span className="text-[10px] text-slate-500 mt-0.5">
+                      {activeShowcase.name}
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Categories Bar & Search Toolbar */}
+        <div id="products-section" className="scroll-mt-20 lg:scroll-mt-24 mb-6 sm:mb-8 space-y-4">
+          {/* Pop-out Search Card at the top of products section (below categories) */}
+          {isSearchPopupOpen && (
+            <div 
+              className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 animate-in fade-in slide-in-from-top-3 duration-200"
+            >
+              <div className="flex items-center justify-between mb-2.5">
+                <div className="flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center">
+                    <Search className="w-3.5 h-3.5 text-slate-600" />
+                  </div>
+                  <div>
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-800 block">
+                      Search All Products
+                    </span>
+                    <span className="text-[11px] text-slate-500">
+                      Returns results across all categories
+                    </span>
+                  </div>
+                </div>
+                <button 
+                  type="button" 
+                  onClick={() => setIsSearchPopupOpen(false)}
+                  className="text-slate-400 hover:text-slate-700 hover:bg-slate-100 p-1.5 rounded-full transition-colors"
+                  aria-label="Close search pop-out"
+                  title="Close search"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2.5 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus-within:border-slate-400 focus-within:bg-white transition-all shadow-xs">
+                <Search className="w-4 h-4 text-slate-400 shrink-0" />
+                <Input
+                  ref={productsSearchInputRef}
+                  type="text"
+                  aria-label="Search all products"
+                  placeholder="Type keywords to filter all products in real time..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      setIsSearchPopupOpen(false);
+                    }
+                  }}
+                  className="border-0 bg-transparent p-0 h-8 text-sm focus-visible:ring-0 shadow-none text-slate-800 placeholder:text-slate-400"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery("");
+                      productsSearchInputRef.current?.focus();
+                    }}
+                    className="text-slate-400 hover:text-slate-600 p-1 rounded-full hover:bg-slate-200/50"
+                    aria-label="Clear search"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+
+              <div className="mt-2.5 flex items-center justify-between text-xs text-slate-500 px-1">
+                <span>
+                  {searchQuery.trim() ? (
+                    <>Filtering products for <span className="font-semibold text-slate-800">{searchQuery.trim()}</span></>
+                  ) : (
+                    "Live keywords filtering across all products"
+                  )}
+                </span>
+                <span className="font-semibold text-slate-600 tabular-nums">
+                  {productLoading ? 'Searching...' : `${products.length} found`}
+                </span>
+              </div>
+            </div>
+          )}
+
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Find your everyday favourites</h3>
+            </div>
+
             <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 bg-white rounded-full shadow-sm border border-slate-200 px-3 py-1.5 w-full md:w-80">
+                <Search className="w-4 h-4 text-slate-400 shrink-0" />
+                <Input
+                  type="text"
+                  aria-label="Search all products" placeholder="Search all products..."
+                  value={searchQuery}
+                  onChange={e => setSearchQuery(e.target.value)}
+                  className="border-0 bg-transparent p-0 h-8 focus-visible:ring-0 text-xs sm:text-sm shadow-none"
+                />
+                {searchQuery && (
+                  <button aria-label="Clear search" onClick={() => setSearchQuery("")} className="text-slate-400 hover:text-slate-600">
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
               <Button 
                 variant="outline" 
                 size="sm" 
-                className="text-gray-600"
+                className={`rounded-full border-slate-200 h-10 text-xs font-semibold ${showFilters ? 'bg-orange-50 border-orange-300 text-orange-600' : 'text-slate-600'}`}
                 onClick={() => setShowFilters(!showFilters)}
               >
-                <Filter className="w-4 h-4 mr-2" />
+                <Filter className="w-3.5 h-3.5 mr-1.5" />
                 Filters
               </Button>
-              {user && !currentSubscription && (
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  className="text-orange-600 border-orange-200 hover:bg-orange-50"
-                  onClick={handlePremiumComingSoon}
-                >
-                  Try Premium
-                </Button>
-              )}
             </div>
           </div>
-          
-          {/* Price Range Filter */}
+
+          {/* Price Range Filter Drawer */}
           {showFilters && (
-            <Card className="p-4 bg-white/70 backdrop-blur-sm">
-              <h4 className="font-medium mb-3">Price Range</h4>
-              <div className="space-y-3">
+            <Card className="p-4 bg-white/90 backdrop-blur-sm rounded-2xl border-slate-200 shadow-sm animate-fade-in">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Price Range Filter</h4>
+              <div className="space-y-3 max-w-md">
                 <Slider
                   value={priceRange}
                   onValueChange={(value) => setPriceRange(value as [number, number])}
@@ -1116,52 +1626,27 @@ const ShopDashboard = () => {
                   step={500}
                   className="w-full"
                 />
-                <div className="flex justify-between text-sm text-gray-600">
+                <div className="flex justify-between text-xs font-semibold text-slate-600">
                   <span>KES {priceRange[0].toLocaleString()}</span>
                   <span>KES {priceRange[1].toLocaleString()}</span>
                 </div>
               </div>
             </Card>
           )}
-          
-          <div className="flex flex-wrap gap-2 sm:gap-3">
-            {categories.map((category) => (
-              <Button
-                key={category}
-                variant={selectedCategory === category ? "default" : "outline"}
-                onClick={() => setSelectedCategory(category)}
-                size="sm"
-                className={`rounded-full text-xs sm:text-sm font-medium transition-all duration-200 ${
-                  selectedCategory === category 
-                    ? 'bg-gradient-to-r from-orange-500 to-pink-500 text-white shadow-lg hover:shadow-xl scale-105' 
-                    : 'border-gray-300 text-gray-700 hover:bg-gray-50 hover:scale-105'
-                }`}
-              >
-                {category}
-              </Button>
-            ))}
-          </div>
-          
-          <div className="flex items-center gap-1 sm:gap-2 bg-white rounded-full shadow-md p-2 w-full sm:max-w-md">
-            <Search className="w-4 sm:w-5 h-4 sm:h-5 text-gray-400 ml-1 sm:ml-2 flex-shrink-0" />
-            <Input
-              type="text"
-              placeholder="Search products..."
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-              className="border-0 bg-transparent focus:ring-0 text-xs sm:text-sm"
-            />
-            <Button size="sm" className="rounded-full bg-orange-500 hover:bg-orange-600 flex-shrink-0 px-2 sm:px-3">
-              <Search className="w-4 h-4" />
-            </Button>
-          </div>
+
         </div>
-        
+
         {/* Products Grid */}
         {productLoading ? (
           <div className="flex flex-col items-center justify-center py-16">
             <div className="w-12 h-12 border-4 border-orange-500 border-t-transparent rounded-full animate-spin mb-4"></div>
-            <span className="text-gray-600 text-lg">Finding amazing products for you...</span>
+            <span className="text-gray-600 text-lg">Loading the collection...</span>
+          </div>
+        ) : productError ? (
+          <div role="alert" className="rounded-2xl border bg-white p-12 text-center">
+            <h3 className="text-lg font-semibold">Could not load the collection</h3>
+            <p className="mt-2 mb-5 text-slate-500">Please try again in a moment.</p>
+            <Button onClick={() => loadProducts()}>Try again</Button>
           </div>
         ) : products.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16">
@@ -1169,139 +1654,156 @@ const ShopDashboard = () => {
               <Search className="w-12 h-12 text-gray-400" />
             </div>
             <h3 className="text-xl font-semibold text-gray-800 mb-2">No products found</h3>
-            <p className="text-gray-600 mb-4">Try adjusting your search or browse different categories</p>
-            <Button onClick={() => setSelectedCategory("All")} className="bg-orange-500 hover:bg-orange-600">
+            <p className="text-gray-600 mb-4">
+              {searchQuery.trim()
+                ? `No products found matching ${searchQuery.trim()}. Try a different search term.`
+                : "Try adjusting your search or browse different categories"}
+            </p>
+            <Button onClick={() => { setSelectedCategory("All"); setSearchQuery(""); setPriceRange([0, 100000]); }} className="bg-orange-500 hover:bg-orange-600">
               Browse All Products
             </Button>
           </div>
         ) : (
           <>
-            <div className="flex items-center justify-between mb-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
               <h3 className="text-lg font-semibold text-gray-800">
-                {selectedCategory === "All" ? "All Products" : selectedCategory} 
-                <span className="text-gray-500 ml-2">({products.length} items)</span>
+                {searchQuery.trim() ? (
+                  <>
+                    Search results for <span className="text-slate-900">{searchQuery.trim()}</span>
+                  </>
+                ) : (
+                  selectedCategory === "All" ? "All Products" : selectedCategory
+                )} 
+                <span className="text-gray-500 ml-2">({products.length} {products.length === 1 ? 'item' : 'items'})</span>
               </h3>
               <div className="flex items-center gap-2 text-sm text-gray-600">
-                <TrendingUp className="w-4 h-4" />
-                <span>Popular items first</span>
+                <Select value={sortOrder} onValueChange={setSortOrder}>
+                  <SelectTrigger aria-label="Sort products" className="w-44 bg-white"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="recommended">Top rated</SelectItem>
+                    <SelectItem value="price-low">Price: low to high</SelectItem>
+                    <SelectItem value="price-high">Price: high to low</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
             
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
-              {products.map(product => {
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5 lg:gap-6">
+              {sortedProducts.map(product => {
                 const liked = likedItems.some((item: any) => item.product_id === product.id);
                 const isInCart = cartItems.some((item: any) => item.product_id === product.id);
+                const hasDiscount = product.original_price && product.original_price > product.price;
+                const discountPercent = hasDiscount
+                  ? Math.round(((product.original_price - product.price) / product.original_price) * 100)
+                  : null;
+
                 return (
-                  <Card key={product.id} className="group hover:shadow-xl transition-all duration-300 hover:-translate-y-1 bg-white rounded-lg sm:rounded-xl overflow-hidden border-0 shadow-md">
-                    <div className="relative h-64 sm:h-60 overflow-hidden bg-gray-100">
+                  <Card
+                    key={product.id}
+                    className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm hover:shadow-sm hover:-translate-y-1 transition-all duration-300"
+                  >
+                    <div className="relative aspect-square overflow-hidden bg-slate-50">
                       <ProductImageFallback
                         product={product}
-                        className="h-full w-full object-cover object-center group-hover:scale-110 transition-transform duration-300 cursor-pointer"
+                        className="h-full w-full object-cover object-center group-hover:opacity-90 transition-transform duration-500 cursor-pointer"
                         alt={product.name}
-                        onClick={() => {
-                          if (!user) {
-                            navigate('/auth');
-                            return;
-                          }
-                          navigate(`/product/${product.id}`);
-                        }}
+                        onClick={() => navigate(`/product/${product.id}`)}
                       />
                       
-                      {/* Floating heart button */}
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        onClick={() => handleToggleLike(product)}
-                        className={`absolute top-3 right-3 w-8 h-8 rounded-full shadow-md transition-colors ${
-                          liked ? 'bg-red-50 text-red-500 hover:bg-red-100' : 'bg-white/80 text-gray-600 hover:bg-white'
-                        }`}
-                      >
-                        <Heart className={`w-4 h-4 ${liked ? 'fill-current' : ''}`} />
-                      </Button>
-                      
-                      {/* View Reviews Button */}
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        onClick={() => {
-                          setShowProductReviews(product.id);
-                          loadProductReviews(product.id);
-                          try { playOpenReviews(); } catch {}
-                        }}
-                        className="absolute top-3 left-3 w-8 h-8 rounded-full shadow-md bg-white/80 text-gray-600 hover:bg-white"
-                      >
-                        <Eye className="w-4 h-4" />
-                      </Button>
-                      
-                      {/* Product badge */}
-                      {product.is_featured && (
-                        <Badge className="absolute bottom-3 left-3 bg-orange-500 text-white">
+                      {/* Floating Discount Badge */}
+                      {discountPercent ? (
+                        <span className="absolute top-2.5 left-2.5 bg-rose-500 text-white font-extrabold text-[10px] sm:text-xs px-2 py-0.5 rounded-full shadow-sm">
+                          -{discountPercent}%
+                        </span>
+                      ) : product.is_featured ? (
+                        <span className="absolute top-2.5 left-2.5 bg-amber-500 text-white font-bold text-[10px] sm:text-xs px-2 py-0.5 rounded-full shadow-sm">
                           Featured
-                        </Badge>
-                      )}
+                        </span>
+                      ) : null}
+
+                      {/* Floating Action Icons */}
+                      <div className="absolute top-2.5 right-2.5 flex flex-col gap-1.5 z-10">
+                        {/* Heart / Wishlist Button */}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleToggleLike(product);
+                          }}
+                          className={`w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-md shadow-sm transition-transform active:scale-90 ${
+                            liked
+                              ? 'bg-rose-50 text-rose-500 hover:bg-rose-100'
+                              : 'bg-white/90 text-slate-600 hover:bg-white hover:text-rose-500'
+                          }`}
+                          aria-label="Save to wishlist"
+                        >
+                          <Heart className={`w-4 h-4 ${liked ? 'fill-current text-rose-500' : ''}`} />
+                        </button>
+
+                        {/* Quick View / Review icon */}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setShowProductReviews(product.id);
+                            loadProductReviews(product.id);
+                            try { playOpenReviews(); } catch {}
+                          }}
+                          className="w-8 h-8 rounded-full flex items-center justify-center bg-white/90 text-slate-600 hover:bg-white hover:text-slate-900 backdrop-blur-md shadow-sm transition-transform active:scale-90"
+                          aria-label="View reviews"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
                     
-                    <CardContent className="p-3 sm:p-4 space-y-2 sm:space-y-3">
-                      <div className="space-y-1">
-                        <div className="flex items-center justify-between">
-                          <h3 
-                            className="font-semibold text-sm sm:text-base text-gray-900 line-clamp-2 group-hover:text-orange-600 transition-colors cursor-pointer flex-1"
-                            onClick={() => {
-                              if (!user) {
-                                navigate('/auth');
-                                return;
-                              }
-                              navigate(`/product/${product.id}`);
-                            }}
-                          >
-                            {product.name}
-                          </h3>
-                          <ShareButton
-                            contentType="product"
-                            contentId={product.id}
-                            contentTitle={product.name}
-                            contentImage={product.main_image}
-                            variant="ghost"
-                            size="sm"
-                            showText={false}
-                            className="ml-2"
-                          />
-                        </div>
-                        <Badge variant="secondary" className="text-xs bg-gray-100 text-gray-600">
-                          {product.category}
-                        </Badge>
-                      </div>
-                      
-                      <div className="flex items-center justify-between">
-                        <div className="space-y-1">
-                          <div className="text-xl sm:text-2xl font-bold text-gray-900">
-                            {formatPrice(getConvertedPrice(product.price || 0), selectedCurrency)}
-                          </div>
-                          {product.original_price && product.original_price > product.price && (
-                            <div className="text-xs sm:text-sm text-gray-500 line-through">
-                              {formatPrice(getConvertedPrice(product.original_price), selectedCurrency)}
+                    <CardContent className="p-3.5 sm:p-4 flex flex-col flex-1 justify-between gap-3">
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
+                          <span className="truncate max-w-[140px] text-orange-600/90 font-medium">{product.category}</span>
+                          {product.rating > 0 ? (
+                            <div className="flex items-center gap-1 text-amber-500">
+                              <Star className="w-3 h-3 fill-current" />
+                              <span className="font-bold text-slate-800">{product.rating.toFixed(1)}</span>
+                              <span className="text-slate-400 font-normal">({product.review_count || 0})</span>
                             </div>
+                          ) : (
+                            <span className="text-slate-400 text-[10px]">New</span>
                           )}
                         </div>
-                        <div className="flex items-center gap-1 text-xs text-gray-600">
-                          <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
-                          <span>{product.rating > 0 ? product.rating.toFixed(1) : '0.0'}</span>
-                          <span className="text-gray-400">({product.review_count || 0})</span>
-                        </div>
+
+                        <h4
+                          className="font-bold text-xs sm:text-sm text-slate-900 line-clamp-2 group-hover:text-orange-600 transition-colors cursor-pointer leading-snug"
+                          onClick={() => navigate(`/product/${product.id}`)}
+                        >
+                          {product.name}
+                        </h4>
                       </div>
-                      
-                      <Button 
-                        onClick={() => handleAddToCart(product)}
-                        className={`w-full font-medium text-sm sm:text-base rounded-lg transition-all duration-200 hover:shadow-md ${
-                          isInCart
-                            ? 'bg-green-600 hover:bg-green-700 text-white border border-green-700'
-                            : 'bg-gray-50 hover:bg-gray-100 text-gray-700 border border-gray-200'
-                        }`}
-                        variant="outline"
-                      >
-                        <ShoppingCart className="w-4 h-4 mr-2" />
-                        {isInCart ? 'Remove from Cart' : 'Add to Cart'}
-                      </Button>
+
+                      <div className="space-y-2 pt-1">
+                        <div className="flex items-baseline justify-between gap-1">
+                          <span className="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">
+                            {formatPrice(getConvertedPrice(product.price || 0), selectedCurrency)}
+                          </span>
+                          {hasDiscount && (
+                            <span className="text-xs text-slate-400 line-through">
+                              {formatPrice(getConvertedPrice(product.original_price), selectedCurrency)}
+                            </span>
+                          )}
+                        </div>
+
+                        <Button
+                          onClick={() => handleAddToCart(product)}
+                          className={`w-full font-bold text-xs h-9 rounded-xl transition-all duration-200 ${
+                            isInCart
+                              ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                              : 'bg-orange-500 hover:bg-orange-600 text-white shadow-sm hover:shadow'
+                          }`}
+                        >
+                          <ShoppingCart className="w-3.5 h-3.5 mr-1.5" />
+                          {isInCart ? 'In Cart ✓' : 'Add to Cart'}
+                        </Button>
+                      </div>
                     </CardContent>
                   </Card>
                 );
@@ -1412,7 +1914,7 @@ const ShopDashboard = () => {
       {/* Cart Modal */}
       <CartModal
         isOpen={showCart}
-        onClose={() => setShowCart(false)}
+        onClose={() => { setShowCart(false); void loadCart(); }}
         user={user}
         cartItems={cartItems}
         onRemoveFromCart={() => {}}
@@ -1427,173 +1929,15 @@ const ShopDashboard = () => {
         onAddToCart={handleAddToCart}
       />
 
-      <Dialog open={!!pendingWishlistProduct} onOpenChange={(open) => {
-        if (!open) {
-          setPendingWishlistProduct(null);
-          setSelectedExistingWishlistGroup('');
-          setNewWishlistGroupName('');
-        }
-      }}>
-        <DialogContent className="w-[min(95vw,440px)] max-w-md">
-          <DialogHeader>
-            <DialogTitle>Name this wishlist group</DialogTitle>
-            <DialogDescription>
-              Save this liked item into an existing wishlist group or create a new one like "Birthday Ideas".
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            {wishlistGroups.length > 0 && (
-              <div className="space-y-3">
-                <Label>Choose how to save this item</Label>
-                <div className="grid grid-cols-2 gap-2">
-                  <Button
-                    type="button"
-                    variant={wishlistGroupMode === 'existing' ? 'default' : 'outline'}
-                    onClick={() => setWishlistGroupMode('existing')}
-                  >
-                    Existing group
-                  </Button>
-                  <Button
-                    type="button"
-                    variant={wishlistGroupMode === 'new' ? 'default' : 'outline'}
-                    onClick={() => setWishlistGroupMode('new')}
-                  >
-                    New group
-                  </Button>
-                </div>
-              </div>
-            )}
+      {pendingWishlistProduct && user && (
+        <NameCollectionDialog key={pendingWishlistProduct.id} userId={user.id} product={pendingWishlistProduct} type="wishlist"
+          onClose={() => setPendingWishlistProduct(null)} onSaved={loadWishlist} />
+      )}
 
-            {wishlistGroupMode === 'existing' && wishlistGroups.length > 0 ? (
-              <div className="space-y-2">
-                <Label>Select wishlist group</Label>
-                <Select value={selectedExistingWishlistGroup} onValueChange={setSelectedExistingWishlistGroup}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select an existing group" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {wishlistGroups.map((group) => (
-                      <SelectItem key={group.id} value={group.id}>
-                        {group.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                <Label htmlFor="new-wishlist-group-name">New wishlist group name</Label>
-                <Input
-                  id="new-wishlist-group-name"
-                  value={newWishlistGroupName}
-                  onChange={(e) => setNewWishlistGroupName(e.target.value)}
-                  placeholder='e.g. Birthday Ideas'
-                />
-              </div>
-            )}
-
-            <div className="flex justify-end gap-2">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setPendingWishlistProduct(null);
-                  setSelectedExistingWishlistGroup('');
-                  setNewWishlistGroupName('');
-                }}
-              >
-                Cancel
-              </Button>
-              <Button onClick={handleConfirmWishlistGroup}>
-                Save to Wishlist
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={!!pendingCartProduct} onOpenChange={(open) => {
-        if (!open) {
-          setPendingCartProduct(null);
-          setSelectedExistingCartName('');
-          setNewCartName('');
-        }
-      }}>
-        <DialogContent className="w-[min(95vw,440px)] max-w-md">
-          <DialogHeader>
-            <DialogTitle>Name this cart</DialogTitle>
-            <DialogDescription>
-              Add this item to an existing named cart or create a fresh one like "For Birthday".
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            {existingCartNames.length > 0 && (
-              <div className="space-y-3">
-                <Label>Choose how to save this item</Label>
-                <div className="grid grid-cols-2 gap-2">
-                  <Button
-                    type="button"
-                    variant={cartNameMode === 'existing' ? 'default' : 'outline'}
-                    onClick={() => setCartNameMode('existing')}
-                  >
-                    Existing cart
-                  </Button>
-                  <Button
-                    type="button"
-                    variant={cartNameMode === 'new' ? 'default' : 'outline'}
-                    onClick={() => setCartNameMode('new')}
-                  >
-                    New cart
-                  </Button>
-                </div>
-              </div>
-            )}
-
-            {cartNameMode === 'existing' && existingCartNames.length > 0 ? (
-              <div className="space-y-2">
-                <Label>Select cart name</Label>
-                <Select value={selectedExistingCartName} onValueChange={setSelectedExistingCartName}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select an existing cart" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {existingCartNames.map((name) => (
-                      <SelectItem key={name} value={name}>
-                        {name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                <Label htmlFor="new-cart-name">New cart name</Label>
-                <Input
-                  id="new-cart-name"
-                  value={newCartName}
-                  onChange={(e) => setNewCartName(e.target.value)}
-                  placeholder='e.g. For Birthday'
-                />
-              </div>
-            )}
-
-            <div className="flex justify-end gap-2">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setPendingCartProduct(null);
-                  setSelectedExistingCartName('');
-                  setNewCartName('');
-                }}
-              >
-                Cancel
-              </Button>
-              <Button onClick={handleConfirmAddToCart}>
-                Add to Cart
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      {pendingCartProduct && user && (
+        <NameCollectionDialog key={pendingCartProduct.id} userId={user.id} product={pendingCartProduct} type="cart"
+          onClose={() => setPendingCartProduct(null)} onSaved={loadCart} />
+      )}
 
       {/* Account Setup Modal */}
       <AccountSetupModal
@@ -1602,32 +1946,31 @@ const ShopDashboard = () => {
         user={user}
       />
 
-      {/* Floating Action Buttons */}
-      <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 flex flex-col gap-2 sm:gap-3 z-50">
-        {/* Share Button - positioned above ticket button */}
-        <div className="relative group">
-          <ShareButton
-            contentType="site"
-            contentTitle="Explore the MyPlug Shop"
-            showText={false}
-            variant="ghost"
-            size="lg"
-            className="w-12 h-12 sm:w-14 sm:h-14 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-110 bg-gradient-to-r from-blue-500 to-purple-600 text-white border-0"
-          />
-        </div>
-        
-        {/* Support Ticket Button */}
+      {/* Compact share and support dock */}
+      <div
+        role="group"
+        aria-label="Share and support"
+        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-40 flex flex-col gap-2 rounded-2xl border border-stone-200/80 bg-white/95 p-1.5 shadow-[0_4px_24px_-6px_rgba(30,45,37,0.18)] backdrop-blur-sm sm:bottom-6 sm:right-6"
+      >
+        <ShareButton
+          contentType="site"
+          contentTitle="Explore the MyPlug Shop"
+          showText
+          label="Share shop"
+          variant="ghost"
+          size="default"
+          className="h-11 justify-start gap-2.5 rounded-xl px-3.5 text-sm font-medium text-stone-700 hover:bg-stone-100 hover:text-stone-950 transition-colors"
+        />
         {user && (
-          <div className="relative group">
-            <SupportTicketDialog userId={user.id}>
-              <Button 
-                className="w-12 h-12 sm:w-14 sm:h-14 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-110 bg-gradient-to-r from-orange-500 to-red-600 text-white border-0"
-                size="icon"
-              >
-                <MessageSquare className="w-5 h-5 sm:w-6 sm:h-6" />
-              </Button>
-            </SupportTicketDialog>
-          </div>
+          <SupportTicketDialog userId={user.id}>
+            <Button
+              aria-label="Create a support ticket"
+              className="h-11 justify-start gap-2.5 rounded-xl bg-[#263c35] px-3.5 text-sm font-medium text-white shadow-none hover:bg-[#354f45] transition-colors"
+            >
+              <MessageSquare className="h-4 w-4" aria-hidden="true" />
+              <span>Get help</span>
+            </Button>
+          </SupportTicketDialog>
         )}
       </div>
     </div>

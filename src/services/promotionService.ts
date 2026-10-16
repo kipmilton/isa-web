@@ -27,7 +27,98 @@ export interface CreatePromotionData {
   sort_order?: number;
 }
 
+export const DEFAULT_PROMOTIONS: Promotion[] = [
+  {
+    id: "default-promo-1",
+    badge_text: "Weekend deal",
+    title: "20% off swimwear this week only",
+    description: "Upgrade your wardrobe with premium swimwear sets, beach shorts, and accessories for the season.",
+    button_text: "Shop now",
+    images: [
+      "https://images.unsplash.com/photo-1576995853123-5a10305d93c0?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1590402494682-cd3fb53b1f70?auto=format&fit=crop&w=600&q=80",
+    ],
+    product_ids: [],
+    is_active: true,
+    sort_order: 0,
+  },
+  {
+    id: "default-promo-2",
+    badge_text: "Flash Sale",
+    title: "Trending Electronics & Gadgets",
+    description: "Save up to 30% on wireless earbuds, smartwatches, and premium audio essentials.",
+    button_text: "Explore Deals",
+    images: [
+      "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&w=600&q=80",
+    ],
+    product_ids: [],
+    is_active: true,
+    sort_order: 1,
+  },
+];
+
 export const PromotionService = {
+  async getActivePromotions(): Promise<Promotion[]> {
+    try {
+      const { data, error } = await (supabase as any)
+        .from("promotions")
+        .select("*")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        console.warn("Could not fetch promotions from database, using fallback:", error.message);
+        return DEFAULT_PROMOTIONS;
+      }
+
+      if (!data || data.length === 0) {
+        return DEFAULT_PROMOTIONS;
+      }
+
+      return data.map((item: any) => ({
+        id: item.id,
+        title: item.title || "Special Deal",
+        description: item.description || "",
+        badge_text: item.badge_text || "Featured Deal",
+        button_text: item.button_text || "Shop now",
+        images: Array.isArray(item.images) && item.images.length > 0 ? item.images : DEFAULT_PROMOTIONS[0].images,
+        product_ids: Array.isArray(item.product_ids) ? item.product_ids : [],
+        vendor_id: item.vendor_id || null,
+        is_active: item.is_active !== false,
+        sort_order: item.sort_order || 0,
+        created_at: item.created_at,
+        updated_at: item.updated_at,
+      }));
+    } catch (err) {
+      console.warn("Error fetching promotions:", err);
+      return DEFAULT_PROMOTIONS;
+    }
+  },
+
+  async getPromotionProducts(productIds: string[]): Promise<any[]> {
+    if (!productIds || productIds.length === 0) return [];
+    try {
+      const { data, error } = await (supabase as any)
+        .from("products")
+        .select("*")
+        .in("id", productIds)
+        .eq("is_active", true);
+
+      if (error) {
+        console.error("Error fetching promo products:", error);
+        return [];
+      }
+      return data || [];
+    } catch (e) {
+      console.error("Exception fetching promo products:", e);
+      return [];
+    }
+  },
+
   async getAllPromotions(): Promise<Promotion[]> {
     try {
       const { data, error } = await (supabase as any)

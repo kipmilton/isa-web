@@ -3,8 +3,9 @@ import { useEffect, useState, ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import { WAITLIST_MODE, WAITLIST_BYPASS_ROLES, WAITLIST_BYPASS_USER_TYPES, isWaitlistBypassedUser } from '@/config/waitlistMode';
+import { WAITLIST_MODE, WAITLIST_BYPASS_ROLES, WAITLIST_BYPASS_USER_TYPES, isWaitlistBypassedUser, isCustomerPreviewUser } from '@/config/waitlistMode';
 import { getActiveAdminRoleForUser } from '@/lib/adminAccess';
+import { setPreviousLocation } from '@/lib/navigationHistory';
 import { Loader2 } from 'lucide-react';
 
 interface WaitlistGuardProps {
@@ -25,7 +26,7 @@ const WaitlistGuard = ({ children }: WaitlistGuardProps) => {
   const [redirectTo, setRedirectTo] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!WAITLIST_MODE || !user) {
+    if (!WAITLIST_MODE || !user || isCustomerPreviewUser(user.email)) {
       setBypass(false);
       setRedirectTo(null);
       return;
@@ -82,6 +83,10 @@ const WaitlistGuard = ({ children }: WaitlistGuardProps) => {
 
   if (!WAITLIST_MODE) return <>{children}</>;
 
+  // Preview accounts can enter customer routes even when their real role is admin.
+  // Wait for authentication; the nested AuthGuard still owns route permissions.
+  if (!loading && user && isCustomerPreviewUser(user.email)) return <>{children}</>;
+
   if (loading || (user && bypass === null && !redirectTo)) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -91,7 +96,10 @@ const WaitlistGuard = ({ children }: WaitlistGuardProps) => {
   }
 
   if (!user) {
-    return <Navigate to="/signup" replace state={{ from: location.pathname }} />;
+    if (location.pathname && location.pathname !== '/auth' && location.pathname !== '/signup') {
+      setPreviousLocation(location.pathname, location.search, location.hash);
+    }
+    return <Navigate to="/auth" replace state={{ from: location.pathname + location.search + location.hash }} />;
   }
 
   if (redirectTo) {

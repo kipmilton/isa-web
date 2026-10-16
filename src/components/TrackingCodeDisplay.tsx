@@ -84,7 +84,7 @@ const TrackingCodeDisplay: React.FC<TrackingCodeDisplayProps> = ({
         <CardContent className="p-4">
           <div className="text-center text-gray-500">
             <Package className="w-8 h-8 mx-auto mb-2 text-gray-400" />
-            <p className="text-sm">Rider tracking link will appear here once the LittleCab rider picks up your package from the vendor.</p>
+            <p className="text-sm">Rider tracking link will appear here once the assigned rider picks up your package from the vendor.</p>
           </div>
         </CardContent>
       </Card>

@@ -36,7 +36,10 @@ export class OrderService {
           payment_status: paymentStatus,
           total_amount: orderData.total_amount || 0,
           subtotal: orderData.subtotal || 0,
-          delivery_fee: orderData.delivery_fee || 0,
+          delivery_fee: orderData.delivery_fee ?? 0,
+          shipping_amount: orderData.delivery_fee ?? 0,
+          currency: orderData.currency || 'KES',
+          fulfillment_method: 'delivery',
           customer_email: orderData.customer_email,
           customer_phone: orderData.customer_phone,
           shipping_address: orderData.shipping_address,
@@ -87,8 +90,6 @@ export class OrderService {
           console.error('Error linking transaction to order:', txLinkError);
           // Don't throw — order was created successfully, this is non-fatal
         }
-      } else {
-        console.warn('createOrder called without a valid transaction_id — skipping transaction link');
       }
 
       const { error: historyError } = await supabase
@@ -134,69 +135,16 @@ export class OrderService {
           .insert(orderItems);
 
         if (itemsError) {
-          console.error('Error creating order items:', itemsError);
+          throw itemsError;
         }
       }
 
-      // Trigger transactional order placed email and notifications
-      try {
-        const { EmailNotificationService } = await import('./emailNotificationService');
-        const deliveryAddress = orderData.delivery_location_address ||
-          (orderData.shipping_address ? `${orderData.shipping_address.street || orderData.shipping_address.address || ''}, ${orderData.shipping_address.city || ''}`.replace(/^[,\s]+|[,\s]+$/g, '') : null);
+      const estimateIds = Array.from(new Set([orderData.delivery_estimate_id, ...(orderData.delivery_estimate_ids || [])].filter(Boolean)));
+      const { error: quoteError } = await supabase.rpc('link_order_delivery_estimates', { p_order_id: order.id, p_estimate_ids: estimateIds });
+      if (quoteError) throw new Error('Delivery details could not be saved: ' + quoteError.message);
 
-        await EmailNotificationService.sendOrderPlacedEmail({
-          orderId: order.id,
-          orderNumber: generatedOrderNumber,
-          userId: userId,
-          customerEmail: orderData.customer_email,
-          customerPhone: orderData.customer_phone,
-          deliveryAddress: deliveryAddress,
-          items: orderItems.map((it: any) => ({
-            product_name: it.product_name || 'Product',
-            quantity: it.quantity,
-            unit_price: it.unit_price,
-            total_price: it.total_price,
-            product_image: it.product_image,
-            product_sku: it.product_sku
-          })),
-          subtotalAmount: orderData.subtotal,
-          deliveryFee: orderData.delivery_fee,
-          totalAmount: orderData.total_amount || 0,
-          createdAt: order.created_at || new Date().toISOString()
-        });
-      } catch (emailError) {
-        console.error('Failed to send order placed email:', emailError);
-      }
-
-      // If the order is created after successful payment, trigger vendor notifications
-      if (['completed', 'paid'].includes(paymentStatus) && orderData.transaction_id) {
-        try {
-          const vendorTotals = new Map<string, number>();
-          for (const item of orderItems) {
-            if (item.vendor_id) {
-              vendorTotals.set(item.vendor_id, (vendorTotals.get(item.vendor_id) || 0) + item.total_price);
-            }
-          }
-
-          for (const [vendorId, total] of vendorTotals) {
-            await supabase.functions.invoke('send-email', {
-              body: {
-                userId: vendorId,
-                subject: `New paid order #${generatedOrderNumber}`,
-                templateName: 'vendor_new_order',
-                dedupKey: `vendor_paid_order_${order.id}_${vendorId}`,
-                variables: {
-                  order_number: generatedOrderNumber,
-                  total,
-                  click_action: '/vendor-dashboard?section=orders',
-                },
-              },
-            });
-          }
-        } catch (emailError) {
-          console.error('Failed to send vendor payment confirmation emails:', emailError);
-        }
-      }
+      // Payment verification triggers customer/vendor confirmation on the server.
+      // Never tell a customer that an unpaid order has been paid.
 
       return {
         id: order.id,
@@ -247,34 +195,10 @@ export class OrderService {
   }
 
   static async getVendorOrders(vendorId: string): Promise<OrderWithDetails[]> {
-    try {
-      // Vendors MUST ONLY see orders where payment was completed/paid successfully.
-      // Failed payment attempts and unpaid pending checkouts are hidden from vendors.
-      const { data: orders, error } = await supabase
-        .from('orders')
-        .select(`
-          *,
-          order_items!inner (
-            *,
-            products!inner (
-              vendor_id
-            )
-          )
-        `)
-        .eq('order_items.products.vendor_id', vendorId)
-        .in('payment_status', ['completed', 'paid'])
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        console.error('Error fetching vendor orders:', error);
-        return [];
-      }
-
-      return orders || [];
-    } catch (error) {
-      console.error('Exception fetching vendor orders:', error);
-      return [];
-    }
+    // The server derives the vendor from auth.uid() and excludes recipient details.
+    const { data, error } = await supabase.rpc('vendor_orders_safe');
+    if (error) throw error;
+    return (data || []).map((order: any) => ({ ...order, order_items: order.items || [] }));
   }
 
   static async updateOrderStatus(orderId: string, statusOrRequest: any, notifyCustomer = true) {
@@ -365,11 +289,51 @@ export class OrderService {
         // Delivered Email
         if (status === 'delivered' || status === 'completed') {
           await EmailNotificationService.sendOrderDeliveredEmail(emailPayload);
+
+          // Notify vendors of completed order and earnings credited
+          const vendorMap = new Map<string, number>();
+          for (const item of fullOrder.items || []) {
+            if (item.vendor_id) {
+              const itemTotal = item.total_price ?? ((item.unit_price || 0) * (item.quantity || 1));
+              vendorMap.set(item.vendor_id, (vendorMap.get(item.vendor_id) || 0) + itemTotal);
+            }
+          }
+          for (const [vendorId, total] of vendorMap.entries()) {
+            await EmailNotificationService.sendVendorOrderCompletedEmail({
+              vendorId,
+              orderId: fullOrder.id,
+              orderNumber: orderNum,
+              totalAmount: total,
+            });
+          }
         }
 
         // If newly paid or awaiting vendor acceptance
         if (status === 'paid' || status === 'awaiting_vendor_acceptance') {
           await EmailNotificationService.sendOrderPlacedEmail(emailPayload);
+
+          const vendorMap = new Map<string, number>();
+          for (const item of fullOrder.items || []) {
+            if (item.vendor_id) {
+              const itemTotal = item.total_price ?? ((item.unit_price || 0) * (item.quantity || 1));
+              vendorMap.set(item.vendor_id, (vendorMap.get(item.vendor_id) || 0) + itemTotal);
+            }
+          }
+          for (const [vendorId, total] of vendorMap.entries()) {
+            const vendorItems = (fullOrder.items || []).filter((it: any) => it.vendor_id === vendorId);
+            await EmailNotificationService.sendVendorNewOrderEmail({
+              vendorId,
+              orderId: fullOrder.id,
+              orderNumber: orderNum,
+              totalAmount: total,
+              items: vendorItems.map((it: any) => ({
+                product_name: it.product_name,
+                quantity: it.quantity,
+                unit_price: it.unit_price,
+                product_image: it.product_image,
+              })),
+            });
+          }
         }
       } catch (err) {
         console.warn('[OrderService] Error sending status update email/notification:', err);
@@ -397,7 +361,8 @@ export class OrderService {
           price,
           main_image,
           category,
-          stock_quantity
+          stock_quantity,
+          vendor_id
         )
       `)
       .eq('user_id', userId)
@@ -405,7 +370,7 @@ export class OrderService {
       .order('added_at', { ascending: false });
     if (error) {
       console.error('Error fetching cart items:', error);
-      return [];
+      throw error;
     }
     
     // Transform to match CartItemWithProduct type

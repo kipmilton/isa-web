@@ -43,7 +43,7 @@ const PickupLocationGate = ({ vendorId, onGoToPickup, children }: Props) => {
         </div>
         <h2 className="text-xl font-semibold text-gray-900 mb-2">Set your pickup location first</h2>
         <p className="text-gray-700 mb-4">
-          Little Cab drivers need one confirmed pickup point before you can list products or accept orders.
+          Delivery drivers need one confirmed pickup point before you can list products or accept orders.
         </p>
         <Button onClick={onGoToPickup} className="bg-orange-500 hover:bg-orange-600">
           <AlertTriangle className="w-4 h-4 mr-2" />

@@ -11,6 +11,7 @@ import { ArrowLeft, Package, CheckCircle, Download, MapPin } from 'lucide-react'
 import { format } from 'date-fns';
 import { generateVendorOrderPdf } from '@/utils/orderPdfGenerator';
 import { OrderService } from '@/services/orderService';
+import { DeliveryService } from '@/services/deliveryService';
 
 interface OrderDetail {
   id: string;
@@ -69,25 +70,8 @@ const VendorOrderDetail = () => {
 
   const fetchOrderDetails = async () => {
     try {
-      const { data, error } = await supabase
-        .from('orders')
-        .select(`
-          *,
-          order_items (
-            *,
-            products (
-              id,
-              name,
-              main_image,
-              vendor_id,
-              sku
-            )
-          )
-        `)
-        .eq('id', orderId)
-        .single();
-
-      if (error) throw error;
+      const orders = await OrderService.getVendorOrders(vendorId);
+      const data = orders.find((row) => row.id === orderId) || null;
       setOrder(data);
     } catch (error) {
       console.error('Error fetching order details:', error);
@@ -107,11 +91,11 @@ const VendorOrderDetail = () => {
 
   const confirmAcceptAndPackage = async () => {
     try {
-      await OrderService.updateOrderStatus(orderId!, 'out_for_delivery');
+      await DeliveryService.acceptVendorOrder(orderId!);
 
       toast({
         title: "Order Accepted",
-        description: "Order status updated to 'Out for Delivery'. Customer has been notified. Start packaging now!"
+        description: "Start packaging. Delivery will be arranged for this parcel."
       });
 
       fetchOrderDetails();
@@ -145,7 +129,7 @@ const VendorOrderDetail = () => {
       orderNumber: order.order_number,
       orderDate: order.created_at ? format(new Date(order.created_at), 'MMM dd, yyyy HH:mm') : 'N/A',
       status: order.status,
-      paymentStatus: order.payment_status || 'pending',
+      paymentStatus: order.payment_status || 'paid',
       items,
       subtotal,
       deliveryFee: order.shipping_amount || 0,
@@ -278,7 +262,7 @@ const VendorOrderDetail = () => {
           )}
 
           {/* Actions - Only Accept, no Decline */}
-          {order.status === 'processing' && (
+          {['awaiting_vendor_acceptance', 'processing', 'paid'].includes(order.status) && (
             <div className="pt-4">
               <Button 
                 onClick={handleAcceptOrder} 
@@ -327,7 +311,7 @@ const VendorOrderDetail = () => {
             </div>
             <p className="text-sm text-muted-foreground mt-4">
               By confirming, you agree that the delivery personnel will pick up the order from this location.
-              The order status will change to "Out for Delivery".
+              Acceptance starts preparation and records the delivery request.
             </p>
           </div>
 

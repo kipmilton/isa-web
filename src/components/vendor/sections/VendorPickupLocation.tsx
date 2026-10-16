@@ -54,7 +54,7 @@ const VendorPickupLocation = ({ vendorId }: Props) => {
       return;
     }
     if (!contactPhone || contactPhone.trim().length < 9) {
-      toast({ title: "Sender Phone Required", description: "Please enter a valid sender contact phone number for LittleCab parcel pickup.", variant: "destructive" });
+      toast({ title: "Sender Phone Required", description: "Please enter a valid sender contact phone number for parcel pickup.", variant: "destructive" });
       return;
     }
     setSaving(true);
@@ -105,7 +105,7 @@ const VendorPickupLocation = ({ vendorId }: Props) => {
       <div>
         <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Pickup Location</h1>
         <p className="text-gray-600 mt-1">
-          Little Cab drivers collect every order from this address. You must set it before you can list products.
+          Delivery couriers collect every order from this address. You must set it before you can list products.
         </p>
       </div>
 

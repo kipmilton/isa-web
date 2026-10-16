@@ -95,21 +95,17 @@ class PushNotificationService {
 
   // Send notification to multiple users
   async sendToUsers(userIds: string[], notification: PushNotificationData) {
-    try {
-      const { data, error } = await supabase.functions.invoke('push-notifications', {
-        body: {
-          action: 'send',
-          tokens: userIds, // This will be converted to tokens in the function
-          notification: notification
-        }
-      });
-
-      if (error) throw error;
-      return data;
-    } catch (error) {
-      console.error('Error sending notification to users:', error);
-      throw error;
-    }
+    if (!userIds.length) return { eligibleUsers: 0 };
+    const { data, error } = await supabase.functions.invoke('admin-push', {
+      body: {
+        action: 'create', requestId: crypto.randomUUID(), userIds,
+        notification: { title: notification.title, body: notification.body,
+          actionUrl: notification.data?.action_url || notification.click_action || '/dashboard', silent: notification.silent === true }
+      }
+    });
+    if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+    return data;
   }
 
   // Send notification to a specific token

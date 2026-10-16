@@ -1,4 +1,4 @@
-﻿// @ts-nocheck
+// @ts-nocheck
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -180,6 +180,15 @@ const AdminWaitlist = () => {
     URL.revokeObjectURL(url);
   };
 
+  const exportPdf = async (rows = filteredSurvey) => {
+    try {
+      const { downloadWaitlistSurveyPdf } = await import('@/utils/waitlistSurveyPdf');
+      downloadWaitlistSurveyPdf(rows);
+    } catch (error: any) {
+      toast({ title: 'Could not export surveys', description: error.message, variant: 'destructive' });
+    }
+  };
+
   const grantAccess = async (userId: string) => {
     try {
       const { error } = await supabase
@@ -287,11 +296,13 @@ const AdminWaitlist = () => {
                     {new Date(r.created_at).toLocaleDateString()}
                   </TableCell>
                   <TableCell className="p-3">
-                    {r.access_status !== 'active' && (
+                    {r.access_status !== 'active' ? (
                       <Button size="sm" variant="outline" onClick={() => grantAccess(r.user_id)}>
                         <UserCheck className="w-3.5 h-3.5 mr-1" />
                         Grant
                       </Button>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">Active</span>
                     )}
                   </TableCell>
                 </TableRow>
@@ -307,7 +318,7 @@ const AdminWaitlist = () => {
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold text-foreground">Waitlist Management</h1>
-        <p className="text-muted-foreground mt-2">Track new signups, completed surveys, and grant access when ready.</p>
+        <p className="text-muted-foreground mt-2">Launch archive: customer and vendor records and survey answers are retained. Active means waitlist access is released; vendor approval is managed separately.</p>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
@@ -370,6 +381,9 @@ const AdminWaitlist = () => {
               className="pl-9 w-64"
             />
           </div>
+          <Button onClick={() => exportPdf()} variant="default" className="bg-orange-500 hover:bg-orange-600 text-white" disabled={loading || !filteredSurvey.length}>
+            <Download className="w-4 h-4 mr-2" />Download All Surveys (1 PDF)
+          </Button>
           <Button onClick={exportCsv} variant="outline">
             <Download className="w-4 h-4 mr-2" />
             Export CSV

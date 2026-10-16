@@ -26,9 +26,11 @@ export async function fetchDeliveryEstimate(input: EstimateInput): Promise<Deliv
     }
     throw new Error(message);
   }
+  const fee = typeof data?.fee === 'number' || (typeof data?.fee === 'string' && data.fee.trim()) ? Number(data.fee) : NaN;
+  if (!data?.estimateId || !Number.isFinite(fee) || fee < 0 || data.currency !== 'KES') throw new Error('Request a valid saved delivery quote before payment.');
   return {
     estimateId: data?.estimateId,
-    fee: Number(data?.fee ?? 0),
+    fee,
     currency: data?.currency ?? "KES",
     etaMessage: data?.etaMessage,
   };

@@ -1,88 +1,54 @@
-// POST /little-cab-estimate
-// body: { pickup:{lat,lng,address}, dropoff:{lat,lng,address}, vendorId?, orderId?, cartRef? }
-// Returns the delivery fee and stores an immutable estimate row.
-
-import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
-import { createClient } from "npm:@supabase/supabase-js@2";
-import { callLittleCab, adminDb } from "../_shared/littleCab/client.ts";
-
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  try {
-    const authHeader = req.headers.get("Authorization") ?? "";
-    let userId: string | null = null;
-    if (authHeader.startsWith("Bearer ")) {
-      const sb = createClient(
-        Deno.env.get("SUPABASE_URL")!,
-        Deno.env.get("SUPABASE_ANON_KEY")!,
-        { global: { headers: { Authorization: authHeader } } },
-      );
-      const { data } = await sb.auth.getClaims(authHeader.replace("Bearer ", ""));
-      userId = data?.claims?.sub ?? null;
-    }
-
-    const body = await req.json();
-    const pickup = body?.pickup;
-    const dropoff = body?.dropoff;
-    if (!pickup?.lat || !pickup?.lng || !dropoff?.lat || !dropoff?.lng) {
-      return json({ error: "pickup and dropoff coordinates required" }, 400);
-    }
-
-    const vehicleType = Deno.env.get("LITTLE_CAB_VEHICLE_TYPE") ?? "BODA";
-    const corporateId = Deno.env.get("LITTLE_CAB_CORPORATE_ID") ?? "";
-
-    // Little Cab fare estimate endpoint. If your account uses a different path
-    // adjust it here — we log every call for easy debugging.
-    let fee = 0;
-    let raw: any = null;
-    try {
-      raw = await callLittleCab({
-        method: "POST",
-        path: "/service/ride/estimate",
-        body: {
-          pickUp: { latlng: `${pickup.lat},${pickup.lng}`, address: pickup.address ?? "" },
-          dropOff: { latlng: `${dropoff.lat},${dropoff.lng}`, address: dropoff.address ?? "" },
-          vehicle: { type: vehicleType },
-          corporate: { corporateId },
-        },
-      });
-      fee = Number(raw?.fare ?? raw?.estimate ?? raw?.amount ?? raw?.total ?? 0);
-    } catch (e) {
-      // Fallback: never block checkout on a courier outage.
-      raw = { error: String((e as Error).message ?? e) };
-      fee = 200; // safe fallback KES
-    }
-
-    const { data: est } = await adminDb.from("delivery_estimates").insert({
-      order_id: body?.orderId ?? null,
-      cart_ref: body?.cartRef ?? null,
-      vendor_id: body?.vendorId ?? null,
-      customer_id: userId,
-      pickup_lat: pickup.lat,
-      pickup_lng: pickup.lng,
-      pickup_address: pickup.address ?? null,
-      dropoff_lat: dropoff.lat,
-      dropoff_lng: dropoff.lng,
-      dropoff_address: dropoff.address ?? null,
-      fee_kes: fee,
-      currency: "KES",
-      raw_response: raw,
-    }).select().single();
-
-    return json({
-      estimateId: est?.id,
-      fee,
-      currency: "KES",
-      etaMessage: "Little Cab delivery",
-    });
-  } catch (e) {
-    return json({ error: String((e as Error).message ?? e) }, 500);
-  }
+import { adminDb,callLittleCab,CourierError } from '../_shared/littleCab/client.ts';
+import { coordinates,vehicleEstimate,pickupPhone,deliveryPricing } from '../_shared/littleCab/contracts.ts';
+import { authenticated,corsHeaders,json } from '../_shared/littleCab/http.ts';
+import { check } from '../_shared/littleCab/automation.ts';
+Deno.serve(async req=>{
+ if(req.method==='OPTIONS') return new Response('ok',{headers:corsHeaders});
+ if(req.method!=='POST') return json({error:'Method not allowed'},405);
+ let stage="authentication";
+ try {
+   const {user}=await authenticated(req);const body=await req.json();
+   stage="pickup_lookup";
+   const pickup=check(await adminDb.from('vendor_pickup_locations').select('*').eq('vendor_id',body.vendorId).eq('is_active',true).order('is_primary',{ascending:false}).limit(1).single());
+   if(!coordinates(pickup.latitude,pickup.longitude) || !coordinates(body.dropoff?.lat,body.dropoff?.lng)) return json({error:'Valid pickup and drop-off coordinates required'},400);
+   let mobile:string;
+   try { mobile=pickupPhone(pickup.contact_phone); }
+   catch {
+     stage="vendor_profile";
+     const profile=check(await adminDb.from('profiles').select('phone_number').eq('id',body.vendorId).maybeSingle());
+     stage="vendor_contact";
+     mobile=pickupPhone(profile?.phone_number);
+   }
+   const params=new URLSearchParams({from_latlng:pickup.latitude+','+pickup.longitude,to_latlng:body.dropoff.lat+','+body.dropoff.lng,mobile});
+   // UAT dispatch uses TESTING, which is absent from the provider's quote list.
+   // Production quotes default to the same category used for dispatch.
+   const vehicle=Deno.env.get('LITTLE_CAB_ESTIMATE_VEHICLE_TYPE') || Deno.env.get('LITTLE_CAB_VEHICLE_TYPE') || '';
+   if(!vehicle) return json({error:'Courier quote configuration is pending. Please contact support.'},503);
+   stage="courier_request";
+   const raw=await callLittleCab({method:'GET',path:'/service/ride/estimate?'+params.toString()});
+   stage="quote_format";
+   const quote=vehicleEstimate(raw,vehicle);
+   const pricing=deliveryPricing(quote.maximum);
+   const fee=pricing.fee;
+   stage="save_estimate";
+   const estimate=check(await adminDb.from('delivery_estimates').insert({vendor_id:body.vendorId,customer_id:user.id,cart_ref:body.cartRef || null,pickup_lat:pickup.latitude,pickup_lng:pickup.longitude,pickup_address:pickup.address,
+     dropoff_lat:body.dropoff.lat,dropoff_lng:body.dropoff.lng,dropoff_address:String(body.dropoff.address || '').slice(0,500),fee_kes:fee,currency:'KES',raw_response:raw,courier_provider:pricing.courierProvider,pricing_policy:pricing.pricingPolicy,source_fee_kes:quote.maximum,pickup_snapshot:{...pickup,contact_phone:mobile}}).select('id').single());
+   return json({estimateId:estimate.id,...pricing,currency:'KES'});
+ } catch(error) {
+   const unauthorized=(error as Error).message==='Unauthorized';
+   const messages:Record<string,string>={
+     authentication:'Please sign in again to request a delivery quote.',
+     pickup_lookup:'This vendor?s pickup location is unavailable. Please contact support.',
+     vendor_profile:'Unable to load the vendor contact. Please try again or contact support.',
+     vendor_contact:'The vendor needs to save a valid pickup phone in Vendor Settings before delivery can be quoted.',
+     courier_request:'The courier quote service is unavailable. Please try again shortly.',
+     quote_format:'The courier did not return a valid price for the configured delivery category. Please contact support.',
+     save_estimate:'Unable to save the delivery quote. Please try again or contact support.'
+   };
+   // Log only a stage identifier; provider errors may contain personal data or secrets.
+   console.error('[little-cab-estimate]',{stage,code:unauthorized?'UNAUTHORIZED':error instanceof CourierError ? error.code : 'QUOTE_FAILED',
+     ...(error instanceof CourierError ? {courierHttpStatus:error.httpStatus} : {}),
+     timeout:error instanceof Error && (error.name==='TimeoutError' || error.name==='AbortError')});
+   return json({error:messages[stage],code:unauthorized?'UNAUTHORIZED':'QUOTE_'+stage.toUpperCase()},unauthorized?401:503);
+ }
 });
-
-function json(obj: unknown, status = 200) {
-  return new Response(JSON.stringify(obj), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
-}

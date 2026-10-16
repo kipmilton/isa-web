@@ -89,7 +89,25 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.little-cab-estimate]
+verify_jwt = true
+
+[functions.little-cab-book]
+verify_jwt = true
+
+[functions.little-cab-cancel]
+verify_jwt = true
+
+[functions.little-cab-worker]
 verify_jwt = false
 
 [functions.geoapify-proxy]
+verify_jwt = false
+
+[functions.website-order-worker]
+verify_jwt = false
+
+[functions.website-order-notifications]
+verify_jwt = false
+
+[functions.website-send-email]
 verify_jwt = false

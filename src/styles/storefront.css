@@ -1,0 +1,79 @@
+.storefront {
+  --background: 40 29% 98%;
+  --border: 35 16% 88%;
+  --muted: 40 20% 95%;
+  color: #242b28;
+  -webkit-font-smoothing: antialiased;
+}
+
+.storefront h1, .storefront h2, .storefront h3 {
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.storefront button, .storefront a, .storefront input {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.storefront button:focus-visible, .storefront a:focus-visible {
+  outline: 2px solid #b84e16;
+  outline-offset: 4px;
+}
+
+.gift-page h2 {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+  font-size: clamp(2.5rem, 5vw, 4.5rem);
+  line-height: 1.06;
+}
+
+.gift-page button { transition: background-color 160ms ease, border-color 160ms ease, opacity 160ms ease; }
+.chat-page { background: #faf9f6; }
+.chat-page [data-sidebar="sidebar"] { background: #fbfbfa; }
+.chat-page [data-sidebar="content"] {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.15) transparent;
+  overflow-x: hidden !important;
+}
+.chat-page [data-sidebar="content"]::-webkit-scrollbar {
+  width: 5px;
+}
+.chat-page [data-sidebar="content"]::-webkit-scrollbar-thumb {
+  background-color: rgba(0, 0, 0, 0.15);
+  border-radius: 9999px;
+}
+.chat-page [data-sidebar="content"]::-webkit-scrollbar-track {
+  background: transparent;
+}
+.chat-page [data-radix-scroll-area-viewport] { overscroll-behavior: contain; }
+.shop-page #products-section { scroll-margin-top: 6rem; }
+
+.shop-navbar .shop-nav-icon { border-radius: 9999px; }
+.shop-navbar .shop-nav-icon > .absolute {
+  background: #263c35;
+  color: white;
+  border: 2px solid white;
+  min-width: 20px;
+  width: auto;
+  height: 20px;
+  padding: 0 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  line-height: 1;
+  top: -2px;
+  right: -2px;
+}
+@media (max-width: 1023px) {
+  .shop-page #products-section { scroll-margin-top: 9rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .storefront *, .storefront *::before, .storefront *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

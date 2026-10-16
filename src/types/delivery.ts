@@ -38,6 +38,8 @@ export interface CustomerAddress {
 export type CourierPartner = 'little_cab' | 'dhl';
 
 export interface DeliveryEstimate {
+  courierProvider?: CourierPartner;
+  pricingPolicy?: string;
   estimateId: string;
   fee: number;
   currency: string;

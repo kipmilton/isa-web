@@ -80,44 +80,33 @@ Deno.serve(async (req) => {
     );
   }
 
-  const [{ data: profilesData, error: profilesError }, { data: surveysData, error: surveysError }] = await Promise.all([
-    adminClient
-      .from('profiles')
-      .select('id, email, first_name, last_name, phone_number, brand_name, county, location, user_type, access_status, created_at')
-      .order('created_at', { ascending: false })
-      .limit(300),
-    adminClient
-      .from('customer_waitlist_surveys')
-      .select('*')
-      .eq('completed', true)
-      .order('created_at', { ascending: false })
-  ]);
-
-  if (profilesError || surveysError) {
-    return new Response(
-      JSON.stringify({
-        error: profilesError?.message || surveysError?.message || 'Failed to fetch waitlist data'
-      }),
-      {
-        status: 500,
-        headers: { ...Object.fromEntries(responseHeaders.entries()), 'Content-Type': 'application/json' }
-      }
-    );
+  // Read every page so archived users/surveys do not disappear at API row limits.
+  const readAll = async (table: string, columns: string, completedOnly = false) => {
+    const rows: any[] = [];
+    for (let offset = 0; ; offset += 500) {
+      let query = adminClient.from(table).select(columns).order('id').range(offset, offset + 499);
+      if (completedOnly) query = query.eq('completed', true);
+      const { data, error } = await query;
+      if (error) throw error;
+      rows.push(...(data || []));
+      if (!data || data.length < 500) break;
+    }
+    return rows;
+  };
+  let profilesData: any[], surveysData: any[];
+  try {
+    [profilesData, surveysData] = await Promise.all([
+      readAll('profiles', 'id, email, first_name, last_name, phone_number, brand_name, county, location, user_type, access_status, created_at'),
+      readAll('customer_waitlist_surveys', '*', true)
+    ]);
+  } catch (error: any) {
+    return new Response(JSON.stringify({ error: error.message || 'Failed to read waitlist archive' }), {
+      status: 500, headers: { ...Object.fromEntries(responseHeaders.entries()), 'Content-Type': 'application/json' }
+    });
   }
-
-  const surveyUserIds = (surveysData || [])
-    .map((row: any) => row.user_id)
-    .filter(Boolean);
-
-  let profileMap: Record<string, any> = {};
-  if (surveyUserIds.length > 0) {
-    const { data: surveyProfiles } = await adminClient
-      .from('profiles')
-      .select('id, email, first_name, last_name, phone_number, brand_name, county, location, user_type, access_status')
-      .in('id', surveyUserIds);
-
-    profileMap = Object.fromEntries((surveyProfiles || []).map((p: any) => [p.id, p]));
-  }
+  profilesData.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  surveysData.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  const profileMap = Object.fromEntries(profilesData.map(p => [p.id, p]));
 
   const normalizedRecent = (profilesData || []).map((profile: any) => ({
     ...profile,
@@ -138,6 +127,8 @@ Deno.serve(async (req) => {
     ...(profileMap[survey.user_id] || {}),
     id: survey.id,
     user_id: survey.user_id,
+    created_at: survey.created_at,
+    updated_at: survey.updated_at,
     county: profileMap[survey.user_id]?.county || profileMap[survey.user_id]?.location || null,
     source_platform: survey.source || 'web'
   }));

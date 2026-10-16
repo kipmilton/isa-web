@@ -1,53 +1,27 @@
-// Scheduled backup poller. Only touches ACTIVE deliveries so we never
-// re-poll completed trips. Intended to run every 5 minutes via cron.
-
-import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
-import { callLittleCab, adminDb } from "../_shared/littleCab/client.ts";
-
-const ACTIVE_STATUSES = [
-  "awaiting_dispatch",
-  "driver_assigned",
-  "driver_arrived",
-  "in_transit",
-];
-
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  try {
-    const { data: active } = await adminDb
-      .from("deliveries")
-      .select("id, little_cab_trip_id, status")
-      .in("status", ACTIVE_STATUSES)
-      .not("little_cab_trip_id", "is", null)
-      .limit(100);
-
-    let synced = 0;
-    for (const d of active ?? []) {
-      try {
-        const resp = await callLittleCab({
-          method: "GET",
-          path: `/service/ride/${d.little_cab_trip_id}/status`,
-        });
-        await adminDb.from("delivery_events").insert({
-          delivery_id: d.id,
-          trip_id: d.little_cab_trip_id,
-          event_type: resp?.tripStatus ?? "status_sync",
-          source: "sync",
-          payload: resp,
-        });
-        synced++;
-      } catch {
-        // logged inside callLittleCab
-      }
-    }
-
-    return new Response(JSON.stringify({ ok: true, synced, checked: active?.length ?? 0 }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  } catch (e) {
-    return new Response(JSON.stringify({ error: String((e as Error).message ?? e) }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  }
+import { reconcilePayment } from '../_shared/littleCab/payment.ts';
+import { adminDb,callLittleCab } from '../_shared/littleCab/client.ts';
+import { check,applyStatus,replayEvents } from '../_shared/littleCab/automation.ts';
+import { json,requireSecret } from '../_shared/littleCab/http.ts';
+Deno.serve(async req=>{
+ if(req.method!=='POST') return json({error:'Method not allowed'},405);
+ if(!requireSecret(req,'LITTLE_CAB_SYNC_SECRET','x-sync-secret')) return json({error:'Unauthorized'},401);
+ try {
+   const pendingPayments=check(await adminDb.rpc('delivery_payment_candidates'));
+   const payments=await Promise.all((pendingPayments || []).map(async (tx:any)=>{
+     try {await reconcilePayment(adminDb,tx);return {id:tx.id,ok:true};}
+     catch {return {id:tx.id,ok:false};}
+   }));
+   const deliveries=check(await adminDb.from('deliveries').select('*').not('little_cab_trip_id','is',null).not('status','in','(delivered,cancelled,delivery_failed)').order('last_sync_at',{ascending:true,nullsFirst:true}).limit(10));
+   const results=await Promise.all((deliveries || []).map(async(delivery:any)=>{
+     try {
+       // Rotate even failed requests so a bad trip cannot starve the rest of the queue.
+       check(await adminDb.from('deliveries').update({last_sync_at:new Date().toISOString()}).eq('id',delivery.id));
+       const payload=await callLittleCab({method:'GET',path:'/service/ride/'+encodeURIComponent(delivery.little_cab_trip_id)+'/status'});
+       await applyStatus(delivery,payload,'sync');await replayEvents(delivery);
+       check(await adminDb.from('vendor_fulfillments').update({booking_state:'booked',last_error:null}).eq('order_id',delivery.order_id).eq('vendor_id',delivery.vendor_id).in('booking_state',['submitted','needs_review']));
+       return {id:delivery.id,ok:true};
+     } catch {return {id:delivery.id,ok:false};}
+   }));
+   return json({ok:true,results,payments});
+ } catch {return json({error:'Delivery sync failed'},500);}
 });

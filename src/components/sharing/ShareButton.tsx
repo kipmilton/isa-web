@@ -18,6 +18,7 @@ interface ShareButtonProps {
   variant?: 'default' | 'outline' | 'ghost';
   size?: 'sm' | 'default' | 'lg' | 'icon';
   showText?: boolean;
+  label?: string;
 }
 
 export const ShareButton: React.FC<ShareButtonProps> = ({
@@ -29,7 +30,8 @@ export const ShareButton: React.FC<ShareButtonProps> = ({
   className = '',
   variant = 'outline',
   size = 'sm',
-  showText = true
+  showText = true,
+  label
 }) => {
   const { user } = useAuth();
   const [showShareDialog, setShowShareDialog] = useState(false);
@@ -182,9 +184,10 @@ export const ShareButton: React.FC<ShareButtonProps> = ({
         variant={variant}
         size={size}
         className={`flex items-center gap-2 ${className}`}
+        aria-label={label || getContentLabel()}
       >
         {getContentIcon()}
-        {showText && getContentLabel()}
+        {showText && (label || getContentLabel())}
         {isSharing && <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current" />}
       </Button>
 

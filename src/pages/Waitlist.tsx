@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { getActiveAdminRoleForUser } from '@/lib/adminAccess';
+import { WAITLIST_MODE, isCustomerPreviewUser } from '@/config/waitlistMode';
+import { clearPreviousLocation } from '@/lib/navigationHistory';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -54,7 +56,7 @@ const PRODUCT_COUNTS = ['1-10', '11-25', '26-50', '51-100', '100+'];
 const PRELAUNCH_UPLOAD_OPTIONS = ['Yes', 'Maybe', 'No'];
 
 const Waitlist = () => {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
@@ -80,8 +82,15 @@ const Waitlist = () => {
   const isVendor = userType === 'vendor';
 
   useEffect(() => {
+    if (authLoading) return;
     if (!user) {
       navigate('/');
+      return;
+    }
+
+    if (isCustomerPreviewUser(user.email)) {
+      clearPreviousLocation();
+      navigate('/dashboard', { replace: true });
       return;
     }
 
@@ -146,7 +155,7 @@ const Waitlist = () => {
     
     load();
     return () => { mounted = false; };
-  }, [user, navigate]);
+  }, [user, authLoading, navigate]);
 
   const toggleCategory = (c: string) => {
     setCategories(prev => prev.includes(c) ? prev.filter(x => x !== c) : [...prev, c]);
@@ -263,15 +272,20 @@ const Waitlist = () => {
   return (
     <div className="min-h-screen bg-gradient-to-b from-orange-50 via-background to-background px-4 py-8">
       <div className="max-w-xl mx-auto">
+        {!WAITLIST_MODE && <Card className="p-4 mb-6 text-center space-y-3">
+          <h2 className="font-semibold">MyPlug is now open</h2>
+          <p className="text-sm">Your account and survey answers are saved. You can now explore MyPlug.</p>
+          <Button onClick={() => navigate(isVendor ? '/vendor-dashboard' : '/dashboard')}>Continue to MyPlug</Button>
+        </Card>}
         <div className="text-center mb-6">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-100 text-orange-700 text-xs font-semibold mb-3">
             <Sparkles className="w-3.5 h-3.5" /> Early Access
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-            {isVendor ? "Join the waitlist and be one of MyPlug's founding vendors" : "You're on the MyPlug waitlist"}
+            {!WAITLIST_MODE ? "Founding member survey" : isVendor ? "Join the waitlist and be one of MyPlug's founding vendors" : "You're on the MyPlug waitlist"}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            {isVendor
+            {!WAITLIST_MODE ? "Your founding member record is retained. This optional survey does not restrict access to MyPlug." : isVendor
               ? "Tell us about your business. Founding vendors get priority onboarding and launch-day visibility once we open the doors."
               : "We're opening access in waves. Help us tailor MyPlug to you and you'll be invited sooner."}
           </p>
@@ -283,7 +297,7 @@ const Waitlist = () => {
             <div>
               <h2 className="text-2xl font-semibold">You're In 🎉</h2>
               <p className="text-sm text-muted-foreground mt-2">
-                We've saved your preferences. We'll email you the moment your spot opens up.
+                Your preferences are saved. Thank you for helping shape MyPlug.
               </p>
             </div>
             <div className="rounded-lg border border-border bg-muted/40 p-4 space-y-3">

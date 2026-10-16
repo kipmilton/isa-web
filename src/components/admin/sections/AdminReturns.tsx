@@ -51,6 +51,8 @@ interface OrderReturn {
 }
 
 const AdminReturns = () => {
+  const [emailJobs, setEmailJobs] = useState<any[]>([]);
+  const [emailError, setEmailError] = useState('');
   const [returns, setReturns] = useState<OrderReturn[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -58,7 +60,7 @@ const AdminReturns = () => {
   const [selectedReturn, setSelectedReturn] = useState<OrderReturn | null>(null);
   const [adminNotes, setAdminNotes] = useState('');
   const [showProcessDialog, setShowProcessDialog] = useState(false);
-  const [processAction, setProcessAction] = useState<'approve' | 'reject' | null>(null);
+  const [processAction, setProcessAction] = useState<'approve' | 'reject' | 'complete' | null>(null);
 
   const { toast } = useToast();
 
@@ -78,7 +80,7 @@ const AdminReturns = () => {
             customer_email,
             customer_phone
           ),
-          profiles (
+          profiles:profiles!order_returns_customer_id_fkey (
             first_name,
             last_name,
             email
@@ -88,6 +90,8 @@ const AdminReturns = () => {
 
       if (error) throw error;
       setReturns((data as any) || []);
+      const emails = await (supabase as any).from('return_notification_jobs').select('id,return_id,event_status,status,error').order('created_at', { ascending: false }).limit(200);
+      setEmailJobs(emails.data || []); setEmailError(emails.error ? 'Unable to load return email outcomes' : '');
     } catch (error) {
       console.error('Error fetching returns:', error);
       toast({
@@ -100,12 +104,13 @@ const AdminReturns = () => {
     }
   };
 
-  const processReturn = async (action: 'approve' | 'reject') => {
+  const processReturn = async (action: 'approve' | 'reject' | 'complete') => {
     if (!selectedReturn) return;
+    if (!adminNotes.trim()) { toast({ title: 'Notes required', description: 'Record review instructions or the confirmed resolution and reference.', variant: 'destructive' }); return; }
 
     try {
       const updates: any = {
-        status: action === 'approve' ? 'approved' : 'rejected',
+        status: action === 'complete' ? 'completed' : action === 'approve' ? 'approved' : 'rejected',
         admin_notes: adminNotes,
         responded_at: new Date().toISOString()
       };
@@ -119,7 +124,7 @@ const AdminReturns = () => {
 
       toast({
         title: "Success",
-        description: `Return request ${action}d successfully`,
+        description: 'Return updated. Customer and vendor email updates have been queued.',
       });
 
       setShowProcessDialog(false);
@@ -196,7 +201,7 @@ const AdminReturns = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold text-gray-900">Return Management</h1>
+        <h1 className="text-3xl font-bold text-gray-900">Return Management</h1><Button variant="outline" onClick={fetchReturns}>Refresh returns and emails</Button><p className="text-sm">Recent return emails: {emailJobs.filter(j => j.status === "sent").length} sent; {emailJobs.filter(j => ["pending", "processing"].includes(j.status)).length} pending.</p>{emailError && <p role="alert">{emailError}</p>}{emailJobs.filter(j => ["failed", "unknown"].includes(j.status)).map(j => <p key={j.id} className="text-sm text-red-700">Return {j.return_id} ({j.event_status}): {j.error}. Check email logs before retrying.</p>)}
         <p className="text-gray-600 mt-2">Manage customer return requests</p>
       </div>
 
@@ -367,6 +372,7 @@ const AdminReturns = () => {
                     View Details
                   </Button>
                   
+                  {returnItem.status === 'approved' && <Button size="sm" onClick={() => { setSelectedReturn(returnItem); setAdminNotes(''); setProcessAction('complete'); setShowProcessDialog(true); }}>Record resolution</Button>}
                   {returnItem.status === 'pending' && (
                     <>
                       <Button
@@ -374,7 +380,7 @@ const AdminReturns = () => {
                         size="sm"
                         onClick={() => {
                           setSelectedReturn(returnItem);
-                          setProcessAction('approve');
+                          setAdminNotes(''); setProcessAction('approve');
                           setShowProcessDialog(true);
                         }}
                         className="text-green-600 hover:text-green-700"
@@ -387,7 +393,7 @@ const AdminReturns = () => {
                         size="sm"
                         onClick={() => {
                           setSelectedReturn(returnItem);
-                          setProcessAction('reject');
+                          setAdminNotes(''); setProcessAction('reject');
                           setShowProcessDialog(true);
                         }}
                         className="text-red-600 hover:text-red-700"
@@ -409,19 +415,19 @@ const AdminReturns = () => {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {processAction === 'approve' ? 'Approve' : 'Reject'} Return Request
+              {processAction === 'complete' ? 'Complete' : processAction === 'approve' ? 'Approve' : 'Reject'} Return Request
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             <div>
-              <Label>Admin Notes</Label>
+              <Label>Review / resolution notes (required)</Label><p className="text-sm text-muted-foreground">Arrange collection with the customer and vendor. Complete only after the refund, exchange or replacement is confirmed; include its reference. This button does not transfer money or book a rider.</p>
               <Textarea
                 value={adminNotes}
                 onChange={(e) => setAdminNotes(e.target.value)}
                 placeholder={
                   processAction === 'approve' 
-                    ? "Add any notes about the approval (optional)..."
-                    : "Explain why this return request is being rejected..."
+                    ? "Provide collection and resolution instructions..."
+                    : processAction === 'complete' ? 'Confirmed resolution and payment/replacement reference...' : "Explain why this return request is being rejected..."
                 }
                 rows={3}
               />
@@ -441,7 +447,7 @@ const AdminReturns = () => {
                 onClick={() => processReturn(processAction!)}
                 className={processAction === 'approve' ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'}
               >
-                {processAction === 'approve' ? 'Approve Return' : 'Reject Return'}
+                {processAction === 'complete' ? 'Record Completed Resolution' : processAction === 'approve' ? 'Approve Return' : 'Reject Return'}
               </Button>
             </div>
           </div>

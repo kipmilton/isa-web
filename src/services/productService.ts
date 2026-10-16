@@ -118,7 +118,11 @@ export class ProductService {
       .eq('is_active', true)
       .eq('banned', false)
       .order('created_at', { ascending: false });
-    if (category && category !== 'All') {
+
+    const hasSearch = Boolean(search && search.trim() !== '');
+
+    // Ignore category filter if search is active so search returns all matching products
+    if (!hasSearch && category && category !== 'All') {
       const catLower = category.toLowerCase();
       if (catLower.includes('beauty') || catLower.includes('personal care') || catLower.includes('health')) {
         query = query.in('category', [
@@ -129,17 +133,21 @@ export class ProductService {
           'Beauty & Health',
           'Beauty & Personal care'
         ]);
+      } else if (catLower.includes('home')) {
+        query = query.in('category', ['Home & Living', 'Home', 'Home and Living', 'home']);
+      } else if (catLower.includes('baby') || catLower.includes('kid')) {
+        query = query.in('category', ['Baby & Kids', 'Baby', 'Kids', 'Baby and Kids']);
       } else {
         query = query.eq('category', category);
       }
     }
-    if (search && search.trim() !== '') {
+    if (hasSearch) {
       query = query.ilike('name', `%${search.trim()}%`);
     }
     const { data, error } = await query;
     if (error) {
       console.error('Error fetching filtered products:', error);
-      return [];
+      throw error;
     }
     return data || [];
   }

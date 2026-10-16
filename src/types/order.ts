@@ -61,6 +61,7 @@ export interface CartItemWithProduct {
     main_image?: string;
     category: string;
     stock_quantity: number;
+    vendor_id?: string;
     location_lat?: number;
     location_lng?: number;
     location_address?: string;

@@ -1,5 +1,7 @@
 // @ts-nocheck
-import { useState, useEffect, useRef } from "react";
+import CartModal from "@/components/CartModal";
+import NameCollectionDialog from "@/components/shop/NameCollectionDialog";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,7 +19,15 @@ import {
   Star, 
   MessageCircle, 
   ChevronLeft, 
-  ChevronRight
+  ChevronRight,
+  Store,
+  Truck,
+  ShieldCheck,
+  Check,
+  Sparkles,
+  MapPin,
+  Zap,
+  Share2
 } from "lucide-react";
 import { Product, ProductAttribute, ProductImage, ProductReview } from "@/types/product";
 import { ProductService } from "@/services/productService";
@@ -35,9 +45,11 @@ import LocationSelect from "@/components/auth/LocationSelect";
 import useSEO from "@/hooks/useSEO";
 import { PAGE_SEO } from "@/utils/seo/seoConfig";
 import { generateProductSchema, generateBreadcrumbSchema } from "@/utils/seo/schemaMarkup";
-import ProductQASection from "@/components/product/ProductQASection";
 
 const ProductDetail = () => {
+  const [showProductCart, setShowProductCart] = useState(false);
+  const [checkoutAfterNaming, setCheckoutAfterNaming] = useState(false);
+  const [collectionItem, setCollectionItem] = useState<{ product: any; type: "cart" | "wishlist"; quantity: number } | null>(null);
   const playAddToCart = useUISound("add_to_cart");
   const playLike = useUISound("like_toggle");
   const playSubmitReview = useUISound("submit_review");
@@ -446,23 +458,24 @@ const ProductDetail = () => {
     }
     if (!product) return;
 
-    try {
-      await OrderService.addToCart(user.id, {
-        product_id: product.id,
-        product_name: product.name,
-        product_category: product.category,
-        quantity: 1,
-        price: product.price
-      });
-      setIsInCart(true);
-      toast({ title: "Success", description: "Product added to cart" });
-      try { playAddToCart(); } catch {}
-    } catch (error) {
+    setCollectionItem({ product, type: 'cart', quantity });
+  };
+
+  const handleBuyNow = async () => {
+    if (!user) {
       toast({
-        title: "Error",
-        description: "Failed to add product to cart",
+        title: "Please sign in",
+        description: "You need to sign in to proceed to checkout",
         variant: "destructive"
       });
+      navigate('/auth');
+      return;
+    }
+    if (!product) return;
+    if (isInCart) setShowProductCart(true);
+    else {
+      setCheckoutAfterNaming(true);
+      setCollectionItem({ product, type: 'cart', quantity });
     }
   };
 
@@ -483,13 +496,8 @@ const ProductDetail = () => {
         setIsLiked(false);
         toast({ title: "Removed from wishlist" });
       } else {
-        await OrderService.addToWishlist(user.id, {
-          product_id: product.id,
-          product_name: product.name,
-          product_category: product.category
-        });
-        setIsLiked(true);
-        toast({ title: "Added to wishlist" });
+        setCollectionItem({ product: product, type: 'wishlist', quantity: 1 });
+        return;
       }
       try { playLike(); } catch {}
     } catch (error) {
@@ -522,13 +530,8 @@ const ProductDetail = () => {
         });
         toast({ title: "Removed from wishlist" });
       } else {
-        await OrderService.addToWishlist(user.id, {
-          product_id: similarProduct.id,
-          product_name: similarProduct.name,
-          product_category: similarProduct.category
-        });
-        setSimilarProductsLiked(prev => new Set(prev).add(similarProduct.id));
-        toast({ title: "Added to wishlist" });
+        setCollectionItem({ product: similarProduct, type: 'wishlist', quantity: 1 });
+        return;
       }
       try { playLike(); } catch {}
     } catch (error) {
@@ -550,24 +553,7 @@ const ProductDetail = () => {
       return;
     }
 
-    try {
-      await OrderService.addToCart(user.id, {
-        product_id: similarProduct.id,
-        product_name: similarProduct.name,
-        product_category: similarProduct.category,
-        quantity: 1,
-        price: similarProduct.price
-      });
-      setSimilarProductsInCart(prev => new Set(prev).add(similarProduct.id));
-      toast({ title: "Product added to cart" });
-      try { playAddToCart(); } catch {}
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to add product to cart",
-        variant: "destructive"
-      });
-    }
+    setCollectionItem({ product: similarProduct, type: 'cart', quantity: 1 });
   };
 
   const handleSubmitReview = async () => {
@@ -1057,21 +1043,36 @@ const ProductDetail = () => {
                 <Button
                   onClick={handleAddToCart}
                   disabled={isInCart || (product.stock_quantity || 0) === 0}
-                  className="flex-1 h-10"
+                  className={`flex-1 h-11 font-bold text-sm rounded-xl transition-all ${
+                    isInCart
+                      ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                      : 'bg-orange-500 hover:bg-orange-600 text-white shadow-md'
+                  }`}
                 >
                   <ShoppingCart className="w-4 h-4 mr-2" />
-                  {isInCart ? "In Cart" : "Add to Cart"}
+                  {isInCart ? "In Cart ✓" : "Add to Cart"}
+                </Button>
+
+                <Button
+                  onClick={handleBuyNow}
+                  disabled={(product.stock_quantity || 0) === 0}
+                  className="flex-1 h-11 font-bold text-sm rounded-xl bg-slate-900 hover:bg-black text-white shadow-md transition-all hover:scale-[1.01]"
+                >
+                  <Zap className="w-4 h-4 mr-1.5 text-amber-400 fill-amber-400" />
+                  Buy Now
                 </Button>
 
                 <Button
                   variant="outline"
+                  size="icon"
                   onClick={() => handleReviewDialogChange(true)}
-                  className="h-10"
+                  className="h-11 w-11 rounded-xl shrink-0 border-slate-200"
+                  title="Write a review"
                 >
-                  <MessageCircle className="w-4 h-4 mr-2" />
-                  Review
+                  <MessageCircle className="w-4 h-4 text-slate-600" />
                 </Button>
               </div>
+
             </div>
 
                          {/* Supplier Information */}
@@ -1105,10 +1106,6 @@ const ProductDetail = () => {
                      </p>
                    </div>
                  </div>
-                 <div>
-                    <span className="text-sm font-medium text-gray-600">Location:</span>
-                    <p className="text-sm">{vendorInfo?.county || product.pickup_county || 'Contact vendor for location'}</p>
-                  </div>
                  {/* {product.pickup_phone_number && (
                    <div>
                      <span className="text-sm font-medium text-gray-600">Phone:</span>
@@ -1174,7 +1171,34 @@ const ProductDetail = () => {
                           </span>
                         </div>
                         {review.comment && (
-                          <p className="text-sm text-gray-700">{review.comment}</p>
+                          <p className="text-sm text-gray-700 mt-1 leading-relaxed">{review.comment}</p>
+                        )}
+
+                        {/* Store Owner Reply */}
+                        {review.vendor_reply && (
+                          <div className="mt-3 ml-2 sm:ml-6 p-3 rounded-xl bg-orange-50/70 border border-orange-200/80 space-y-1.5 animate-fade-in">
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-2">
+                                <div className="w-5 h-5 rounded-full bg-orange-500 text-white flex items-center justify-center text-[10px] font-bold shadow-sm">
+                                  <Store className="w-3 h-3" />
+                                </div>
+                                <span className="text-xs font-bold text-slate-900">
+                                  {vendorInfo?.brand_name || vendorInfo?.company || 'Store Response'}
+                                </span>
+                                <span className="bg-orange-100 text-orange-800 text-[10px] font-semibold px-2 py-0.5 rounded-full border border-orange-200">
+                                  Seller
+                                </span>
+                              </div>
+                              {review.vendor_reply.created_at && (
+                                <span className="text-[10px] text-slate-400">
+                                  {new Date(review.vendor_reply.created_at).toLocaleDateString()}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs sm:text-sm text-slate-700 leading-relaxed pl-7">
+                              {review.vendor_reply.body}
+                            </p>
+                          </div>
                         )}
                       </CardContent>
                     </Card>
@@ -1233,11 +1257,6 @@ const ProductDetail = () => {
             </TabsContent>
           </Tabs>
         </div>
-
-        {/* Public Q&A */}
-        <ProductQASection productId={product.id} vendorId={product.vendor_id} />
-
-
 
         {/* Similar Products Section */}
         {similarProducts.length > 0 && (
@@ -1432,6 +1451,26 @@ const ProductDetail = () => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {collectionItem && user && (
+        <NameCollectionDialog key={`${collectionItem.type}-${collectionItem.product.id}`} userId={user.id}
+          product={collectionItem.product} type={collectionItem.type} quantity={collectionItem.quantity}
+          onClose={() => { setCollectionItem(null); setCheckoutAfterNaming(false); }}
+          onSaved={() => {
+            if (collectionItem.type === 'cart') {
+              if (checkoutAfterNaming) setShowProductCart(true);
+              if (collectionItem.product.id === product?.id) setIsInCart(true);
+              setSimilarProductsInCart(previous => new Set(previous).add(collectionItem.product.id));
+              try { playAddToCart(); } catch {}
+            } else {
+              if (collectionItem.product.id === product?.id) setIsLiked(true);
+              setSimilarProductsLiked(previous => new Set(previous).add(collectionItem.product.id));
+              try { playLike(); } catch {}
+            }
+          }} />
+      )}
+
+      <CartModal isOpen={showProductCart} onClose={() => setShowProductCart(false)} user={user} />
 
       {/* Location Edit Dialog */}
       <Dialog open={showLocationEdit} onOpenChange={setShowLocationEdit}>

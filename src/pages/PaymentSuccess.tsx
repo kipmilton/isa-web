@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { clearConfirmedCheckoutCart } from "@/lib/checkoutCartSnapshot";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { CheckCircle2, Loader2, XCircle } from "lucide-react";
@@ -24,6 +25,7 @@ export default function PaymentSuccess() {
   const merchantRef = params.get("OrderMerchantReference");
 
   useEffect(() => {
+    let active = true;
     const verify = async () => {
       if (!merchantRef) {
         setStatus("failed");
@@ -36,9 +38,15 @@ export default function PaymentSuccess() {
           const { data, error } = await supabase.functions.invoke("myplug-pay/status", {
             body: { transaction_id: merchantRef },
           });
-          if (error) throw error;
+          if (!active) return;
+          if (error) { await new Promise(resolve => setTimeout(resolve, 3000)); continue; }
 
           if (data?.status === "success") {
+            try {
+              const { data: auth } = await supabase.auth.getSession();
+              if (data.order_id && auth.session?.user.id) await clearConfirmedCheckoutCart(data.order_id, auth.session.user.id);
+            } catch { /* Payment remains confirmed even if the cart needs a refresh. */ }
+            if (!active) return;
             setStatus("success");
             setMessage("Payment confirmed. Your order is ready to view.");
             toast({ title: "Payment successful", description: "Thanks — your order is confirmed." });
@@ -56,11 +64,13 @@ export default function PaymentSuccess() {
         setMessage("Payment is still being processed. We'll update your order once confirmed.");
       } catch (e: any) {
         console.error("Verification error:", e);
-        setStatus("failed");
-        setMessage(e?.message ?? "Could not verify payment.");
+        if (!active) return;
+        setStatus("pending");
+        setMessage("We could not verify payment yet. Check My Orders before trying another payment.");
       }
     };
     verify();
+    return () => { active = false; };
   }, [merchantRef, orderTrackingId, navigate, toast]);
 
   return (

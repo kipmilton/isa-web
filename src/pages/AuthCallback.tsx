@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useVendor } from '@/contexts/VendorContext';
 import { toast } from 'sonner';
-import { clearPreviousLocation } from '@/lib/navigationHistory';
+import { getPreviousLocation, clearPreviousLocation } from '@/lib/navigationHistory';
 import { getActiveAdminRoleForUser } from '@/lib/adminAccess';
 import { WAITLIST_MODE, isWaitlistBypassedUser } from '@/config/waitlistMode';
 import { Loader2 } from 'lucide-react';
@@ -158,9 +158,22 @@ const AuthCallback = () => {
         if (isCancelled) return;
 
         // 5. Direct user to their respective destination
+        let decodedNext = nextParam;
+        if (nextParam) {
+          try {
+            decodedNext = decodeURIComponent(nextParam);
+          } catch {
+            decodedNext = nextParam;
+          }
+        }
+
+        const prev = getPreviousLocation();
+        clearPreviousLocation();
+        const prevTarget = prev && prev.pathname !== '/auth' && prev.pathname !== '/signup' ? (prev.pathname + (prev.search || '') + (prev.hash || '')) : null;
+        const resolvedTarget = decodedNext || prevTarget;
+
         const activeAdminRole = await getActiveAdminRoleForUser(activeUser.id);
         if (activeAdminRole || profile?.user_type === 'admin') {
-          clearPreviousLocation();
           navigate('/admin', { replace: true });
           return;
         }
@@ -169,9 +182,12 @@ const AuthCallback = () => {
           setIsVendor(true);
           const vendorStatus = (profile.status as 'pending' | 'approved' | 'rejected') || 'pending';
           setVendorStatus(vendorStatus);
-          clearPreviousLocation();
           if (vendorStatus === 'approved') {
-            navigate('/vendor-dashboard', { replace: true });
+            if (resolvedTarget && !resolvedTarget.startsWith('/auth') && !resolvedTarget.startsWith('/signup') && (resolvedTarget.startsWith('/vendor') || resolvedTarget === '/shop' || resolvedTarget === '/gift' || resolvedTarget === '/chat')) {
+              navigate(resolvedTarget, { replace: true });
+            } else {
+              navigate('/vendor-dashboard', { replace: true });
+            }
           } else if (vendorStatus === 'rejected') {
             navigate('/vendor-rejection', { replace: true });
           } else {
@@ -187,7 +203,6 @@ const AuthCallback = () => {
             .eq('user_id', activeUser.id)
             .single();
 
-          clearPreviousLocation();
           if (deliveryProfile?.status === 'approved') {
             navigate('/delivery-dashboard', { replace: true });
           } else if (deliveryProfile?.status === 'rejected') {
@@ -199,10 +214,9 @@ const AuthCallback = () => {
         }
 
         // Customer landing
-        clearPreviousLocation();
         const isBypassed = isWaitlistBypassedUser(profile, activeUser?.email);
-        const customerNext = isBypassed && nextParam === '/waitlist' ? '/chat' : nextParam;
-        const customerLanding = (WAITLIST_MODE && !isBypassed) ? '/waitlist' : (customerNext || '/chat');
+        const customerNext = isBypassed && resolvedTarget === '/waitlist' ? '/shop' : resolvedTarget;
+        const customerLanding = (WAITLIST_MODE && !isBypassed) ? '/waitlist' : (customerNext || '/shop');
         navigate(customerLanding, { replace: true });
       } catch (error) {
         console.error('Auth callback exception:', error);

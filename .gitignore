@@ -14,6 +14,7 @@ dist-ssr
 
 # Editor directories and files
 .env
+artifacts/backend-release-20261016/
 .vscode/*
 !.vscode/extensions.json
 .idea

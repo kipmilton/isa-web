@@ -20,7 +20,7 @@ export const NAIROBI_HOTSPOT_COUNTIES = [
 ];
 
 /** Threshold in KES above which an order is classified as Countrywide (routed to DHL Express) */
-export const COUNTRYWIDE_DELIVERY_FEE_THRESHOLD = 1500;
+export const COUNTRYWIDE_DELIVERY_FEE_THRESHOLD = 2000;
 
 export interface CarrierDetails {
   partner: CourierPartner;
@@ -31,33 +31,15 @@ export interface CarrierDetails {
   isCountrywide: boolean;
 }
 
-export function determineCourierPartner(fee: number, destinationCounty?: string, destinationAddress?: string): CarrierDetails {
-  const county = (destinationCounty || '').toLowerCase();
-  const address = (destinationAddress || '').toLowerCase();
-
-  const isNairobiArea = NAIROBI_HOTSPOT_COUNTIES.some(
-    (c) => county.includes(c.toLowerCase()) || address.includes(c.toLowerCase())
-  );
-
-  // If destination is clearly outside Nairobi region or fee exceeds threshold, route to DHL Express
-  if (!isNairobiArea || fee >= COUNTRYWIDE_DELIVERY_FEE_THRESHOLD) {
-    return {
-      partner: 'dhl',
-      name: 'DHL Express Countrywide',
-      tagline: 'Nationwide Express Parcel Delivery',
-      estimatedTime: '24 – 72 hours across Kenya',
-      badgeColor: 'bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-800',
-      isCountrywide: true,
-    };
-  }
-
-  return {
-    partner: 'little_cab',
-    name: 'LittleCab Motorcycle Courier',
-    tagline: 'Local On-Demand City Courier',
-    estimatedTime: 'Within 24 hours (Same-Day / Next-Day)',
-    badgeColor: 'bg-emerald-100 text-emerald-900 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-800',
-    isCountrywide: false,
+export function determineCourierPartner(_fee: number, _county?: string, _address?: string, provider: CourierPartner = 'little_cab'): CarrierDetails {
+  return provider === 'dhl' ? {
+    partner: 'dhl', name: 'DHL Countrywide', tagline: 'Countrywide parcel delivery',
+    estimatedTime: 'Arrival date confirmed after booking', isCountrywide: true,
+    badgeColor: 'bg-amber-100 text-amber-900 border-amber-300',
+  } : {
+    partner: 'little_cab', name: 'Little Cab', tagline: 'Local courier delivery',
+    estimatedTime: 'Up to 48 hours', isCountrywide: false,
+    badgeColor: 'bg-emerald-100 text-emerald-900 border-emerald-300',
   };
 }
 
@@ -87,136 +69,102 @@ export const DeliveryService = {
     cartRef?: string;
     orderId?: string;
   }): Promise<DeliveryEstimate | null> {
-    let fee = 200;
-    let estimateId = `est_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-    let etaMessage = 'Within 24 hours';
-    let currency = 'KES';
-
-    try {
-      const { data, error } = await supabase.functions.invoke('little-cab-estimate', {
-        body: {
-          vendorId: params.vendorId,
-          orderId: params.orderId,
-          cartRef: params.cartRef,
-          pickup: {
-            lat: params.pickup.lat,
-            lng: params.pickup.lng,
-            address: params.pickup.address || '',
-          },
-          dropoff: {
-            lat: params.dropoff.latitude,
-            lng: params.dropoff.longitude,
-            address: params.dropoff.address,
-          },
+    const { data, error } = await supabase.functions.invoke('little-cab-estimate', {
+      body: {
+        vendorId: params.vendorId,
+        orderId: params.orderId,
+        cartRef: params.cartRef,
+        pickup: {
+          lat: params.pickup.lat,
+          lng: params.pickup.lng,
+          address: params.pickup.address || '',
         },
-      });
+        dropoff: {
+          lat: params.dropoff.latitude,
+          lng: params.dropoff.longitude,
+          address: params.dropoff.address,
+        },
+      },
+    });
 
-      if (!error && data) {
-        if (data.fee !== undefined) fee = Number(data.fee);
-        if (data.estimateId) estimateId = data.estimateId;
-        if (data.etaMessage) etaMessage = data.etaMessage;
-        if (data.currency) currency = data.currency;
+    if (error || !data) {
+      let details = data as { error?: string; code?: string } | null;
+      const response = (error as { context?: Response } | null)?.context;
+      if (response && typeof response.clone === 'function') {
+        try { details = await response.clone().json(); } catch { /* Preserve the generic fallback for non-JSON errors. */ }
       }
-    } catch (invokeErr) {
-      console.warn('[delivery] edge function fallback:', invokeErr);
+      console.error('[delivery] estimate failed', { status: response?.status, code: details?.code });
+      throw new Error(details?.error || 'Unable to get delivery quote. Please try again.');
     }
+    if ((data as any)?.error) throw new Error((data as any).error);
 
-    const carrier = determineCourierPartner(fee, undefined, params.dropoff.address);
-
+    const fee = typeof data.fee === 'number' || (typeof data.fee === 'string' && data.fee.trim())
+      ? Number(data.fee) : NaN;
+    if (!data.estimateId || !Number.isFinite(fee) || fee < 0 || data.currency !== 'KES') {
+      throw new Error('The courier did not return a valid delivery price. Please request a new quote or contact support.');
+    }
     return {
-      estimateId,
+      estimateId: (data as any).estimateId,
       fee,
-      currency,
-      etaMessage: carrier.estimatedTime || etaMessage,
-      courierPartner: carrier.partner,
-      courierName: carrier.name,
-      isCountrywide: carrier.isCountrywide,
+      courierPartner: data.courierProvider,
+      courierProvider: data.courierProvider,
+      pricingPolicy: data.pricingPolicy,
+      currency: data.currency,
+      etaMessage: (data as any).etaMessage,
     };
   },
 
   /**
-   * Estimates delivery for a whole cart: one Little Cab / DHL trip per vendor.
-   * Returns the total fee plus each vendor's estimate id.
+   * Estimates delivery for a whole cart: one courier parcel per vendor.
+   * Returns the total fee plus each vendor's estimate id (stored server-side).
    */
   async estimateCart(params: {
     vendorIds: string[];
     dropoff: PickedLocation;
     cartRef?: string;
-  }): Promise<{ 
-    total: number; 
-    currency: string; 
-    perVendor: Record<string, DeliveryEstimate>;
-    courierPartner: CourierPartner;
-    courierName: string;
-    isCountrywide: boolean;
-    etaMessage: string;
-  }> {
+  }): Promise<{ total: number; currency: string; perVendor: Record<string, DeliveryEstimate>; courierPartner: CourierPartner; mixedCouriers: boolean }> {
     const perVendor: Record<string, DeliveryEstimate> = {};
     let total = 0;
     let currency = 'KES';
 
     const uniqueVendors = Array.from(new Set(params.vendorIds.filter(Boolean)));
-    const vendorList = uniqueVendors.length > 0 ? uniqueVendors : ['default-vendor'];
+    if (!uniqueVendors.length) throw new Error('The cart has no valid vendor pickup locations');
+    const vendorList = uniqueVendors;
 
     for (const vendorId of vendorList) {
-      let pickupLat = -1.286389; // Default Nairobi CBD coordinates
-      let pickupLng = 36.817223;
-      let pickupAddress = 'Nairobi CBD';
+      const pickup = vendorId === 'default-vendor' ? null : await DeliveryService.getVendorPickupLocation(vendorId);
+      if (pickup?.latitude == null || pickup?.longitude == null) throw new Error('A vendor must configure their pickup location before delivery can be quoted');
+      const pickupLat = Number(pickup.latitude);
+      const pickupLng = Number(pickup.longitude);
 
-      if (vendorId !== 'default-vendor') {
-        const pickup = await DeliveryService.getVendorPickupLocation(vendorId);
-        if (pickup?.latitude != null && pickup?.longitude != null) {
-          pickupLat = Number(pickup.latitude);
-          pickupLng = Number(pickup.longitude);
-          pickupAddress = pickup.address || 'Nairobi';
-        }
-      }
-
-      const estimate = await DeliveryService.getEstimate({
+      let estimate = await DeliveryService.getEstimate({
         vendorId: vendorId === 'default-vendor' ? '' : vendorId,
         pickup: {
           lat: pickupLat,
           lng: pickupLng,
-          address: pickupAddress,
+          address: pickup?.address || 'Nairobi',
         },
         dropoff: params.dropoff,
         cartRef: params.cartRef,
       });
 
-      if (estimate) {
-        perVendor[vendorId] = estimate;
-        total += estimate.fee;
-        currency = estimate.currency;
-      }
+      if (!estimate?.estimateId) throw new Error('Courier quote unavailable');
+
+      perVendor[vendorId] = estimate;
+      total += estimate.fee;
+      currency = estimate.currency;
     }
 
-    if (total === 0) total = 200;
-
-    const mainCarrier = determineCourierPartner(total, undefined, params.dropoff.address);
-
-    return { 
-      total, 
-      currency, 
-      perVendor,
-      courierPartner: mainCarrier.partner,
-      courierName: mainCarrier.name,
-      isCountrywide: mainCarrier.isCountrywide,
-      etaMessage: mainCarrier.estimatedTime
-    };
+    const couriers = new Set(Object.values(perVendor).map(e => e.courierPartner || 'little_cab'));
+    return { total, currency, perVendor, courierPartner: couriers.has('dhl') ? 'dhl' : 'little_cab', mixedCouriers: couriers.size > 1 };
   },
 
   /** Link stored estimates to an order once the order exists. */
   async attachEstimatesToOrder(estimateIds: string[], orderId: string): Promise<void> {
-    if (!estimateIds.length) return;
-    try {
-      const { error } = await supabase
-        .from('delivery_estimates')
-        .update({ order_id: orderId })
-        .in('id', estimateIds);
-      if (error) console.error('[delivery] attach estimates failed', error);
-    } catch (err) {
-      console.warn('[delivery] non-fatal attach estimates error:', err);
-    }
+    const { error } = await (supabase as any).rpc('link_order_delivery_estimates', {
+      p_order_id: orderId, p_estimate_ids: Array.from(new Set(estimateIds)),
+    });
+    if (error) throw error;
   },
 
   /** Acceptance is committed with a durable booking job on the server. */
