@@ -11,6 +11,7 @@ import VendorOrders from "./sections/VendorOrders";
 import VendorReviews from "./sections/VendorReviews";
 import VendorPayments from "./sections/VendorPayments";
 import VendorWallet from "./sections/VendorWallet";
+import ReturnOperations from "@/components/ReturnOperations";
 import VendorSubscriptionNew from "./VendorSubscriptionNew";
 import VendorProductImport from "./VendorProductImport";
 import VendorSettings from "./sections/VendorSettings";
@@ -245,6 +246,8 @@ const VendorDashboard = ({ user, onLogout }: VendorDashboardProps) => {
             <VendorCommentInbox vendorId={user.id} />
           </div>
         );
+      case "returns":
+        return <ReturnOperations vendor />;
       case "wallet":
         return (
           <div>

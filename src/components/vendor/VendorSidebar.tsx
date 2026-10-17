@@ -57,6 +57,7 @@ const VendorSidebar = ({
     { id: 'import', label: 'Import Products', icon: Upload },
     { id: 'reviews', label: 'Customer Reviews', icon: Star },
     { id: 'pickup', label: 'Pickup Location', icon: MapPin },
+    { id: 'returns', label: 'Returns', icon: Package },
     { id: 'wallet', label: 'Wallet', icon: Wallet },
     { id: 'support', label: 'Customer Support', icon: MessageCircle },
     { id: 'subscription', label: 'Subscription', icon: Crown },

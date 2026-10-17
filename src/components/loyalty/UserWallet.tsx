@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { useState, useEffect } from "react";
+import RefundWallet from "@/components/RefundWallet";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -220,6 +221,7 @@ const UserWallet = ({ user }: UserWalletProps) => {
 
   return (
     <div className="space-y-6">
+      <RefundWallet userId={user.id} />
       {/* Points Overview */}
       <Card className="bg-gradient-to-r from-orange-50 to-yellow-50 border-orange-200">
         <CardHeader>

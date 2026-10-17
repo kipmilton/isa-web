@@ -1,5 +1,6 @@
 // @ts-nocheck
 import React, { useState, useEffect } from 'react';
+import ReturnOperations from '@/components/ReturnOperations';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -200,6 +201,7 @@ const AdminReturns = () => {
 
   return (
     <div className="space-y-6">
+      <ReturnOperations />
       <div>
         <h1 className="text-3xl font-bold text-gray-900">Return Management</h1><Button variant="outline" onClick={fetchReturns}>Refresh returns and emails</Button><p className="text-sm">Recent return emails: {emailJobs.filter(j => j.status === "sent").length} sent; {emailJobs.filter(j => ["pending", "processing"].includes(j.status)).length} pending.</p>{emailError && <p role="alert">{emailError}</p>}{emailJobs.filter(j => ["failed", "unknown"].includes(j.status)).map(j => <p key={j.id} className="text-sm text-red-700">Return {j.return_id} ({j.event_status}): {j.error}. Check email logs before retrying.</p>)}
         <p className="text-gray-600 mt-2">Manage customer return requests</p>
@@ -372,7 +374,7 @@ const AdminReturns = () => {
                     View Details
                   </Button>
                   
-                  {returnItem.status === 'approved' && <Button size="sm" onClick={() => { setSelectedReturn(returnItem); setAdminNotes(''); setProcessAction('complete'); setShowProcessDialog(true); }}>Record resolution</Button>}
+                  {returnItem.status === 'approved' && <span className="text-sm">Confirm receipt in Returns and collections above.</span>}
                   {returnItem.status === 'pending' && (
                     <>
                       <Button
@@ -420,7 +422,7 @@ const AdminReturns = () => {
           </DialogHeader>
           <div className="space-y-4">
             <div>
-              <Label>Review / resolution notes (required)</Label><p className="text-sm text-muted-foreground">Arrange collection with the customer and vendor. Complete only after the refund, exchange or replacement is confirmed; include its reference. This button does not transfer money or book a rider.</p>
+              <Label>Review / resolution notes (required)</Label><p className="text-sm text-muted-foreground">Approval queues customer-to-vendor collection and credits refund returns to the cash wallet. Use Returns and collections above to confirm receipt after courier delivery.</p>
               <Textarea
                 value={adminNotes}
                 onChange={(e) => setAdminNotes(e.target.value)}

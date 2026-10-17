@@ -23,6 +23,7 @@ const AdminOrders = () => {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [paymentStatusFilter, setPaymentStatusFilter] = useState<string>("all");
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -36,6 +37,7 @@ const AdminOrders = () => {
   const fetchOrders = async () => {
     try {
       setLoading(true);
+      setFetchError(null);
       const { data, error } = await supabase
         .from('orders')
         .select(`
@@ -95,9 +97,11 @@ const AdminOrders = () => {
       setOrders(ordersWithVendors);
     } catch (error) {
       console.error('Error fetching orders:', error);
+      const message = error instanceof Error ? error.message : error?.message || 'Unknown database error';
+      setFetchError(message);
       toast({
         title: "Error",
-        description: "Failed to fetch orders",
+        description: `Failed to fetch orders: ${message}`,
         variant: "destructive"
       });
     } finally {
@@ -124,7 +128,13 @@ const AdminOrders = () => {
 
     if (paymentStatusFilter !== "all") {
       if (paymentStatusFilter === "incomplete") {
-        filtered = filtered.filter(order => order.payment_status !== 'completed');
+        filtered = filtered.filter(order => !['completed', 'paid'].includes(order.payment_status));
+      } else if (paymentStatusFilter === "completed") {
+        filtered = filtered.filter(order => ['completed', 'paid'].includes(order.payment_status));
+      } else if (paymentStatusFilter === "failed") {
+        filtered = filtered.filter(order => ['failed', 'cancelled', 'declined'].includes(order.payment_status) || order.status === 'failed');
+      } else if (paymentStatusFilter === "pending") {
+        filtered = filtered.filter(order => order.payment_status === 'pending' && order.status !== 'failed');
       } else {
         filtered = filtered.filter(order => order.payment_status === paymentStatusFilter);
       }
@@ -251,11 +261,25 @@ const AdminOrders = () => {
     );
   }
 
+  if (fetchError) {
+    return (
+      <Card role="alert">
+        <CardHeader><CardTitle>Orders could not be loaded</CardTitle></CardHeader>
+        <CardContent className="space-y-4">
+          <p>The database request failed. Order totals are unavailable.</p>
+          <p className="text-sm text-destructive">{fetchError}</p>
+          <Button onClick={fetchOrders}>Retry loading orders</Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-foreground">Order Management</h1>
         <p className="text-muted-foreground mt-2">View and manage all platform orders (vendors only see paid orders)</p>
+        <Button variant="outline" className="mt-3" onClick={fetchOrders}>Refresh orders</Button>
       </div>
 
       {/* Summary Cards */}

@@ -74,56 +74,10 @@ const VendorWallet = ({ vendorId }: VendorWalletProps) => {
       if (!user || user.id !== vendorId) return;
     } catch { return; }
 
-    const { data: orders, error } = await supabase
-      .from('orders')
-      .select(`*, order_items(*, products!inner(vendor_id, category, subcategory, commission_percentage))`)
-      .eq('order_items.products.vendor_id', vendorId)
-      .in('payment_status', ['completed', 'paid']);
-
-    if (error) {
-      setBalance({ available: 0, pending: 0, lifetime: 0 });
-      return;
-    }
-
-    let available = 0;
-    let pending = 0;
-    let lifetime = 0;
-
-    for (const order of orders || []) {
-      const items = (order.order_items || []).filter((it: any) => it.products?.vendor_id === vendorId);
-      for (const it of items) {
-        const itemTotal = it.total_price || ((it.unit_price || 0) * (it.quantity || 1));
-        const rate = it.products?.commission_percentage != null 
-          ? Number(it.products.commission_percentage) 
-          : CommissionService.getCategoryCommissionRate(it.products?.category, it.products?.subcategory);
-        const net = itemTotal * (1 - (rate / 100));
-
-        if (order.status === 'completed') {
-          available += net;
-          lifetime += net;
-        } else {
-          pending += net;
-        }
-      }
-    }
-
-    const { data: paid } = await supabase
-      .from('withdrawals')
-      .select('amount, status')
-      .eq('vendor_id', vendorId)
-      .in('status', ['completed', 'pending', 'approved']);
-
-    const paidOut = (paid || [])
-      .filter((w: any) => w.status === 'completed')
-      .reduce((s: number, w: any) => s + Number(w.amount), 0);
-    const reserved = (paid || [])
-      .filter((w: any) => w.status !== 'completed')
-      .reduce((s: number, w: any) => s + Number(w.amount), 0);
-
-    available = Math.max(0, available - paidOut - reserved);
-
-    setBalance({ available, pending, lifetime });
-    setReservedAmount(reserved);
+    const {data,error} = await (supabase as any).rpc('vendor_return_wallet_summary');
+    if(error) { setBalance({available:0,pending:0,lifetime:0}); toast({title:'Wallet unavailable',description:error.message,variant:'destructive'}); return; }
+    setBalance({available:Number(data.available),pending:Number(data.pending),lifetime:Number(data.lifetime)});
+    setReservedAmount(Number(data.reserved));
   };
 
 
