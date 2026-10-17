@@ -1,0 +1,11 @@
+{
+  "at": "2026-10-17T13:20:24.162Z",
+  "policies": [
+    {
+      "policyname": "Admins can update orders",
+      "cmd": "UPDATE",
+      "qual": "COALESCE(is_admin_actor(auth.uid()), false)",
+      "with_check": "COALESCE(is_admin_actor(auth.uid()), false)"
+    }
+  ]
+}

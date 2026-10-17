@@ -1,0 +1,11 @@
+{
+  "mode": "inspect",
+  "http": 200,
+  "result": {
+    "dispatchEnabled": true,
+    "liveConfirmed": true,
+    "vehicle": "PARCELS",
+    "liveBookingsFrom": "2026-10-15T13:23:26.376Z",
+    "configured": true
+  }
+}

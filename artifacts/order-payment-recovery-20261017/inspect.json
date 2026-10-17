@@ -1,0 +1,189 @@
+{
+  "at": "2026-10-17T13:19:42.034Z",
+  "orders": [
+    {
+      "id": "dcb2ee54-bfd3-4914-a57d-87f78a1514e2",
+      "order_number": "OR2610170001",
+      "status": "pending",
+      "payment_status": "completed",
+      "total_amount": "1352.00",
+      "transaction_id": "aeb24786-b235-4c9b-bbbc-3ff68e18a46f",
+      "reference_id": "1da25f30-a178-46c5-b944-d9c619ae6f3f",
+      "transaction_status": "success",
+      "verified": false,
+      "vendor_items": 1,
+      "fulfillments": 0,
+      "vendor_state": null,
+      "notifications": null
+    },
+    {
+      "id": "541043e1-c6b8-4760-8700-d4a7657e4db5",
+      "order_number": "OR2610170002",
+      "status": "pending",
+      "payment_status": "pending",
+      "total_amount": "1082.80",
+      "transaction_id": "51b30322-3b78-4fd9-99d4-453a330f6748",
+      "reference_id": "24bfbc61-dd46-4932-87aa-d9c6f3e04e75",
+      "transaction_status": "pending",
+      "verified": false,
+      "vendor_items": 1,
+      "fulfillments": 0,
+      "vendor_state": null,
+      "notifications": null
+    },
+    {
+      "id": "45dae639-2ac9-4616-9023-05a7c5e6964c",
+      "order_number": "OR2610170003",
+      "status": "pending",
+      "payment_status": "completed",
+      "total_amount": "1077.00",
+      "transaction_id": "5d7ad9e8-8459-468c-b4ff-b3b9e216b923",
+      "reference_id": "99240053-fcff-497e-b7a0-d9c6877c26ce",
+      "transaction_status": "success",
+      "verified": false,
+      "vendor_items": 1,
+      "fulfillments": 0,
+      "vendor_state": null,
+      "notifications": null
+    },
+    {
+      "id": "60c7351a-700c-489f-8e44-40f7a6a9aa79",
+      "order_number": "OR2610170004",
+      "status": "pending",
+      "payment_status": "completed",
+      "total_amount": "2860.00",
+      "transaction_id": "1f892030-85f4-4f77-a99c-19a5af2e029b",
+      "reference_id": "a6035940-188e-4093-9fb3-d9c62ebff673",
+      "transaction_status": "success",
+      "verified": false,
+      "vendor_items": 1,
+      "fulfillments": 0,
+      "vendor_state": null,
+      "notifications": null
+    },
+    {
+      "id": "e569945b-8597-44b3-a44b-a7a4fadaafeb",
+      "order_number": "OR2610170005",
+      "status": "pending",
+      "payment_status": "pending",
+      "total_amount": "2860.00",
+      "transaction_id": "d68a0c3f-f0a0-493e-8a1e-6d07137ddd32",
+      "reference_id": "d876e3a3-8d90-420f-93fd-d9c6d5861a19",
+      "transaction_status": "pending",
+      "verified": false,
+      "vendor_items": 1,
+      "fulfillments": 0,
+      "vendor_state": null,
+      "notifications": null
+    },
+    {
+      "id": "303473e0-cced-46c9-b86c-e7cdabe98cd7",
+      "order_number": "OR2610170006",
+      "status": "pending",
+      "payment_status": "pending",
+      "total_amount": "2663.40",
+      "transaction_id": "ec89c267-c872-48aa-8bc9-2528abf0ece4",
+      "reference_id": "218e0f13-5791-4231-a2dc-d9c67fdad9d5",
+      "transaction_status": "pending",
+      "verified": false,
+      "vendor_items": 1,
+      "fulfillments": 0,
+      "vendor_state": null,
+      "notifications": null
+    },
+    {
+      "id": "092688d7-731e-4eeb-b2f8-5d39b78b656e",
+      "order_number": "OR2610170007",
+      "status": "pending",
+      "payment_status": "completed",
+      "total_amount": "2530.00",
+      "transaction_id": "8fcd6dbf-7558-4e2b-897b-ba5a69acad1b",
+      "reference_id": "20a8357c-5c4f-48ff-9f7b-d9c6a3db2a9a",
+      "transaction_status": "success",
+      "verified": false,
+      "vendor_items": 1,
+      "fulfillments": 0,
+      "vendor_state": null,
+      "notifications": null
+    },
+    {
+      "id": "43386811-93e0-4f84-bc6a-fa9d860559f0",
+      "order_number": "OR2610170008",
+      "status": "pending",
+      "payment_status": "failed",
+      "total_amount": "2860.00",
+      "transaction_id": "0be4b4b0-c57c-422b-99c2-232048ff5e66",
+      "reference_id": "741a1623-2c12-4dd0-a87a-d9c668654329",
+      "transaction_status": "failed",
+      "verified": false,
+      "vendor_items": 1,
+      "fulfillments": 0,
+      "vendor_state": null,
+      "notifications": null
+    }
+  ],
+  "functions": [
+    {
+      "proname": "confirm_delivery_payment",
+      "definition": "CREATE OR REPLACE FUNCTION public.confirm_delivery_payment(p_order_id uuid, p_transaction_id uuid)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\nDECLARE o orders; t transactions;\nBEGIN\n SELECT * INTO o FROM orders WHERE id=p_order_id FOR UPDATE;\n SELECT * INTO t FROM transactions WHERE id=p_transaction_id;\n IF o.id IS NULL OR t.id IS NULL OR t.order_id IS DISTINCT FROM o.id OR t.status IS DISTINCT FROM 'success' OR t.amount IS NULL OR o.total_amount IS NULL\n   OR abs(t.amount-o.total_amount)>=0.01 OR upper(COALESCE(t.currency,''))<>upper(COALESCE(o.currency,'KES'))\n THEN RAISE EXCEPTION 'Verified matching payment required'; END IF;\n INSERT INTO delivery_payment_confirmations(order_id,transaction_id) VALUES(o.id,t.id) ON CONFLICT DO NOTHING;\n INSERT INTO vendor_fulfillments(order_id,vendor_id,customer_id)\n SELECT DISTINCT o.id,i.vendor_id,o.user_id FROM order_items i WHERE i.order_id=o.id AND i.vendor_id IS NOT NULL ON CONFLICT DO NOTHING;\nEND $function$\n"
+    },
+    {
+      "proname": "invoke_delivery_automation",
+      "definition": "CREATE OR REPLACE FUNCTION public.invoke_delivery_automation(p_function text)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\nDECLARE project_url text; secret text;\nBEGIN\n IF p_function NOT IN ('little-cab-worker','little-cab-sync') THEN RAISE EXCEPTION 'Invalid worker'; END IF;\n SELECT decrypted_secret INTO project_url FROM vault.decrypted_secrets WHERE name='delivery_project_url' LIMIT 1;\n SELECT decrypted_secret INTO secret FROM vault.decrypted_secrets WHERE name='little_cab_sync_secret' LIMIT 1;\n IF project_url IS NULL OR secret IS NULL THEN RETURN; END IF;\n PERFORM net.http_post(url:=rtrim(project_url,'/')||'/functions/v1/'||p_function,\n   headers:=jsonb_build_object('Content-Type','application/json','x-sync-secret',secret),body:='{}'::jsonb,timeout_milliseconds:=140000);\nEND $function$\n"
+    },
+    {
+      "proname": "vendor_orders_safe",
+      "definition": "CREATE OR REPLACE FUNCTION public.vendor_orders_safe()\n RETURNS jsonb\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\n SELECT COALESCE(jsonb_agg(rowdata ORDER BY created_at DESC),'[]'::jsonb) FROM (\n SELECT o.created_at,jsonb_build_object('id',o.id,'order_number',o.order_number,'created_at',o.created_at,\n 'status',COALESCE(f.parcel_status,o.status),'booking_state',COALESCE(f.booking_state,'verification_pending'),\n 'is_gift',o.is_gift,'fulfillment_method',o.fulfillment_method,'currency',o.currency,\n 'total_amount',(SELECT sum(i.total_price) FROM order_items i WHERE i.order_id=o.id AND i.vendor_id=auth.uid()),\n 'items',(SELECT COALESCE(jsonb_agg(jsonb_build_object('id',i.id,'product_id',i.product_id,'vendor_id',i.vendor_id,\n 'product_name',i.product_name,'product_sku',i.product_sku,'product_image',i.product_image,'quantity',i.quantity,\n 'unit_price',i.unit_price,'total_price',i.total_price,'selected_attributes',to_jsonb(i)->'selected_attributes','products',(SELECT jsonb_build_object('vendor_id',p.vendor_id,'category',p.category,'subcategory',p.subcategory,'commission_percentage',p.commission_percentage) FROM products p WHERE p.id=i.product_id))),'[]'::jsonb)\n FROM order_items i WHERE i.order_id=o.id AND i.vendor_id=auth.uid())) rowdata\n FROM orders o LEFT JOIN vendor_fulfillments f ON f.order_id=o.id AND f.vendor_id=auth.uid()\n WHERE auth.uid() IS NOT NULL AND o.payment_status IN ('completed','paid') AND EXISTS(SELECT 1 FROM order_items i WHERE i.order_id=o.id AND i.vendor_id=auth.uid())) q;\n$function$\n"
+    }
+  ],
+  "constraints": [
+    {
+      "table_name": "orders",
+      "definition": "CHECK (((delivery_rating >= 1) AND (delivery_rating <= 5)))"
+    },
+    {
+      "table_name": "orders",
+      "definition": "CHECK ((delivery_type = ANY (ARRAY['pickup'::text, 'delivery'::text])))"
+    },
+    {
+      "table_name": "orders",
+      "definition": "CHECK ((fulfillment_method = ANY (ARRAY['pickup'::text, 'delivery'::text])))"
+    },
+    {
+      "table_name": "orders",
+      "definition": "CHECK (((payment_method IS NULL) OR (payment_method = ANY (ARRAY['pesapal'::text, 'mpesa'::text, 'pay_after_pickup'::text, 'pay_after_delivery'::text]))))"
+    },
+    {
+      "table_name": "orders",
+      "definition": "CHECK ((payment_status = ANY (ARRAY['pending'::text, 'processing'::text, 'paid'::text, 'completed'::text, 'failed'::text])))"
+    },
+    {
+      "table_name": "orders",
+      "definition": "CHECK (((product_rating >= 1) AND (product_rating <= 5)))"
+    },
+    {
+      "table_name": "orders",
+      "definition": "CHECK ((status = ANY (ARRAY['pending'::text, 'paid'::text, 'confirmed'::text, 'processing'::text, 'shipped'::text, 'out_for_delivery'::text, 'delivered'::text, 'cancelled'::text, 'refunded'::text, 'awaiting_vendor_acceptance'::text, 'vendor_rejected'::text, 'preparing'::text, 'ready_for_pickup'::text, 'dispatched'::text, 'driver_assigned'::text, 'in_transit'::text, 'delivery_failed'::text, 'delivery_cancelled'::text])))"
+    },
+    {
+      "table_name": "payments",
+      "definition": "CHECK ((currency = ANY (ARRAY['KES'::text, 'USD'::text, 'EUR'::text, 'GBP'::text, 'TZS'::text, 'UGX'::text])))"
+    },
+    {
+      "table_name": "payments",
+      "definition": "CHECK ((payment_method = ANY (ARRAY['pesapal'::text, 'paypal'::text, 'stripe'::text, 'apple_pay'::text, 'google_pay'::text, 'bank_transfer'::text, 'cash_on_delivery'::text, 'cash_on_pickup'::text, 'mpesa'::text])))"
+    },
+    {
+      "table_name": "transactions",
+      "definition": "CHECK (((payment_channel IS NULL) OR (payment_channel = ANY (ARRAY['M-Pesa'::text, 'Card'::text, 'Airtel Money'::text, 'Bank'::text, 'PayPal'::text]))))"
+    },
+    {
+      "table_name": "transactions",
+      "definition": "CHECK ((provider = ANY (ARRAY['Pesapal'::text, 'PesaPal'::text, 'PayPal'::text, 'M-Pesa'::text, 'Airtel'::text])))"
+    },
+    {
+      "table_name": "transactions",
+      "definition": "CHECK ((status = ANY (ARRAY['pending'::text, 'success'::text, 'failed'::text])))"
+    }
+  ]
+}

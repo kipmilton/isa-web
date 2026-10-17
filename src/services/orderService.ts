@@ -224,9 +224,10 @@ export class OrderService {
       .update(updateData)
       .eq('id', orderId)
       .select('user_id, order_number')
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
+    if (!data) throw new Error('No order was updated. Your account may not have permission to update this order, or the order no longer exists.');
 
     // Add status history record
     await supabase

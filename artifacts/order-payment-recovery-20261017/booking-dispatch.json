@@ -1,0 +1,8 @@
+{
+  "mode": "dispatch",
+  "http": 200,
+  "result": {
+    "ok": true,
+    "processed": 0
+  }
+}

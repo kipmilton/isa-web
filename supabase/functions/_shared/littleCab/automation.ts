@@ -44,7 +44,7 @@ export async function processBooking(job:any, testRoute?: { pickupLat:number; pi
       order.delivery_location_address='MyPlug UAT drop-off'; order.customer_phone=kenyaPhone(testRoute.phone);
     }
     if(!coordinates(pickup.latitude,pickup.longitude) || !coordinates(order.delivery_location_lat,order.delivery_location_lng)) throw new Error('Valid pickup and delivery coordinates required');
-    const vendor=check(await adminDb.from('profiles').select('brand_name,first_name,last_name,phone_number').eq('id',job.vendor_id).single());
+    const vendor=check(await adminDb.from('profiles').select('brand_name,first_name,last_name,phone_number,email,avatar_url').eq('id',job.vendor_id).single());
     const customer=check(await adminDb.from('profiles').select('first_name,last_name,phone_number').eq('id',order.user_id).single());
     const items=check(await adminDb.from('order_items').select('quantity,product_name').eq('order_id',job.order_id).eq('vendor_id',job.vendor_id));
     const corporateId=Deno.env.get('LITTLE_CAB_CORPORATE_ID'),vehicleType=Deno.env.get('LITTLE_CAB_VEHICLE_TYPE'),secret=Deno.env.get('LITTLE_CAB_WEBHOOK_SECRET');
@@ -52,7 +52,8 @@ export async function processBooking(job:any, testRoute?: { pickupLat:number; pi
     const customerName=[customer.first_name,customer.last_name].filter(Boolean).join(' ') || 'Customer';
     const callback=Deno.env.get('SUPABASE_URL')+'/functions/v1/little-cab-webhook?secret='+encodeURIComponent(secret);
     const payload={type:'CORPORATE',driver:Deno.env.get('LITTLE_CAB_DRIVER_EMAIL') || '',
-      rider:{mobileNumber:pickupPhone(pickup.contact_phone,vendor.phone_number),name:pickup.contact_name || vendor.brand_name || 'MyPlug Vendor',email:'',picture:''},skipDrivers:[],
+      rider:{mobileNumber:pickupPhone(pickup.contact_phone,vendor.phone_number),name:pickup.contact_name || vendor.brand_name || 'MyPlug Vendor',
+        email:vendor.email || 'support@myplug.co.ke',picture:vendor.avatar_url?.startsWith('https://') ? vendor.avatar_url : 'https://www.myplug.co.ke/myplug-logo.png'},skipDrivers:[],
       vehicle:{type:vehicleType,details:{itemCarried:items.map((i:any)=>i.quantity+'x '+i.product_name).join(', ').slice(0,500),size:String(items.reduce((n:number,i:any)=>n+i.quantity,0)),recipientName:customerName,
       recipientMobile:kenyaPhone(order.customer_phone || customer.phone_number),recipientAddress:order.delivery_location_address || order.shipping_address?.street || '',contactPerson:customerName,
       deliveryNotes:['MyPlug '+order.order_number,order.notes,order.is_gift?'Gift packaging requested':''].filter(Boolean).join(' | ').slice(0,1000),typeOfAddress:'Home'}},

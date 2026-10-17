@@ -160,7 +160,7 @@ const AdminOrders = () => {
       console.error('Error updating order status:', error);
       toast({
         title: "Error",
-        description: "Failed to update order status",
+        description: error?.message || "Failed to update order status",
         variant: "destructive"
       });
     }

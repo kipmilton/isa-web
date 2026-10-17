@@ -1,4 +1,6 @@
 import { getPesapalTransactionStatus } from '../../myplug-pay/providers/pesapal.ts';
+import { settleVerifiedOrder } from './settlement.ts';
+import { matchesPesapalAmount } from './paymentAmount.ts';
 
 // Only a server-to-server provider response can unlock fulfillment.
 export async function reconcilePayment(db: any, transaction: any) {
@@ -14,8 +16,8 @@ export async function reconcilePayment(db: any, transaction: any) {
       expected = result.data;
     }
     if (raw.amount == null || !Number.isFinite(Number(raw.amount)) ||
-        Math.abs(Number(raw.amount) - Number(expected.total_amount)) >= 0.01 ||
-        Math.abs(Number(raw.amount) - Number(transaction.amount)) >= 0.01 ||
+        !matchesPesapalAmount(raw.amount, expected.total_amount, raw.currency) ||
+        !matchesPesapalAmount(raw.amount, transaction.amount, raw.currency) ||
         !raw.currency || String(raw.currency).toUpperCase() !== String(expected.currency).toUpperCase() ||
         String(raw.currency).toUpperCase() !== String(transaction.currency).toUpperCase()) {
       throw new Error('Payment amount or currency mismatch');
@@ -30,5 +32,6 @@ export async function reconcilePayment(db: any, transaction: any) {
       p_order_id: transaction.order_id, p_transaction_id: transaction.id });
     if (confirmed.error) throw confirmed.error;
   }
+  await settleVerifiedOrder(db, result.data);
   return result.data;
 }

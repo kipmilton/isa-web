@@ -58,6 +58,7 @@ test('installed app initiation and status retain legacy responses; only web orde
 
 function website(settle = async () => {}) {
   return load('supabase/functions/myplug-pay/websiteCheckout.ts', {
+    '../_shared/littleCab/paymentAmount.ts': load('supabase/functions/_shared/littleCab/paymentAmount.ts'),
     './checkoutValidation.ts': load('supabase/functions/myplug-pay/checkoutValidation.ts'),
     './providers/pesapal.ts': {}, '../_shared/littleCab/settlement.ts': { settleVerifiedOrder: settle },
     './websiteCallback.ts': load('supabase/functions/myplug-pay/websiteCallback.ts'),
@@ -65,9 +66,20 @@ function website(settle = async () => {}) {
   });
 }
 
+test('KES whole-shilling round-up covers the order; underpayments and other discrepancies are rejected', () => {
+  const { matchesPesapalAmount: matches } = load('supabase/functions/_shared/littleCab/paymentAmount.ts');
+  assert.equal(matches(1083, 1082.8, 'KES'), true);
+  assert.equal(matches(1082.8, 1082.8, 'KES'), true);
+  for (const [paid, due, currency] of [[1082,1082.8,'KES'], [1084,1082.8,'KES'],
+    [1083,1082.8,'USD'], [1083,1082,'KES'], [1083,1082.2,'USD'], [null,1082.8,'KES'], [0,0,'KES']]) {
+    assert.equal(matches(paid, due, currency), false);
+  }
+});
+
 test('localhost checkout reaches the provider and saves its browser return URL', async () => {
   let stored, providerCalls = 0;
   const api = load('supabase/functions/myplug-pay/websiteCheckout.ts', {
+    '../_shared/littleCab/paymentAmount.ts': load('supabase/functions/_shared/littleCab/paymentAmount.ts'),
     './checkoutValidation.ts': load('supabase/functions/myplug-pay/checkoutValidation.ts'),
     './websiteCallback.ts': load('supabase/functions/myplug-pay/websiteCallback.ts'),
     './middleware.ts': { rateLimit: () => ({ allowed: true }) },

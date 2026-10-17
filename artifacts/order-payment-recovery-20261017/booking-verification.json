@@ -1,0 +1,61 @@
+{
+  "order": [
+    {
+      "id": "541043e1-c6b8-4760-8700-d4a7657e4db5",
+      "status": "paid",
+      "payment_status": "completed",
+      "fulfillment_method": "delivery",
+      "delivery_location_lat": "-1.20421891",
+      "delivery_location_lng": "36.89899417"
+    }
+  ],
+  "fulfillment": [
+    {
+      "order_id": "541043e1-c6b8-4760-8700-d4a7657e4db5",
+      "vendor_id": "20808452-b2e3-4207-b6f5-071255156172",
+      "customer_id": "c08da19f-8a2c-4ba2-bf7e-baf6e2a5715c",
+      "acceptance": "accepted",
+      "booking_state": "booked",
+      "parcel_status": "driver_assigned",
+      "accepted_at": "2026-10-17T13:45:59.731Z",
+      "attempts": 1,
+      "next_attempt_at": "2026-10-17T13:25:16.041Z",
+      "lease_until": "2026-10-17T13:50:02.149Z",
+      "attempt_id": "8f9b55c5-1424-4320-af2f-d3b10664b2ff",
+      "last_error": null,
+      "updated_at": "2026-10-17T13:46:18.518Z"
+    }
+  ],
+  "delivery": [
+    {
+      "id": "41c35adf-82c7-4c71-9a25-836a2c41d5f1",
+      "status": "driver_assigned",
+      "little_cab_trip_id": "9952C478-2348-46CB-A83B-D9F9DD25E07D-2026-10",
+      "driver_name": "Evanson Ndungu Kimani",
+      "driver_phone": "254717504178",
+      "tracking_url": null,
+      "created_at": "2026-10-17T13:46:18.437Z"
+    }
+  ],
+  "events": [],
+  "quote": [
+    {
+      "id": "4e5dabec-3395-4839-b275-a627a237046d",
+      "vendor_id": "20808452-b2e3-4207-b6f5-071255156172",
+      "courier_provider": "little_cab",
+      "fee_kes": "265",
+      "pickup_lat": "-1.2128531",
+      "pickup_lng": "36.8405207",
+      "dropoff_lat": "-1.2042189062644935",
+      "dropoff_lng": "36.89899417132839"
+    }
+  ],
+  "pickup": [
+    {
+      "latitude": "-1.2128531",
+      "longitude": "36.8405207",
+      "is_active": true,
+      "is_primary": true
+    }
+  ]
+}

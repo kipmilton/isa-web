@@ -126,6 +126,11 @@ async function reconcileTransactionStatus(params: {
     (existingTx as any).order_id ||
     ((existingTx.metadata as Record<string, unknown> | null)?.order_id as string | undefined) ||
     null;
+  // App and website orders share the same trusted fulfillment gate. Repeated
+  // success callbacks must also repair missing confirmation/settlement records.
+  if (derivedOrderId) {
+    return reconcileWebsiteCheckout(supabase, { ...existingTx, order_id: derivedOrderId }, params);
+  }
   const normalizedPaymentMethod = isPesapalProvider((existingTx as any).provider)
     ? 'pesapal'
     : String((existingTx as any).provider || '').toLowerCase();
@@ -424,7 +429,7 @@ async function handleStatus(_req: Request, transactionId: string): Promise<Respo
 
   let currentData = data;
 
-  if (data.provider === 'Pesapal' && data.status === 'pending' && data.reference_id) {
+  if (isPesapalProvider(data.provider) && ['pending', 'success'].includes(data.status) && data.reference_id) {
     try {
       const remoteStatus = await getPesapalTransactionStatus(data.reference_id);
       currentData = await reconcileTransactionStatus({
@@ -519,7 +524,7 @@ async function handleWebhook(req: Request): Promise<Response> {
   } catch (syncError) {
     console.error('Webhook sync failed:', syncError);
     const message = syncError instanceof Error ? syncError.message : '';
-    if (message.includes('Payment amount mismatch') || message.includes('Payment currency mismatch')) {
+    if (message.includes('Payment amount mismatch') || message.includes('Payment currency mismatch') || message.includes('Payment amount or currency mismatch')) {
       return corsResponse(JSON.stringify({ error: message }), { status: 409 });
     }
     return corsResponse(JSON.stringify({ error: 'Webhook sync failed' }), { status: 500 });

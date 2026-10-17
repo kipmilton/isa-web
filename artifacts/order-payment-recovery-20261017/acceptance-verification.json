@@ -1,0 +1,10 @@
+{
+  "mode": "verify",
+  "passed": true,
+  "hash": "9d31dc86a15d7ed9f8f0a24ec5ab048360c5335702ed3b4ab62497d16e8ab6f5",
+  "acceptedWithMissingDeliveryDetails": true,
+  "preparingVisibleToVendor": true,
+  "adminAttentionVisible": true,
+  "idempotent": true,
+  "rolledBack": true
+}

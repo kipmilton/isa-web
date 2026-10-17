@@ -1,6 +1,7 @@
 import { validateCheckout } from './checkoutValidation.ts';
 import { initiateCardPayment } from './providers/pesapal.ts';
 import { settleVerifiedOrder } from '../_shared/littleCab/settlement.ts';
+import { matchesPesapalAmount } from '../_shared/littleCab/paymentAmount.ts';
 import { rateLimit } from './middleware.ts';
 import { resolveWebsiteCallback } from './websiteCallback.ts';
 
@@ -69,10 +70,12 @@ export async function reconcileWebsiteCheckout(db: any, transaction: any, verifi
     const order = await db.from('orders').select('total_amount,currency,user_id').eq('id', transaction.order_id).single();
     if (order.error) throw order.error;
     if (order.data.user_id !== transaction.user_id || raw.amount == null || !Number.isFinite(Number(raw.amount)) ||
-        Math.abs(Number(raw.amount) - Number(order.data.total_amount)) >= 0.01 ||
-        Math.abs(Number(raw.amount) - Number(transaction.amount)) >= 0.01 || !raw.currency ||
+        !matchesPesapalAmount(raw.amount, order.data.total_amount, raw.currency) ||
+        !matchesPesapalAmount(raw.amount, transaction.amount, raw.currency) || !raw.currency ||
         String(raw.currency).toUpperCase() !== String(order.data.currency).toUpperCase() ||
-        String(raw.currency).toUpperCase() !== String(transaction.currency).toUpperCase()) throw Error('Payment amount or currency mismatch');
+        String(raw.currency).toUpperCase() !== String(transaction.currency).toUpperCase()) {
+      throw Error(`Payment amount or currency mismatch: order ${order.data.total_amount} ${order.data.currency}, transaction ${transaction.amount} ${transaction.currency}, provider ${raw.amount ?? 'missing'} ${raw.currency || 'missing'}`);
+    }
   }
   const paymentChannel = normalizePesapalMethod(verified.paymentChannel);
   const updated = await db.from('transactions').update({ status: verified.status, payment_channel: paymentChannel,

@@ -70,17 +70,19 @@ test('payment reconciliation rejects mismatched identity and amount before writi
  for(const raw of [{merchant_reference:'another',amount:200,currency:'KES'},{merchant_reference:'tx-1',amount:1,currency:'KES'},{merchant_reference:'tx-1',amount:200,currency:'USD'}]){
   let writes=0;
   const db={from:()=>({select:()=>({eq:()=>({single:async()=>({data:{total_amount:200,currency:'KES'}})})}),update:()=>{writes++;throw Error('unexpected write');}})};
-  const p=load('supabase/functions/_shared/littleCab/payment.ts',{'../../myplug-pay/providers/pesapal.ts':{getPesapalTransactionStatus:async()=>({status:'success',raw})}});
+  const p=load('supabase/functions/_shared/littleCab/payment.ts',{'./paymentAmount.ts':load('supabase/functions/_shared/littleCab/paymentAmount.ts'),'./settlement.ts':{settleVerifiedOrder:async()=>{}},'../../myplug-pay/providers/pesapal.ts':{getPesapalTransactionStatus:async()=>({status:'success',raw})}});
   await assert.rejects(p.reconcilePayment(db,tx));assert.equal(writes,0);
  }
 });
-test('verified polling initializes fulfillment and propagates initialization failure for retry',async()=>{
+test('verified polling confirms before settlement and propagates initialization failure for retry',async()=>{
+ let settlements=0;
  const tx={id:'tx-1',reference_id:'provider-1',order_id:'order-1',amount:200,currency:'KES',status:'pending'};
- const p=load('supabase/functions/_shared/littleCab/payment.ts',{'../../myplug-pay/providers/pesapal.ts':{getPesapalTransactionStatus:async()=>({status:'success',raw:{merchant_reference:'tx-1',amount:200,currency:'KES'}})}});
+ const p=load('supabase/functions/_shared/littleCab/payment.ts',{'./paymentAmount.ts':load('supabase/functions/_shared/littleCab/paymentAmount.ts'),'./settlement.ts':{settleVerifiedOrder:async()=>{assert.equal(confirmations,1);settlements++;}},'../../myplug-pay/providers/pesapal.ts':{getPesapalTransactionStatus:async()=>({status:'success',raw:{merchant_reference:'tx-1',amount:200,currency:'KES'}})}});
  let confirmations=0;let fail=false;
  const db={from:()=>({select:()=>({eq:()=>({single:async()=>({data:{total_amount:200,currency:'KES'}})})}),update:()=>({eq:()=>({select:()=>({single:async()=>({data:{...tx,status:'success'}})})})})}),rpc:async(name,args)=>{assert.equal(name,'confirm_delivery_payment');assert.equal(args.p_order_id,tx.order_id);confirmations++;return {error:fail?Error('retry'):null};}};
  assert.equal((await p.reconcilePayment(db,tx)).status,'success');assert.equal(confirmations,1);
- fail=true;await assert.rejects(p.reconcilePayment(db,tx),/retry/);
+ assert.equal(settlements,1);
+ fail=true;await assert.rejects(p.reconcilePayment(db,tx),/retry/);assert.equal(settlements,1);
 });
 
 test('booking response loss requires review; pre-submission auth failure is retryable',async()=>{
@@ -93,9 +95,10 @@ test('booking response loss requires review; pre-submission auth failure is retr
     then:(resolve,reject)=>Promise.resolve({data:patch?(updates.push(patch),[patch]):fixtures[table]}).then(resolve,reject)};
    return q;
   }};
-  const api=load('supabase/functions/_shared/littleCab/automation.ts',{'./client.ts':{adminDb:db,getLittleCabToken:async()=>{if(authFails)throw Error('auth unavailable');return 'token';},callLittleCab:async()=>{posts++;throw Error('lost response');}},'./contracts.ts':c},{Deno:{env:{get:key=>key==='LITTLE_CAB_LIVE_BOOKINGS_FROM'?'2026-10-15T00:00:00Z':key==='LITTLE_CAB_VEHICLE_TYPE'?'TESTING':'configured'}}});
+  const api=load('supabase/functions/_shared/littleCab/automation.ts',{'./client.ts':{adminDb:db,getLittleCabToken:async()=>{if(authFails)throw Error('auth unavailable');return 'token';},callLittleCab:async(options)=>{assert.match(options.body.rider.email,/^[^@\s]+@[^@\s]+\.[^@\s]+$/);assert.equal(new URL(options.body.rider.picture).protocol,'https:');posts++;throw Error('lost response');}},'./contracts.ts':c},{Deno:{env:{get:key=>key==='LITTLE_CAB_LIVE_BOOKINGS_FROM'?'2026-10-15T00:00:00Z':key==='LITTLE_CAB_VEHICLE_TYPE'?'TESTING':'configured'}}});
   await api.processBooking({order_id:'o',vendor_id:'v',attempt_id:'a',attempts:1});
   assert.equal(posts,authFails?0:1);assert.equal(updates.at(-1).booking_state,authFails?'queued':'needs_review');
+  assert.ok(updates.every(patch=>!('acceptance' in patch)), 'Courier failure must not undo vendor acceptance');
  }
 });
 
@@ -117,7 +120,7 @@ test('pickup contacts accept country-code-free mobiles and fall back to a valid 
 });
 
 test('PesaPal payment method variants normalize to database-supported channels',()=>{
- const p=load('supabase/functions/myplug-pay/websiteCheckout.ts',{'./websiteCallback.ts':{},'./checkoutValidation.ts':{},'./providers/pesapal.ts':{},'../_shared/littleCab/settlement.ts':{},'./middleware.ts':{}});
+ const p=load('supabase/functions/myplug-pay/websiteCheckout.ts',{'../_shared/littleCab/paymentAmount.ts':load('supabase/functions/_shared/littleCab/paymentAmount.ts'),'./websiteCallback.ts':{},'./checkoutValidation.ts':{},'./providers/pesapal.ts':{},'../_shared/littleCab/settlement.ts':{},'./middleware.ts':{}});
  for(const value of ['Mpesa','MPESA','M-Pesa'])assert.equal(p.normalizePesapalMethod(value),'M-Pesa');
  assert.equal(p.normalizePesapalMethod('AIRTELMONEY'),'Airtel Money');assert.equal(p.normalizePesapalMethod('Visa'),'Card');assert.equal(p.normalizePesapalMethod('unknown'),null);
 });
