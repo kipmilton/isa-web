@@ -265,12 +265,17 @@ const VendorOrderDetail = () => {
           {['awaiting_vendor_acceptance', 'processing', 'paid'].includes(order.status) && (
             <div className="pt-4">
               <Button 
+                disabled={true}
+                title="Order acceptance is temporarily paused until testing resumes on Monday"
                 onClick={handleAcceptOrder} 
-                className="w-full bg-green-600 hover:bg-green-700"
+                className="w-full bg-green-600 hover:bg-green-700 opacity-60 cursor-not-allowed"
               >
                 <CheckCircle className="w-4 h-4 mr-2" />
                 Accept & Start Packaging
               </Button>
+              <p className="text-xs text-center text-amber-700 mt-2">
+                Order acceptance is temporarily paused for testing and will resume on Monday.
+              </p>
             </div>
           )}
 
@@ -319,7 +324,7 @@ const VendorOrderDetail = () => {
             <Button variant="outline" onClick={() => setConfirmAcceptOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={confirmAcceptAndPackage} className="bg-green-600 hover:bg-green-700">
+            <Button disabled={true} onClick={confirmAcceptAndPackage} className="bg-green-600 hover:bg-green-700">
               <CheckCircle className="w-4 h-4 mr-2" />
               Confirm & Accept Order
             </Button>

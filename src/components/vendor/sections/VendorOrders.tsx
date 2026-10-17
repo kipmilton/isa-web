@@ -11,7 +11,7 @@ import { DeliveryService } from "@/services/deliveryService";
 import { OrderService } from "@/services/orderService";
 import { OrderWithDetails } from "@/types/order";
 import { format } from "date-fns";
-import { Package, Truck, Eye, Download, Search, CheckCircle, MapPin } from "lucide-react";
+import { Package, Truck, Eye, Download, Search, CheckCircle, MapPin, AlertCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
@@ -239,6 +239,11 @@ const VendorOrders = ({ vendorId }: VendorOrdersProps) => {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Orders Management</h1>
+
+      <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 flex items-center gap-2">
+        <AlertCircle className="w-4 h-4 flex-shrink-0" />
+        <span>Order acceptance is temporarily paused for testing and will resume on Monday.</span>
+      </div>
       
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
@@ -371,8 +376,9 @@ const VendorOrders = ({ vendorId }: VendorOrdersProps) => {
                             <>
                               <Button
                                 size="sm"
-                                className="bg-green-600 hover:bg-green-700"
-                                disabled={dispatchingId === order.id}
+                                className="bg-green-600 hover:bg-green-700 opacity-60 cursor-not-allowed"
+                                disabled={true}
+                                title="Order acceptance is temporarily paused until testing resumes on Monday"
                                 onClick={() => acceptForPreparation(order.id)}
                               >
                                 <CheckCircle className="w-3 h-3 mr-1" />
@@ -428,7 +434,7 @@ const VendorOrders = ({ vendorId }: VendorOrdersProps) => {
             <Button variant="outline" onClick={() => setConfirmAcceptOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={confirmAcceptAndPackage} className="bg-green-600 hover:bg-green-700">
+            <Button disabled={true} onClick={confirmAcceptAndPackage} className="bg-green-600 hover:bg-green-700">
               <CheckCircle className="w-4 h-4 mr-2" />
               Confirm & Accept Order
             </Button>
