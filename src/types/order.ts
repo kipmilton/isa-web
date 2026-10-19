@@ -27,9 +27,13 @@ export interface Order {
   currency?: string;
   customer_email: string;
   customer_phone?: string;
+  recipient_name?: string;
+  customer_name?: string;
+  delivery_instructions?: string;
+  packaging_instructions?: string;
   fulfillment_method: string;
   pickup_phone?: string;
-  pickup_location?: string;
+  pickup_location?: string | { address?: string; latitude?: number; longitude?: number };
   shipping_address?: any;
   billing_address?: any;
   notes?: string;

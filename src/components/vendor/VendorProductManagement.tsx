@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { customerProductPrice } from "@/lib/productPricing";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -482,6 +483,8 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState<ProductFormData>(INITIAL_FORM_STATE);
+  const [priceIncludesVat, setPriceIncludesVat] = useState(true);
+  const sellingPrice = customerProductPrice(Math.max(0, Number(formData.price) || 0), priceIncludesVat);
   const [productAttributes, setProductAttributes] = useState<Omit<ProductAttribute, 'id' | 'product_id' | 'created_at' | 'updated_at'>[]>([]);
   const [productImages, setProductImages] = useState<Omit<ProductImage, 'id' | 'product_id' | 'created_at' | 'updated_at'>[]>([]);
   const [tagInput, setTagInput] = useState("");
@@ -546,18 +549,19 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
 
   useEffect(() => {
     const calculateCommission = async () => {
-      if (mainCategory && formData.price > 0) {
+      if (mainCategory && sellingPrice > 0) {
         const categoryPath = CommissionService.buildCategoryPath(mainCategory, subCategory, subSubCategory);
-        const commission = await CommissionService.getCommissionInfo(user.id, categoryPath, formData.price);
+        const commission = await CommissionService.getCommissionInfo(user.id, categoryPath, sellingPrice);
         setCommissionInfo(commission);
       } else {
         setCommissionInfo(null);
       }
     };
     calculateCommission();
-  }, [mainCategory, subCategory, subSubCategory, formData.price, user.id]);
+  }, [mainCategory, subCategory, subSubCategory, sellingPrice, user.id]);
 
   const resetForm = () => {
+    setPriceIncludesVat(true);
     setFormData(INITIAL_FORM_STATE);
     setTagInput("");
     setMainCategory("");
@@ -571,6 +575,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
   };
 
   const handleEdit = (product: Product) => {
+    setPriceIncludesVat(true);
     setEditingProduct(product);
     setCurrentStep(0);
 
@@ -869,7 +874,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
         return false;
       }
     } else if (stepIndex === 3) {
-      if (!formData.price || formData.price <= 0) {
+      if (!sellingPrice || sellingPrice <= 0) {
         toast({
           title: "Valid Price Required",
           description: "Please enter a valid selling price.",
@@ -941,7 +946,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
         description: formData.description?.trim() || "",
         brand: formData.brand?.trim() || "",
         brand_level: formData.brand_level || "entry",
-        price: parseFloat(formData.price.toString()),
+        price: parseFloat(sellingPrice.toString()),
         original_price: formData.original_price ? parseFloat(formData.original_price.toString()) : null,
         stock_quantity: parseInt(formData.stock_quantity.toString()) || 0,
         sku: generatedSku,
@@ -1084,8 +1089,8 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
     return matchesSearch && matchesCategory && matchesStatus;
   });
 
-  const discountPercent = (formData.original_price && formData.original_price > formData.price && formData.price > 0)
-    ? Math.round(((formData.original_price - formData.price) / formData.original_price) * 100)
+  const discountPercent = (formData.original_price && formData.original_price > sellingPrice && sellingPrice > 0)
+    ? Math.round(((formData.original_price - sellingPrice) / formData.original_price) * 100)
     : 0;
 
   // Step-by-Step Modern UI Renderer
@@ -1580,6 +1585,12 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                       className="pl-11 bg-slate-50/50 dark:bg-slate-800/50"
                     />
                   </div>
+                  <label className="mt-2 flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300">
+                    <input type="checkbox" checked={priceIncludesVat} onChange={e => setPriceIncludesVat(e.target.checked)} />
+                    This price includes VAT
+                  </label>
+                  {!priceIncludesVat && <p className="text-xs text-slate-600 dark:text-slate-300">Customer price including 16% VAT: KSh {sellingPrice.toLocaleString()}. Rounded to the nearest shilling.</p>}
+
                 </div>
 
                 <div className="space-y-1.5">
@@ -1609,7 +1620,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
               </div>
 
               {/* Real-time Earnings Breakdown Card */}
-              {mainCategory && formData.price > 0 && commissionInfo ? (
+              {mainCategory && sellingPrice > 0 && commissionInfo ? (
                 <div className="border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 rounded-xl p-4 space-y-2">
                   <div className="text-xs font-semibold text-slate-900 dark:text-white uppercase tracking-wider">
                     Earnings Breakdown
@@ -1617,7 +1628,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm pt-1">
                     <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg p-3">
                       <span className="text-[11px] text-slate-500 block">Selling Price</span>
-                      <span className="font-bold text-slate-900 dark:text-white">Ksh {formData.price.toLocaleString()}</span>
+                      <span className="font-bold text-slate-900 dark:text-white">Ksh {sellingPrice.toLocaleString()}</span>
                     </div>
                     <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg p-3">
                       <span className="text-[11px] text-slate-500 block">Commission ({commissionInfo.rate}%)</span>
@@ -1858,7 +1869,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                 <div className="flex justify-between py-2.5">
                   <span className="text-slate-500">Selling Price</span>
                   <div className="text-right">
-                    <span className="font-bold text-slate-900 dark:text-white">Ksh {formData.price.toLocaleString()}</span>
+                    <span className="font-bold text-slate-900 dark:text-white">Ksh {sellingPrice.toLocaleString()}</span>
                     {discountPercent > 0 && (
                       <span className="text-xs text-orange-600 ml-1.5 font-medium">({discountPercent}% off)</span>
                     )}
@@ -1867,7 +1878,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                 <div className="flex justify-between py-2.5">
                   <span className="text-slate-500">Estimated Payout</span>
                   <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                    Ksh {formatMoneyValue(commissionInfo?.vendor_earnings || formData.price)}
+                    Ksh {formatMoneyValue(commissionInfo?.vendor_earnings || sellingPrice)}
                   </span>
                 </div>
                 <div className="flex justify-between py-2.5">

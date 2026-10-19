@@ -2,7 +2,17 @@ export function providerStatus(payload: any): string | null {
   const raw = payload?.tripStatus ?? payload?.status?.tripStatus ?? payload?.data?.tripStatus ?? (typeof payload?.status === 'string' ? payload.status : null);
   const key = String(raw || '').trim().toUpperCase().replace(/[ -]/g, '_');
   const states: Record<string,string> = { ACCEPTED:'driver_assigned', ASSIGNED:'driver_assigned', DRIVER_ASSIGNED:'driver_assigned', EN_ROUTE:'driver_en_route', ARRIVED:'driver_arrived', PICKUP_COMPLETE:'picked_up', PICKED_UP:'picked_up', STARTED:'in_transit', ONGOING:'in_transit', IN_TRANSIT:'in_transit', COMPLETED:'delivered', ENDED:'delivered', DELIVERED:'delivered', CANCELLED:'cancelled', CANCELED:'cancelled', FAILED:'delivery_failed' };
-  return states[key] || null;
+  return key === 'PARTIAL_DELIVERY' ? 'in_transit' : states[key] || null;
+}
+export function normalizeCourierPayload(payload: any): any {
+  const driver = payload?.driver ?? payload?.Driver;
+  const car = payload?.car ?? payload?.Car;
+  return { ...payload,
+    ...(driver && typeof driver === 'object' && !Array.isArray(driver) ? { driver: { ...driver,
+      name: driver.name || driver.Name, mobile: driver.mobile || driver.phone || driver.Phone || driver.mobileNumber,
+      picture: driver.picture || driver.Picture, rating: driver.rating || driver.Rating } } : {}),
+    ...(car && typeof car === 'object' && !Array.isArray(car) ? { car: { ...car, plate: car.plate || car.registration || car.reg } } : {}),
+  };
 }
 export function coordinates(lat: unknown,lng: unknown): boolean {
   return lat !== null && lat !== undefined && lat !== '' && lng !== null && lng !== undefined && lng !== '' && Number.isFinite(Number(lat)) && Number.isFinite(Number(lng)) && Math.abs(Number(lat))<=90 && Math.abs(Number(lng))<=180;

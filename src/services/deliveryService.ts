@@ -173,15 +173,24 @@ export const DeliveryService = {
     const { data, error } = await supabase.functions.invoke('little-cab-book', {
       body: { orderId, action },
     });
-    if (error) throw error;
+    if (error) {
+      let message = error.message;
+      try {
+        const response = (error as any).context;
+        const details = await response?.clone().json();
+        if (typeof details?.error === 'string') message = details.error;
+      } catch { /* Preserve the original network/auth error. */ }
+      throw new Error(message);
+    }
     if ((data as any)?.error) throw new Error((data as any).error);
+    if (action === 'accept' && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('myplug:vendor-order-accepted', { detail: { orderId } }));
     return data as { ok: boolean; bookingState: string };
   },
 
   async getDeliveriesForOrder(orderId: string): Promise<Delivery[]> {
     const { data, error } = await supabase
       .from('deliveries')
-      .select('*')
+      .select('id,order_id,vendor_id,customer_id,status,little_cab_trip_id,driver_name,driver_phone,vehicle_reg,tracking_url,pickup_lat,pickup_lng,pickup_address,dropoff_lat,dropoff_lng,dropoff_address,fee_kes,created_at,updated_at,completed_at,courier_provider,courier_reference')
       .eq('order_id', orderId)
       .order('created_at', { ascending: true });
 

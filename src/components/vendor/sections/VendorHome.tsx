@@ -1,4 +1,7 @@
 // @ts-nocheck
+import { useVendorOrders } from "@/hooks/useVendorOrders";
+import { vendorOrderMetrics } from "@/lib/vendorOrderMetrics";
+import { VendorRecentOrders } from "@/components/vendor/VendorOrderAlerts";
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DollarSign, Package, ShoppingCart, Star, Eye, TrendingUp } from "lucide-react";
@@ -17,102 +20,32 @@ type TimeFilter = 'today' | 'week' | 'month' | 'all';
 
 const VendorHome = ({ vendorId }: VendorHomeProps) => {
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('all');
-  const [stats, setStats] = useState({
+  const [profileStats, setStats] = useState({
     totalSales: 0,
     pendingOrders: 0,
     productsSold: 0,
-    productClicks: 0,
+    productClicks: null as number | null,
+    performance: null as number | null,
     avgRating: 0,
   });
 
+  const vendorOrders = useVendorOrders(vendorId);
+  const [statsError, setStatsError] = useState('');
   useEffect(() => {
-    fetchStats();
-  }, [vendorId, timeFilter]);
+    let active = true;
+    void (async () => {
+      try {
+        const { data: products, error } = await supabase.from('products').select('rating,review_count').eq('vendor_id',vendorId);
+        if (error) throw error;
+        const reviews = (products || []).reduce((n,p) => n + Number(p.review_count || 0),0);
+        const avgRating = reviews ? (products || []).reduce((n,p) => n + Number(p.rating || 0)*Number(p.review_count || 0),0)/reviews : 0;
+        if (active) { setStats({...vendorOrderMetrics(vendorOrders.orders,timeFilter),avgRating,productClicks:null});setStatsError(''); }
+      } catch { if(active) setStatsError('Dashboard data could not be refreshed. Please retry.'); }
+    })();
+    return () => { active = false; };
+  }, [vendorId, vendorOrders.data, timeFilter]);
 
-  const getDateFilter = () => {
-    const now = new Date();
-    switch (timeFilter) {
-      case 'today':
-        return new Date(now.setHours(0, 0, 0, 0)).toISOString();
-      case 'week':
-        const weekAgo = new Date(now.setDate(now.getDate() - 7));
-        return weekAgo.toISOString();
-      case 'month':
-        const monthAgo = new Date(now.setMonth(now.getMonth() - 1));
-        return monthAgo.toISOString();
-      default:
-        return null;
-    }
-  };
-
-  const fetchStats = async () => {
-    try {
-      const dateFilter = getDateFilter();
-      
-      // Base query for orders
-      let ordersQuery = supabase
-        .from('orders')
-        .select(`
-          *,
-          order_items!inner (
-            quantity,
-            total_price,
-            products!inner (vendor_id)
-          )
-        `)
-        .eq('order_items.products.vendor_id', vendorId)
-        .in('payment_status', ['completed', 'paid']);
-
-      if (dateFilter) {
-        ordersQuery = ordersQuery.gte('created_at', dateFilter);
-      }
-
-      const { data: orders } = await ordersQuery;
-
-      // Fetch products for ratings and clicks
-      const { data: products } = await supabase
-        .from('products')
-        .select('rating, review_count')
-        .eq('vendor_id', vendorId);
-
-      // Calculate stats
-      const totalSales = orders?.reduce((sum, order) => {
-        const vendorItems = order.order_items.filter(
-          (item: any) => item.products.vendor_id === vendorId
-        );
-        return sum + vendorItems.reduce((itemSum: number, item: any) => itemSum + (item.total_price || 0), 0);
-      }, 0) || 0;
-
-      const pendingOrders = orders?.filter(order => order.status === 'pending')?.length || 0;
-      
-      const productsSold = orders?.reduce((sum, order) => {
-        const vendorItems = order.order_items.filter(
-          (item: any) => item.products.vendor_id === vendorId
-        );
-        return sum + vendorItems.reduce((itemSum: number, item: any) => itemSum + (item.quantity || 0), 0);
-      }, 0) || 0;
-
-      // Calculate average rating
-      const productsWithRatings = products?.filter(p => p.rating && p.rating > 0) || [];
-      const avgRating = productsWithRatings.length > 0 
-        ? productsWithRatings.reduce((sum, p) => sum + p.rating, 0) / productsWithRatings.length 
-        : 0;
-
-      // Simulate product clicks (in a real app, you'd track this)
-      const productClicks = products?.reduce((sum, p) => sum + (p.review_count || 0) * 10, 0) || 0;
-
-      setStats({
-        totalSales,
-        pendingOrders,
-        productsSold,
-        productClicks,
-        avgRating,
-      });
-    } catch (error) {
-      console.error('Error fetching stats:', error);
-    }
-  };
-
+  const stats = {...profileStats,...vendorOrderMetrics(vendorOrders.orders,timeFilter)};
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-KE', {
       style: 'currency',
@@ -129,8 +62,13 @@ const VendorHome = ({ vendorId }: VendorHomeProps) => {
     { value: 'all', label: 'All Time' },
   ];
 
+  if (vendorOrders.isPending) return <p className="p-6">Loading dashboard…</p>;
+  if (vendorOrders.isError && !vendorOrders.data) return <p role="alert" className="p-6">Orders could not be loaded. <button onClick={() => void vendorOrders.refetch()}>Retry</button></p>;
   return (
     <div className="space-y-4 sm:space-y-6 p-4 sm:p-6 lg:p-8">
+      {(statsError || vendorOrders.isError) && <p role="alert">{statsError || 'Order data could not be refreshed.'}</p>}
+      <VendorRecentOrders vendorId={vendorId} />
+
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Dashboard Overview</h1>
@@ -215,7 +153,7 @@ const VendorHome = ({ vendorId }: VendorHomeProps) => {
               <div className="flex-1 min-w-0">
                 <p className="text-xs sm:text-sm text-purple-700 font-medium mb-1">Product Views</p>
                 <p className="text-xl sm:text-2xl lg:text-3xl font-bold text-purple-900">
-                  {stats.productClicks.toLocaleString()}
+                  {stats.productClicks == null ? 'Not tracked' : stats.productClicks.toLocaleString()}
                 </p>
               </div>
               <div className="ml-3 flex-shrink-0">
@@ -249,9 +187,9 @@ const VendorHome = ({ vendorId }: VendorHomeProps) => {
           <CardContent className="p-4 sm:p-6">
             <div className="flex items-center justify-between">
               <div className="flex-1 min-w-0">
-                <p className="text-xs sm:text-sm text-indigo-700 font-medium mb-1">Performance</p>
+                <p className="text-xs sm:text-sm text-indigo-700 font-medium mb-1">Completed orders</p>
                 <p className="text-xl sm:text-2xl lg:text-3xl font-bold text-indigo-900">
-                  {stats.pendingOrders === 0 ? '100%' : '85%'}
+                  {stats.performance == null ? '—' : stats.performance + '%'}
                 </p>
               </div>
               <div className="ml-3 flex-shrink-0">

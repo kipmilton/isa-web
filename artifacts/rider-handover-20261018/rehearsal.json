@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "hash": "b5d27316c5e8e778942d4e70a4eda3964c3a21fa88d8e51780a168bcd928e1fa",
+  "codesPrivate": true,
+  "vendorPickupOnly": true,
+  "customerConfirmationRequired": true,
+  "multiParcelCompletion": true,
+  "latestCodeAfterConfirmation": true,
+  "staleCodeReplayDenied": true,
+  "riderEmailsDeduplicated": true,
+  "historicalEmailSuppressed": true,
+  "pausePreserved": true,
+  "rolledBack": true
+}

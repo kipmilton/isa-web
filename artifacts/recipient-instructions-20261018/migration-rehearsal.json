@@ -1,0 +1,13 @@
+{
+  "mode": "rehearse",
+  "passed": true,
+  "hash": "c40f2172c5167b423fdade6bdd871eb0890889422a1e0701722449518f355b92",
+  "editedRecipientVisible": true,
+  "legacyNameFallback": true,
+  "packagingSeparated": true,
+  "privateFieldsExcluded": true,
+  "savedPickupVisible": true,
+  "vendorFeeZero": true,
+  "pausePreserved": true,
+  "rolledBack": true
+}

@@ -111,3 +111,6 @@ verify_jwt = false
 
 [functions.website-send-email]
 verify_jwt = false
+
+[functions.customer-rider-code]
+verify_jwt = false

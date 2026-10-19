@@ -1,4 +1,7 @@
+import VendorRiderStatus from '@/components/vendor/VendorRiderStatus';
 // @ts-nocheck
+import { useVendorOrders } from "@/hooks/useVendorOrders";
+import { useVendorAcceptance } from "@/hooks/useVendorAcceptance";
 import { useState, useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -29,10 +32,13 @@ const VendorOrders = ({ vendorId }: VendorOrdersProps) => {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [confirmAcceptOpen, setConfirmAcceptOpen] = useState(false);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
-  const [vendorPickupLocation, setVendorPickupLocation] = useState<{ county?: string; constituency?: string; ward?: string }>({});
+  const [vendorPickupLocation, setVendorPickupLocation] = useState<{ address?: string; county?: string; constituency?: string; ward?: string }>({});
   const [dispatchingId, setDispatchingId] = useState<string | null>(null);
   const [deliveryByOrder, setDeliveryByOrder] = useState<Record<string, any>>({});
+  const liveOrders = useVendorOrders(vendorId);
+  useEffect(() => { if (liveOrders.data) void fetchOrders(); }, [liveOrders.data]);
   const { toast } = useToast();
+  const acceptance = useVendorAcceptance();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -46,19 +52,8 @@ const VendorOrders = ({ vendorId }: VendorOrdersProps) => {
 
   const fetchVendorLocation = async () => {
     try {
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('county, constituency, ward')
-        .eq('id', vendorId)
-        .single();
-
-      if (profile) {
-        setVendorPickupLocation({
-          county: profile.county || undefined,
-          constituency: profile.constituency || undefined,
-          ward: profile.ward || undefined
-        });
-      }
+      const pickup = await DeliveryService.getVendorPickupLocation(vendorId);
+      if (pickup) setVendorPickupLocation(pickup);
     } catch (error) {
       console.error('Error fetching vendor location:', error);
     }
@@ -189,12 +184,11 @@ const VendorOrders = ({ vendorId }: VendorOrdersProps) => {
       paymentStatus: order.payment_status || 'paid',
       items,
       subtotal,
-      deliveryFee: order.shipping_amount || 0,
+      deliveryFee: 0,
       totalAmount: order.total_amount,
       packagingGuidelines: order.packaging_guidelines,
-      customerRequests: order.customer_additional_requests,
-      pickupLocation: vendorPickupLocation,
-      customerName: order.customer_email?.split('@')[0] || 'Customer'
+      pickupLocation: order.pickup_location || vendorPickupLocation,
+      customerName: order.recipient_name || order.customer_name || 'Customer'
     });
   };
 
@@ -238,11 +232,12 @@ const VendorOrders = ({ vendorId }: VendorOrdersProps) => {
 
   return (
     <div className="space-y-6">
+      <VendorRiderStatus />
       <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Orders Management</h1>
 
       <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 flex items-center gap-2">
         <AlertCircle className="w-4 h-4 flex-shrink-0" />
-        <span>Order acceptance is temporarily paused for testing and will resume on Monday.</span>
+        <span>{acceptance.reason}</span>
       </div>
       
       {/* Summary Cards */}
@@ -376,9 +371,9 @@ const VendorOrders = ({ vendorId }: VendorOrdersProps) => {
                             <>
                               <Button
                                 size="sm"
-                                className="bg-green-600 hover:bg-green-700 opacity-60 cursor-not-allowed"
-                                disabled={true}
-                                title="Order acceptance is temporarily paused until testing resumes on Monday"
+                                className="bg-green-600 hover:bg-green-700 disabled:opacity-60 disabled:cursor-not-allowed"
+                                disabled={!acceptance.canAccept || dispatchingId === order.id}
+                                title={acceptance.reason}
                                 onClick={() => acceptForPreparation(order.id)}
                               >
                                 <CheckCircle className="w-3 h-3 mr-1" />
@@ -422,7 +417,7 @@ const VendorOrders = ({ vendorId }: VendorOrdersProps) => {
                 <MapPin className="w-5 h-5 text-orange-600" />
                 <span className="font-semibold text-orange-800">Pickup Location</span>
               </div>
-              <p className="text-sm text-orange-700">{[vendorPickupLocation.county, vendorPickupLocation.constituency, vendorPickupLocation.ward].filter(Boolean).join(', ') || 'Location not set'}</p>
+              <p className="text-sm text-orange-700">{vendorPickupLocation.address || [vendorPickupLocation.county, vendorPickupLocation.constituency, vendorPickupLocation.ward].filter(Boolean).join(', ') || 'Location not set'}</p>
             </div>
             <p className="text-sm text-muted-foreground mt-4">
               By confirming, you agree that the delivery personnel will pick up the order from this location.
@@ -434,7 +429,7 @@ const VendorOrders = ({ vendorId }: VendorOrdersProps) => {
             <Button variant="outline" onClick={() => setConfirmAcceptOpen(false)}>
               Cancel
             </Button>
-            <Button disabled={true} onClick={confirmAcceptAndPackage} className="bg-green-600 hover:bg-green-700">
+            <Button disabled={!acceptance.canAccept} onClick={confirmAcceptAndPackage} className="bg-green-600 hover:bg-green-700">
               <CheckCircle className="w-4 h-4 mr-2" />
               Confirm & Accept Order
             </Button>

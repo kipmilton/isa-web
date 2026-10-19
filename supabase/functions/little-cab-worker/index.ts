@@ -19,6 +19,8 @@ Deno.serve(async req=>{
  const orderIds=(Deno.env.get('LITTLE_CAB_UAT_ORDER_IDS') || '').split(',').map(id=>id.trim()).filter(Boolean);
  if(testing && (!orderIds.length || orderIds.some(id=>! /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)))) return json({error:'Explicit test order IDs are required for UAT dispatch'},503);
  try {
+   const availability=check(await adminDb.rpc('vendor_acceptance_availability'));
+   if(!availability?.canAccept) return json({ok:true,processed:0,paused:availability?.paused,reason:availability?.reason});
    const routes=testing?JSON.parse(Deno.env.get('LITTLE_CAB_UAT_ROUTES') || '{}'):{};
    if(testing && payload.orderId && !orderIds.includes(payload.orderId)) return json({error:'Order is outside configured UAT scope'},403);
    const jobs=check(await adminDb.rpc('claim_delivery_job',{p_order_ids:payload.orderId?[payload.orderId]:testing?orderIds:null}));

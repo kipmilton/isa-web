@@ -51,6 +51,8 @@ interface OrderPdfData {
   paymentMethod?: string;
 }
 
+const escapeHtml = (value: unknown): string => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]!));
+
 const COMPANY_LOGO = '/myplug-logo.png';
 const COMPANY_NAME = 'MyPlug Technologies Limited';
 const COMPANY_EMAIL = 'support@myplug.co.ke';
@@ -69,7 +71,7 @@ const formatLocation = (location?: { county?: string; constituency?: string; war
   const parts = [location.county, location.constituency, location.ward].filter(Boolean);
   const locationStr = parts.join(', ');
   if (location.address) {
-    return `${location.address} (${locationStr})`;
+    return locationStr ? `${location.address} (${locationStr})` : location.address;
   }
   return locationStr || 'Not specified';
 };
@@ -145,14 +147,14 @@ export const generateVendorOrderPdf = (data: OrderPdfData): void => {
         ${data.customerName ? `
         <div class="info-row">
           <span class="info-label">Customer Name:</span>
-          <span class="info-value">${data.customerName}</span>
+          <span class="info-value">${escapeHtml(data.customerName)}</span>
         </div>
         ` : ''}
       </div>
 
       <div class="route-box">
         <div class="route-title">📍 Pickup Location (Your Store)</div>
-        <div style="font-size: 14px; font-weight: 500;">${pickupLocationStr}</div>
+        <div style="font-size: 14px; font-weight: 500;">${escapeHtml(pickupLocationStr)}</div>
         <p style="font-size: 12px; color: #666; margin-top: 5px;">Prepare items at this location for pickup by delivery partner</p>
       </div>
 
@@ -170,7 +172,7 @@ export const generateVendorOrderPdf = (data: OrderPdfData): void => {
           <tbody>
             ${data.items.map(item => `
             <tr>
-              <td>${item.name}${item.sku ? ` <br><small style="color:#666">SKU: ${item.sku}</small>` : ''}</td>
+              <td>${escapeHtml(item.name)}${item.sku ? ` <br><small style="color:#666">SKU: ${escapeHtml(item.sku)}</small>` : ''}</td>
               <td>${item.quantity}</td>
               <td>${formatCurrency(item.unitPrice)}</td>
               <td>${formatCurrency(item.total)}</td>
@@ -195,14 +197,14 @@ export const generateVendorOrderPdf = (data: OrderPdfData): void => {
       ${data.packagingGuidelines ? `
       <div class="highlight-box">
         <div class="highlight-title">📦 Packaging Guidelines</div>
-        <div>${data.packagingGuidelines}</div>
+        <div>${escapeHtml(data.packagingGuidelines)}</div>
       </div>
       ` : ''}
 
       ${data.customerRequests ? `
       <div class="highlight-box">
         <div class="highlight-title">📝 Special Requests</div>
-        <div>${data.customerRequests}</div>
+        <div>${escapeHtml(data.customerRequests)}</div>
       </div>
       ` : ''}
 

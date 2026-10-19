@@ -1,0 +1,9 @@
+{
+  "mode": "verify",
+  "passed": true,
+  "hash": "0e12cb2e264b218ae5c0b7d4dbf240e3e83ce2782e3abfc58626dfb4c0dd0f99",
+  "pausePreserved": true,
+  "pausedAcceptanceDenied": true,
+  "nairobiBoundariesPassed": 6,
+  "rolledBack": true
+}

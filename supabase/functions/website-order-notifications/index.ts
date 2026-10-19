@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
+import { overnightDeliveryNotice } from '../_shared/littleCab/deliveryHours.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -26,6 +27,7 @@ serve(async (req) => {
     if (orderError) throw orderError;
     if (requested?.status === 'paid' && !['paid', 'completed'].includes(savedOrder.payment_status)) throw new Error('Payment not confirmed');
     const newRow = { ...savedOrder, status: requested?.status || savedOrder.status };
+    const deliveryNotice = overnightDeliveryNotice(savedOrder.created_at);
     const { data: orderItems, error: itemsError } = await supabase.from('order_items').select('*').eq('order_id', newRow.id);
     if (itemsError) throw itemsError;
     const escape = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]!));
@@ -58,7 +60,7 @@ serve(async (req) => {
           ...opts.variables, customer_name: escape(opts.variables.first_name || 'Shopper'), vendor_name: escape(opts.variables.first_name || 'Vendor'),
           order_number: escape(newRow.order_number), order_date: escape(newRow.created_at),
           delivery_address: escape(newRow.delivery_location_address || newRow.shipping_address?.street || ''),
-          items_table_html: '<table>' + items.map((item: any) => `<tr><td>${escape(item.product_name)}</td><td>${item.quantity}</td><td>${money(item.total_price)}</td></tr>`).join('') + '</table>',
+          items_table_html: '<table>' + items.map((item: any) => `<tr><td>${escape(item.product_name)}</td><td>${item.quantity}</td><td>${money(item.total_price)}</td></tr>`).join('') + '</table>' + (!vendorMail && deliveryNotice ? `<p>${escape(deliveryNotice)}</p>` : ''),
           subtotal_amount: money(vendorMail ? total : newRow.subtotal), total_amount: money(vendorMail ? total : newRow.total_amount),
           delivery_fee: money(newRow.delivery_fee), tracking_url: 'https://www.myplug.co.ke/my-orders', orders_url: 'https://www.myplug.co.ke/vendor',
           dedup_key: opts.dedupKey,
@@ -136,7 +138,7 @@ serve(async (req) => {
       });
 
       await sendPushToUser({
-        userId: customerId, title: t.subject, body: t.push,
+        userId: customerId, title: t.subject, body: t.push + (event === 'paid' && deliveryNotice ? ` ${deliveryNotice}` : ''),
         data: { order_id: String(orderId), order_number: orderNumber, screen: 'order_details' },
         type: 'transactional', dedupKey: `${orderId}_${event}`,
       });

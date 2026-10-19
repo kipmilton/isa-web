@@ -1,3 +1,4 @@
+import DeliveryRiderTools from '@/components/admin/DeliveryRiderTools';
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -16,6 +17,7 @@ function Parcel({row,onSaved}:{row:any;onSaved:()=>void}) {
  const [editing,setEditing]=useState(false),[provider,setProvider]=useState(d?.courier_provider || row.estimate?.courier_provider || 'other');
  const [reference,setReference]=useState(d?.courier_reference || d?.little_cab_trip_id || ''),[link,setLink]=useState(d?.tracking_url || '');
  const [status,setStatus]=useState(d && statusOptions.includes(d.status)?d.status:'driver_assigned'),[note,setNote]=useState('');
+ const [startCode,setStartCode]=useState(''),[endCode,setEndCode]=useState(''),[driverName,setDriverName]=useState(d?.driver_name || ''),[driverPhone,setDriverPhone]=useState(d?.driver_phone || ''),[plate,setPlate]=useState(d?.vehicle_reg || '');
  const [reconciled,setReconciled]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const replacement=!!d && ['delivery_failed','cancelled'].includes(d.status);
  const needsReconciliation=f?.booking_state==='needs_review' || replacement;
@@ -24,7 +26,7 @@ function Parcel({row,onSaved}:{row:any;onSaved:()=>void}) {
   setBusy(true);setError('');
   try {
    if(link){const u=new URL(link);if(u.protocol!=='https:' || u.username || u.password)throw Error('Use an HTTPS tracking link without credentials.');}
-   const {error}=await (supabase as any).rpc('admin_delivery_record',{p_order_id:row.order_id,p_vendor_id:row.vendor_id,p_provider:provider,p_reference:reference,p_tracking_url:link,p_status:status,p_note:note,p_reconciled:reconciled});
+   const {error}=await (supabase as any).rpc('admin_delivery_record_codes',{p_order_id:row.order_id,p_vendor_id:row.vendor_id,p_provider:provider,p_reference:reference,p_tracking_url:link,p_status:status,p_note:note,p_reconciled:reconciled,p_start_code:startCode || null,p_end_code:endCode || null,p_driver_name:driverName || null,p_driver_phone:driverPhone || null,p_vehicle_reg:plate || null});
    if(error)throw error;setEditing(false);setNote('');onSaved();
   }catch(e:any){setError(e.message || 'Unable to save delivery');}finally{setBusy(false);}
  };
@@ -46,6 +48,7 @@ function Parcel({row,onSaved}:{row:any;onSaved:()=>void}) {
  <p className="text-sm">Assigned courier: {label(row.estimate?.courier_provider || d?.courier_provider)} - Booking attempts: {f?.attempts || 0}</p>
  {!row.estimate?.created_at && <p className="rounded bg-red-50 p-2 text-sm">Missing saved parcel quote. Reconcile the charged fee and delivery details before arranging a courier.</p>}
  {['paid','completed'].includes(row.payment_status) && !row.verified_payment && <p className="rounded bg-red-50 p-2">Payment marked paid but courier payment verification is missing. Follow up before booking.</p>}
+ {d?.id && <DeliveryRiderTools deliveryId={d.id} />}
  <details><summary className="cursor-pointer font-medium text-orange-700">Contacts, locations and parcel details</summary>
  <div className="grid gap-4 py-3 md:grid-cols-2"><section className="space-y-2"><h3 className="font-semibold">Customer / drop-off</h3><Contact value={row.customer}/><Location value={row.dropoff}/></section>
  <section className="space-y-2"><h3 className="font-semibold">Vendor / pickup</h3><Contact value={row.vendor}/><p>Pickup contact: {row.pickup?.contact_name} {row.pickup?.contact_phone}</p><Location value={row.pickup}/></section></div>
@@ -64,10 +67,12 @@ function Parcel({row,onSaved}:{row:any;onSaved:()=>void}) {
  <label>Courier booking / waybill reference<Input value={reference} onChange={e=>setReference(e.target.value)} maxLength={150} disabled={!!d && !replacement}/></label>
  <label>Customer tracking link (optional)<Input type="url" placeholder="https://…" value={link} onChange={e=>setLink(e.target.value)}/></label>
  <label>Delivery status<select className="block w-full rounded border p-2" value={status} onChange={e=>setStatus(e.target.value)}>{statusOptions.map(s=><option key={s} value={s}>{label(s)}</option>)}</select></label>
+ <div className="grid gap-3 md:grid-cols-2"><label>Rider name<Input value={driverName} maxLength={120} onChange={e=>setDriverName(e.target.value)}/></label><label>Rider phone<Input value={driverPhone} maxLength={30} onChange={e=>setDriverPhone(e.target.value)}/></label><label>Vehicle registration<Input value={plate} maxLength={30} onChange={e=>setPlate(e.target.value)}/></label>{provider==='little_cab'&&<><label>Pickup code<Input inputMode="numeric" value={startCode} maxLength={4} onChange={e=>setStartCode(e.target.value)} placeholder="From Little Cab"/></label><label>End code (optional)<Input inputMode="numeric" value={endCode} maxLength={4} onChange={e=>setEndCode(e.target.value)} placeholder="From Little Cab"/></label></>}</div>
  <label>Action notes<textarea className="block w-full rounded border p-2" value={note} maxLength={1000} onChange={e=>setNote(e.target.value)} placeholder="Courier contact, confirmed arrival estimate, and what you changed"/></label>
  {needsReconciliation && <label className="text-sm"><input type="checkbox" checked={reconciled} onChange={e=>setReconciled(e.target.checked)}/> I checked the previous attempt with the courier and reconciled any existing booking before arranging this delivery.</label>}
  {error && <p role="alert" className="text-red-700">{error}</p>}
  <Button onClick={save} disabled={busy || !reference.trim() || !note.trim() || (needsReconciliation && !reconciled)}>{busy?'Saving…':'Save delivery record'}</Button>
+ {!d && ['blocked','needs_review'].includes(f?.booking_state) && <Button variant="outline" disabled={busy || !note.trim() || (needsReconciliation && !reconciled)} onClick={async()=>{setBusy(true);setError('');try{const r=await (supabase as any).rpc('admin_retry_delivery_booking',{p_order_id:row.order_id,p_vendor_id:row.vendor_id,p_note:note,p_reconciled:reconciled});if(r.error)throw r.error;onSaved();}catch(e:any){setError(e.message || 'Retry failed');}finally{setBusy(false);}}}>Retry automatic booking</Button>}
  </div>}
  </article>;
 }

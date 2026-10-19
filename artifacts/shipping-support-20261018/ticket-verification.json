@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "hash": "4760a83fb02d658101df1e1a95e7be99a2afba3f178a8212dab9bbf8ee183cf3",
+  "customerTicketCreated": true,
+  "adminReceived": true,
+  "customerReadReply": true,
+  "otherCustomerDenied": true,
+  "customerDeliveryVisible": true,
+  "pausePreserved": true,
+  "rolledBack": true
+}

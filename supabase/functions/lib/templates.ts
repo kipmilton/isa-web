@@ -1,6 +1,8 @@
 // Email templates bundled directly as TypeScript modules to guarantee bundling on Supabase edge functions
 
 export const TEMPLATES: Record<string, string> = {
+  'vendor_rider_assigned': `<h2>Your rider is assigned</h2><p>Order {{ order_number }}</p><p>{{ rider_name }} | {{ rider_phone }} | {{ vehicle_reg }}</p><p>Give this pickup code to the rider when handing over the package:</p><p style="font-size:36px;font-weight:bold;letter-spacing:8px;color:#FF6A00">{{ start_code }}</p><p>View the latest rider details in your vendor orders.</p>`,
+  'customer_rider_on_way': `<h2>Your order is on its way</h2><p>Order {{ order_number }}</p><p>Rider: {{ rider_name }} | {{ rider_phone }} | {{ vehicle_reg }}</p><p>Your rider will call when they arrive. Check your items, then open My Orders or My Shipping and tap <strong>Get rider code</strong>.</p><p>Need help? Call 0782009417.</p>`,
   'base': `<div style="max-width:600px;margin:auto;font-family:Arial,sans-serif;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #eee;box-shadow:0 2px 8px rgba(0,0,0,0.05);">
 
   <!-- Header -->

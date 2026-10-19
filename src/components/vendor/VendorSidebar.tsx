@@ -1,3 +1,5 @@
+import { useVendorOrders } from "@/hooks/useVendorOrders";
+import { awaitingVendor } from "@/lib/vendorOrderMetrics";
 import { useState, useEffect } from "react";
 import { 
   Home, 
@@ -46,7 +48,8 @@ const VendorSidebar = ({
 }: VendorSidebarProps) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [settingsExpanded, setSettingsExpanded] = useState(false);
-  const [orderCount, setOrderCount] = useState<number>(0);
+  const { orders } = useVendorOrders(vendorId);
+  const orderCount = orders.filter(awaitingVendor).length;
 
   // Exact ordered list requested by user
   const menuItems = [
@@ -74,41 +77,6 @@ const VendorSidebar = ({
 
   const isSettingsActive = activeSection.startsWith('settings-');
   const isSettingsExpanded = settingsExpanded || isSettingsActive;
-
-  useEffect(() => {
-    if (!vendorId) return;
-
-    const fetchOrderCount = async () => {
-      try {
-        const { data, error } = await supabase
-          .from('orders')
-          .select(`
-            id,
-            status,
-            order_items!inner (
-              id,
-              products!inner (
-                vendor_id
-              )
-            )
-          `)
-          .eq('order_items.products.vendor_id', vendorId)
-          .in('payment_status', ['completed', 'paid'])
-          .not('status', 'in', '("delivered","cancelled","failed")');
-
-        if (!error && data) {
-          const uniqueOrders = new Set(data.map((o: any) => o.id));
-          setOrderCount(uniqueOrders.size);
-        }
-      } catch (err) {
-        console.error('Error fetching vendor order badge count:', err);
-      }
-    };
-
-    fetchOrderCount();
-    const interval = setInterval(fetchOrderCount, 30000);
-    return () => clearInterval(interval);
-  }, [vendorId]);
 
   const getGreeting = () => {
     const hour = new Date().getHours();

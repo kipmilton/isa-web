@@ -43,11 +43,16 @@ const AdminTickets = () => {
   const { toast } = useToast();
 
   useEffect(() => {
-    fetchTickets();
+    void fetchTickets();
+    const timer = setInterval(() => void fetchTickets(false), 15000);
+    const refresh = () => void fetchTickets(false);
+    window.addEventListener('focus', refresh);
+    const channel = supabase.channel('admin-support-tickets').on('postgres_changes', { event: '*', schema: 'public', table: 'support_tickets' }, refresh).subscribe();
+    return () => { clearInterval(timer); window.removeEventListener('focus', refresh); void supabase.removeChannel(channel); };
   }, []);
 
-  const fetchTickets = async () => {
-    setLoading(true);
+  const fetchTickets = async (showLoading = true) => {
+    if (showLoading) setLoading(true);
     try {
       const { data, error } = await supabase
         .from('support_tickets')
@@ -96,7 +101,7 @@ const AdminTickets = () => {
           responded_by: responderId,
           responded_at: new Date().toISOString()
         })
-        .eq('id', selectedTicket.id);
+        .eq('id', selectedTicket.id).select('id').single();
 
       if (error) throw error;
 
@@ -125,7 +130,7 @@ const AdminTickets = () => {
       const { error } = await supabase
         .from('support_tickets')
         .update({ status })
-        .eq('id', ticketId);
+        .eq('id', ticketId).select('id').single();
 
       if (error) throw error;
 

@@ -1,3 +1,4 @@
+import CustomerHandover from '@/components/delivery/CustomerHandover';
 import ReturnRequestPanel from '@/components/ReturnRequestPanel';
 import ReturnWindowAction from '@/components/ReturnWindowAction';
 // @ts-nocheck
@@ -70,6 +71,8 @@ const MyOrders = () => {
       fetchOrderReturns();
     }
   }, [user]);
+
+  useEffect(() => { const refresh = () => void fetchOrders(); window.addEventListener('myplug:delivery-updated', refresh); return () => window.removeEventListener('myplug:delivery-updated', refresh); }, [user?.id]);
 
   const fetchOrders = async () => {
     try {
@@ -336,6 +339,7 @@ const MyOrders = () => {
                     </div>
 
                     <DeliveryTracker orderId={order.id} />
+                    <CustomerHandover orderId={order.id} />
 
                     <div className="mt-4 pt-4 border-t">
                       <div className="flex flex-wrap gap-2">

@@ -1,4 +1,7 @@
 // @ts-nocheck
+import { accountRecipientName, validateRecipientName, courierInstructions } from "@/lib/orderRecipient";
+import { RecipientNameInput, PackagingInstructionsInput } from "@/components/checkout/OrderRecipientFields";
+import DeliveryHoursNotice from "@/components/checkout/DeliveryHoursNotice";
 import { rememberCheckoutCart } from "@/lib/checkoutCartSnapshot";
 import React, { useState, useEffect, useRef } from "react";
 import {
@@ -100,6 +103,8 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
   } | null>(null);
   const [locating, setLocating] = useState(false);
   const [customInstructions, setCustomInstructions] = useState("");
+  const [recipientName, setRecipientName] = useState(accountRecipientName(user));
+  const [packagingInstructions, setPackagingInstructions] = useState("");
   const [isGift, setIsGift] = useState(false);
   const [activeNotes, setActiveNotes] = useState<string[]>([]);
   const [paying, setPaying] = useState(false);
@@ -139,6 +144,8 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
       setQuery("");
       setSelectedLocation(null);
       setCustomInstructions("");
+      setRecipientName(accountRecipientName(user));
+      setPackagingInstructions("");
       setActiveNotes([]);
       setIsGift(false);
       setPaying(false);
@@ -386,20 +393,17 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
   const handleCreateAndPay = async () => {
     if (!selectedLocation || !user?.id || locating || paying) return;
+    try { validateRecipientName(recipientName); } catch (error) {
+      toast({ title: "Recipient name required", description: (error as Error).message, variant: "destructive" });
+      return;
+    }
     setPaying(true);
     if (orderId) {
       setShowPesaPal(true);
       return;
     }
 
-    const fullNotes = [
-      `Carrier: ${selectedLocation.carrier?.name || 'Courier'}`,
-      isGift ? "🎁 GIFT PACKAGING REQUESTED" : "",
-      ...activeNotes,
-      customInstructions.trim() ? `Instructions: ${customInstructions.trim()}` : "",
-    ]
-      .filter(Boolean)
-      .join(" | ");
+    const fullNotes = courierInstructions(activeNotes, customInstructions);
 
     const shippingAddress = {
       street: selectedLocation.label,
@@ -425,6 +429,9 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
         customer_email: user.email || "",
         customer_phone: user.phone_number || "",
         notes: fullNotes,
+        recipient_name: validateRecipientName(recipientName),
+        delivery_instructions: fullNotes,
+        packaging_instructions: packagingInstructions.trim(),
         payment_method: "pesapal",
         delivery_type: selectedLocation.carrier?.isCountrywide ? "countrywide_courier" : "delivery",
         delivery_location_lat: selectedLocation.latitude,
@@ -485,6 +492,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
       <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">
         <div className="relative w-full max-w-xl rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-7 shadow-2xl max-h-[92vh] overflow-y-auto text-slate-900 dark:text-white">
           
+          {step === "location" && <DeliveryHoursNotice />}
           {/* Close Header */}
           <button
             onClick={onClose}
@@ -538,6 +546,10 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
           {/* STEP 3: INSTRUCTIONS & GIFTING */}
           {step === "instructions" && (
             <InstructionsStep
+              recipientName={recipientName}
+              setRecipientName={setRecipientName}
+              packagingInstructions={packagingInstructions}
+              setPackagingInstructions={setPackagingInstructions}
               instructions={customInstructions}
               setInstructions={setCustomInstructions}
               isGift={isGift}
@@ -872,6 +884,7 @@ function ConfirmStep({
 }
 
 function InstructionsStep({
+  recipientName, setRecipientName, packagingInstructions, setPackagingInstructions,
   isGift,
   setIsGift,
   instructions,
@@ -880,6 +893,10 @@ function InstructionsStep({
   toggleNote,
   onNext,
 }: {
+  recipientName: string;
+  setRecipientName: (value: string) => void;
+  packagingInstructions: string;
+  setPackagingInstructions: (value: string) => void;
   isGift: boolean;
   setIsGift: (value: boolean) => void;
   instructions: string;
@@ -892,10 +909,12 @@ function InstructionsStep({
     <div className="space-y-5">
       <div>
         <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">Delivery instructions</h3>
-        <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">Help the courier find you faster. (Optional)</p>
+        <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">Help the rider find you faster. (Optional)</p>
       </div>
 
       {/* Gift option */}
+      <RecipientNameInput value={recipientName} onChange={setRecipientName} />
+
       <label className="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 cursor-pointer hover:border-orange-500 transition-colors">
         <div className="flex items-center gap-3">
           <Gift className="w-5 h-5 text-orange-600 shrink-0" />
@@ -914,7 +933,7 @@ function InstructionsStep({
 
       {/* Quick Chips */}
       <div className="space-y-1.5">
-        <span className="text-xs font-semibold text-slate-500">Quick courier notes:</span>
+        <span className="text-xs font-semibold text-slate-500">Quick rider notes:</span>
         <div className="flex flex-wrap gap-2">
           {QUICK_NOTES.map((note) => {
             const active = activeNotes.includes(note);
@@ -940,13 +959,16 @@ function InstructionsStep({
       <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 bg-slate-50 dark:bg-slate-800/50">
         <MessageSquare className="mt-1 h-4 w-4 text-slate-400 shrink-0" />
         <textarea
+          maxLength={800}
           value={instructions}
           onChange={(e) => setInstructions(e.target.value)}
           rows={3}
-          placeholder="Any specific instructions for the courier (e.g. house number, apartment name, recipient landmark, preferred delivery time)…"
+          placeholder="Any specific instructions for the rider (e.g. house number, apartment name, recipient landmark, preferred delivery time)…"
           className="w-full resize-none bg-transparent text-sm focus:outline-none text-slate-900 dark:text-white placeholder:text-slate-400"
         />
       </div>
+
+      <PackagingInstructionsInput value={packagingInstructions} onChange={setPackagingInstructions} />
 
       <button
         type="button"

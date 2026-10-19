@@ -1,0 +1,31 @@
+{
+  "reports": [
+    {
+      "vendor_id": "20808452-b2e3-4207-b6f5-071255156172",
+      "orderNumbers": [
+        "OR2610170002"
+      ],
+      "sales": 705,
+      "awaitingAcceptance": 0
+    },
+    {
+      "vendor_id": "7dcd041b-2585-4d65-806a-bbc87a7e8245",
+      "orderNumbers": [
+        "OR2610170007",
+        "OR2610170004"
+      ],
+      "sales": 4000,
+      "awaitingAcceptance": 2
+    },
+    {
+      "vendor_id": "bf8cf78c-35b3-491d-aea7-d288d879f7d6",
+      "orderNumbers": [
+        "OR2610170003",
+        "OR2610170001"
+      ],
+      "sales": 1400,
+      "awaitingAcceptance": 2
+    }
+  ],
+  "acceptancePaused": true
+}

@@ -42,6 +42,9 @@ export class OrderService {
           fulfillment_method: 'delivery',
           customer_email: orderData.customer_email,
           customer_phone: orderData.customer_phone,
+          recipient_name: orderData.recipient_name,
+          delivery_instructions: orderData.delivery_instructions,
+          packaging_instructions: orderData.packaging_instructions,
           shipping_address: orderData.shipping_address,
           billing_address: orderData.billing_address,
           payment_method: paymentMethod,
@@ -195,7 +198,7 @@ export class OrderService {
   }
 
   static async getVendorOrders(vendorId: string): Promise<OrderWithDetails[]> {
-    // The server derives the vendor from auth.uid() and excludes recipient details.
+    // The server derives the vendor from auth.uid() and returns recipient name and packaging only, excluding private delivery contacts.
     const { data, error } = await supabase.rpc('vendor_orders_safe');
     if (error) throw error;
     return (data || []).map((order: any) => ({ ...order, order_items: order.items || [] }));

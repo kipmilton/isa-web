@@ -1,7 +1,9 @@
 import { adminDb,callLittleCab,getLittleCabToken } from './client.ts';
-import { coordinates,kenyaPhone,pickupPhone,providerStatus,trackingUrl,vehicleEstimate } from './contracts.ts';
+import { coordinates,kenyaPhone,pickupPhone,providerStatus,trackingUrl,vehicleEstimate,normalizeCourierPayload } from './contracts.ts';
+import { deliveryRecipient } from './recipient.ts';
 export function check(result:any) { if(result.error) throw new Error(result.error.message); return result.data; }
 export async function applyStatus(delivery:any,payload:any,source:'webhook'|'sync') {
+  payload=normalizeCourierPayload(payload);
   const status=providerStatus(payload);
   if(!status) return;
   const url=trackingUrl(payload,Deno.env.get('LITTLE_CAB_TRACKING_URL_FIELD') || '',(Deno.env.get('LITTLE_CAB_TRACKING_HOSTS') || '').split(',').map(v=>v.trim()));
@@ -49,14 +51,15 @@ export async function processBooking(job:any, testRoute?: { pickupLat:number; pi
     const items=check(await adminDb.from('order_items').select('quantity,product_name').eq('order_id',job.order_id).eq('vendor_id',job.vendor_id));
     const corporateId=Deno.env.get('LITTLE_CAB_CORPORATE_ID'),vehicleType=Deno.env.get('LITTLE_CAB_VEHICLE_TYPE'),secret=Deno.env.get('LITTLE_CAB_WEBHOOK_SECRET');
     if(!corporateId || !vehicleType || !secret) throw new Error('Courier corporate account, vehicle and webhook configuration required');
-    const customerName=[customer.first_name,customer.last_name].filter(Boolean).join(' ') || 'Customer';
+    const recipient=deliveryRecipient(order,customer);
+    const customerName=recipient.name;
     const callback=Deno.env.get('SUPABASE_URL')+'/functions/v1/little-cab-webhook?secret='+encodeURIComponent(secret);
     const payload={type:'CORPORATE',driver:Deno.env.get('LITTLE_CAB_DRIVER_EMAIL') || '',
       rider:{mobileNumber:pickupPhone(pickup.contact_phone,vendor.phone_number),name:pickup.contact_name || vendor.brand_name || 'MyPlug Vendor',
         email:vendor.email || 'support@myplug.co.ke',picture:vendor.avatar_url?.startsWith('https://') ? vendor.avatar_url : 'https://www.myplug.co.ke/myplug-logo.png'},skipDrivers:[],
       vehicle:{type:vehicleType,details:{itemCarried:items.map((i:any)=>i.quantity+'x '+i.product_name).join(', ').slice(0,500),size:String(items.reduce((n:number,i:any)=>n+i.quantity,0)),recipientName:customerName,
       recipientMobile:kenyaPhone(order.customer_phone || customer.phone_number),recipientAddress:order.delivery_location_address || order.shipping_address?.street || '',contactPerson:customerName,
-      deliveryNotes:['MyPlug '+order.order_number,order.notes,order.is_gift?'Gift packaging requested':''].filter(Boolean).join(' | ').slice(0,1000),typeOfAddress:'Home'}},
+      deliveryNotes:['MyPlug '+order.order_number,recipient.instructions].filter(Boolean).join(' | ').slice(0,1000),typeOfAddress:'Home'}},
       pickUp:{latlng:pickup.latitude+','+pickup.longitude,address:pickup.address || ''},dropOff:{latlng:order.delivery_location_lat+','+order.delivery_location_lng,address:order.delivery_location_address || order.shipping_address?.street || ''},dropOffs:[],corporate:{corporateId}};
     const token=await getLittleCabToken(); // Auth/config failures before submission are safe to retry.
     // Recheck the real route server-side; never trust a browser-supplied fee or an old quote.

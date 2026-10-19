@@ -1,5 +1,6 @@
 
 // @ts-nocheck
+import VendorOrderAlerts from "@/components/vendor/VendorOrderAlerts";
 import { useEffect, useState } from "react";
 import { AlertTriangle, Menu, X, Bell, MessageCircle, BarChart3 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -64,12 +65,14 @@ const VendorDashboard = ({ user, onLogout }: VendorDashboardProps) => {
   useEffect(() => {
     fetchPlanAndProducts();
     fetchNotifications();
+    const timer = setInterval(fetchNotifications, 15000);
     
     // Check for section parameter in URL
     const sectionParam = searchParams.get('section');
     if (sectionParam) {
       setActiveSection(sectionParam);
     }
+    return () => clearInterval(timer);
   }, [user.id, searchParams]);
 
   const fetchPlanAndProducts = async () => {
@@ -400,37 +403,7 @@ const VendorDashboard = ({ user, onLogout }: VendorDashboardProps) => {
               <h1 className="text-lg font-semibold text-gray-900">{getGreeting()}, {user.name}</h1>
               <p className="text-xs text-gray-500">Welcome to your dashboard</p>
             </div>
-            <div className="relative ml-auto">
-              <Button variant="ghost" size="icon" onClick={handleOpenNotifications}>
-                <Bell className="w-6 h-6 text-gray-700" />
-                {unreadCount > 0 && (
-                  <span className="absolute top-0 right-0 block h-2 w-2 rounded-full bg-red-500"></span>
-                )}
-              </Button>
-              {notificationsOpen && (
-                <div className="absolute right-0 mt-2 w-80 bg-white border border-gray-200 rounded shadow-lg z-50 max-h-96 overflow-y-auto">
-                  <div className="p-4 border-b font-semibold text-gray-900 flex items-center justify-between">
-                    Notifications
-                    <Button variant="ghost" size="sm" onClick={() => setNotificationsOpen(false)}>Close</Button>
-                  </div>
-                  {notificationsLoading ? (
-                    <div className="p-4 text-gray-500">Loading...</div>
-                  ) : notifications.length === 0 ? (
-                    <div className="p-4 text-gray-500">No notifications</div>
-                  ) : (
-                    notifications.map((n, idx) => (
-                      <div key={n.id} className={`p-4 border-b last:border-b-0 ${!n.read ? 'bg-blue-50' : ''}`}>
-                        <div className="font-medium text-gray-800 mb-1">
-                          {n.type === 'product_approved' ? 'Product Approved' : 'Action Needed'}
-                        </div>
-                        <div className="text-gray-700 text-sm mb-1">{n.message}</div>
-                        <div className="text-xs text-gray-400">{new Date(n.created_at).toLocaleString()}</div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              )}
-            </div>
+            <VendorOrderAlerts vendorId={user.id} productNotifications={notifications} onOpenOrders={() => setActiveSection('orders')} onReadProducts={async () => { await Promise.all(notifications.filter(n => !n.read).map(n => ProductService.markNotificationAsRead(n.id))); await fetchNotifications(); }} />
           </div>
           {renderContent()}
           {/* Upgrade Modal Placeholder */}

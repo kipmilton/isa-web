@@ -11,7 +11,7 @@ Deno.serve(async req=>{
      try {await reconcilePayment(adminDb,tx);return {id:tx.id,ok:true};}
      catch {return {id:tx.id,ok:false};}
    }));
-   const deliveries=check(await adminDb.from('deliveries').select('*').not('little_cab_trip_id','is',null).not('status','in','(delivered,cancelled,delivery_failed)').order('last_sync_at',{ascending:true,nullsFirst:true}).limit(10));
+   const deliveries=check(await adminDb.rpc('delivery_code_sync_candidates'));
    const results=await Promise.all((deliveries || []).map(async(delivery:any)=>{
      try {
        // Rotate even failed requests so a bad trip cannot starve the rest of the queue.

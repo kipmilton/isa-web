@@ -1,4 +1,7 @@
+import VendorRiderStatus from '@/components/vendor/VendorRiderStatus';
 // @ts-nocheck
+import { VendorRecipientSummary } from '@/components/vendor/VendorRecipientSummary';
+import { useVendorAcceptance } from "@/hooks/useVendorAcceptance";
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,10 +22,10 @@ interface OrderDetail {
   status: string;
   payment_status: string;
   total_amount: number;
-  customer_email: string;
-  customer_phone: string;
+  recipient_name?: string;
+  customer_name?: string;
+  pickup_location?: { address?: string; latitude?: number; longitude?: number };
   packaging_guidelines: string;
-  customer_additional_requests: string;
   shipping_amount: number;
   created_at: string;
   order_items: any[];
@@ -32,10 +35,11 @@ const VendorOrderDetail = () => {
   const { orderId } = useParams();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const acceptance = useVendorAcceptance();
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [vendorId, setVendorId] = useState<string>('');
-  const [vendorPickupLocation, setVendorPickupLocation] = useState<{ county?: string; constituency?: string; ward?: string }>({});
+  const [vendorPickupLocation, setVendorPickupLocation] = useState<{ address?: string; county?: string; constituency?: string; ward?: string }>({});
   const [confirmAcceptOpen, setConfirmAcceptOpen] = useState(false);
 
   useEffect(() => {
@@ -49,20 +53,8 @@ const VendorOrderDetail = () => {
       if (!user) return;
       setVendorId(user.id);
       
-      // Fetch vendor location
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('county, constituency, ward')
-        .eq('id', user.id)
-        .single();
-
-      if (profile) {
-        setVendorPickupLocation({
-          county: profile.county || undefined,
-          constituency: profile.constituency || undefined,
-          ward: profile.ward || undefined
-        });
-      }
+      const pickup = await DeliveryService.getVendorPickupLocation(user.id);
+      if (pickup) setVendorPickupLocation(pickup);
     } catch (error) {
       console.warn('VendorOrderDetail auth check failed:', error);
     }
@@ -132,12 +124,11 @@ const VendorOrderDetail = () => {
       paymentStatus: order.payment_status || 'paid',
       items,
       subtotal,
-      deliveryFee: order.shipping_amount || 0,
+      deliveryFee: 0,
       totalAmount: order.total_amount,
       packagingGuidelines: order.packaging_guidelines,
-      customerRequests: order.customer_additional_requests,
-      pickupLocation: vendorPickupLocation,
-      customerName: order.customer_email?.split('@')[0] || 'Customer'
+      pickupLocation: order.pickup_location || vendorPickupLocation,
+      customerName: order.recipient_name || order.customer_name || 'Customer'
     });
   };
 
@@ -196,23 +187,8 @@ const VendorOrderDetail = () => {
           </p>
         </CardHeader>
         <CardContent className="space-y-6">
-          {/* Customer Info - Limited for vendor privacy */}
-          <div>
-            <h3 className="font-semibold mb-2">Customer Information</h3>
-            <div className="text-sm space-y-1 text-muted-foreground">
-              <p>Customer Name: {order.customer_email?.split('@')[0] || 'Customer'}</p>
-              {/* Note: Vendor does NOT see customer address or full contact details */}
-            </div>
-          </div>
-
-          {/* Pickup Location */}
-          <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">
-            <h3 className="font-semibold mb-2 flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-orange-600" />
-              Your Pickup Location
-            </h3>
-            <p className="text-sm text-orange-700">{[vendorPickupLocation.county, vendorPickupLocation.constituency, vendorPickupLocation.ward].filter(Boolean).join(', ') || 'Location not set'}</p>
-          </div>
+          <VendorRiderStatus orderId={order.id} />
+          <VendorRecipientSummary order={order} fallbackPickup={vendorPickupLocation} />
 
           {/* Order Items */}
           <div>
@@ -242,39 +218,20 @@ const VendorOrderDetail = () => {
             </div>
           </div>
 
-          {/* Packaging Guidelines */}
-          {order.packaging_guidelines && (
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-              <h3 className="font-semibold mb-2 flex items-center gap-2">
-                <Package className="w-4 h-4 text-blue-600" />
-                Packaging Guidelines
-              </h3>
-              <p className="text-sm text-blue-700">{order.packaging_guidelines}</p>
-            </div>
-          )}
-
-          {/* Customer Order Notes & Delivery Inquiries */}
-          {(order.notes || order.customer_additional_requests) && (
-            <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
-              <h3 className="font-semibold text-amber-900 text-sm mb-1">Customer Notes / Delivery Inquiry</h3>
-              <p className="text-sm text-amber-800">{order.notes || order.customer_additional_requests}</p>
-            </div>
-          )}
-
           {/* Actions - Only Accept, no Decline */}
           {['awaiting_vendor_acceptance', 'processing', 'paid'].includes(order.status) && (
             <div className="pt-4">
               <Button 
-                disabled={true}
-                title="Order acceptance is temporarily paused until testing resumes on Monday"
+                disabled={!acceptance.canAccept}
+                title={acceptance.reason}
                 onClick={handleAcceptOrder} 
-                className="w-full bg-green-600 hover:bg-green-700 opacity-60 cursor-not-allowed"
+                className="w-full bg-green-600 hover:bg-green-700 disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 <CheckCircle className="w-4 h-4 mr-2" />
                 Accept & Start Packaging
               </Button>
               <p className="text-xs text-center text-amber-700 mt-2">
-                Order acceptance is temporarily paused for testing and will resume on Monday.
+                {acceptance.reason}
               </p>
             </div>
           )}
@@ -286,7 +243,7 @@ const VendorOrderDetail = () => {
             </div>
             <div className="flex justify-between text-sm text-muted-foreground mb-2">
               <span>Delivery Fee</span>
-              <span>{formatPrice(order.shipping_amount || 0)}</span>
+              <span>{formatPrice(0)}</span>
             </div>
             <div className="flex justify-between text-lg font-semibold">
               <span>Total</span>
@@ -312,7 +269,7 @@ const VendorOrderDetail = () => {
                 <MapPin className="w-5 h-5 text-orange-600" />
                 <span className="font-semibold text-orange-800">Pickup Location</span>
               </div>
-              <p className="text-sm text-orange-700">{[vendorPickupLocation.county, vendorPickupLocation.constituency, vendorPickupLocation.ward].filter(Boolean).join(', ') || 'Location not set'}</p>
+              <p className="text-sm text-orange-700">{vendorPickupLocation.address || [vendorPickupLocation.county, vendorPickupLocation.constituency, vendorPickupLocation.ward].filter(Boolean).join(', ') || 'Location not set'}</p>
             </div>
             <p className="text-sm text-muted-foreground mt-4">
               By confirming, you agree that the delivery personnel will pick up the order from this location.
@@ -324,7 +281,7 @@ const VendorOrderDetail = () => {
             <Button variant="outline" onClick={() => setConfirmAcceptOpen(false)}>
               Cancel
             </Button>
-            <Button disabled={true} onClick={confirmAcceptAndPackage} className="bg-green-600 hover:bg-green-700">
+            <Button disabled={!acceptance.canAccept} onClick={confirmAcceptAndPackage} className="bg-green-600 hover:bg-green-700">
               <CheckCircle className="w-4 h-4 mr-2" />
               Confirm & Accept Order
             </Button>

@@ -1,0 +1,17 @@
+{
+  "lock": false,
+  "compilerOptions": {
+    "lib": ["deno.window"],
+    "strict": false
+  },
+  "deploy": {
+    "permissions": {
+      "env": true,
+      "net": [
+        "pay.pesapal.com"
+      ]
+    }
+  }
+}
+
+

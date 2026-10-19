@@ -25,7 +25,7 @@ const TrackingCodeDisplay: React.FC<TrackingCodeDisplayProps> = ({
     try {
       const { data: deliveryOrder, error } = await supabase
         .from('deliveries')
-        .select('little_cab_trip_id, status, latest_response')
+        .select('little_cab_trip_id, status')
         .eq('order_id', orderId as any)
         .maybeSingle();
 
@@ -37,7 +37,7 @@ const TrackingCodeDisplay: React.FC<TrackingCodeDisplayProps> = ({
       // Customer only sees tracking link AFTER rider has picked up package from vendor
       const inTransitStatuses = ['in_transit', 'out_for_delivery', 'dispatched', 'delivered'];
       if (inTransitStatuses.includes(deliveryOrder.status?.toLowerCase())) {
-        const code = deliveryOrder.little_cab_trip_id || deliveryOrder.latest_response?.tripId;
+        const code = deliveryOrder.little_cab_trip_id;
         if (code) {
           setTrackingCode(code);
           onTrackingCodeGenerated?.(code);

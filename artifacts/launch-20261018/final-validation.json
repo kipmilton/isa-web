@@ -1,0 +1,14 @@
+{
+  "sharedSourcesMatched": 12,
+  "nativeBundleFilesMatched": {
+    "android": 121,
+    "ios": 121
+  },
+  "regressionTestsPassed": 42,
+  "appTypecheckPassed": true,
+  "websiteBuildPassed": true,
+  "appBuildPassed": true,
+  "acceptancePaused": true,
+  "realProviderLoginTested": false,
+  "newRidersRequested": false
+}
