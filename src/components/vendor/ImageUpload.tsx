@@ -603,6 +603,7 @@ const ImageUpload = ({
         open={cropModalOpen}
         imageSrc={cropImageSrc}
         onClose={() => {
+          if (fileInputRef.current) fileInputRef.current.value = "";
           setCropModalOpen(false);
           setCropImageSrc(null);
           setEditingImageIndex(null);

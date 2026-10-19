@@ -81,10 +81,12 @@ export default function Auth() {
 
   useEffect(() => {
     if (authLoading || !user) return;
-    if (profileLoading) return;
+    if (isLoading || profileLoading || !profile || profile.id !== user.id) return;
 
+    let cancelled = false;
     const activeAdminRoleCheck = async () => {
       const adminRole = await getActiveAdminRoleForUser(user.id);
+      if (cancelled) return;
       if (adminRole || profile?.user_type === 'admin') {
         navigate('/admin', { replace: true });
       } else if (profile?.user_type === 'vendor') {
@@ -101,7 +103,8 @@ export default function Auth() {
     };
 
     void activeAdminRoleCheck();
-  }, [authLoading, user?.id, profileLoading, profile, navigate, setIsVendor, setVendorStatus]);
+    return () => { cancelled = true; };
+  }, [authLoading, user?.id, isLoading, profileLoading, profile, navigate, setIsVendor, setVendorStatus]);
 
   // Check rate limit on load
   useEffect(() => {
@@ -180,7 +183,7 @@ export default function Auth() {
       loginRateLimiter.recordSuccess();
 
       // Fetch user profile and active admin role
-      const [{ data: profile }, activeAdminRole] = await Promise.all([
+      const [{ data: profile, error: profileError }, activeAdminRole] = await Promise.all([
         supabase
           .from('profiles')
           .select('user_type, status')
@@ -188,6 +191,8 @@ export default function Auth() {
           .maybeSingle(),
         getActiveAdminRoleForUser(authData.user.id),
       ]);
+
+      if (profileError || !profile) throw profileError || new Error("Your profile could not be loaded. Please try again.");
 
       toast.success("Signed in successfully!");
 
@@ -205,11 +210,7 @@ export default function Auth() {
         setIsVendor(true);
         setVendorStatus((profile?.status as any) || 'pending');
         if (profile?.status === 'approved') {
-          if (intendedTarget && !intendedTarget.startsWith('/auth') && !intendedTarget.startsWith('/signup') && (intendedTarget.startsWith('/vendor') || intendedTarget === '/shop' || intendedTarget === '/gift' || intendedTarget === '/chat')) {
-            navigate(intendedTarget, { replace: true });
-          } else {
-            navigate('/vendor-dashboard');
-          }
+          navigate('/vendor-dashboard', { replace: true });
         } else if (profile?.status === 'rejected') {
           navigate('/vendor-rejection');
         } else {

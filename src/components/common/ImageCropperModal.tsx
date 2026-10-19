@@ -10,7 +10,7 @@ export interface ImageCropperModalProps {
   open: boolean;
   imageSrc: string | null;
   onClose: () => void;
-  onCropComplete: (croppedFile: File, previewUrl: string) => void;
+  onCropComplete: (croppedFile: File, previewUrl: string) => void | Promise<void>;
   aspectRatio?: '1:1' | '4:5' | 'free';
   outputQuality?: number;
   outputResolution?: number; // e.g., 1200
@@ -44,7 +44,10 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
     setPreviewSrc(null);
     setImageError(null);
     setImageLoaded(false);
-    if (open && imageSrc) {
+    if (open && imageSrc && /^(blob:|data:)/i.test(imageSrc)) {
+      // Local selections are already available; do not fetch data URLs (CSP may block it).
+      setPreviewSrc(imageSrc);
+    } else if (open && imageSrc) {
       downloadProductImage(imageSrc).then(blob => {
         if (cancelled) return;
         objectUrl = URL.createObjectURL(blob);
@@ -135,7 +138,7 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
   };
 
   const handleApplyCrop = async () => {
-    if (!imageRef.current || !cropContainer) return;
+    if (!imageLoaded || processing || !imageRef.current || !cropContainer) return;
     setProcessing(true);
 
     try {
@@ -214,37 +217,40 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
       ctx.restore();
 
       // Convert canvas to Blob
-      canvas.toBlob(async (blob) => {
-        if (!blob) {
-          throw new Error("Canvas export failed");
-        }
+      const blob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob(result => result ? resolve(result) : reject(new Error("Canvas export failed")), "image/jpeg", 0.92);
+      });
 
-        const rawFile = new File([blob], `product_crop_${Date.now()}.jpg`, {
-          type: "image/jpeg"
+      const rawFile = new File([blob], `product_crop_${Date.now()}.jpg`, {
+        type: "image/jpeg"
+      });
+
+      // Auto-compress with browser-image-compression for ultra-fast load
+      let finalFile = rawFile;
+      try {
+        finalFile = await imageCompression(rawFile, {
+          maxSizeMB: 0.4, // Max 400KB
+          maxWidthOrHeight: outputResolution,
+          useWebWorker: true,
+          fileType: "image/jpeg",
+          initialQuality: 0.88
         });
+      } catch {
+        finalFile = rawFile;
+      }
 
-        // Auto-compress with browser-image-compression for ultra-fast load
-        let finalFile = rawFile;
-        try {
-          finalFile = await imageCompression(rawFile, {
-            maxSizeMB: 0.4, // Max 400KB
-            maxWidthOrHeight: outputResolution,
-            useWebWorker: true,
-            fileType: "image/jpeg",
-            initialQuality: 0.88
-          });
-        } catch {
-          finalFile = rawFile;
-        }
-
-        const previewUrl = URL.createObjectURL(finalFile);
-        onCropComplete(finalFile, previewUrl);
-        setProcessing(false);
-        onClose();
-      }, "image/jpeg", 0.92);
+      const previewUrl = URL.createObjectURL(finalFile);
+      try {
+        await onCropComplete(finalFile, previewUrl);
+      } finally {
+        URL.revokeObjectURL(previewUrl);
+      }
+      setProcessing(false);
+      onClose();
 
     } catch (err) {
       console.error("Crop error:", err);
+      setImageError("Unable to save this image. Please try again.");
       setProcessing(false);
     }
   };
@@ -334,7 +340,7 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
                   src={previewSrc}
                   alt="Crop preview"
                   onLoad={() => setImageLoaded(true)}
-                  className="max-w-none w-full h-full object-contain pointer-events-none"
+                  className="max-w-none w-full h-full object-cover pointer-events-none"
                   onError={() => { setImageLoaded(false); setImageError('Unable to decode this image. Please replace it.'); }}
                   draggable={false}
                 />}
