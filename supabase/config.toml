@@ -100,6 +100,9 @@ verify_jwt = true
 [functions.little-cab-worker]
 verify_jwt = false
 
+[functions.return-collection-worker]
+verify_jwt = false
+
 [functions.geoapify-proxy]
 verify_jwt = false
 
@@ -113,4 +116,13 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.customer-rider-code]
+verify_jwt = false
+
+[functions.little-cab-reconcile]
+verify_jwt = false
+
+[functions.dhl-quote]
+verify_jwt = false
+
+[functions.dhl-label]
 verify_jwt = false

@@ -1,0 +1,18 @@
+{
+  "mode": "apply",
+  "hash": "68fa6e75ff539c4c891dabe70de6ed77096cbf1f3b423ffb809010e986e70df0",
+  "checks": {
+    "anonymousDenied": true,
+    "destinationLinked": true,
+    "routingImmutable": true,
+    "placeholderCheckoutDenied": true,
+    "noOrderCreated": true,
+    "quoteRequestIdempotent": true,
+    "adminInboxTicket": true,
+    "adminCanRead": true,
+    "customerCanReadReply": true,
+    "otherUserCannotRead": true
+  },
+  "fixturesRolledBack": true,
+  "applied": true
+}

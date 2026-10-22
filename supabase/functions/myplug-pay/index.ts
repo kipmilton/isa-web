@@ -1,4 +1,5 @@
 // deno-lint-ignore-file no-explicit-any
+import { requireConfirmedDhlQuote } from './checkoutValidation.ts';
 import { initiateWebsiteCheckout, reconcileWebsiteCheckout, authorizeWebsiteTransaction } from './websiteCheckout.ts';
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { STATUS_CODE } from "https://deno.land/std@0.224.0/http/status.ts";
@@ -349,6 +350,10 @@ async function handleInitiate(req: Request): Promise<Response> {
       console.warn('Ignoring invalid payment order_id:', payload.order_id);
     }
 
+    if(safeOrderId) {
+      try {await requireConfirmedDhlQuote(supabase,safeOrderId);}
+      catch(error) {return corsResponse(JSON.stringify({error:(error as Error).message}),{status:409});}
+    }
     const result: IsaPayResponse = await initiateCardPayment({
       ...payload,
       method: 'pesapal',

@@ -1,0 +1,21 @@
+{
+  "mode": "rehearse",
+  "hash": "57d95d4457561ef5baac85fc258a77015f9cb9fcfe2b725bf2f6188d7a740d70",
+  "checks": {
+    "anonymousDenied": true,
+    "flatTariffInsertDenied": true,
+    "destinationLinked": true,
+    "routingImmutable": true,
+    "placeholderCheckoutDenied": true,
+    "noOrderCreated": true,
+    "quoteRequestIdempotent": true,
+    "domesticInquiryCreated": true,
+    "adminInboxTicket": true,
+    "adminCanRead": true,
+    "customerCanReadReply": true,
+    "otherUserCannotRead": true,
+    "paidPricesUnchanged": true
+  },
+  "fixturesRolledBack": true,
+  "applied": false
+}

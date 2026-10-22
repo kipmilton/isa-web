@@ -36,6 +36,12 @@ export interface CustomerAddress {
 }
 
 export type CourierPartner = 'little_cab' | 'dhl';
+export type DeliveryZone = 'nairobi' | 'rest_of_kenya' | 'international';
+export interface ShippingDestination {
+ countryCode: string; country?: string; county?: string; town?: string;
+ street: string; city?: string; state?: string; postalCode?: string;
+}
+
 
 export interface DeliveryEstimate {
   courierProvider?: CourierPartner;
@@ -44,6 +50,8 @@ export interface DeliveryEstimate {
   fee: number;
   currency: string;
   etaMessage?: string;
+  shippingZone?: DeliveryZone;
+  destination?: ShippingDestination;
   courierPartner?: CourierPartner;
   courierName?: string;
   isCountrywide?: boolean;

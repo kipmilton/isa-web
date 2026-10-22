@@ -6,6 +6,8 @@ import {
   PickedLocation,
   VendorPickupLocation,
   CourierPartner,
+  DeliveryZone,
+  ShippingDestination,
 } from '@/types/delivery';
 
 export const NAIROBI_HOTSPOT_COUNTIES = [
@@ -33,12 +35,12 @@ export interface CarrierDetails {
 
 export function determineCourierPartner(_fee: number, _county?: string, _address?: string, provider: CourierPartner = 'little_cab'): CarrierDetails {
   return provider === 'dhl' ? {
-    partner: 'dhl', name: 'DHL Countrywide', tagline: 'Countrywide parcel delivery',
+    partner: 'dhl', name: 'Inter-County Doorstep Delivery', tagline: 'Countrywide parcel delivery',
     estimatedTime: 'Arrival date confirmed after booking', isCountrywide: true,
     badgeColor: 'bg-amber-100 text-amber-900 border-amber-300',
   } : {
-    partner: 'little_cab', name: 'Little Cab', tagline: 'Local courier delivery',
-    estimatedTime: 'Up to 48 hours', isCountrywide: false,
+    partner: 'little_cab', name: 'Direct Rider Delivery', tagline: 'Local courier delivery',
+    estimatedTime: 'Deliveries within 24hrs', isCountrywide: false,
     badgeColor: 'bg-emerald-100 text-emerald-900 border-emerald-300',
   };
 }
@@ -67,12 +69,16 @@ export const DeliveryService = {
     // The server resolves the authoritative pickup; checkout may also provide a snapshot.
     pickup?: { lat: number; lng: number; address?: string };
     dropoff: PickedLocation;
+    shippingZone?: DeliveryZone;
+    destination?: ShippingDestination;
     cartRef?: string;
     orderId?: string;
   }): Promise<DeliveryEstimate | null> {
     const { data, error } = await supabase.functions.invoke('little-cab-estimate', {
       body: {
         vendorId: params.vendorId,
+        shippingZone: params.shippingZone,
+        destination: params.destination,
         orderId: params.orderId,
         cartRef: params.cartRef,
         pickup: params.pickup ? {
@@ -104,11 +110,14 @@ export const DeliveryService = {
     if (!data.estimateId || !Number.isFinite(fee) || fee < 0 || data.currency !== 'KES') {
       throw new Error('The courier did not return a valid delivery price. Please request a new quote or contact support.');
     }
+    if(params.shippingZone==='rest_of_kenya' && data.courierProvider!=='dhl') throw new Error('The delivery quote did not confirm DHL routing. Please try again.');
     return {
       estimateId: (data as any).estimateId,
       fee,
       courierPartner: data.courierProvider,
       courierProvider: data.courierProvider,
+      shippingZone: data.shippingZone,
+      destination: data.destination,
       pricingPolicy: data.pricingPolicy,
       currency: data.currency,
       etaMessage: (data as any).etaMessage,
@@ -122,6 +131,8 @@ export const DeliveryService = {
   async estimateCart(params: {
     vendorIds: string[];
     dropoff: PickedLocation;
+    shippingZone?: DeliveryZone;
+    destination?: ShippingDestination;
     cartRef?: string;
   }): Promise<{ total: number; currency: string; perVendor: Record<string, DeliveryEstimate>; courierPartner: CourierPartner; mixedCouriers: boolean }> {
     const perVendor: Record<string, DeliveryEstimate> = {};
@@ -146,6 +157,8 @@ export const DeliveryService = {
           address: pickup?.address || 'Nairobi',
         },
         dropoff: params.dropoff,
+        shippingZone: params.shippingZone,
+        destination: params.destination,
         cartRef: params.cartRef,
       });
 
@@ -158,6 +171,15 @@ export const DeliveryService = {
 
     const couriers = new Set(Object.values(perVendor).map(e => e.courierPartner || 'little_cab'));
     return { total, currency, perVendor, courierPartner: couriers.has('dhl') ? 'dhl' : 'little_cab', mixedCouriers: couriers.size > 1 };
+  },
+
+  async requestShippingQuote(params: {requestId:string;destination:ShippingDestination;items:{product_id:string;quantity:number}[];recipientName:string;phone:string}): Promise<string> {
+    const quantities=new Map<string,number>();
+    for(const item of params.items)quantities.set(item.product_id,(quantities.get(item.product_id)||0)+item.quantity);
+    const items=Array.from(quantities,([product_id,quantity])=>({product_id,quantity}));
+    const result=await (supabase as any).rpc('request_delivery_shipping_quote',{p_request_id:params.requestId,p_destination:params.destination,p_items:items,p_recipient_name:params.recipientName,p_phone:params.phone});
+    if(result.error)throw new Error(result.error.message || 'Could not request a shipping quote. Please try again.');
+    return result.data as string;
   },
 
   /** Link stored estimates to an order once the order exists. */

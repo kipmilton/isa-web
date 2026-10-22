@@ -1,8 +1,14 @@
 export function providerStatus(payload: any): string | null {
-  const raw = payload?.tripStatus ?? payload?.status?.tripStatus ?? payload?.data?.tripStatus ?? (typeof payload?.status === 'string' ? payload.status : null);
-  const key = String(raw || '').trim().toUpperCase().replace(/[ -]/g, '_');
+  const candidates = [payload?.tripStatus, payload?.status?.tripStatus, payload?.data?.tripStatus, typeof payload?.status === 'string' ? payload.status : null];
   const states: Record<string,string> = { ACCEPTED:'driver_assigned', ASSIGNED:'driver_assigned', DRIVER_ASSIGNED:'driver_assigned', EN_ROUTE:'driver_en_route', ARRIVED:'driver_arrived', PICKUP_COMPLETE:'picked_up', PICKED_UP:'picked_up', STARTED:'in_transit', ONGOING:'in_transit', IN_TRANSIT:'in_transit', COMPLETED:'delivered', ENDED:'delivered', DELIVERED:'delivered', CANCELLED:'cancelled', CANCELED:'cancelled', FAILED:'delivery_failed' };
-  return key === 'PARTIAL_DELIVERY' ? 'in_transit' : states[key] || null;
+  // A top-level RATED marker can accompany status.tripStatus=ENDED.
+  // Ignore unrecognized metadata and use the documented progress field.
+  for (const raw of candidates) {
+    const key = String(raw || '').trim().toUpperCase().replace(/[ -]/g, '_');
+    if (key === 'PARTIAL_DELIVERY') return 'in_transit';
+    if (states[key]) return states[key];
+  }
+  return null;
 }
 export function normalizeCourierPayload(payload: any): any {
   const driver = payload?.driver ?? payload?.Driver;
@@ -57,11 +63,11 @@ export function vehicleEstimate(payload: any, vehicle: string): { minimum: numbe
   return { minimum, maximum, currency: 'KES', vehicle };
 }
 
-/** Approved charge per vendor parcel; this is a MyPlug tariff, not a DHL API quote. */
+/** The threshold selects a courier; DHL charges require a separate account quote. */
 export function deliveryPricing(sourceFee: number) {
   if (!Number.isFinite(sourceFee) || sourceFee < 0) throw new Error('Invalid delivery fee');
   const countrywide = sourceFee > 2000;
-  return { fee: countrywide ? 2000 : sourceFee, courierProvider: countrywide ? 'dhl' : 'little_cab',
-    pricingPolicy: countrywide ? 'dhl_flat_2000' : 'little_cab_upper_estimate',
+  return { fee: countrywide ? null : sourceFee, courierProvider: countrywide ? 'dhl' : 'little_cab',
+    pricingPolicy: countrywide ? 'dhl_live_quote_required' : 'little_cab_upper_estimate',
     etaMessage: countrywide ? 'DHL delivery; arrival date confirmed after booking' : 'Up to 48 hours' };
 }

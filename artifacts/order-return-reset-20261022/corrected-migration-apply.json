@@ -1,0 +1,8 @@
+{
+  "mode": "migration-apply",
+  "hash": "cc689b14966759356b77a09492a2bda9632fe3aedae159fff9677b461524ff14",
+  "checks": {
+    "privateClaim": true,
+    "receiptStillRequired": true
+  }
+}

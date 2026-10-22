@@ -1,0 +1,102 @@
+{
+  "mode": "apply",
+  "hash": "cc689b14966759356b77a09492a2bda9632fe3aedae159fff9677b461524ff14",
+  "scriptHash": "492c8325ac3214d8f81755e63b878e8102a8a5b840a55cbff35edf32adeac66c",
+  "returnIds": [
+    "2deebaf6-8f77-45ec-ac95-8b1ed2145d22",
+    "25528093-5cee-4573-bbdf-f3cb872bf9c1"
+  ],
+  "totalWalletCredit": 1400,
+  "vendorDeduction": 1400,
+  "vendorVisible": [
+    {
+      "order_number": "OR2610170001",
+      "status": "completed",
+      "collection_state": "queued",
+      "refund_amount": 700
+    },
+    {
+      "order_number": "OR2610170003",
+      "status": "completed",
+      "collection_state": "not_required",
+      "refund_amount": 700
+    }
+  ],
+  "orders": [
+    {
+      "order_number": "OR2610170001",
+      "status": "delivered",
+      "payment_status": "completed",
+      "fulfillment": [
+        {
+          "acceptance": "accepted",
+          "booking_state": "booked",
+          "parcel_status": "delivered"
+        }
+      ],
+      "returns": [
+        {
+          "id": "2deebaf6-8f77-45ec-ac95-8b1ed2145d22",
+          "status": "completed",
+          "trip_id": null,
+          "collection": "queued",
+          "last_error": null,
+          "has_end_code": false,
+          "linked_status": "completed",
+          "wallet_amount": 700,
+          "has_start_code": false
+        }
+      ]
+    },
+    {
+      "order_number": "OR2610170002",
+      "status": "delivered",
+      "payment_status": "completed",
+      "fulfillment": [
+        {
+          "acceptance": "accepted",
+          "booking_state": "booked",
+          "parcel_status": "delivered"
+        }
+      ],
+      "returns": [
+        {
+          "id": "da8b7212-bad7-4883-8867-70b0accc14c8",
+          "status": "rejected",
+          "trip_id": null,
+          "collection": "needs_review",
+          "last_error": "Wrong order corrected by operator; do not retry. Original courier request returned HTTP 500 with no trip ID. Reconcile with LittleCab.",
+          "has_end_code": false,
+          "linked_status": "rejected",
+          "wallet_amount": null,
+          "has_start_code": false
+        }
+      ]
+    },
+    {
+      "order_number": "OR2610170003",
+      "status": "delivered",
+      "payment_status": "completed",
+      "fulfillment": [
+        {
+          "acceptance": "accepted",
+          "booking_state": "booked",
+          "parcel_status": "delivered"
+        }
+      ],
+      "returns": [
+        {
+          "id": "25528093-5cee-4573-bbdf-f3cb872bf9c1",
+          "status": "completed",
+          "trip_id": null,
+          "collection": null,
+          "last_error": null,
+          "has_end_code": false,
+          "linked_status": "completed",
+          "wallet_amount": 700,
+          "has_start_code": false
+        }
+      ]
+    }
+  ]
+}

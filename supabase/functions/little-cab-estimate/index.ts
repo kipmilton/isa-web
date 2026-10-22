@@ -1,3 +1,4 @@
+import { domesticDestination } from '../_shared/shipping/destination.ts';
 import { adminDb,callLittleCab,CourierError } from '../_shared/littleCab/client.ts';
 import { coordinates,vehicleEstimate,pickupPhone,deliveryPricing } from '../_shared/littleCab/contracts.ts';
 import { authenticated,corsHeaders,json } from '../_shared/littleCab/http.ts';
@@ -8,9 +9,18 @@ Deno.serve(async req=>{
  let stage="authentication";
  try {
    const {user}=await authenticated(req);const body=await req.json();
+   const zone=body.shippingZone || 'nairobi';
+   if(!['nairobi','rest_of_kenya','international'].includes(zone)) return json({error:'Invalid delivery zone'},400);
+   if(zone==='international') return json({error:'Request an international shipping quote before payment.',code:'INTERNATIONAL_QUOTE_REQUIRED'},409);
+   let domestic;
+   if(zone==='rest_of_kenya') {try{domestic=domesticDestination(body.destination);}catch{return json({error:'Choose a valid county, town and delivery address.'},400);}}
+   if(domestic) body.dropoff={lat:domestic.latitude,lng:domestic.longitude,address:domestic.address};
    stage="pickup_lookup";
    const pickup=check(await adminDb.from('vendor_pickup_locations').select('*').eq('vendor_id',body.vendorId).eq('is_active',true).order('is_primary',{ascending:false}).limit(1).single());
    if(!coordinates(pickup.latitude,pickup.longitude) || !coordinates(body.dropoff?.lat,body.dropoff?.lng)) return json({error:'Valid pickup and drop-off coordinates required'},400);
+   if(domestic) return json({error:'Request a shipping quote before payment.',code:'DHL_QUOTE_REQUIRED'},503);
+   // International addresses cannot masquerade as local quotes using 0,0.
+   if(body.dropoff.lat < -5 || body.dropoff.lat > 5 || body.dropoff.lng < 33 || body.dropoff.lng > 43) return json({error:'Choose a Kenya destination, or request an international shipping quote.'},400);
    let mobile:string;
    try { mobile=pickupPhone(pickup.contact_phone); }
    catch {
@@ -29,11 +39,12 @@ Deno.serve(async req=>{
    stage="quote_format";
    const quote=vehicleEstimate(raw,vehicle);
    const pricing=deliveryPricing(quote.maximum);
+   if(pricing.courierProvider==='dhl') return json({error:'Choose Rest of Kenya to request a shipping quote.',code:'DHL_QUOTE_REQUIRED'},409);
    const fee=pricing.fee;
    stage="save_estimate";
    const estimate=check(await adminDb.from('delivery_estimates').insert({vendor_id:body.vendorId,customer_id:user.id,cart_ref:body.cartRef || null,pickup_lat:pickup.latitude,pickup_lng:pickup.longitude,pickup_address:pickup.address,
-     dropoff_lat:body.dropoff.lat,dropoff_lng:body.dropoff.lng,dropoff_address:String(body.dropoff.address || '').slice(0,500),fee_kes:fee,currency:'KES',raw_response:raw,courier_provider:pricing.courierProvider,pricing_policy:pricing.pricingPolicy,source_fee_kes:quote.maximum,pickup_snapshot:{...pickup,contact_phone:mobile}}).select('id').single());
-   return json({estimateId:estimate.id,...pricing,currency:'KES'});
+     dropoff_lat:body.dropoff.lat,dropoff_lng:body.dropoff.lng,dropoff_address:String(body.dropoff.address || '').slice(0,500),fee_kes:fee,currency:'KES',raw_response:raw,courier_provider:pricing.courierProvider,pricing_policy:pricing.pricingPolicy,source_fee_kes:quote.maximum,shipping_zone:zone,shipping_destination:{countryCode:'KE',country:'Kenya',street:String(body.dropoff.address || '').slice(0,500)},pickup_snapshot:{...pickup,contact_phone:mobile}}).select('id').single());
+   return json({estimateId:estimate.id,...pricing,currency:'KES',shippingZone:zone,destination:{countryCode:'KE',country:'Kenya',street:String(body.dropoff.address || '').slice(0,500)}});
  } catch(error) {
    const unauthorized=(error as Error).message==='Unauthorized';
    const messages:Record<string,string>={

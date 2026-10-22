@@ -1,0 +1,11 @@
+# Direct DHL checkout
+
+The owner clarified that DHL checkout should be built for configured API access, without a shipping-enquiry detour, unpaid draft order, or product-only payment.
+
+Website and app now fetch dhl-quote on Continue, show the saved delivery fee at confirmation, and proceed through instructions and the normal full payment total. Domestic and international destinations use their actual country/city/postcode. The account quote is saved per vendor with its KES fee and service; postal-only linking and existing payment validation still apply. The Shipping quote requested success screen and automatic support-ticket fallback have been removed from checkout. Failures leave the destination form available with a retry message; they create no enquiry or payable order. Existing support RPCs remain available to older clients, but this checkout does not call them.
+
+Production account rates can be used without enabling automatic courier dispatch. Adding valid server DHL_API_USERNAME, DHL_API_PASSWORD, DHL_ACCOUNT_NUMBER and DHL_ENVIRONMENT=production is sufficient for real account quoting. There is no extra DHL_CHECKOUT_ENABLED flag or dependency on app_settings.dhl_booking_enabled to fetch a payable rate. Sandbox/test rates and explicit admin previews stay nonpayable. No fake fees or placeholder zero-price estimates are introduced. Automatic shipment creation retains its independent booking controls, uncertainty/reconciliation protections, and international customs review. This change does not enable production booking or invent customs data.
+
+Tests use simulated account responses; no DHL account-price request or real shipment/payment was made. Actual credentials and DHL account verification are still needed to confirm provider rates. Website/app publication remains separate from source/build/backend changes.
+
+82 targeted checks passed, including domestic/international account quoting, multiple vendor fees, preview/currency/fee rejection, destination form success/retry, pickup-save validation, and existing Little Cab/shopping/payment contracts. App TypeScript passed. The app production build passed and was copied into Android/iOS assets. The dhl-quote backend update is deployed. The website preserves up to two decimal places when displaying DHL fees and the final payment total.

@@ -1,0 +1,80 @@
+{
+  "cancelled": {
+    "deliveryId": "bae679af-1322-4699-8539-5d45f9aeb2f2",
+    "tripId": "0FE3287A-F0CD-4F46-A7B5-8B2FFBDF683F-2026-10",
+    "status": "delivered",
+    "statusFields": [
+      {
+        "path": "tripStatus",
+        "value": "RATED"
+      },
+      {
+        "path": "status.tripStatus",
+        "value": "ENDED"
+      }
+    ],
+    "keys": [
+      "tripId",
+      "startedOn",
+      "endedOn",
+      "country",
+      "city",
+      "currency",
+      "rider",
+      "driver",
+      "corporateId",
+      "tripStatus",
+      "tripCost",
+      "metrics",
+      "pickUp",
+      "dropOff",
+      "extraDropOffDetails",
+      "vehicle",
+      "status",
+      "payment"
+    ]
+  },
+  "outbound": {
+    "deliveryId": "41c35adf-82c7-4c71-9a25-836a2c41d5f1",
+    "tripId": "9952C478-2348-46CB-A83B-D9F9DD25E07D-2026-10",
+    "status": "delivered",
+    "statusFields": [
+      {
+        "path": "tripStatus",
+        "value": "RATED"
+      },
+      {
+        "path": "status.tripStatus",
+        "value": "ENDED"
+      }
+    ],
+    "keys": [
+      "tripId",
+      "startedOn",
+      "endedOn",
+      "country",
+      "city",
+      "currency",
+      "rider",
+      "driver",
+      "corporateId",
+      "tripStatus",
+      "tripCost",
+      "metrics",
+      "pickUp",
+      "dropOff",
+      "extraDropOffDetails",
+      "vehicle",
+      "status",
+      "payment"
+    ]
+  },
+  "dispatch": {
+    "dispatchEnabled": true,
+    "liveConfirmed": true,
+    "vehicle": "PARCELS",
+    "liveBookingsFrom": "2026-10-15T13:23:26.376Z",
+    "configured": true
+  },
+  "checkedAt": "2026-10-22T07:22:06.775Z"
+}

@@ -1,5 +1,6 @@
 // CRUD helpers for vendor_pickup_locations. Admin-managed but vendor-owned.
 import { supabase } from "@/integrations/supabase/client";
+import {vendorPickupPayload} from '@/lib/vendorPickupPayload';
 
 export interface VendorPickupLocation {
   id: string;
@@ -7,6 +8,7 @@ export interface VendorPickupLocation {
   label: string;
   address: string;
   county?: string | null;
+  dhl_address?: {countryCode:string;county?:string;town?:string;city:string;postalCode:string;street:string};
   constituency?: string | null;
   ward?: string | null;
   latitude?: number | null;
@@ -57,7 +59,7 @@ export const VendorPickupService = {
   async create(payload: Partial<VendorPickupLocation>): Promise<VendorPickupLocation> {
     const { data, error } = await (supabase as any)
       .from("vendor_pickup_locations")
-      .insert(payload)
+      .insert(vendorPickupPayload(payload))
       .select()
       .single();
     if (error) throw error;
@@ -67,7 +69,7 @@ export const VendorPickupService = {
   async update(id: string, patch: Partial<VendorPickupLocation>): Promise<VendorPickupLocation> {
     const { data, error } = await (supabase as any)
       .from("vendor_pickup_locations")
-      .update(patch)
+      .update(vendorPickupPayload(patch,false))
       .eq("id", id)
       .select()
       .single();

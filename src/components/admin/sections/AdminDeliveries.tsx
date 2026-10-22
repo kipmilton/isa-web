@@ -22,6 +22,14 @@ function Parcel({row,onSaved}:{row:any;onSaved:()=>void}) {
  const replacement=!!d && ['delivery_failed','cancelled'].includes(d.status);
  const needsReconciliation=f?.booking_state==='needs_review' || replacement;
  const canManage=row.verified_payment && f?.acceptance==='accepted' && !['queued','processing','submitted'].includes(f?.booking_state) && !['cancelled','refunded'].includes(row.order_status);
+ const linkExisting=async()=>{
+  setBusy(true);setError('');
+  try {
+   const result=await supabase.functions.invoke('little-cab-reconcile',{body:{orderId:row.order_id,vendorId:row.vendor_id,tripId:reference.trim(),note:note.trim(),reconciled}});
+   if(result.error || !result.data?.linked)throw Error(result.data?.error || 'Could not link trip. Verify it in Little Cab and try again.');
+   setEditing(false);onSaved();
+  }catch(e:any){setError(e.message);}finally{setBusy(false);}
+ };
  const save=async()=>{
   setBusy(true);setError('');
   try {
@@ -43,7 +51,7 @@ function Parcel({row,onSaved}:{row:any;onSaved:()=>void}) {
    }}>Retry order emails</Button>}
  </div>
  <p className="text-sm">Parcel: {label(d?.status || f?.parcel_status)} {row.is_gift && ' · Gift packaging requested'}</p>
- {!d && f?.acceptance==='accepted' && ['blocked','needs_review'].includes(f?.booking_state) && <p className="rounded bg-orange-50 p-2 font-medium">Action needed: no confirmed courier booking. Arrange delivery and record its reference below.</p>}
+ {!d && f?.acceptance==='accepted' && ['blocked','needs_review'].includes(f?.booking_state) && <p className="rounded bg-orange-50 p-2 font-medium">{f?.booking_state==='needs_review' ? 'Booking result unknown. A ride may already exist. Check Little Cab and link its trip ID before considering another booking.' : 'Delivery needs assistance. Check courier records before arranging a booking.'}</p>}
  {f?.last_error && <p className="rounded bg-red-50 p-2 text-sm">{f.last_error}</p>}
  <p className="text-sm">Assigned courier: {label(row.estimate?.courier_provider || d?.courier_provider)} - Booking attempts: {f?.attempts || 0}</p>
  {!row.estimate?.created_at && <p className="rounded bg-red-50 p-2 text-sm">Missing saved parcel quote. Reconcile the charged fee and delivery details before arranging a courier.</p>}
@@ -54,7 +62,15 @@ function Parcel({row,onSaved}:{row:any;onSaved:()=>void}) {
  <section className="space-y-2"><h3 className="font-semibold">Vendor / pickup</h3><Contact value={row.vendor}/><p>Pickup contact: {row.pickup?.contact_name} {row.pickup?.contact_phone}</p><Location value={row.pickup}/></section></div>
  <ul className="text-sm">{row.items?.map((i:any,n:number)=><li key={n}>{i.quantity} × {i.name}</li>)}</ul>
  <p className="text-sm">Order total: KSh {row.total_amount}. Saved delivery quote: {row.estimate?.fee!=null ? `KSh ${row.estimate.fee}`:'Unavailable'}.</p>
- {row.estimate?.courier_provider==='dhl' && <p className="text-orange-700">DHL manual booking required. Saved charge: KSh {row.estimate.fee}. Confirm collection and arrival with DHL; do not book Little Cab.</p>}
+ {row.estimate?.courier_provider==='dhl' && !d && <p className="text-orange-700">DHL collection pending. Saved shipping: KSh {row.estimate.fee}. Check booking status before arranging collection.</p>}
+ {d?.courier_provider==='dhl' && <Button size="sm" variant="outline" disabled={busy} onClick={async()=>{
+  setBusy(true);setError('');try{
+   const {data,error}=await supabase.functions.invoke('dhl-label',{body:{deliveryId:d.id}});
+   if(error || !data?.content)throw Error('Label unavailable. Check the DHL account.');
+   const bytes=Uint8Array.from(atob(data.content),(c:string)=>c.charCodeAt(0));const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+   const a=document.createElement('a');a.href=url;a.download=data.filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
+  }catch(e:any){setError(e.message || 'Could not download label');}finally{setBusy(false);}
+ }}>Download DHL label</Button>}
  {d && <p>Courier: {label(d.courier_provider)} · Reference: {d.courier_reference || d.little_cab_trip_id}</p>}
  {row.booking_history?.map((h:any,n:number)=><p key={'booking-'+n} className="text-xs text-slate-600">{new Date(h.created_at).toLocaleString()} - Attempt {h.attempts}: {label(h.booking_state)} / {label(h.parcel_status)}{h.error ? ` - ${h.error}` : ''}</p>)}
  {row.audit?.map((a:any,n:number)=><p key={n} className="text-xs text-slate-500">{new Date(a.created_at).toLocaleString()} — {label(a.action)}: {a.details?.note}{a.details?.previous_delivery && ` - Previous booking: ${a.details.previous_delivery.courier_provider} / ${a.details.previous_delivery.courier_reference || a.details.previous_delivery.little_cab_trip_id} (${label(a.details.previous_delivery.status)})`}</p>)}
@@ -69,8 +85,9 @@ function Parcel({row,onSaved}:{row:any;onSaved:()=>void}) {
  <label>Delivery status<select className="block w-full rounded border p-2" value={status} onChange={e=>setStatus(e.target.value)}>{statusOptions.map(s=><option key={s} value={s}>{label(s)}</option>)}</select></label>
  <div className="grid gap-3 md:grid-cols-2"><label>Rider name<Input value={driverName} maxLength={120} onChange={e=>setDriverName(e.target.value)}/></label><label>Rider phone<Input value={driverPhone} maxLength={30} onChange={e=>setDriverPhone(e.target.value)}/></label><label>Vehicle registration<Input value={plate} maxLength={30} onChange={e=>setPlate(e.target.value)}/></label>{provider==='little_cab'&&<><label>Pickup code<Input inputMode="numeric" value={startCode} maxLength={4} onChange={e=>setStartCode(e.target.value)} placeholder="From Little Cab"/></label><label>End code (optional)<Input inputMode="numeric" value={endCode} maxLength={4} onChange={e=>setEndCode(e.target.value)} placeholder="From Little Cab"/></label></>}</div>
  <label>Action notes<textarea className="block w-full rounded border p-2" value={note} maxLength={1000} onChange={e=>setNote(e.target.value)} placeholder="Courier contact, confirmed arrival estimate, and what you changed"/></label>
- {needsReconciliation && <label className="text-sm"><input type="checkbox" checked={reconciled} onChange={e=>setReconciled(e.target.checked)}/> I checked the previous attempt with the courier and reconciled any existing booking before arranging this delivery.</label>}
+ {(needsReconciliation || (provider==='little_cab' && !d)) && <label className="text-sm"><input type="checkbox" checked={reconciled} onChange={e=>setReconciled(e.target.checked)}/> I checked the previous attempt with the courier and reconciled any existing booking before arranging this delivery.</label>}
  {error && <p role="alert" className="text-red-700">{error}</p>}
+ {provider==='little_cab' && !d && <Button variant="outline" disabled={busy || !reference.trim() || !note.trim() || !reconciled} onClick={linkExisting}>Fetch and link existing Little Cab trip</Button>}
  <Button onClick={save} disabled={busy || !reference.trim() || !note.trim() || (needsReconciliation && !reconciled)}>{busy?'Saving…':'Save delivery record'}</Button>
  {!d && ['blocked','needs_review'].includes(f?.booking_state) && <Button variant="outline" disabled={busy || !note.trim() || (needsReconciliation && !reconciled)} onClick={async()=>{setBusy(true);setError('');try{const r=await (supabase as any).rpc('admin_retry_delivery_booking',{p_order_id:row.order_id,p_vendor_id:row.vendor_id,p_note:note,p_reconciled:reconciled});if(r.error)throw r.error;onSaved();}catch(e:any){setError(e.message || 'Retry failed');}finally{setBusy(false);}}}>Retry automatic booking</Button>}
  </div>}
@@ -84,7 +101,7 @@ setRows((data || []).map((row:any)=>({...row,notification:notices.data?.find((jo
  const visible=rows;
  return <div className="space-y-4 p-2 md:p-6"><h1 className="text-2xl font-bold">Deliveries</h1>
  <p className="text-sm text-slate-600">Orders appear before payment and vendor acceptance. Review unbooked accepted parcels and record manually arranged deliveries. Refreshes every 30 seconds.</p>
- <p className="rounded-lg bg-orange-50 p-3 text-sm">A quote is not a courier booking. Check each parcel for a confirmed reference. DHL charges KSh 2,000 per vendor parcel and requires manual booking; confirm the arrival date with the courier. Uncertain Little Cab attempts must be reconciled before rebooking.</p>
+ <p className="rounded-lg bg-orange-50 p-3 text-sm">A quote is not a courier booking. Check each parcel for a confirmed reference. DHL needs a confirmed account quote and waybill. Uncertain Little Cab attempts must be reconciled before rebooking.</p>
  <form className="flex gap-2" onSubmit={e=>{e.preventDefault();setPage(0);setQuery(search);}}><Input aria-label="Search orders or vendor" placeholder="Order number or vendor" value={search} onChange={e=>setSearch(e.target.value)}/><Button type="submit">Search</Button><Button type="button" variant="outline" onClick={()=>void load()}>Refresh</Button></form>
  <label className="block text-sm"><input type="checkbox" checked={attention} onChange={e=>{setPage(0);setAttention(e.target.checked);}}/> Needs attention (all parcels)</label>
  {error && <p role="alert" className="text-red-700">{error}</p>}{loading && <p>Refreshing…</p>}

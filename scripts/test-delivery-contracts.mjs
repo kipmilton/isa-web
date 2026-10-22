@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import vm from 'node:vm';
 import ts from 'typescript';
 function load(path,mocks={},globals={}) {
+ if(path.endsWith('/automation.ts'))mocks['../shipping/booking.ts']=load('supabase/functions/_shared/shipping/booking.ts',{'../littleCab/client.ts':mocks['./client.ts'],'./dhlApi.ts':{dhlEnvironment:()=> 'test'},'./myDhl.ts':{dhlAccessConfigured:()=>false}},globals);
  const exports={};vm.runInNewContext(ts.transpileModule(readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,URL,URLSearchParams,TextEncoder,AbortSignal,setTimeout,btoa,...globals,require:name=>{if(!(name in mocks))throw Error('Unexpected import '+name);return mocks[name];}});return exports;
 }
 const c=load('supabase/functions/_shared/littleCab/contracts.ts');
@@ -91,7 +92,7 @@ test('booking response loss requires review; pre-submission auth failure is retr
   const fixtures={deliveries:null,orders:{id:'o',user_id:'c',created_at:'2026-10-16T12:00:00Z',payment_status:'completed',status:'paid',order_number:'OR-TEST',recipient_name:'Edited Recipient',delivery_instructions:'Meet at gate',packaging_instructions:'PRIVATE PACKAGING',delivery_location_lat:0,delivery_location_lng:36,customer_phone:'0712345678'},delivery_payment_confirmations:{order_id:'o'},vendor_pickup_locations:{latitude:0,longitude:36,contact_phone:'0712345678'},profiles:{first_name:'Person',phone_number:'0712345678'},order_items:[{quantity:1,product_name:'Lamp'}]};
   const db={from:table=>{
    let patch=null;
-   const q={select:()=>q,eq:()=>q,order:()=>q,limit:()=>q,update:value=>{patch=value;return q;},single:()=>q,maybeSingle:()=>q,
+   const q={insert:()=>q,select:()=>q,eq:()=>q,order:()=>q,limit:()=>q,update:value=>{patch=value;return q;},single:()=>q,maybeSingle:()=>q,
     then:(resolve,reject)=>Promise.resolve({data:patch?(updates.push(patch),[patch]):fixtures[table]}).then(resolve,reject)};
    return q;
   }};
@@ -138,7 +139,7 @@ test('live dispatch requires confirmed access and refuses quotes above KSh 2000'
  for(const [confirmed,fee,expectedPosts] of [[false,400,0],[true,2000,1],[true,2000.01,0]]) {
   const updates=[];let posts=0;
   const fixtures={deliveries:null,orders:{id:'o',user_id:'c',created_at:'2026-10-16T12:00:00Z',payment_status:'completed',status:'paid',delivery_location_lat:-1.3,delivery_location_lng:36.8,customer_phone:'0712345678'},delivery_payment_confirmations:{order_id:'o'},vendor_pickup_locations:{latitude:-1.2,longitude:36.9,contact_phone:'0712345678'},profiles:{first_name:'Person',phone_number:'0712345678'},order_items:[{quantity:1,product_name:'Lamp'}]};
-  const db={from:table=>{let patch=null;const q={select:()=>q,eq:()=>q,order:()=>q,limit:()=>q,update:value=>{patch=value;return q;},single:()=>q,maybeSingle:()=>q,then:(resolve,reject)=>Promise.resolve({data:patch?(updates.push(patch),[patch]):fixtures[table]}).then(resolve,reject)};return q;}};
+  const db={from:table=>{let patch=null;const q={insert:()=>q,select:()=>q,eq:()=>q,order:()=>q,limit:()=>q,update:value=>{patch=value;return q;},single:()=>q,maybeSingle:()=>q,then:(resolve,reject)=>Promise.resolve({data:patch?(updates.push(patch),[patch]):fixtures[table]}).then(resolve,reject)};return q;}};
   const env={LITTLE_CAB_LIVE_BOOKINGS_FROM:'2026-10-15T00:00:00Z',LITTLE_CAB_VEHICLE_TYPE:'PARCELS',LITTLE_CAB_ESTIMATE_VEHICLE_TYPE:'PARCELS',LITTLE_CAB_LIVE_CONFIRMED:String(confirmed)};
   const api=load('supabase/functions/_shared/littleCab/automation.ts',{'./client.ts':{adminDb:db,getLittleCabToken:async()=> 'token',callLittleCab:async opts=>{if(opts.method==='GET')return{currency:'KES',estimates:[{vehicle:'PARCELS',estimate:String(fee)}]};posts++;throw Error('response lost');}},'./recipient.ts':load('supabase/functions/_shared/littleCab/recipient.ts'),'./contracts.ts':c},{Deno:{env:{get:key=>env[key] ?? 'configured'}}});
   await api.processBooking({order_id:'o',vendor_id:'v',attempt_id:'a',attempts:1});
@@ -146,37 +147,36 @@ test('live dispatch requires confirmed access and refuses quotes above KSh 2000'
  }
 });
 
-test('DHL tariff is KSh 2000 per parcel only above the Little Cab cutoff',()=>{
+test('DHL cutover requires its own quote and never caps the fee at KSh 2000',()=>{
  assert.equal(c.deliveryPricing(1999).fee,1999);
  assert.equal(c.deliveryPricing(2000).courierProvider,'little_cab');
  for(const amount of [2000.01,3500,25000]) {
-  assert.equal(c.deliveryPricing(amount).fee,2000);
+  assert.equal(c.deliveryPricing(amount).fee,null);
   assert.equal(c.deliveryPricing(amount).courierProvider,'dhl');
  }
  for(const amount of [NaN,-1,Infinity]) assert.throws(()=>c.deliveryPricing(amount));
 });
 
-test('countrywide estimate is saved as a DHL flat tariff and returns success instead of the old warning',async()=>{
+test('countrywide estimate requires a DHL account quote instead of saving a flat tariff',async()=>{
  let handler, saved;
  const db={from:table=>{
   const q={select:()=>q,eq:()=>q,order:()=>q,limit:()=>q,insert:value=>{saved=value;return q;},single:async()=>({data:table==='vendor_pickup_locations'?{latitude:-1.2,longitude:36.9,contact_phone:'0712345678',address:'Pickup'}:{id:'stored-quote'}})};return q;
  }};
  load('supabase/functions/little-cab-estimate/index.ts',{
+  '../_shared/shipping/destination.ts':{domesticDestination:()=>assert.fail('This test requests an automatic local quote')},
   '../_shared/littleCab/client.ts':{adminDb:db,callLittleCab:async()=>({currency:'KES',estimates:[{vehicle:'PARCELS',estimate:'3100 - 3500'}]})},
   '../_shared/littleCab/contracts.ts':c,
   '../_shared/littleCab/automation.ts':{check:r=>{if(r.error)throw r.error;return r.data;}},
   '../_shared/littleCab/http.ts':{authenticated:async()=>({user:{id:'customer'}}),corsHeaders:{},json:(body,status=200)=>({body,status})},
  },{Deno:{env:{get:()=> 'PARCELS'},serve:fn=>{handler=fn;}}});
  const response=await handler({method:'POST',json:async()=>({vendorId:'vendor',dropoff:{lat:-4,lng:39,address:'Destination'}})});
- assert.equal(response.status,200);assert.equal(response.body.fee,2000);assert.equal(response.body.courierProvider,'dhl');assert.equal(response.body.estimateId,'stored-quote');
- assert.equal(saved.courier_provider,'dhl');assert.equal(saved.source_fee_kes,3500);assert.equal(saved.fee_kes,2000);assert.equal(saved.pricing_policy,'dhl_flat_2000');
- assert(!response.body.error);assert.match(response.body.etaMessage,/confirmed after booking/);
+ assert.equal(response.status,409);assert.equal(response.body.code,'DHL_QUOTE_REQUIRED');assert.equal(saved,undefined);
 });
 test('saved DHL routing never submits a Little Cab ride even with a cheap later quote',async()=>{
  const updates=[];
  const fixtures={deliveries:null,orders:{id:'o',user_id:'c',created_at:'2026-10-16T12:00:00Z',payment_status:'completed',status:'paid'},delivery_payment_confirmations:{order_id:'o'},delivery_estimates:{courier_provider:'dhl'}};
- const db={from:table=>{let patch;const q={select:()=>q,eq:()=>q,order:()=>q,limit:()=>q,update:p=>{patch=p;return q;},single:()=>q,maybeSingle:()=>q,then:(resolve,reject)=>Promise.resolve({data:patch?(updates.push(patch),[patch]):fixtures[table]}).then(resolve,reject)};return q;}};
+ const db={from:table=>{let patch;const q={insert:()=>q,select:()=>q,eq:()=>q,order:()=>q,limit:()=>q,update:p=>{patch=p;return q;},single:()=>q,maybeSingle:()=>q,then:(resolve,reject)=>Promise.resolve({data:patch?(updates.push(patch),[patch]):fixtures[table]}).then(resolve,reject)};return q;}};
  const api=load('supabase/functions/_shared/littleCab/automation.ts',{'./client.ts':{adminDb:db,getLittleCabToken:async()=>assert.fail('No provider auth for DHL'),callLittleCab:async()=>assert.fail('No Little Cab request for DHL')},'./recipient.ts':load('supabase/functions/_shared/littleCab/recipient.ts'),'./contracts.ts':c},{Deno:{env:{get:key=>key==='LITTLE_CAB_LIVE_BOOKINGS_FROM'?'2026-10-15T00:00:00Z':'configured'}}});
  await api.processBooking({order_id:'o',vendor_id:'v',attempt_id:'a',attempts:1});
- assert.equal(updates.at(-1).booking_state,'blocked');assert.match(updates.at(-1).last_error,/DHL manual booking/);
+ assert.equal(updates.at(-1).booking_state,'blocked');assert.match(updates.at(-1).last_error,/DHL API activation pending/);
 });

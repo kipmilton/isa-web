@@ -1,0 +1,59 @@
+{
+  "mode": "orders-apply",
+  "hash": "b7858edc37704d15c3188f6277f2cb37f73d63e37ee933f81966cfcc1534b5ce",
+  "returnId": "da8b7212-bad7-4883-8867-70b0accc14c8",
+  "collection": {
+    "return_id": "da8b7212-bad7-4883-8867-70b0accc14c8",
+    "state": "queued",
+    "trip_id": null
+  },
+  "orders": [
+    {
+      "order_number": "OR2610170002",
+      "status": "delivered",
+      "payment_status": "completed",
+      "fulfillments": [
+        {
+          "acceptance": "accepted",
+          "attempt_id": "8f9b55c5-1424-4320-af2f-d3b10664b2ff",
+          "booking_state": "booked",
+          "parcel_status": "delivered"
+        }
+      ],
+      "deliveries": [
+        {
+          "id": "41c35adf-82c7-4c71-9a25-836a2c41d5f1",
+          "status": "delivered",
+          "trip_id": "9952C478-2348-46CB-A83B-D9F9DD25E07D-2026-10"
+        }
+      ],
+      "returns": [
+        {
+          "state": "queued",
+          "status": "approved",
+          "trip_id": null,
+          "return_id": "da8b7212-bad7-4883-8867-70b0accc14c8",
+          "last_error": null,
+          "has_end_code": false,
+          "wallet_amount": null,
+          "has_start_code": false
+        }
+      ]
+    },
+    {
+      "order_number": "OR2610170003",
+      "status": "awaiting_vendor_acceptance",
+      "payment_status": "completed",
+      "fulfillments": [
+        {
+          "acceptance": "pending",
+          "attempt_id": null,
+          "booking_state": "awaiting_acceptance",
+          "parcel_status": "awaiting_vendor_acceptance"
+        }
+      ],
+      "deliveries": null,
+      "returns": null
+    }
+  ]
+}

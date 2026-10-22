@@ -1,0 +1,18 @@
+{
+  "mode": "apply",
+  "hash": "c8aa48cd568acc353b37e01f563761aa5f772f8762af80f0cc893194bdc8f26d",
+  "checks": {
+    "privateAttempts": true,
+    "completionServiceOnly": true,
+    "bookingDisabled": true,
+    "postalAddressSaved": true,
+    "gpsUnchanged": true,
+    "invalidPostalDenied": true,
+    "postalLinkWithoutGps": true,
+    "testQuoteCannotBePaid": true,
+    "paidPricesUnchanged": true,
+    "acceptancePauseUnchanged": true
+  },
+  "fixturesRolledBack": true,
+  "applied": true
+}

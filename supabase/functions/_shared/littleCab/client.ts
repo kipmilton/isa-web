@@ -2,7 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 export const adminDb=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false}});
 let tokenCache: {token:string;expiresAt:number}|null=null;
 export class CourierError extends Error {
-  constructor(public code: string, public httpStatus?: number) {
+  constructor(public code: string, public httpStatus?: number, public tripId?: string) {
     super(code + (httpStatus === undefined ? '' : ' (HTTP ' + httpStatus + ')'));
     this.name = 'CourierError';
   }
@@ -30,10 +30,13 @@ export async function callLittleCab<T=any>(opts:LittleCabRequestOptions):Promise
         body:opts.body ? JSON.stringify(opts.body) : undefined,signal:AbortSignal.timeout(opts.timeoutMs ?? 15000),
       });
       // Preserve documented error identifiers, not free text that may echo private input.
+      let candidateTripId: string | undefined;
       let diagnostic: {error?: string; status?: string} | null=null;
       if(!response.ok) {
         try {
           const failure=await response.json();
+          const ref=failure?.tripId || failure?.TripId;
+          if(typeof ref==='string' && /^[A-Za-z0-9-]{10,150}$/.test(ref)) candidateTripId=ref;
           diagnostic={};
           if(typeof failure?.error==='string' && /^[A-Za-z]{1,64}Exception$/.test(failure.error)) diagnostic.error=failure.error;
           if(typeof failure?.reason?.Status==='string' && /^\d{3}$/.test(failure.reason.Status)) diagnostic.status=failure.reason.Status;
@@ -42,7 +45,7 @@ export async function callLittleCab<T=any>(opts:LittleCabRequestOptions):Promise
       // Logs contain metadata only, never tokens, destinations, callback secrets or raw bodies.
       await adminDb.from('little_cab_api_logs').insert({endpoint:opts.path.split('?')[0],method:opts.method,http_status:response.status,retry_count:attempt,...(diagnostic ? {response:diagnostic} : {})});
       if(response.status===401) tokenCache=null;
-      if(!response.ok) throw new CourierError('COURIER_HTTP_ERROR', response.status);
+      if(!response.ok) throw new CourierError('COURIER_HTTP_ERROR', response.status, candidateTripId);
       return await response.json();
     } catch(error) {
       // Retry reads only for transient failures or an expired cached token.

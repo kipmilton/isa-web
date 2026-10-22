@@ -1,0 +1,453 @@
+{
+  "operational": [
+    {
+      "kind": "constraints",
+      "data": [
+        {
+          "table": "delivery_events",
+          "definition": "FOREIGN KEY (delivery_id) REFERENCES deliveries(id) ON DELETE CASCADE"
+        },
+        {
+          "table": "delivery_status_history",
+          "definition": "FOREIGN KEY (delivery_id) REFERENCES deliveries(id) ON DELETE CASCADE"
+        },
+        {
+          "table": "delivery_handover",
+          "definition": "FOREIGN KEY (delivery_id) REFERENCES deliveries(id) ON DELETE CASCADE"
+        },
+        {
+          "table": "delivery_rider_email_jobs",
+          "definition": "FOREIGN KEY (delivery_id) REFERENCES deliveries(id) ON DELETE CASCADE"
+        }
+      ]
+    },
+    {
+      "kind": "return_eligibility",
+      "data": [
+        {
+          "item_id": "7b69703d-dbd3-465d-98b3-e73fc1dd21e3",
+          "block_reason": "This item does not qualify for a return. Kindly contact support."
+        }
+      ]
+    },
+    {
+      "kind": "availability",
+      "data": {
+        "paused": false,
+        "reason": "Orders can be accepted from 8am to 10pm (Nairobi time).",
+        "canAccept": true
+      }
+    }
+  ],
+  "orders": [
+    {
+      "id": "541043e1-c6b8-4760-8700-d4a7657e4db5",
+      "order_number": "OR2610170002",
+      "status": "delivered",
+      "payment_status": "completed",
+      "fulfillment_method": "delivery",
+      "created_at": "2026-10-17T09:13:40.635Z",
+      "updated_at": "2026-10-17T15:12:45.151Z",
+      "return_received_at": "2026-10-17T15:12:45.151Z",
+      "has_customer_coordinates": true,
+      "items": [
+        {
+          "item_id": "7b69703d-dbd3-465d-98b3-e73fc1dd21e3",
+          "quantity": 1,
+          "vendor_id": "20808452-b2e3-4207-b6f5-071255156172",
+          "product_id": "7d63f517-696e-4df2-92c8-3854b8c27c01",
+          "total_price": 705
+        }
+      ],
+      "fulfillments": [
+        {
+          "attempts": 1,
+          "order_id": "541043e1-c6b8-4760-8700-d4a7657e4db5",
+          "vendor_id": "20808452-b2e3-4207-b6f5-071255156172",
+          "acceptance": "accepted",
+          "attempt_id": "8f9b55c5-1424-4320-af2f-d3b10664b2ff",
+          "last_error": null,
+          "updated_at": "2026-10-17T15:12:45.151758+00:00",
+          "accepted_at": "2026-10-17T13:45:59.73114+00:00",
+          "customer_id": "c08da19f-8a2c-4ba2-bf7e-baf6e2a5715c",
+          "lease_until": "2026-10-17T13:50:02.149913+00:00",
+          "booking_state": "booked",
+          "parcel_status": "delivered",
+          "next_attempt_at": "2026-10-17T13:25:16.041888+00:00"
+        }
+      ],
+      "deliveries": [
+        {
+          "id": "41c35adf-82c7-4c71-9a25-836a2c41d5f1",
+          "status": "delivered",
+          "trip_id": "9952C478-2348-46CB-A83B-D9F9DD25E07D-2026-10",
+          "vendor_id": "20808452-b2e3-4207-b6f5-071255156172",
+          "completed_at": "2026-10-17T15:12:45.151758+00:00",
+          "courier_provider": "little_cab",
+          "courier_reference": "9952C478-2348-46CB-A83B-D9F9DD25E07D-2026-10"
+        }
+      ],
+      "returns": null,
+      "verified_payment": true
+    },
+    {
+      "id": "45dae639-2ac9-4616-9023-05a7c5e6964c",
+      "order_number": "OR2610170003",
+      "status": "paid",
+      "payment_status": "completed",
+      "fulfillment_method": "delivery",
+      "created_at": "2026-10-17T09:20:48.037Z",
+      "updated_at": "2026-10-17T13:20:56.673Z",
+      "return_received_at": null,
+      "has_customer_coordinates": true,
+      "items": [
+        {
+          "item_id": "6f4e71c2-9756-438a-82d6-28addbb593e2",
+          "quantity": 1,
+          "vendor_id": "bf8cf78c-35b3-491d-aea7-d288d879f7d6",
+          "product_id": "b1e6c7fe-92ea-4fb1-9478-3176290d478c",
+          "total_price": 700
+        }
+      ],
+      "fulfillments": [
+        {
+          "attempts": 1,
+          "order_id": "45dae639-2ac9-4616-9023-05a7c5e6964c",
+          "vendor_id": "bf8cf78c-35b3-491d-aea7-d288d879f7d6",
+          "acceptance": "accepted",
+          "attempt_id": "e32b77e4-dcc7-45f2-bf39-fe514d8b4713",
+          "last_error": null,
+          "updated_at": "2026-10-19T15:17:21.337149+00:00",
+          "accepted_at": "2026-10-19T13:03:35.225418+00:00",
+          "customer_id": "3c18f602-7900-4653-b0e3-b821a4498ffc",
+          "lease_until": "2026-10-19T13:09:14.004968+00:00",
+          "booking_state": "booked",
+          "parcel_status": "cancelled",
+          "next_attempt_at": "2026-10-17T13:20:56.562406+00:00"
+        }
+      ],
+      "deliveries": [
+        {
+          "id": "bae679af-1322-4699-8539-5d45f9aeb2f2",
+          "status": "cancelled",
+          "trip_id": "0FE3287A-F0CD-4F46-A7B5-8B2FFBDF683F-2026-10",
+          "vendor_id": "bf8cf78c-35b3-491d-aea7-d288d879f7d6",
+          "completed_at": null,
+          "courier_provider": "little_cab",
+          "courier_reference": null
+        }
+      ],
+      "returns": null,
+      "verified_payment": true
+    }
+  ],
+  "schema": [
+    {
+      "table_name": "return_collections",
+      "column_name": "return_id",
+      "data_type": "uuid"
+    },
+    {
+      "table_name": "return_collections",
+      "column_name": "order_id",
+      "data_type": "uuid"
+    },
+    {
+      "table_name": "return_collections",
+      "column_name": "vendor_id",
+      "data_type": "uuid"
+    },
+    {
+      "table_name": "return_collections",
+      "column_name": "customer_id",
+      "data_type": "uuid"
+    },
+    {
+      "table_name": "return_collections",
+      "column_name": "state",
+      "data_type": "text"
+    },
+    {
+      "table_name": "return_collections",
+      "column_name": "trip_id",
+      "data_type": "text"
+    },
+    {
+      "table_name": "return_collections",
+      "column_name": "parcel_status",
+      "data_type": "text"
+    },
+    {
+      "table_name": "return_collections",
+      "column_name": "attempts",
+      "data_type": "integer"
+    },
+    {
+      "table_name": "return_collections",
+      "column_name": "attempt_id",
+      "data_type": "uuid"
+    },
+    {
+      "table_name": "return_collections",
+      "column_name": "next_attempt_at",
+      "data_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "return_collections",
+      "column_name": "last_error",
+      "data_type": "text"
+    },
+    {
+      "table_name": "return_collections",
+      "column_name": "route",
+      "data_type": "jsonb"
+    },
+    {
+      "table_name": "return_collections",
+      "column_name": "approved_by",
+      "data_type": "uuid"
+    },
+    {
+      "table_name": "return_collections",
+      "column_name": "received_by",
+      "data_type": "uuid"
+    },
+    {
+      "table_name": "return_collections",
+      "column_name": "received_at",
+      "data_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "return_collections",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "return_collections",
+      "column_name": "updated_at",
+      "data_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "return_requests",
+      "column_name": "id",
+      "data_type": "uuid"
+    },
+    {
+      "table_name": "return_requests",
+      "column_name": "order_id",
+      "data_type": "uuid"
+    },
+    {
+      "table_name": "return_requests",
+      "column_name": "user_id",
+      "data_type": "uuid"
+    },
+    {
+      "table_name": "return_requests",
+      "column_name": "product_id",
+      "data_type": "uuid"
+    },
+    {
+      "table_name": "return_requests",
+      "column_name": "vendor_id",
+      "data_type": "uuid"
+    },
+    {
+      "table_name": "return_requests",
+      "column_name": "reason",
+      "data_type": "text"
+    },
+    {
+      "table_name": "return_requests",
+      "column_name": "message",
+      "data_type": "text"
+    },
+    {
+      "table_name": "return_requests",
+      "column_name": "return_type",
+      "data_type": "text"
+    },
+    {
+      "table_name": "return_requests",
+      "column_name": "status",
+      "data_type": "text"
+    },
+    {
+      "table_name": "return_requests",
+      "column_name": "admin_notes",
+      "data_type": "text"
+    },
+    {
+      "table_name": "return_requests",
+      "column_name": "vendor_notes",
+      "data_type": "text"
+    },
+    {
+      "table_name": "return_requests",
+      "column_name": "processed_at",
+      "data_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "return_requests",
+      "column_name": "linked_order_return_id",
+      "data_type": "uuid"
+    },
+    {
+      "table_name": "return_requests",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "return_requests",
+      "column_name": "updated_at",
+      "data_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "return_requests",
+      "column_name": "order_item_id",
+      "data_type": "uuid"
+    },
+    {
+      "table_name": "vendor_fulfillments",
+      "column_name": "order_id",
+      "data_type": "uuid"
+    },
+    {
+      "table_name": "vendor_fulfillments",
+      "column_name": "vendor_id",
+      "data_type": "uuid"
+    },
+    {
+      "table_name": "vendor_fulfillments",
+      "column_name": "customer_id",
+      "data_type": "uuid"
+    },
+    {
+      "table_name": "vendor_fulfillments",
+      "column_name": "acceptance",
+      "data_type": "text"
+    },
+    {
+      "table_name": "vendor_fulfillments",
+      "column_name": "booking_state",
+      "data_type": "text"
+    },
+    {
+      "table_name": "vendor_fulfillments",
+      "column_name": "parcel_status",
+      "data_type": "text"
+    },
+    {
+      "table_name": "vendor_fulfillments",
+      "column_name": "accepted_at",
+      "data_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "vendor_fulfillments",
+      "column_name": "attempts",
+      "data_type": "integer"
+    },
+    {
+      "table_name": "vendor_fulfillments",
+      "column_name": "next_attempt_at",
+      "data_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "vendor_fulfillments",
+      "column_name": "lease_until",
+      "data_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "vendor_fulfillments",
+      "column_name": "attempt_id",
+      "data_type": "uuid"
+    },
+    {
+      "table_name": "vendor_fulfillments",
+      "column_name": "last_error",
+      "data_type": "text"
+    },
+    {
+      "table_name": "vendor_fulfillments",
+      "column_name": "updated_at",
+      "data_type": "timestamp with time zone"
+    }
+  ],
+  "functions": [
+    {
+      "proname": "approve_return_collection",
+      "definition": "CREATE OR REPLACE FUNCTION public.approve_return_collection(p_return_id uuid, p_notes text)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\nDECLARE r public.return_requests;\nBEGIN\n SELECT * INTO r FROM return_requests WHERE id=p_return_id FOR UPDATE;\n IF auth.uid() IS NULL OR r.id IS NULL OR NOT(r.vendor_id=auth.uid() OR public.is_admin_actor(auth.uid())) THEN RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501'; END IF;\n IF r.status IN ('approved','completed') THEN RETURN; END IF;\n IF r.status<>'pending' THEN RAISE EXCEPTION 'Return cannot be approved'; END IF;\n IF length(trim(coalesce(p_notes,'')))=0 THEN RAISE EXCEPTION 'Approval notes required'; END IF;\n UPDATE return_requests SET status='approved',\n admin_notes=CASE WHEN public.is_admin_actor(auth.uid()) THEN p_notes ELSE admin_notes END,\n vendor_notes=CASE WHEN vendor_id=auth.uid() THEN p_notes ELSE vendor_notes END WHERE id=r.id;\nEND $function$\n"
+    },
+    {
+      "proname": "guard_return_request",
+      "definition": "CREATE OR REPLACE FUNCTION public.guard_return_request()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\nDECLARE o public.orders; i public.order_items; why text; admin boolean:=coalesce(public.is_admin_actor(auth.uid()),false) OR coalesce(auth.role()='service_role',false);\r\nBEGIN\r\n IF TG_OP='INSERT' THEN\r\n   SELECT * INTO o FROM public.orders WHERE id=NEW.order_id FOR UPDATE;\r\n   IF o.user_id IS DISTINCT FROM NEW.user_id OR (auth.uid() IS DISTINCT FROM o.user_id AND NOT admin) THEN RAISE EXCEPTION 'Order ownership mismatch' USING ERRCODE='42501'; END IF;\r\n   SELECT * INTO i FROM public.order_items WHERE order_id=NEW.order_id AND product_id=NEW.product_id AND (NEW.order_item_id IS NULL OR id=NEW.order_item_id) ORDER BY id LIMIT 1;\r\n   IF i.id IS NULL OR i.vendor_id IS DISTINCT FROM NEW.vendor_id THEN RAISE EXCEPTION 'Invalid return item or vendor'; END IF;\r\n   NEW.order_item_id:=i.id;\r\n   why:=public.return_block_reason(NEW.order_id,i.id);\r\n   IF why IS NOT NULL THEN RAISE EXCEPTION '%',why USING ERRCODE='P0001'; END IF;\r\n   IF NEW.status<>'pending' THEN RAISE EXCEPTION 'New returns must be pending'; END IF;\r\n   IF EXISTS(SELECT 1 FROM public.return_requests WHERE order_id=NEW.order_id AND product_id=NEW.product_id) THEN RAISE EXCEPTION 'A return has already been filed for this item. Kindly contact support.'; END IF;\r\n ELSE\r\n   IF (NEW.order_id,NEW.user_id,NEW.product_id,NEW.vendor_id,NEW.order_item_id,NEW.return_type,NEW.reason,NEW.message) IS DISTINCT FROM (OLD.order_id,OLD.user_id,OLD.product_id,OLD.vendor_id,OLD.order_item_id,OLD.return_type,OLD.reason,OLD.message) THEN RAISE EXCEPTION 'Return identity and request details cannot be changed'; END IF;\r\n   IF NEW.admin_notes IS DISTINCT FROM OLD.admin_notes AND NOT admin THEN RAISE EXCEPTION 'Only support can change admin notes' USING ERRCODE='42501'; END IF;\r\n   IF NEW.vendor_notes IS DISTINCT FROM OLD.vendor_notes AND auth.uid() IS DISTINCT FROM OLD.vendor_id AND NOT admin THEN RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501'; END IF;\r\n   IF NEW.status IS DISTINCT FROM OLD.status THEN\r\n     IF NOT admin AND NOT (auth.uid()=OLD.vendor_id AND ((OLD.status='pending' AND NEW.status='approved') OR (OLD.status='approved' AND NEW.status='completed'))) THEN RAISE EXCEPTION 'Not authorized to review return' USING ERRCODE='42501'; END IF;\r\n     IF NOT ((OLD.status='pending' AND NEW.status IN ('approved','rejected')) OR (OLD.status='approved' AND NEW.status='completed')) THEN RAISE EXCEPTION 'Invalid return status transition'; END IF;\r\n     IF NEW.status='rejected' AND nullif(trim(coalesce(NEW.admin_notes,NEW.vendor_notes,'')),'') IS NULL THEN RAISE EXCEPTION 'Please explain why the return was rejected'; END IF;\r\n     IF NEW.status='completed' AND NOT EXISTS(SELECT 1 FROM public.return_collections WHERE return_id=OLD.id AND state='received' AND received_at IS NOT NULL) THEN RAISE EXCEPTION 'Confirm returned parcel receipt before completing return'; END IF;\r\n     NEW.processed_at:=now();\r\n   END IF;\r\n END IF;\r\n RETURN NEW;\r\nEND $function$\n"
+    },
+    {
+      "proname": "queue_approved_return",
+      "definition": "CREATE OR REPLACE FUNCTION public.queue_approved_return()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\nDECLARE o public.orders; i public.order_items; p public.vendor_pickup_locations; d public.deliveries; customer public.profiles; vendor public.profiles; amount numeric; route jsonb;\nBEGIN\n IF NEW.status<>'approved' OR OLD.status='approved' THEN RETURN NEW; END IF;\n SELECT * INTO o FROM orders WHERE id=NEW.order_id FOR UPDATE;\n SELECT * INTO i FROM order_items WHERE id=NEW.order_item_id AND order_id=o.id AND vendor_id=NEW.vendor_id;\n IF i.id IS NULL THEN RAISE EXCEPTION 'Return item needs support reconciliation'; END IF;\n SELECT * INTO d FROM deliveries WHERE order_id=o.id AND vendor_id=NEW.vendor_id;\n SELECT * INTO p FROM vendor_pickup_locations WHERE vendor_id=NEW.vendor_id AND is_active ORDER BY is_primary DESC LIMIT 1;\n SELECT * INTO customer FROM profiles WHERE id=NEW.user_id;\n SELECT * INTO vendor FROM profiles WHERE id=NEW.vendor_id;\n -- Use the same lock as withdrawals before recording a reversal.\n PERFORM 1 FROM profiles WHERE id=NEW.vendor_id FOR UPDATE;\n route:=jsonb_build_object('pickup_lat',coalesce(d.dropoff_lat,o.delivery_location_lat),'pickup_lng',coalesce(d.dropoff_lng,o.delivery_location_lng),\n 'pickup_address',coalesce(d.dropoff_address,o.delivery_location_address),'pickup_phone',coalesce(o.customer_phone,customer.phone_number),\n 'pickup_name',concat_ws(' ',customer.first_name,customer.last_name),\n 'dropoff_lat',coalesce(d.pickup_lat,p.latitude),'dropoff_lng',coalesce(d.pickup_lng,p.longitude),\n 'dropoff_address',coalesce(d.pickup_address,p.address),'dropoff_phone',coalesce(p.contact_phone,vendor.phone_number),\n 'dropoff_name',coalesce(p.contact_name,vendor.brand_name,'MyPlug vendor'),'item',i.product_name,'quantity',i.quantity);\n IF route->>'pickup_lat' IS NULL OR route->>'pickup_lng' IS NULL OR route->>'dropoff_lat' IS NULL OR route->>'dropoff_lng' IS NULL THEN\n RAISE EXCEPTION 'Customer and vendor coordinates are required before approval'; END IF;\n INSERT INTO return_collections(return_id,order_id,vendor_id,customer_id,route,approved_by)\n VALUES(NEW.id,o.id,NEW.vendor_id,NEW.user_id,route,auth.uid()) ON CONFLICT DO NOTHING;\n IF NEW.return_type='refund' THEN\n   -- Exact purchased line total, not the full multi-vendor order or a current catalog price.\n   amount:=i.total_price;\n   IF amount IS NULL OR amount<=0 OR coalesce(o.currency,'KES')<>'KES' OR o.payment_status NOT IN ('paid','completed') THEN\n     RAISE EXCEPTION 'Verified KES item payment required for wallet refund'; END IF;\n   INSERT INTO return_wallet_entries(return_id,order_id,vendor_id,customer_id,amount,currency)\n   VALUES(NEW.id,o.id,NEW.vendor_id,NEW.user_id,amount,'KES') ON CONFLICT DO NOTHING;\n END IF;\n RETURN NEW;\nEND $function$\n"
+    },
+    {
+      "proname": "return_block_reason",
+      "definition": "CREATE OR REPLACE FUNCTION public.return_block_reason(p_order uuid, p_item uuid)\n RETURNS text\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\nDECLARE\r\n  o public.orders;\r\n  i public.order_items;\r\n  p public.products;\r\n  d public.deliveries;\r\n  received timestamptz;\r\nBEGIN\r\n  SELECT * INTO o\r\n  FROM public.orders\r\n  WHERE id = p_order;\r\n\r\n  SELECT * INTO i\r\n  FROM public.order_items\r\n  WHERE id = p_item\r\n    AND order_id = p_order;\r\n\r\n  IF i.id IS NULL OR o.id IS NULL THEN\r\n    RETURN 'This item is not part of the order.';\r\n  END IF;\r\n\r\n  SELECT * INTO p\r\n  FROM public.products\r\n  WHERE id = i.product_id;\r\n\r\n  IF p.return_eligible IS NOT TRUE THEN\r\n    RETURN 'This item does not qualify for a return. Kindly contact support.';\r\n  END IF;\r\n\r\n  IF coalesce(o.payment_status, '') NOT IN ('paid', 'completed') THEN\r\n    RETURN 'Payment must be confirmed before a return can be filed. Kindly contact support.';\r\n  END IF;\r\n\r\n  SELECT * INTO d\r\n  FROM public.deliveries\r\n  WHERE order_id = p_order\r\n    AND vendor_id = i.vendor_id;\r\n\r\n  IF coalesce(d.status, '') <> 'delivered'\r\n     AND coalesce(o.status, '') NOT IN ('delivered', 'completed') THEN\r\n    RETURN 'The item has not been marked delivered. Kindly contact support.';\r\n  END IF;\r\n\r\n  received := coalesce(\r\n    d.completed_at,\r\n    o.return_received_at,\r\n    o.actual_delivery_date::timestamp AT TIME ZONE 'Africa/Nairobi'\r\n  );\r\n\r\n  IF received IS NULL OR received > now() THEN\r\n    RETURN 'Delivery completion time needs confirmation. Kindly contact support.';\r\n  END IF;\r\n\r\n  IF now() >= received + interval '24 hours' THEN\r\n    RETURN 'The 24-hour return window has ended. You can contact support for help.';\r\n  END IF;\r\n\r\n  RETURN NULL;\r\nEND;\r\n$function$\n"
+    },
+    {
+      "proname": "vendor_order_action",
+      "definition": "CREATE OR REPLACE FUNCTION public.vendor_order_action(p_order_id uuid, p_action text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\nDECLARE f vendor_fulfillments; o orders; booking_issue text;\nBEGIN\n IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;\n SELECT * INTO o FROM orders WHERE id=p_order_id FOR UPDATE;\n SELECT * INTO f FROM vendor_fulfillments WHERE order_id=p_order_id AND vendor_id=auth.uid() FOR UPDATE;\n IF f.order_id IS NULL THEN RAISE EXCEPTION 'Verified payment and vendor ownership required'; END IF;\n IF o.status IN ('cancelled','refunded','vendor_rejected','delivery_cancelled','delivered') THEN RAISE EXCEPTION 'Order no longer accepts vendor actions'; END IF;\n IF p_action NOT IN ('accept','reject') THEN RAISE EXCEPTION 'Invalid action'; END IF;\n IF f.acceptance <> 'pending' THEN\n   IF (p_action='accept' AND f.acceptance='accepted') OR (p_action='reject' AND f.acceptance='rejected') THEN\n     RETURN jsonb_build_object('ok',true,'bookingState',f.booking_state);\n   END IF;\n   RAISE EXCEPTION 'Acceptance already recorded';\n END IF;\n IF p_action='accept' AND NOT (public.vendor_acceptance_availability()->>'canAccept')::boolean THEN\r\n   RAISE EXCEPTION '%', public.vendor_acceptance_availability()->>'reason';\r\n END IF;\r\n IF p_action='accept' AND COALESCE(o.fulfillment_method,'delivery')<>'pickup' THEN\n   IF NOT EXISTS(SELECT 1 FROM vendor_pickup_locations WHERE vendor_id=auth.uid() AND is_active AND latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180) THEN booking_issue := 'Vendor pickup location missing or invalid. Admin must arrange delivery.'; END IF;\n   IF o.delivery_location_lat IS NULL OR o.delivery_location_lng IS NULL THEN booking_issue := 'Customer delivery coordinates missing. Admin must arrange delivery.'; END IF;\n END IF;\n UPDATE vendor_fulfillments SET acceptance=CASE WHEN p_action='accept' THEN 'accepted' ELSE 'rejected' END,\n  accepted_at=CASE WHEN p_action='accept' THEN now() END,\n  booking_state=CASE WHEN p_action='reject' THEN 'rejected' WHEN o.fulfillment_method='pickup' THEN 'pickup' WHEN booking_issue IS NOT NULL THEN 'blocked' ELSE 'queued' END,\r\n  last_error=booking_issue,\n  parcel_status=CASE WHEN p_action='reject' THEN 'vendor_rejected' ELSE 'preparing' END,updated_at=now()\n WHERE order_id=f.order_id AND vendor_id=f.vendor_id RETURNING * INTO f;\n RETURN jsonb_build_object('ok',true,'bookingState',f.booking_state);\nEND $function$\n"
+    }
+  ],
+  "migrations": [
+    {
+      "version": "20261017090000"
+    },
+    {
+      "version": "20261017160000"
+    },
+    {
+      "version": "20261017180000"
+    },
+    {
+      "version": "20261018090000"
+    },
+    {
+      "version": "20261018130000"
+    },
+    {
+      "version": "20261018160000"
+    },
+    {
+      "version": "20261018190000"
+    },
+    {
+      "version": "20261018193000"
+    },
+    {
+      "version": "20261018200000"
+    },
+    {
+      "version": "20261018203000"
+    },
+    {
+      "version": "20261019180000"
+    },
+    {
+      "version": "20261020120000"
+    },
+    {
+      "version": "20261020160000"
+    },
+    {
+      "version": "20261020200000"
+    },
+    {
+      "version": "20261020210000"
+    }
+  ],
+  "secretNames": [
+    {
+      "name": "delivery_project_url"
+    },
+    {
+      "name": "little_cab_sync_secret"
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import { adminDb,callLittleCab,getLittleCabToken } from './client.ts';
 import { coordinates,kenyaPhone,pickupPhone,providerStatus,trackingUrl,vehicleEstimate,normalizeCourierPayload } from './contracts.ts';
 import { deliveryRecipient } from './recipient.ts';
+import { processDhlBooking } from '../shipping/booking.ts';
 export function check(result:any) { if(result.error) throw new Error(result.error.message); return result.data; }
 export async function applyStatus(delivery:any,payload:any,source:'webhook'|'sync') {
   payload=normalizeCourierPayload(payload);
@@ -23,6 +24,8 @@ export async function processBooking(job:any, testRoute?: { pickupLat:number; pi
     const existing=check(await adminDb.from('deliveries').select('*').eq('order_id',job.order_id).eq('vendor_id',job.vendor_id).maybeSingle());
     if(existing) { await update({booking_state:'booked',parcel_status:existing.status}); if(existing.little_cab_trip_id) await replayEvents(existing); return; }
     const order=check(await adminDb.from('orders').select('*').eq('id',job.order_id).single());
+    const shippingQuote=check(await adminDb.from('delivery_estimates').select('*').eq('order_id',job.order_id).eq('vendor_id',job.vendor_id).order('created_at',{ascending:false}).limit(1).maybeSingle());
+    if(shippingQuote?.courier_provider==='dhl') {await processDhlBooking(job,order,shippingQuote);return;}
     if(Deno.env.get('LITTLE_CAB_VEHICLE_TYPE')!=='TESTING') {
       const cutoff=Date.parse(Deno.env.get('LITTLE_CAB_LIVE_BOOKINGS_FROM') || '');
       const created=Date.parse(order.created_at || '');
@@ -35,7 +38,7 @@ export async function processBooking(job:any, testRoute?: { pickupLat:number; pi
     if(order.fulfillment_method==='pickup') {await update({booking_state:'pickup'});return;}
     const estimate=check(await adminDb.from('delivery_estimates').select('courier_provider').eq('order_id',job.order_id).eq('vendor_id',job.vendor_id).order('created_at',{ascending:false}).limit(1).maybeSingle());
     if(estimate?.courier_provider==='dhl') {
-      await update({booking_state:'blocked',last_error:'DHL manual booking required. Customer charge: KSh 2,000 per parcel.'}); return;
+      await update({booking_state:'blocked',last_error:'DHL collection needs a confirmed shipping quote.'}); return;
     }
     const pickup=check(await adminDb.from('vendor_pickup_locations').select('*').eq('vendor_id',job.vendor_id).eq('is_active',true).order('is_primary',{ascending:false}).limit(1).single());
     if (testRoute) {
@@ -53,7 +56,7 @@ export async function processBooking(job:any, testRoute?: { pickupLat:number; pi
     if(!corporateId || !vehicleType || !secret) throw new Error('Courier corporate account, vehicle and webhook configuration required');
     const recipient=deliveryRecipient(order,customer);
     const customerName=recipient.name;
-    const callback=Deno.env.get('SUPABASE_URL')+'/functions/v1/little-cab-webhook?secret='+encodeURIComponent(secret);
+    const callback=Deno.env.get('SUPABASE_URL')+'/functions/v1/little-cab-webhook?secret='+encodeURIComponent(secret)+'&attempt='+encodeURIComponent(job.attempt_id);
     const payload={type:'CORPORATE',driver:Deno.env.get('LITTLE_CAB_DRIVER_EMAIL') || '',
       rider:{mobileNumber:pickupPhone(pickup.contact_phone,vendor.phone_number),name:pickup.contact_name || vendor.brand_name || 'MyPlug Vendor',
         email:vendor.email || 'support@myplug.co.ke',picture:vendor.avatar_url?.startsWith('https://') ? vendor.avatar_url : 'https://www.myplug.co.ke/myplug-logo.png'},skipDrivers:[],
@@ -75,16 +78,31 @@ export async function processBooking(job:any, testRoute?: { pickupLat:number; pi
     }
     const claimed=check(await adminDb.from('vendor_fulfillments').update({booking_state:'submitted',updated_at:new Date().toISOString()}).eq('order_id',job.order_id).eq('vendor_id',job.vendor_id).eq('attempt_id',job.attempt_id).eq('booking_state','processing').select());
     if(!claimed?.length) return;
+    // Persist correlation and the exact request before crossing the provider boundary.
+    check(await adminDb.from('delivery_booking_attempts').insert({id:job.attempt_id,order_id:job.order_id,vendor_id:job.vendor_id,request_payload:payload}));
     submitted=true;
     const response=await callLittleCab({method:'POST',path:'/service/ride/request-ride',body:payload,extraHeaders:{'x-callback':callback},token,timeoutMs:120000});
     if(typeof response?.tripId!=='string' || !response.tripId.trim()) throw new Error('Booking response contained no trip ID');
-    const delivery=check(await adminDb.from('deliveries').upsert({order_id:job.order_id,vendor_id:job.vendor_id,customer_id:order.user_id,little_cab_trip_id:response.tripId,status:'awaiting_dispatch',
-      pickup_lat:pickup.latitude,pickup_lng:pickup.longitude,pickup_address:pickup.address,dropoff_lat:order.delivery_location_lat,dropoff_lng:order.delivery_location_lng,dropoff_address:payload.dropOff.address,
-      request_payload:payload,latest_response:response,dispatched_at:new Date().toISOString()},{onConflict:'order_id,vendor_id'}).select().single());
+    const deliveryId=check(await adminDb.rpc('recover_little_cab_trip',{p_order_id:job.order_id,p_vendor_id:job.vendor_id,p_trip_id:response.tripId,p_attempt_id:job.attempt_id}));
+    const delivery=check(await adminDb.from('deliveries').select('*').eq('id',deliveryId).single());
     await update({booking_state:'booked',last_error:null});
     await applyStatus(delivery,{...response,tripStatus:response.tripStatus || 'ACCEPTED'},'sync');
     await replayEvents(delivery);
   } catch(error) {
-    await update({booking_state:submitted?'needs_review':job.attempts>=5?'blocked':'queued',last_error:submitted?'Courier result requires reconciliation':String((error as Error).message),next_attempt_at:new Date(Date.now()+60000*Math.min(job.attempts,5)).toISOString()});
+    // A callback can recover the ride while the request itself returns an error.
+    if(submitted && (error as any)?.tripId) {
+      try {
+        const tripId=(error as any).tripId;
+        const snapshot=await callLittleCab({method:'GET',path:'/service/ride/'+encodeURIComponent(tripId)+'/status'});
+        const id=check(await adminDb.rpc('recover_little_cab_trip',{p_order_id:job.order_id,p_vendor_id:job.vendor_id,p_trip_id:tripId,p_attempt_id:job.attempt_id}));
+        const recovered=check(await adminDb.from('deliveries').select('*').eq('id',id).single());
+        await applyStatus(recovered,snapshot,'sync');
+      } catch { /* Persisted callbacks or admin trip lookup can still reconcile this attempt. */ }
+    }
+    if(submitted) {
+      const recovered=await adminDb.from('deliveries').select('id,little_cab_trip_id').eq('order_id',job.order_id).eq('vendor_id',job.vendor_id).maybeSingle();
+      if(recovered.data?.little_cab_trip_id) {await update({booking_state:'booked',last_error:null});return;}
+    }
+    await update({booking_state:submitted?'needs_review':job.attempts>=5?'blocked':'queued',last_error:submitted?'Booking result unknown. Check Little Cab for an existing trip before retrying.':String((error as Error).message),next_attempt_at:new Date(Date.now()+60000*Math.min(job.attempts,5)).toISOString()});
   }
 }

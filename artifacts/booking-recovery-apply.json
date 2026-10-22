@@ -1,0 +1,14 @@
+{
+  "mode": "apply",
+  "hash": "1a52882d74d66e24e85afdee726de208e2b82fd7ca5bd781df7707b46007b32c",
+  "checks": {
+    "private": true,
+    "idempotent": true,
+    "recovered": true,
+    "noReplacement": true,
+    "staleDenied": true,
+    "noAnonymousLink": true
+  },
+  "fixturesRolledBack": true,
+  "applied": true
+}

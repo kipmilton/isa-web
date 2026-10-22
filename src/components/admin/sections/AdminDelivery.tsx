@@ -31,6 +31,9 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2, MapPin, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import DhlPickupFields from './DhlPickupFields';
+import DhlQuoteTest from './DhlQuoteTest';
+import {vendorPickupPayload} from '@/lib/vendorPickupPayload';
 import {
   VendorPickupService,
   type VendorPickupLocation,
@@ -52,12 +55,14 @@ const empty: Partial<VendorPickupLocation> = {
   notes: "",
   is_primary: true,
   is_active: true,
+  dhl_address: {},
 };
 
 const AdminDelivery = () => {
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [saveError,setSaveError]=useState('');
   const [rows, setRows] = useState<VendorPickupLocation[]>([]);
   const [vendors, setVendors] = useState<Record<string, VendorInfo>>({});
   const [search, setSearch] = useState("");
@@ -69,12 +74,11 @@ const AdminDelivery = () => {
     try {
       const data = await VendorPickupService.listAll();
       setRows(data);
-      const ids = Array.from(new Set(data.map((r) => r.vendor_id)));
-      if (ids.length) {
-        const { data: profiles } = await supabase
+        const { data: profiles, error:profileError } = await supabase
           .from("profiles")
           .select("id, first_name, last_name, brand_name, email")
-          .in("id", ids);
+          .eq("user_type", "vendor");
+        if(profileError)throw profileError;
         const map: Record<string, VendorInfo> = {};
         (profiles ?? []).forEach((p: any) => {
           map[p.id] = {
@@ -87,7 +91,6 @@ const AdminDelivery = () => {
           };
         });
         setVendors(map);
-      }
     } catch (e: any) {
       toast({
         title: "Could not load pickup locations",
@@ -151,25 +154,28 @@ const AdminDelivery = () => {
 
   async function handleSave() {
     if (!editing) return;
-    if (!editing.vendor_id || !editing.address) {
+    setSaveError('');
+    if (!editing.vendor_id) {
       toast({
         title: "Missing fields",
-        description: "Vendor ID and address are required.",
+        description: "Choose a vendor.",
         variant: "destructive",
       });
       return;
     }
     setSaving(true);
     try {
+      const payload=vendorPickupPayload(editing);
       if (editing.id) {
-        await VendorPickupService.update(editing.id, editing);
+        await VendorPickupService.update(editing.id, payload);
       } else {
-        await VendorPickupService.create(editing);
+        await VendorPickupService.create(payload);
       }
       toast({ title: "Saved" });
       setEditing(null);
       await load();
     } catch (e: any) {
+      setSaveError(e?.message || 'Could not save pickup location.');
       toast({
         title: "Save failed",
         description: e?.message ?? "Unknown error",
@@ -242,6 +248,7 @@ const AdminDelivery = () => {
                     <TableHead>Label</TableHead>
                     <TableHead>Address</TableHead>
                     <TableHead>Area</TableHead>
+                    <TableHead>DHL pickup</TableHead>
                     <TableHead>Coordinates</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
@@ -257,6 +264,29 @@ const AdminDelivery = () => {
                       <TableCell className="max-w-xs truncate">{r.address}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">
                         {[r.ward, r.constituency, r.county].filter(Boolean).join(", ") || "—"}
+                      </TableCell>
+                      <TableCell>
+                        {r.dhl_address?.postalCode ? (
+                          <button
+                            type="button"
+                            onClick={() => setEditing(r)}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100 transition-colors"
+                            title="Click to view or edit DHL pickup address"
+                          >
+                            <span>📦</span>
+                            <span className="truncate max-w-[140px]">{r.dhl_address.city} ({r.dhl_address.postalCode})</span>
+                          </button>
+                        ) : (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="h-7 text-xs border-dashed text-orange-600 border-orange-300 hover:bg-orange-50 font-medium"
+                            onClick={() => setEditing(r)}
+                          >
+                            + Set DHL Pickup
+                          </Button>
+                        )}
                       </TableCell>
                       <TableCell className="font-mono text-xs">
                         {r.latitude && r.longitude
@@ -278,6 +308,8 @@ const AdminDelivery = () => {
                           size="icon"
                           variant="ghost"
                           onClick={() => setEditing(r)}
+                          aria-label="Edit pickup and DHL address"
+                          title="Edit pickup and DHL address"
                         >
                           <Pencil className="h-4 w-4" />
                         </Button>
@@ -299,151 +331,238 @@ const AdminDelivery = () => {
       </Card>
 
       <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-2xl max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {editing?.id ? "Edit pickup location" : "Add pickup location"}
             </DialogTitle>
           </DialogHeader>
           {editing && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="md:col-span-2">
-                <Label>Vendor ID</Label>
-                <Input
-                  value={editing.vendor_id ?? ""}
-                  onChange={(e) =>
-                    setEditing({ ...editing, vendor_id: e.target.value })
-                  }
-                  placeholder="UUID of the vendor profile"
-                />
-              </div>
-              <div>
-                <Label>Label</Label>
-                <Input
-                  value={editing.label ?? ""}
-                  onChange={(e) =>
-                    setEditing({ ...editing, label: e.target.value })
-                  }
-                />
-              </div>
-              <div>
-                <Label>Contact phone</Label>
-                <Input
-                  value={editing.contact_phone ?? ""}
-                  onChange={(e) =>
-                    setEditing({ ...editing, contact_phone: e.target.value })
-                  }
-                />
-              </div>
-              <div className="md:col-span-2">
-                <Label>Address</Label>
-                <div className="flex gap-2">
-                  <Input
-                    value={editing.address ?? ""}
+            <div className="space-y-4">
+              {/* Basic Vendor Info */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div className="md:col-span-1">
+                  <Label>Vendor</Label>
+                  <select
+                    className="w-full rounded-md border bg-background px-3 py-2 text-sm mt-1"
+                    disabled={!!editing.id}
+                    value={editing.vendor_id ?? ""}
                     onChange={(e) =>
-                      setEditing({ ...editing, address: e.target.value })
+                      setEditing({ ...editing, vendor_id: e.target.value })
                     }
-                    placeholder="e.g. Westlands, Nairobi"
-                  />
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={handleGeocode}
-                    disabled={geoLoading || !editing.address}
                   >
-                    {geoLoading ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      "Resolve"
+                    <option value="">Choose vendor</option>
+                    {Object.values(vendors).map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.display}
+                      </option>
+                    ))}
+                    {editing.vendor_id && !vendors[editing.vendor_id] && (
+                      <option value={editing.vendor_id}>{editing.vendor_id}</option>
                     )}
-                  </Button>
+                  </select>
+                </div>
+                <div>
+                  <Label>Label</Label>
+                  <Input
+                    className="mt-1"
+                    placeholder="e.g. Main store"
+                    value={editing.label ?? ""}
+                    onChange={(e) =>
+                      setEditing({ ...editing, label: e.target.value })
+                    }
+                  />
+                </div>
+                <div>
+                  <Label>Contact phone</Label>
+                  <Input
+                    className="mt-1"
+                    placeholder="+254 7..."
+                    value={editing.contact_phone ?? ""}
+                    onChange={(e) =>
+                      setEditing({ ...editing, contact_phone: e.target.value })
+                    }
+                  />
                 </div>
               </div>
-              <div>
-                <Label>County</Label>
-                <Input
-                  value={editing.county ?? ""}
-                  onChange={(e) =>
-                    setEditing({ ...editing, county: e.target.value })
-                  }
+
+              {/* 1. Local Rider Pickup (GPS) */}
+              <fieldset className="rounded-xl border border-gray-200 bg-white p-4 space-y-3 shadow-sm">
+                <legend className="px-2 font-semibold text-gray-900 text-sm flex items-center gap-1.5">
+                  <span>🛵</span> Local Rider Pickup (Nairobi & Environs)
+                </legend>
+                <p className="text-xs text-muted-foreground -mt-1">
+                  Direct couriers (Little Cab) collect from these exact GPS coordinates.
+                </p>
+                <div className="space-y-3">
+                  <div>
+                    <Label className="text-xs">GPS Pickup Address</Label>
+                    <div className="flex gap-2 mt-1">
+                      <Input
+                        value={editing.address ?? ""}
+                        onChange={(e) =>
+                          setEditing({ ...editing, address: e.target.value })
+                        }
+                        placeholder="e.g. Westlands, Nairobi"
+                      />
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={handleGeocode}
+                        disabled={geoLoading || !editing.address}
+                      >
+                        {geoLoading ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          "Resolve"
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 md:grid-cols-5 gap-2 text-xs">
+                    <div>
+                      <Label className="text-xs">County</Label>
+                      <Input
+                        className="mt-1 text-xs h-8"
+                        value={editing.county ?? ""}
+                        onChange={(e) =>
+                          setEditing({ ...editing, county: e.target.value })
+                        }
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs">Constituency</Label>
+                      <Input
+                        className="mt-1 text-xs h-8"
+                        value={editing.constituency ?? ""}
+                        onChange={(e) =>
+                          setEditing({ ...editing, constituency: e.target.value })
+                        }
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs">Ward</Label>
+                      <Input
+                        className="mt-1 text-xs h-8"
+                        value={editing.ward ?? ""}
+                        onChange={(e) =>
+                          setEditing({ ...editing, ward: e.target.value })
+                        }
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs">Latitude</Label>
+                      <Input
+                        type="number"
+                        step="0.0000001"
+                        className="mt-1 text-xs h-8 font-mono"
+                        value={editing.latitude ?? ""}
+                        onChange={(e) =>
+                          setEditing({
+                            ...editing,
+                            latitude: e.target.value ? Number(e.target.value) : null,
+                          })
+                        }
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs">Longitude</Label>
+                      <Input
+                        type="number"
+                        step="0.0000001"
+                        className="mt-1 text-xs h-8 font-mono"
+                        value={editing.longitude ?? ""}
+                        onChange={(e) =>
+                          setEditing({
+                            ...editing,
+                            longitude: e.target.value ? Number(e.target.value) : null,
+                          })
+                        }
+                      />
+                    </div>
+                  </div>
+                </div>
+              </fieldset>
+
+              {/* 2. DHL Express Pickup Address */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-muted-foreground font-medium">Rest of Kenya & International Shipping</span>
+                  {editing.address && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="text-xs h-7 text-orange-600 hover:text-orange-700"
+                      onClick={() => {
+                        setEditing({
+                          ...editing,
+                          dhl_address: {
+                            ...(editing.dhl_address || {}),
+                            countryCode: 'KE',
+                            street: (editing.address || '').slice(0, 250),
+                          },
+                        });
+                      }}
+                    >
+                      Copy GPS address to DHL street
+                    </Button>
+                  )}
+                </div>
+                <DhlPickupFields
+                  value={editing.dhl_address}
+                  onChange={(dhl_address) => setEditing({ ...editing, dhl_address })}
                 />
               </div>
-              <div>
-                <Label>Constituency</Label>
-                <Input
-                  value={editing.constituency ?? ""}
-                  onChange={(e) =>
-                    setEditing({ ...editing, constituency: e.target.value })
-                  }
-                />
+
+              {/* 3. Notes & Switches */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+                <div className="md:col-span-2">
+                  <Label>Handover Notes for Couriers</Label>
+                  <Textarea
+                    className="mt-1 text-xs"
+                    placeholder="Floor, suite, gate codes or person to ask for..."
+                    value={editing.notes ?? ""}
+                    onChange={(e) =>
+                      setEditing({ ...editing, notes: e.target.value })
+                    }
+                  />
+                </div>
+                <div className="flex items-center gap-3">
+                  <Switch
+                    checked={!!editing.is_primary}
+                    onCheckedChange={(v) =>
+                      setEditing({ ...editing, is_primary: v })
+                    }
+                  />
+                  <Label>Primary pickup</Label>
+                </div>
+                <div className="flex items-center gap-3">
+                  <Switch
+                    checked={editing.is_active !== false}
+                    onCheckedChange={(v) =>
+                      setEditing({ ...editing, is_active: v })
+                    }
+                  />
+                  <Label>Active</Label>
+                </div>
               </div>
-              <div>
-                <Label>Ward</Label>
-                <Input
-                  value={editing.ward ?? ""}
-                  onChange={(e) =>
-                    setEditing({ ...editing, ward: e.target.value })
-                  }
-                />
-              </div>
-              <div>
-                <Label>Latitude</Label>
-                <Input
-                  type="number"
-                  step="0.0000001"
-                  value={editing.latitude ?? ""}
-                  onChange={(e) =>
-                    setEditing({
-                      ...editing,
-                      latitude: e.target.value ? Number(e.target.value) : null,
-                    })
-                  }
-                />
-              </div>
-              <div>
-                <Label>Longitude</Label>
-                <Input
-                  type="number"
-                  step="0.0000001"
-                  value={editing.longitude ?? ""}
-                  onChange={(e) =>
-                    setEditing({
-                      ...editing,
-                      longitude: e.target.value ? Number(e.target.value) : null,
-                    })
-                  }
-                />
-              </div>
-              <div className="md:col-span-2">
-                <Label>Notes</Label>
-                <Textarea
-                  value={editing.notes ?? ""}
-                  onChange={(e) =>
-                    setEditing({ ...editing, notes: e.target.value })
-                  }
-                />
-              </div>
-              <div className="flex items-center gap-3">
-                <Switch
-                  checked={!!editing.is_primary}
-                  onCheckedChange={(v) =>
-                    setEditing({ ...editing, is_primary: v })
-                  }
-                />
-                <Label>Primary pickup</Label>
-              </div>
-              <div className="flex items-center gap-3">
-                <Switch
-                  checked={editing.is_active !== false}
-                  onCheckedChange={(v) =>
-                    setEditing({ ...editing, is_active: v })
-                  }
-                />
-                <Label>Active</Label>
-              </div>
+
+              {/* 4. Live Quote Test */}
+              {editing.id && editing.dhl_address?.postalCode && (
+                <div className="pt-2 border-t">
+                  <DhlQuoteTest vendorId={editing.vendor_id!} />
+                </div>
+              )}
             </div>
           )}
           <DialogFooter>
+            {saveError && (
+              <p role="alert" className="text-sm text-destructive mr-auto">
+                {saveError}
+              </p>
+            )}
             <Button variant="ghost" onClick={() => setEditing(null)}>
               Cancel
             </Button>

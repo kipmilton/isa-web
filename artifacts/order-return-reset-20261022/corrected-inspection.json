@@ -1,0 +1,380 @@
+{
+  "orders": [
+    {
+      "id": "dcb2ee54-bfd3-4914-a57d-87f78a1514e2",
+      "order_number": "OR2610170001",
+      "status": "delivered",
+      "payment_status": "completed",
+      "return_received_at": "2026-10-19T14:56:37.973Z",
+      "items": [
+        {
+          "total": 700,
+          "item_id": "c8efb1a2-460a-4c9c-993c-cbe16026d096",
+          "quantity": 1,
+          "vendor_id": "bf8cf78c-35b3-491d-aea7-d288d879f7d6",
+          "product_id": "06fa7c51-de6a-45cf-ace8-330a474a8e51",
+          "block_reason": "The 24-hour return window has ended. You can contact support for help."
+        }
+      ],
+      "deliveries": [
+        {
+          "id": "10de9f41-a12d-4547-9c50-1848d7c28ddb",
+          "status": "delivered",
+          "trip_id": "63788990-9319-43C8-B040-17BB6E434F4A-2026-10"
+        }
+      ],
+      "returns": null
+    },
+    {
+      "id": "541043e1-c6b8-4760-8700-d4a7657e4db5",
+      "order_number": "OR2610170002",
+      "status": "delivered",
+      "payment_status": "completed",
+      "return_received_at": "2026-10-17T15:12:45.151Z",
+      "items": [
+        {
+          "total": 705,
+          "item_id": "7b69703d-dbd3-465d-98b3-e73fc1dd21e3",
+          "quantity": 1,
+          "vendor_id": "20808452-b2e3-4207-b6f5-071255156172",
+          "product_id": "7d63f517-696e-4df2-92c8-3854b8c27c01",
+          "block_reason": "This item does not qualify for a return. Kindly contact support."
+        }
+      ],
+      "deliveries": [
+        {
+          "id": "41c35adf-82c7-4c71-9a25-836a2c41d5f1",
+          "status": "delivered",
+          "trip_id": "9952C478-2348-46CB-A83B-D9F9DD25E07D-2026-10"
+        }
+      ],
+      "returns": [
+        {
+          "id": "da8b7212-bad7-4883-8867-70b0accc14c8",
+          "status": "approved",
+          "wallet": null,
+          "item_id": "7b69703d-dbd3-465d-98b3-e73fc1dd21e3",
+          "trip_id": null,
+          "attempt_id": "a47925ea-d321-4afe-b565-ab5512f9d0b3",
+          "last_error": "Courier outcome uncertain; reconcile before another booking",
+          "collection_state": "needs_review"
+        }
+      ]
+    },
+    {
+      "id": "45dae639-2ac9-4616-9023-05a7c5e6964c",
+      "order_number": "OR2610170003",
+      "status": "awaiting_vendor_acceptance",
+      "payment_status": "completed",
+      "return_received_at": null,
+      "items": [
+        {
+          "total": 700,
+          "item_id": "6f4e71c2-9756-438a-82d6-28addbb593e2",
+          "quantity": 1,
+          "vendor_id": "bf8cf78c-35b3-491d-aea7-d288d879f7d6",
+          "product_id": "b1e6c7fe-92ea-4fb1-9478-3176290d478c",
+          "block_reason": "The item has not been marked delivered. Kindly contact support."
+        }
+      ],
+      "deliveries": null,
+      "returns": null
+    }
+  ],
+  "logs": [
+    {
+      "endpoint": "/service/ride/request-ride",
+      "http_status": 500,
+      "response": {},
+      "created_at": "2026-10-22T07:25:42.187Z"
+    },
+    {
+      "endpoint": "/service/ride/request-ride",
+      "http_status": 200,
+      "response": null,
+      "created_at": "2026-10-19T13:05:53.048Z"
+    },
+    {
+      "endpoint": "/service/ride/request-ride",
+      "http_status": 500,
+      "response": {},
+      "created_at": "2026-10-19T13:05:12.292Z"
+    },
+    {
+      "endpoint": "/service/ride/request-ride",
+      "http_status": 200,
+      "response": null,
+      "created_at": "2026-10-17T13:46:18.391Z"
+    },
+    {
+      "endpoint": "/service/ride/request-ride",
+      "http_status": 500,
+      "response": {
+        "error": "JsonSchemaValidation",
+        "message": "express-jsonschema: Invalid data found",
+        "validations": {
+          "body": [
+            {
+              "value": "",
+              "messages": [
+                "does not conform to the \"email\" format"
+              ],
+              "property": "instance.rider.email"
+            },
+            {
+              "value": "",
+              "messages": [
+                "does not conform to the \"uri\" format",
+                "does not match pattern \"^(https?|wss?|ftp)://\""
+              ],
+              "property": "instance.rider.picture"
+            }
+          ]
+        }
+      },
+      "created_at": "2026-10-17T13:42:33.726Z"
+    }
+  ],
+  "schema": [
+    {
+      "table_name": "order_returns",
+      "column_name": "id",
+      "data_type": "uuid"
+    },
+    {
+      "table_name": "order_returns",
+      "column_name": "order_id",
+      "data_type": "uuid"
+    },
+    {
+      "table_name": "order_returns",
+      "column_name": "customer_id",
+      "data_type": "uuid"
+    },
+    {
+      "table_name": "order_returns",
+      "column_name": "reason",
+      "data_type": "text"
+    },
+    {
+      "table_name": "order_returns",
+      "column_name": "description",
+      "data_type": "text"
+    },
+    {
+      "table_name": "order_returns",
+      "column_name": "status",
+      "data_type": "text"
+    },
+    {
+      "table_name": "order_returns",
+      "column_name": "admin_notes",
+      "data_type": "text"
+    },
+    {
+      "table_name": "order_returns",
+      "column_name": "processed_by",
+      "data_type": "uuid"
+    },
+    {
+      "table_name": "order_returns",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "order_returns",
+      "column_name": "updated_at",
+      "data_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "order_returns",
+      "column_name": "product_id",
+      "data_type": "uuid"
+    },
+    {
+      "table_name": "order_returns",
+      "column_name": "vendor_id",
+      "data_type": "uuid"
+    },
+    {
+      "table_name": "order_returns",
+      "column_name": "return_type",
+      "data_type": "text"
+    },
+    {
+      "table_name": "order_returns",
+      "column_name": "customer_message",
+      "data_type": "text"
+    },
+    {
+      "table_name": "order_returns",
+      "column_name": "vendor_notes",
+      "data_type": "text"
+    },
+    {
+      "table_name": "order_returns",
+      "column_name": "responded_at",
+      "data_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "order_returns",
+      "column_name": "processed_at",
+      "data_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "order_returns",
+      "column_name": "linked_return_request_id",
+      "data_type": "uuid"
+    },
+    {
+      "table_name": "order_status_history",
+      "column_name": "id",
+      "data_type": "uuid"
+    },
+    {
+      "table_name": "order_status_history",
+      "column_name": "order_id",
+      "data_type": "uuid"
+    },
+    {
+      "table_name": "order_status_history",
+      "column_name": "status",
+      "data_type": "text"
+    },
+    {
+      "table_name": "order_status_history",
+      "column_name": "notes",
+      "data_type": "text"
+    },
+    {
+      "table_name": "order_status_history",
+      "column_name": "created_by",
+      "data_type": "uuid"
+    },
+    {
+      "table_name": "order_status_history",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone"
+    }
+  ],
+  "triggers": [
+    {
+      "table_name": "order_returns",
+      "tgname": "aa_protect_return_links",
+      "definition": "CREATE OR REPLACE FUNCTION public.protect_return_links()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'public'\nAS $function$\r\nBEGIN\r\n IF TG_OP='DELETE' THEN RAISE EXCEPTION 'Return history must be retained; contact support'; END IF;\r\n IF pg_trigger_depth()=1 THEN\r\n   IF TG_TABLE_NAME='return_requests' THEN\r\n     IF (TG_OP='INSERT' AND NEW.linked_order_return_id IS NOT NULL) OR (TG_OP='UPDATE' AND NEW.linked_order_return_id IS DISTINCT FROM OLD.linked_order_return_id) THEN RAISE EXCEPTION 'Return links are server managed'; END IF;\r\n   ELSE\r\n     IF (TG_OP='INSERT' AND NEW.linked_return_request_id IS NOT NULL) OR (TG_OP='UPDATE' AND NEW.linked_return_request_id IS DISTINCT FROM OLD.linked_return_request_id) THEN RAISE EXCEPTION 'Return links are server managed'; END IF;\r\n   END IF;\r\n END IF;\r\n RETURN NEW;\r\nEND $function$\n"
+    },
+    {
+      "table_name": "order_returns",
+      "tgname": "trg_order_returns_updated_at",
+      "definition": "CREATE OR REPLACE FUNCTION public.update_updated_at_column()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'public'\nAS $function$\r\nBEGIN\r\n  NEW.updated_at = NOW();\r\n  RETURN NEW;\r\nEND;\r\n$function$\n"
+    },
+    {
+      "table_name": "order_returns",
+      "tgname": "trg_sync_order_returns_to_return_requests",
+      "definition": "CREATE OR REPLACE FUNCTION public.sync_order_returns_to_return_requests()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\nDECLARE\r\n  v_rr_id UUID;\r\n  v_product_id UUID;\r\n  v_vendor_id UUID;\r\nBEGIN\r\n  IF pg_trigger_depth() > 1 THEN\r\n    RETURN NEW;\r\n  END IF;\r\n\r\n  v_product_id := NEW.product_id;\r\n  v_vendor_id := NEW.vendor_id;\r\n\r\n  IF v_product_id IS NULL OR v_vendor_id IS NULL THEN\r\n    SELECT d.product_id, d.vendor_id\r\n    INTO v_product_id, v_vendor_id\r\n    FROM public.derive_return_item_fields(NEW.order_id) d;\r\n  END IF;\r\n\r\n  IF NEW.linked_return_request_id IS NULL THEN\r\n    INSERT INTO public.return_requests (\r\n      order_id, user_id, product_id, vendor_id, reason, message, return_type,\r\n      status, admin_notes, vendor_notes, processed_at, linked_order_return_id,\r\n      created_at, updated_at\r\n    )\r\n    VALUES (\r\n      NEW.order_id, NEW.customer_id, v_product_id, v_vendor_id,\r\n      NEW.reason, COALESCE(NEW.customer_message, NEW.description),\r\n      COALESCE(NEW.return_type, 'refund'),\r\n      NEW.status, NEW.admin_notes, NEW.vendor_notes, NEW.processed_at, NEW.id,\r\n      NEW.created_at, NEW.updated_at\r\n    )\r\n    RETURNING id INTO v_rr_id;\r\n\r\n    UPDATE public.order_returns\r\n    SET linked_return_request_id = v_rr_id\r\n    WHERE id = NEW.id;\r\n  ELSE\r\n    UPDATE public.return_requests\r\n    SET\r\n      order_id = NEW.order_id,\r\n      user_id = NEW.customer_id,\r\n      product_id = COALESCE(NEW.product_id, product_id, v_product_id),\r\n      vendor_id = COALESCE(NEW.vendor_id, vendor_id, v_vendor_id),\r\n      reason = NEW.reason,\r\n      message = COALESCE(NEW.customer_message, NEW.description),\r\n      return_type = COALESCE(NEW.return_type, 'refund'),\r\n      status = NEW.status,\r\n      admin_notes = NEW.admin_notes,\r\n      vendor_notes = NEW.vendor_notes,\r\n      processed_at = NEW.processed_at,\r\n      updated_at = NEW.updated_at\r\n    WHERE id = NEW.linked_return_request_id;\r\n  END IF;\r\n\r\n  RETURN NEW;\r\nEND;\r\n$function$\n"
+    },
+    {
+      "table_name": "order_returns",
+      "tgname": "trigger_handle_order_return",
+      "definition": "CREATE OR REPLACE FUNCTION public.handle_order_return()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\nBEGIN\r\n IF TG_OP='INSERT' THEN\r\n   UPDATE public.vendor_earnings SET status='on_hold',updated_at=now() WHERE order_id=NEW.order_id AND vendor_id=NEW.vendor_id AND status IN ('pending','available');\r\n END IF;\r\n IF TG_OP='UPDATE' AND NEW.status='rejected' AND OLD.status<>'rejected' AND NOT EXISTS(\r\n   SELECT 1 FROM public.order_returns WHERE order_id=NEW.order_id AND vendor_id=NEW.vendor_id AND id<>NEW.id AND status IN ('pending','approved')) THEN\r\n   UPDATE public.vendor_earnings SET status=CASE WHEN available_date<=now() THEN 'available' ELSE 'pending' END,updated_at=now() WHERE order_id=NEW.order_id AND vendor_id=NEW.vendor_id AND status='on_hold';\r\n END IF;\r\n RETURN NEW;\r\nEND $function$\n"
+    },
+    {
+      "table_name": "order_returns",
+      "tgname": "update_order_returns_updated_at",
+      "definition": "CREATE OR REPLACE FUNCTION public.update_updated_at_column()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'public'\nAS $function$\r\nBEGIN\r\n  NEW.updated_at = NOW();\r\n  RETURN NEW;\r\nEND;\r\n$function$\n"
+    },
+    {
+      "table_name": "return_requests",
+      "tgname": "aa_guard_return_request",
+      "definition": "CREATE OR REPLACE FUNCTION public.guard_return_request()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\nDECLARE o public.orders; i public.order_items; why text; admin boolean:=coalesce(public.is_admin_actor(auth.uid()),false) OR coalesce(auth.role()='service_role',false);\r\nBEGIN\r\n IF TG_OP='INSERT' THEN\r\n   SELECT * INTO o FROM public.orders WHERE id=NEW.order_id FOR UPDATE;\r\n   IF o.user_id IS DISTINCT FROM NEW.user_id OR (auth.uid() IS DISTINCT FROM o.user_id AND NOT admin) THEN RAISE EXCEPTION 'Order ownership mismatch' USING ERRCODE='42501'; END IF;\r\n   SELECT * INTO i FROM public.order_items WHERE order_id=NEW.order_id AND product_id=NEW.product_id AND (NEW.order_item_id IS NULL OR id=NEW.order_item_id) ORDER BY id LIMIT 1;\r\n   IF i.id IS NULL OR i.vendor_id IS DISTINCT FROM NEW.vendor_id THEN RAISE EXCEPTION 'Invalid return item or vendor'; END IF;\r\n   NEW.order_item_id:=i.id;\r\n   why:=public.return_block_reason(NEW.order_id,i.id);\r\n   IF why IS NOT NULL THEN RAISE EXCEPTION '%',why USING ERRCODE='P0001'; END IF;\r\n   IF NEW.status<>'pending' THEN RAISE EXCEPTION 'New returns must be pending'; END IF;\r\n   IF EXISTS(SELECT 1 FROM public.return_requests WHERE order_id=NEW.order_id AND product_id=NEW.product_id) THEN RAISE EXCEPTION 'A return has already been filed for this item. Kindly contact support.'; END IF;\r\n ELSE\r\n   IF (NEW.order_id,NEW.user_id,NEW.product_id,NEW.vendor_id,NEW.order_item_id,NEW.return_type,NEW.reason,NEW.message) IS DISTINCT FROM (OLD.order_id,OLD.user_id,OLD.product_id,OLD.vendor_id,OLD.order_item_id,OLD.return_type,OLD.reason,OLD.message) THEN RAISE EXCEPTION 'Return identity and request details cannot be changed'; END IF;\r\n   IF NEW.admin_notes IS DISTINCT FROM OLD.admin_notes AND NOT admin THEN RAISE EXCEPTION 'Only support can change admin notes' USING ERRCODE='42501'; END IF;\r\n   IF NEW.vendor_notes IS DISTINCT FROM OLD.vendor_notes AND auth.uid() IS DISTINCT FROM OLD.vendor_id AND NOT admin THEN RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501'; END IF;\r\n   IF NEW.status IS DISTINCT FROM OLD.status THEN\r\n     IF NOT admin AND NOT (auth.uid()=OLD.vendor_id AND ((OLD.status='pending' AND NEW.status='approved') OR (OLD.status='approved' AND NEW.status='completed'))) THEN RAISE EXCEPTION 'Not authorized to review return' USING ERRCODE='42501'; END IF;\r\n     IF NOT ((OLD.status='pending' AND NEW.status IN ('approved','rejected')) OR (OLD.status='approved' AND NEW.status='completed')) THEN RAISE EXCEPTION 'Invalid return status transition'; END IF;\r\n     IF NEW.status='rejected' AND nullif(trim(coalesce(NEW.admin_notes,NEW.vendor_notes,'')),'') IS NULL THEN RAISE EXCEPTION 'Please explain why the return was rejected'; END IF;\r\n     IF NEW.status='completed' AND NOT EXISTS(SELECT 1 FROM public.return_collections WHERE return_id=OLD.id AND state='received' AND received_at IS NOT NULL) THEN RAISE EXCEPTION 'Confirm returned parcel receipt before completing return'; END IF;\r\n     NEW.processed_at:=now();\r\n   END IF;\r\n END IF;\r\n RETURN NEW;\r\nEND $function$\n"
+    },
+    {
+      "table_name": "return_requests",
+      "tgname": "aa_protect_return_links",
+      "definition": "CREATE OR REPLACE FUNCTION public.protect_return_links()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'public'\nAS $function$\r\nBEGIN\r\n IF TG_OP='DELETE' THEN RAISE EXCEPTION 'Return history must be retained; contact support'; END IF;\r\n IF pg_trigger_depth()=1 THEN\r\n   IF TG_TABLE_NAME='return_requests' THEN\r\n     IF (TG_OP='INSERT' AND NEW.linked_order_return_id IS NOT NULL) OR (TG_OP='UPDATE' AND NEW.linked_order_return_id IS DISTINCT FROM OLD.linked_order_return_id) THEN RAISE EXCEPTION 'Return links are server managed'; END IF;\r\n   ELSE\r\n     IF (TG_OP='INSERT' AND NEW.linked_return_request_id IS NOT NULL) OR (TG_OP='UPDATE' AND NEW.linked_return_request_id IS DISTINCT FROM OLD.linked_return_request_id) THEN RAISE EXCEPTION 'Return links are server managed'; END IF;\r\n   END IF;\r\n END IF;\r\n RETURN NEW;\r\nEND $function$\n"
+    },
+    {
+      "table_name": "return_requests",
+      "tgname": "trg_return_request_status_change_vendor_eligibility",
+      "definition": "CREATE OR REPLACE FUNCTION public.on_return_request_status_change_for_vendor_eligibility()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\nBEGIN\r\n  IF TG_OP = 'UPDATE' THEN\r\n    IF NEW.status IS DISTINCT FROM OLD.status OR NEW.vendor_id IS DISTINCT FROM OLD.vendor_id THEN\r\n      PERFORM public.recompute_vendor_deletion_eligibility(COALESCE(NEW.vendor_id, OLD.vendor_id));\r\n    END IF;\r\n  ELSE\r\n    PERFORM public.recompute_vendor_deletion_eligibility(NEW.vendor_id);\r\n  END IF;\r\n  RETURN COALESCE(NEW, OLD);\r\nEND;\r\n$function$\n"
+    },
+    {
+      "table_name": "return_requests",
+      "tgname": "trg_return_requests_updated_at",
+      "definition": "CREATE OR REPLACE FUNCTION public.update_updated_at_column()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'public'\nAS $function$\r\nBEGIN\r\n  NEW.updated_at = NOW();\r\n  RETURN NEW;\r\nEND;\r\n$function$\n"
+    },
+    {
+      "table_name": "return_requests",
+      "tgname": "trg_sync_return_requests_to_order_returns",
+      "definition": "CREATE OR REPLACE FUNCTION public.sync_return_requests_to_order_returns()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\nDECLARE\r\n  v_or_id UUID;\r\n  v_product_id UUID;\r\n  v_vendor_id UUID;\r\nBEGIN\r\n  IF pg_trigger_depth() > 1 THEN\r\n    RETURN NEW;\r\n  END IF;\r\n\r\n  v_product_id := NEW.product_id;\r\n  v_vendor_id := NEW.vendor_id;\r\n\r\n  IF v_product_id IS NULL OR v_vendor_id IS NULL THEN\r\n    SELECT d.product_id, d.vendor_id\r\n    INTO v_product_id, v_vendor_id\r\n    FROM public.derive_return_item_fields(NEW.order_id) d;\r\n  END IF;\r\n\r\n  IF NEW.linked_order_return_id IS NULL THEN\r\n    INSERT INTO public.order_returns (\r\n      order_id, customer_id, reason, return_type, customer_message, description,\r\n      status, admin_notes, vendor_notes, processed_at, product_id, vendor_id,\r\n      linked_return_request_id, created_at, updated_at\r\n    )\r\n    VALUES (\r\n      NEW.order_id, NEW.user_id, NEW.reason, COALESCE(NEW.return_type,'refund'),\r\n      NEW.message, NEW.message, NEW.status, NEW.admin_notes, NEW.vendor_notes,\r\n      NEW.processed_at, v_product_id, v_vendor_id, NEW.id, NEW.created_at, NEW.updated_at\r\n    )\r\n    RETURNING id INTO v_or_id;\r\n\r\n    UPDATE public.return_requests\r\n    SET linked_order_return_id = v_or_id\r\n    WHERE id = NEW.id;\r\n  ELSE\r\n    UPDATE public.order_returns\r\n    SET\r\n      order_id = NEW.order_id,\r\n      customer_id = NEW.user_id,\r\n      reason = NEW.reason,\r\n      return_type = COALESCE(NEW.return_type,'refund'),\r\n      customer_message = NEW.message,\r\n      description = NEW.message,\r\n      status = NEW.status,\r\n      admin_notes = NEW.admin_notes,\r\n      vendor_notes = NEW.vendor_notes,\r\n      processed_at = NEW.processed_at,\r\n      product_id = COALESCE(NEW.product_id, product_id, v_product_id),\r\n      vendor_id = COALESCE(NEW.vendor_id, vendor_id, v_vendor_id),\r\n      updated_at = NEW.updated_at\r\n    WHERE id = NEW.linked_order_return_id;\r\n  END IF;\r\n\r\n  RETURN NEW;\r\nEND;\r\n$function$\n"
+    },
+    {
+      "table_name": "return_requests",
+      "tgname": "zy_queue_approved_return",
+      "definition": "CREATE OR REPLACE FUNCTION public.queue_approved_return()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\nDECLARE o public.orders; i public.order_items; p public.vendor_pickup_locations; d public.deliveries; customer public.profiles; vendor public.profiles; amount numeric; route jsonb; e public.delivery_estimates;\r\nBEGIN\r\n IF NEW.status='approved' AND OLD.status<>'approved' AND NOT coalesce(public.is_admin_actor(auth.uid()),false) AND auth.role() IS DISTINCT FROM 'service_role' THEN RAISE EXCEPTION 'Only admin can approve return collection' USING ERRCODE='42501'; END IF;\r\n IF NEW.status<>'approved' OR OLD.status='approved' THEN RETURN NEW; END IF;\r\n SELECT * INTO o FROM orders WHERE id=NEW.order_id FOR UPDATE;\r\n SELECT * INTO i FROM order_items WHERE id=NEW.order_item_id AND order_id=o.id AND vendor_id=NEW.vendor_id;\r\n IF i.id IS NULL THEN RAISE EXCEPTION 'Return item needs support reconciliation'; END IF;\r\n SELECT * INTO d FROM deliveries WHERE order_id=o.id AND vendor_id=NEW.vendor_id;\r\n SELECT * INTO p FROM vendor_pickup_locations WHERE vendor_id=NEW.vendor_id AND is_active ORDER BY is_primary DESC LIMIT 1;\r\n SELECT * INTO customer FROM profiles WHERE id=NEW.user_id;\r\n SELECT * INTO vendor FROM profiles WHERE id=NEW.vendor_id;\r\n -- Use the same lock as withdrawals before recording a reversal.\r\n PERFORM 1 FROM profiles WHERE id=NEW.vendor_id FOR UPDATE;\r\n route:=jsonb_build_object('pickup_lat',coalesce(d.dropoff_lat,o.delivery_location_lat),'pickup_lng',coalesce(d.dropoff_lng,o.delivery_location_lng),\r\n 'pickup_address',coalesce(d.dropoff_address,o.delivery_location_address),'pickup_phone',coalesce(o.customer_phone,customer.phone_number),\r\n 'pickup_name',concat_ws(' ',customer.first_name,customer.last_name),\r\n 'dropoff_lat',coalesce(d.pickup_lat,p.latitude),'dropoff_lng',coalesce(d.pickup_lng,p.longitude),\r\n 'dropoff_address',coalesce(d.pickup_address,p.address),'dropoff_phone',coalesce(p.contact_phone,vendor.phone_number),\r\n 'dropoff_name',coalesce(p.contact_name,vendor.brand_name,'MyPlug vendor'),'item',i.product_name,'quantity',i.quantity);\r\n SELECT * INTO e FROM delivery_estimates WHERE order_id=o.id AND vendor_id=NEW.vendor_id AND courier_provider='dhl' ORDER BY created_at DESC,id LIMIT 1;\r\n IF d.courier_provider='dhl' OR e.id IS NOT NULL THEN\r\n   IF e.dhl_quote->'origin' IS NULL OR e.dhl_quote->'destination' IS NULL THEN RAISE EXCEPTION 'Verified DHL postal addresses required before approval'; END IF;\r\n   route:=route||jsonb_build_object('courier_provider','dhl','origin',e.dhl_quote->'destination','destination',e.dhl_quote->'origin',\r\n     'declared_value',i.total_price,'items',(SELECT jsonb_agg(jsonb_build_object('product',q->'product','quantity',i.quantity)) FROM jsonb_array_elements(e.dhl_quote->'items') q WHERE q#>>'{product,id}'=i.product_id::text));\r\n   IF jsonb_array_length(coalesce(nullif(route->'items','null'::jsonb),'[]'::jsonb))<>1 THEN RAISE EXCEPTION 'Return parcel dimensions require reconciliation'; END IF;\r\n ELSIF route->>'pickup_lat' IS NULL OR route->>'pickup_lng' IS NULL OR route->>'dropoff_lat' IS NULL OR route->>'dropoff_lng' IS NULL THEN\r\n RAISE EXCEPTION 'Customer and vendor coordinates are required before approval'; END IF;\r\n INSERT INTO return_collections(return_id,order_id,vendor_id,customer_id,route,approved_by,courier_provider)\r\n VALUES(NEW.id,o.id,NEW.vendor_id,NEW.user_id,route,auth.uid(),coalesce(route->>'courier_provider','little_cab')) ON CONFLICT DO NOTHING;\r\n RETURN NEW;\r\nEND $function$\n"
+    },
+    {
+      "table_name": "return_requests",
+      "tgname": "zz_queue_return_emails",
+      "definition": "CREATE OR REPLACE FUNCTION public.queue_return_emails()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\nDECLARE payload jsonb;\r\nBEGIN\r\n IF TG_OP='UPDATE' AND NEW.status IS NOT DISTINCT FROM OLD.status THEN RETURN NEW; END IF;\r\n payload:=jsonb_build_object('return_id',NEW.id,'order_id',NEW.order_id,'product_id',NEW.product_id,'status',NEW.status,'return_type',NEW.return_type,'reason',NEW.reason,'message',NEW.message,'notes',coalesce(NEW.admin_notes,NEW.vendor_notes));\r\n INSERT INTO public.return_notification_jobs(return_id,recipient_id,event_status,payload)\r\n SELECT NEW.id,recipient,NEW.status,payload FROM (SELECT DISTINCT unnest(ARRAY[NEW.user_id,NEW.vendor_id]) recipient) r\r\n ON CONFLICT(return_id,recipient_id,event_status) DO NOTHING;\r\n RETURN NEW;\r\nEND $function$\n"
+    }
+  ],
+  "constraints": [
+    {
+      "table_name": "orders",
+      "definition": "CHECK (((delivery_instructions IS NULL) OR (char_length(delivery_instructions) <= 2000)))"
+    },
+    {
+      "table_name": "orders",
+      "definition": "CHECK (((delivery_rating >= 1) AND (delivery_rating <= 5)))"
+    },
+    {
+      "table_name": "orders",
+      "definition": "CHECK ((delivery_type = ANY (ARRAY['pickup'::text, 'delivery'::text])))"
+    },
+    {
+      "table_name": "orders",
+      "definition": "CHECK ((fulfillment_method = ANY (ARRAY['pickup'::text, 'delivery'::text])))"
+    },
+    {
+      "table_name": "orders",
+      "definition": "CHECK (((packaging_instructions IS NULL) OR (char_length(packaging_instructions) <= 500)))"
+    },
+    {
+      "table_name": "orders",
+      "definition": "CHECK (((payment_method IS NULL) OR (payment_method = ANY (ARRAY['pesapal'::text, 'mpesa'::text, 'pay_after_pickup'::text, 'pay_after_delivery'::text]))))"
+    },
+    {
+      "table_name": "orders",
+      "definition": "CHECK ((payment_status = ANY (ARRAY['pending'::text, 'processing'::text, 'paid'::text, 'completed'::text, 'failed'::text])))"
+    },
+    {
+      "table_name": "orders",
+      "definition": "CHECK (((product_rating >= 1) AND (product_rating <= 5)))"
+    },
+    {
+      "table_name": "orders",
+      "definition": "CHECK (((recipient_name IS NULL) OR ((char_length(btrim(recipient_name)) >= 1) AND (char_length(btrim(recipient_name)) <= 120))))"
+    },
+    {
+      "table_name": "orders",
+      "definition": "CHECK ((status = ANY (ARRAY['pending'::text, 'paid'::text, 'confirmed'::text, 'processing'::text, 'shipped'::text, 'out_for_delivery'::text, 'delivered'::text, 'cancelled'::text, 'refunded'::text, 'awaiting_vendor_acceptance'::text, 'vendor_rejected'::text, 'preparing'::text, 'ready_for_pickup'::text, 'dispatched'::text, 'driver_assigned'::text, 'in_transit'::text, 'delivery_failed'::text, 'delivery_cancelled'::text])))"
+    },
+    {
+      "table_name": "order_returns",
+      "definition": "CHECK ((return_type = ANY (ARRAY['replacement'::text, 'exchange'::text, 'refund'::text])))"
+    },
+    {
+      "table_name": "order_returns",
+      "definition": "CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text, 'completed'::text])))"
+    },
+    {
+      "table_name": "return_requests",
+      "definition": "CHECK ((return_type = ANY (ARRAY['replacement'::text, 'exchange'::text, 'refund'::text])))"
+    },
+    {
+      "table_name": "return_requests",
+      "definition": "CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text, 'completed'::text])))"
+    }
+  ]
+}

@@ -17,7 +17,7 @@ export default function CustomerHandover({ orderId, deliveryId }: { orderId: str
   const load = async () => {
     const result = await (supabase as any).rpc('customer_delivery_handover', { p_order_id: orderId });
     if (result.error) setLoadError('Could not load rider code.');
-    else { setLoadError(''); setParcels((result.data || []).filter((row: any) => (!deliveryId || row.delivery_id === deliveryId) && row.can_confirm)); }
+    else { setLoadError(''); setParcels((result.data || []).filter((row: any) => (!deliveryId || row.delivery_id === deliveryId) && row.can_confirm && !row.confirmed)); }
   };
   useEffect(() => { void load(); const timer = setInterval(load, 15000); return () => clearInterval(timer); }, [orderId, deliveryId]);
   const action = async (type: 'confirm' | 'refresh' | 'review') => {
@@ -32,7 +32,16 @@ export default function CustomerHandover({ orderId, deliveryId }: { orderId: str
       }
       if (result.data?.error) throw new Error(result.data.error);
       if (type === 'review') setSaved(true);
-      else { setCode(result.data.code); setSelected((value: any) => ({ ...value, confirmed: true })); await load(); if (type === 'confirm') window.dispatchEvent(new Event('myplug:return-updated')); }
+      else {
+        setCode(result.data.code);
+        setSelected((value: any) => ({ ...value, confirmed: true }));
+        setParcels(prev => prev.filter(p => p.delivery_id !== selected.delivery_id));
+        await load();
+        if (type === 'confirm') {
+          window.dispatchEvent(new Event('myplug:return-updated'));
+          window.dispatchEvent(new Event('myplug:delivery-updated'));
+        }
+      }
     } catch (err: any) { setError(err.message || 'Please try again.'); }
     finally { setBusy(false); }
   };
@@ -40,7 +49,7 @@ export default function CustomerHandover({ orderId, deliveryId }: { orderId: str
   if (!parcels.length && !selected && !loadError) return null;
   return <div className="space-y-2">
     {loadError && <p role="alert" className="text-xs text-muted-foreground">{loadError} <button type="button" className="text-orange-600 underline" onClick={() => void load()}>Retry</button></p>}
-    {parcels.map((parcel, index) => <div key={parcel.delivery_id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-orange-200 bg-orange-50 p-3 dark:border-orange-900 dark:bg-orange-950/30">
+    {parcels.filter(p => !p.confirmed).map((parcel, index) => <div key={parcel.delivery_id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-orange-200 bg-orange-50 p-3 dark:border-orange-900 dark:bg-orange-950/30">
       <span className="text-sm font-semibold">Received your order?{parcels.length > 1 ? ` · Parcel ${index + 1}` : ''}</span>
       <button type="button" className="rounded-full bg-[#FF6A00] px-4 py-2 text-sm font-bold text-white" onClick={() => { setSelected(parcel); setChecked(false); setCode(''); setError(''); setRating(parcel.rating || 0); setReview(parcel.review || ''); setSaved(false); }}>Get rider code</button>
     </div>)}
