@@ -59,10 +59,7 @@ export const useAuth = () => {
     if (!user) return false;
     try {
       const { data, error } = await supabase
-        .from('profiles')
-        .select('user_type, status')
-        .eq('id', user.id)
-        .single();
+        .from('profiles').select('user_type, status').eq('id', user.id).maybeSingle();
 
       if (error || !data) return false;
       return data.user_type === 'vendor' && data.status === 'approved';

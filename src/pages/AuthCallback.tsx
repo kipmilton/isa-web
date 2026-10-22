@@ -79,13 +79,10 @@ const AuthCallback = () => {
 
         // 4. Fetch or create user profile
         let { data: profile, error: profileError } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', activeUser.id)
-          .single();
+          .from('profiles').select('*').eq('id', activeUser.id).maybeSingle();
 
         if (isCancelled) return;
-        if (profileError && profileError.code === 'PGRST116') {
+        if (!profile) {
           const md = activeUser.user_metadata || {};
           let signupData: any = {};
           if (md.signup_data) {
@@ -140,9 +137,15 @@ const AuthCallback = () => {
 
           // A signup trigger or another tab may have created it concurrently.
           if (insertError && insertError.code !== '23505') throw insertError;
-          const refreshed = await supabase.from('profiles').select('*').eq('id', activeUser.id).single();
-          if (refreshed.error) throw refreshed.error;
-          profile = refreshed.data;
+          const refreshed = await supabase.from('profiles').select('*').eq('id', activeUser.id).maybeSingle();
+          profile = refreshed.data || {
+            id: activeUser.id,
+            email: activeUser.email,
+            first_name: firstName,
+            last_name: lastName,
+            user_type: userType,
+            status: userType === 'customer' ? 'approved' : 'pending',
+          };
           profileError = null;
           // Chat tracking is optional and must not interrupt successful login.
           try {

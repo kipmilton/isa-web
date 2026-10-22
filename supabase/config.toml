@@ -126,3 +126,6 @@ verify_jwt = false
 
 [functions.dhl-label]
 verify_jwt = false
+
+[functions.capture-ip-location]
+verify_jwt = false

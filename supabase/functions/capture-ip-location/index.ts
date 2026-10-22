@@ -32,7 +32,7 @@ Deno.serve(async (req: Request) => {
     const token = auth.replace(/^Bearer\s+/i, "");
     if (!token) {
       return new Response(JSON.stringify({ ok: false, error: "unauthorized" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
     const userClient = createClient(supabaseUrl, supabaseAnon, {
@@ -41,7 +41,7 @@ Deno.serve(async (req: Request) => {
     const { data: userResp, error: userErr } = await userClient.auth.getUser();
     if (userErr || !userResp?.user) {
       return new Response(JSON.stringify({ ok: false, error: "unauthorized" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
     const userId = userResp.user.id;

@@ -251,10 +251,7 @@ const ShopDashboard = () => {
     const loadUserProfile = async () => {
       if (user?.id) {
         const { data: profile, error } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', user.id)
-          .single();
+          .from('profiles').select('*').eq('id', user.id).maybeSingle();
         
         if (!error && profile) {
           setUserProfile(profile);

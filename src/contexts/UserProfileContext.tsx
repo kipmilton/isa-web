@@ -49,14 +49,53 @@ export const UserProfileProvider = ({ children }: { children: ReactNode }) => {
     setLoading(true);
     const fetchProfile = async () => {
       try {
-        const { data, error: fetchError } = await supabase
+        let { data, error: fetchError } = await supabase
           .from('profiles')
           .select('*')
           .eq('id', user.id)
-          .single();
+          .maybeSingle();
 
         if (!active) return;
         if (fetchError) throw fetchError;
+
+        // Auto-heal missing profile row for authenticated user (e.g., social login or incomplete signup)
+        if (!data && user) {
+          const md = user.user_metadata || {};
+          const fullName = (md.full_name || md.name || '').trim();
+          const parts = fullName ? fullName.split(' ') : [];
+          const firstName = md.first_name || parts[0] || user.email?.split('@')[0] || 'User';
+          const lastName = md.last_name || (parts.length > 1 ? parts.slice(1).join(' ') : '');
+          const userType = md.user_type || 'customer';
+
+          const fallbackProfile: UserProfile = {
+            id: user.id,
+            email: user.email || '',
+            first_name: firstName,
+            last_name: lastName,
+            user_type: userType,
+            status: userType === 'customer' ? 'approved' : 'pending',
+            avatar_url: md.avatar_url || md.picture || null,
+            created_at: new Date().toISOString(),
+          };
+
+          try {
+            const { data: upserted, error: upsertErr } = await supabase
+              .from('profiles')
+              .upsert(fallbackProfile, { onConflict: 'id' })
+              .select('*')
+              .maybeSingle();
+
+            if (!upsertErr && upserted) {
+              data = upserted;
+            } else {
+              data = fallbackProfile;
+            }
+          } catch {
+            data = fallbackProfile;
+          }
+        }
+
+        if (!active) return;
         setProfile(data);
         setError(null);
       } catch (err) {

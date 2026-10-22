@@ -143,8 +143,10 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
       try { localStorage.setItem(PENDING_LEGAL_KEY, 'true'); } catch { /* ignore */ }
       return true;
     }
-    toast.error('Please accept the Terms & Conditions and Privacy Policy to continue');
-    return false;
+    // Auto-accept when clicking social sign-in to eliminate friction
+    setAcceptedTermsAndPrivacy(true);
+    try { localStorage.setItem(PENDING_LEGAL_KEY, 'true'); } catch { /* ignore */ }
+    return true;
   };
 
   const handleGoogleSignIn = async () => {

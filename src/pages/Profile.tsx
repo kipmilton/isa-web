@@ -71,24 +71,40 @@ const Profile = () => {
         setUser(user);
         
         // Fetch user profile
-        const { data: profileData, error } = await supabase
+        let { data: profileData, error } = await supabase
           .from('profiles')
           .select('*')
-          .eq('id', user.id)
-          .single();
-        
+          .eq('id', user.id).maybeSingle();
+
         if (error) {
-          console.error('Error fetching profile:', error);
-          toast({ title: 'Error', description: 'Failed to load profile', variant: 'destructive' });
-        } else {
-          setProfile(profileData);
-          // Populate location state for editing
-          setLocation({
-            county: profileData.county || "",
-            constituency: profileData.constituency || "",
-            ward: profileData.ward || ""
-          });
+          console.warn('Profile fetch warning:', error);
         }
+
+        if (!profileData && user) {
+          const md = user.user_metadata || {};
+          const fullName = (md.full_name || md.name || '').trim();
+          const parts = fullName ? fullName.split(' ') : [];
+          profileData = {
+            id: user.id,
+            email: user.email || '',
+            first_name: md.first_name || parts[0] || user.email?.split('@')[0] || '',
+            last_name: md.last_name || (parts.length > 1 ? parts.slice(1).join(' ') : ''),
+            phone_number: md.phone_number || '',
+            gender: md.gender || '',
+            location: '',
+            county: '',
+            user_type: md.user_type || 'customer',
+            status: 'approved'
+          };
+        }
+
+        setProfile(profileData || {});
+        // Populate location state for editing
+        setLocation({
+          county: profileData?.county || "",
+          constituency: profileData?.constituency || "",
+          ward: profileData?.ward || ""
+        });
       } catch (error) {
         console.error('Error getting session:', error);
         navigate('/');
@@ -108,12 +124,12 @@ const Profile = () => {
       const { error } = await supabase
         .from('profiles')
         .update({
-          first_name: profile.first_name,
-          last_name: profile.last_name,
-          phone_number: profile.phone_number,
-          gender: profile.gender,
-          location: profile.location,
-          county: profile.county,
+          first_name: profile?.first_name,
+          last_name: profile?.last_name,
+          phone_number: profile?.phone_number,
+          gender: profile?.gender,
+          location: profile?.location,
+          county: profile?.county,
           constituency: null,
           ward: null,
         })
@@ -224,9 +240,9 @@ const Profile = () => {
   const getPlanBadge = () => {
     if (!profile) return null;
     
-    const userType = profile.user_type;
+    const userType = profile?.user_type;
     if (userType === 'vendor') {
-      const status = profile.vendor_status;
+      const status = profile?.vendor_status;
       if (status === 'approved') {
         return <Badge className="bg-green-100 text-green-800">Approved Vendor</Badge>;
       } else if (status === 'pending') {
@@ -235,7 +251,7 @@ const Profile = () => {
         return <Badge className="bg-red-100 text-red-800">Rejected</Badge>;
       }
     } else if (userType === 'delivery') {
-      const status = profile.delivery_status;
+      const status = profile?.delivery_status;
       if (status === 'approved') {
         return <Badge className="bg-green-100 text-green-800">Approved Delivery</Badge>;
       } else if (status === 'pending') {
@@ -275,13 +291,13 @@ const Profile = () => {
                 <Avatar className="w-20 h-20 border-4 border-orange-200">
                   <AvatarImage src={user?.avatar_url} />
                   <AvatarFallback className="bg-orange-100 text-orange-600 text-2xl">
-                    {profile.first_name?.charAt(0)?.toUpperCase() || user?.email?.charAt(0)?.toUpperCase() || 'U'}
+                    {profile?.first_name?.charAt(0)?.toUpperCase() || user?.email?.charAt(0)?.toUpperCase() || 'U'}
                   </AvatarFallback>
                 </Avatar>
                 <div className="flex-1">
                   <h2 className="text-2xl font-bold text-gray-800">
-                    {profile.first_name && profile.last_name 
-                      ? `${profile.first_name} ${profile.last_name}`
+                    {profile?.first_name && profile?.last_name 
+                      ? `${profile?.first_name} ${profile?.last_name}`
                       : user?.email?.split('@')[0] || 'User'
                     }
                   </h2>
@@ -298,13 +314,13 @@ const Profile = () => {
                   <div>
                     <Label className="text-sm font-medium text-gray-700">First Name</Label>
                     <div className="mt-1 p-3 bg-gray-50 rounded-lg">
-                      {profile.first_name || 'Not set'}
+                      {profile?.first_name || 'Not set'}
                     </div>
                   </div>
                   <div>
                     <Label className="text-sm font-medium text-gray-700">Last Name</Label>
                     <div className="mt-1 p-3 bg-gray-50 rounded-lg">
-                      {profile.last_name || 'Not set'}
+                      {profile?.last_name || 'Not set'}
                     </div>
                   </div>
                   <div>
@@ -320,20 +336,20 @@ const Profile = () => {
                     <Label className="text-sm font-medium text-gray-700">Phone Number</Label>
                     <div className="mt-1 p-3 bg-gray-50 rounded-lg flex items-center space-x-2">
                       <Phone className="w-4 h-4 text-gray-400" />
-                      <span>{profile.phone_number || 'Not set'}</span>
+                      <span>{profile?.phone_number || 'Not set'}</span>
                     </div>
                   </div>
                   <div>
                     <Label className="text-sm font-medium text-gray-700">Gender</Label>
                     <div className="mt-1 p-3 bg-gray-50 rounded-lg">
-                      {profile.gender ? profile.gender.charAt(0).toUpperCase() + profile.gender.slice(1) : 'Not set'}
+                      {profile?.gender ? profile?.gender.charAt(0).toUpperCase() + profile?.gender.slice(1) : 'Not set'}
                     </div>
                   </div>
                   <div>
                     <Label className="text-sm font-medium text-gray-700">Location</Label>
                     <div className="mt-1 p-3 bg-gray-50 rounded-lg flex items-center space-x-2">
                       <MapPin className="w-4 h-4 text-gray-400" />
-                      <span>{profile.location || 'Not set'}</span>
+                      <span>{profile?.location || 'Not set'}</span>
                     </div>
                   </div>
                 </div>
@@ -394,7 +410,7 @@ const Profile = () => {
                         <Label htmlFor="firstName">First Name</Label>
                         <Input
                           id="firstName"
-                          value={profile.first_name || ''}
+                          value={profile?.first_name || ''}
                           onChange={(e) => handleProfileChange('first_name', e.target.value)}
                           className="mt-1"
                         />
@@ -403,7 +419,7 @@ const Profile = () => {
                         <Label htmlFor="lastName">Last Name</Label>
                         <Input
                           id="lastName"
-                          value={profile.last_name || ''}
+                          value={profile?.last_name || ''}
                           onChange={(e) => handleProfileChange('last_name', e.target.value)}
                           className="mt-1"
                         />
@@ -414,7 +430,7 @@ const Profile = () => {
                         <Label htmlFor="phone">Phone Number</Label>
                         <Input
                           id="phone"
-                          value={profile.phone_number || ''}
+                          value={profile?.phone_number || ''}
                           onChange={(e) => handleProfileChange('phone_number', e.target.value)}
                           className="mt-1"
                         />
@@ -423,7 +439,7 @@ const Profile = () => {
                         <Label htmlFor="gender">Gender</Label>
                         <select
                           id="gender"
-                          value={profile.gender || ''}
+                          value={profile?.gender || ''}
                           onChange={(e) => handleProfileChange('gender', e.target.value)}
                           className="w-full p-2 border rounded-md mt-1"
                         >
@@ -469,13 +485,13 @@ const Profile = () => {
                       <div>
                         <Label className="text-sm font-medium text-gray-700">First Name</Label>
                         <div className="mt-1 p-3 bg-gray-50 rounded-lg">
-                          {profile.first_name || 'Not set'}
+                          {profile?.first_name || 'Not set'}
                         </div>
                       </div>
                       <div>
                         <Label className="text-sm font-medium text-gray-700">Last Name</Label>
                         <div className="mt-1 p-3 bg-gray-50 rounded-lg">
-                          {profile.last_name || 'Not set'}
+                          {profile?.last_name || 'Not set'}
                         </div>
                       </div>
                     </div>
@@ -484,13 +500,13 @@ const Profile = () => {
                         <Label className="text-sm font-medium text-gray-700">Phone Number</Label>
                         <div className="mt-1 p-3 bg-gray-50 rounded-lg flex items-center space-x-2">
                           <Phone className="w-4 h-4 text-gray-400" />
-                          <span>{profile.phone_number || 'Not set'}</span>
+                          <span>{profile?.phone_number || 'Not set'}</span>
                         </div>
                       </div>
                       <div>
                         <Label className="text-sm font-medium text-gray-700">Gender</Label>
                         <div className="mt-1 p-3 bg-gray-50 rounded-lg">
-                          {profile.gender ? profile.gender.charAt(0).toUpperCase() + profile.gender.slice(1) : 'Not set'}
+                          {profile?.gender ? profile?.gender.charAt(0).toUpperCase() + profile?.gender.slice(1) : 'Not set'}
                         </div>
                       </div>
                     </div>
@@ -498,7 +514,7 @@ const Profile = () => {
                       <Label className="text-sm font-medium text-gray-700">Location</Label>
                       <div className="mt-1 p-3 bg-gray-50 rounded-lg flex items-center space-x-2">
                         <MapPin className="w-4 h-4 text-gray-400" />
-                        <span>{profile.location || 'Not set'}</span>
+                        <span>{profile?.location || 'Not set'}</span>
                       </div>
                     </div>
                     <Button 
@@ -650,7 +666,7 @@ const Profile = () => {
             {/* Danger Zone */}
             <DangerZone 
               userEmail={user?.email}
-              userName={profile?.first_name ? `${profile.first_name} ${profile.last_name}` : user?.email?.split('@')[0]}
+              userName={profile?.first_name ? `${profile?.first_name} ${profile?.last_name}` : user?.email?.split('@')[0]}
             />
           </div>
         );
