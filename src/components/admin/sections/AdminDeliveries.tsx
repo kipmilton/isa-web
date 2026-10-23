@@ -1,4 +1,5 @@
 import DeliveryRiderTools from '@/components/admin/DeliveryRiderTools';
+import AdminDhlCustoms from './AdminDhlCustoms';
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -63,14 +64,14 @@ function Parcel({row,onSaved}:{row:any;onSaved:()=>void}) {
  <ul className="text-sm">{row.items?.map((i:any,n:number)=><li key={n}>{i.quantity} × {i.name}</li>)}</ul>
  <p className="text-sm">Order total: KSh {row.total_amount}. Saved delivery quote: {row.estimate?.fee!=null ? `KSh ${row.estimate.fee}`:'Unavailable'}.</p>
  {row.estimate?.courier_provider==='dhl' && !d && <p className="text-orange-700">DHL collection pending. Saved shipping: KSh {row.estimate.fee}. Check booking status before arranging collection.</p>}
- {d?.courier_provider==='dhl' && <Button size="sm" variant="outline" disabled={busy} onClick={async()=>{
+ {d?.courier_provider==='dhl' && ['label','invoice'].map(documentType=><Button key={documentType} size="sm" variant="outline" disabled={busy} onClick={async()=>{
   setBusy(true);setError('');try{
-   const {data,error}=await supabase.functions.invoke('dhl-label',{body:{deliveryId:d.id}});
+   const {data,error}=await supabase.functions.invoke('dhl-label',{body:{deliveryId:d.id,documentType}});
    if(error || !data?.content)throw Error('Label unavailable. Check the DHL account.');
    const bytes=Uint8Array.from(atob(data.content),(c:string)=>c.charCodeAt(0));const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
    const a=document.createElement('a');a.href=url;a.download=data.filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
   }catch(e:any){setError(e.message || 'Could not download label');}finally{setBusy(false);}
- }}>Download DHL label</Button>}
+ }}>Download DHL {documentType}</Button>)}
  {d && <p>Courier: {label(d.courier_provider)} · Reference: {d.courier_reference || d.little_cab_trip_id}</p>}
  {row.booking_history?.map((h:any,n:number)=><p key={'booking-'+n} className="text-xs text-slate-600">{new Date(h.created_at).toLocaleString()} - Attempt {h.attempts}: {label(h.booking_state)} / {label(h.parcel_status)}{h.error ? ` - ${h.error}` : ''}</p>)}
  {row.audit?.map((a:any,n:number)=><p key={n} className="text-xs text-slate-500">{new Date(a.created_at).toLocaleString()} — {label(a.action)}: {a.details?.note}{a.details?.previous_delivery && ` - Previous booking: ${a.details.previous_delivery.courier_provider} / ${a.details.previous_delivery.courier_reference || a.details.previous_delivery.little_cab_trip_id} (${label(a.details.previous_delivery.status)})`}</p>)}
@@ -100,6 +101,7 @@ setRows((data || []).map((row:any)=>({...row,notification:notices.data?.find((jo
  useEffect(()=>{void load();const timer=setInterval(()=>void load(),30000);return()=>clearInterval(timer);},[load]);
  const visible=rows;
  return <div className="space-y-4 p-2 md:p-6"><h1 className="text-2xl font-bold">Deliveries</h1>
+ <AdminDhlCustoms />
  <p className="text-sm text-slate-600">Orders appear before payment and vendor acceptance. Review unbooked accepted parcels and record manually arranged deliveries. Refreshes every 30 seconds.</p>
  <p className="rounded-lg bg-orange-50 p-3 text-sm">A quote is not a courier booking. Check each parcel for a confirmed reference. DHL needs a confirmed account quote and waybill. Uncertain Little Cab attempts must be reconciled before rebooking.</p>
  <form className="flex gap-2" onSubmit={e=>{e.preventDefault();setPage(0);setQuery(search);}}><Input aria-label="Search orders or vendor" placeholder="Order number or vendor" value={search} onChange={e=>setSearch(e.target.value)}/><Button type="submit">Search</Button><Button type="button" variant="outline" onClick={()=>void load()}>Refresh</Button></form>

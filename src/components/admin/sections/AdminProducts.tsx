@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Search, Filter, Eye, AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import AdminProductShipping from './AdminProductShipping';
 
 const AdminProducts = () => {
   const [products, setProducts] = useState<any[]>([]);
@@ -535,6 +536,7 @@ const AdminProducts = () => {
                     </TableCell>
                     <TableCell>
                       <div className="flex gap-2">
+                        {product.status === 'approved' && <AdminProductShipping product={product} onSaved={fetchProducts} />}
                         {product.banned ? (
                           <Button
                             size="sm"

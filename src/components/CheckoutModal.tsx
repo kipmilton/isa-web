@@ -1009,7 +1009,7 @@ function ConfirmStep({
   onChangeLocation,
   onNext,
 }: {
-  selected: { label: string; fee: number; carrier: CarrierDetails };
+  selected: { label: string; fee: number; carrier: CarrierDetails; destination?: {countryCode:string} };
   formatPrice: (val: number) => string;
   onChangeLocation: () => void;
   onNext: () => void;
@@ -1022,6 +1022,7 @@ function ConfirmStep({
         <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
           Review your destination and delivery estimate before continuing.
         </p>
+        {selected.destination?.countryCode && selected.destination.countryCode !== 'KE' && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">You pay destination import duties and taxes separately. After the vendor accepts your order, MyPlug will complete customs review before booking DHL collection. We may contact you for a tax ID or other required information.</p>}
       </div>
 
       <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 p-5 space-y-4">

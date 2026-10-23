@@ -1,0 +1,2 @@
+import {readFileSync,existsSync} from 'node:fs';import {createHash} from 'node:crypto';
+for(const file of ['supabase/functions/_shared/shipping/myDhl.ts','supabase/functions/_shared/shipping/parcel.ts','supabase/functions/dhl-quote/index.ts','src/services/dhlCheckoutService.ts','src/components/checkout/DhlDestinationForm.tsx']){const other='C:/Users/Milton/Desktop/ISA-APP04/ISA-APP01/'+file;console.log(file,existsSync(other)?(readFileSync(file,'utf8')===readFileSync(other,'utf8')?'identical':'different'):'missing');}

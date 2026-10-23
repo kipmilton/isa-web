@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html  lang="en" dir="ltr" prefix="content: http://purl.org/rss/1.0/modules/content/  dc: http://purl.org/dc/terms/  foaf: http://xmlns.com/foaf/0.1/  og: http://ogp.me/ns#  rdfs: http://www.w3.org/2000/01/rdf-schema#  schema: http://schema.org/  sioc: http://rdfs.org/sioc/ns#  sioct: http://rdfs.org/sioc/types#  skos: http://www.w3.org/2004/02/skos/core#  xsd: http://www.w3.org/2001/XMLSchema# ">
+  <head>
+    <link rel="stylesheet"
+      href="//cdnjs.cloudflare.com/ajax/libs/highlight.js/11.3.1/styles/default.min.css">
+      <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+      <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+      <link rel="shortcut icon" href="/favicon.ico">
+      <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#5bbad5">
+      <meta name="msapplication-TileColor" content="#da532c">
+      <meta name="theme-color" content="#ffffff">
+    <script src="//cdnjs.cloudflare.com/ajax/libs/highlight.js/11.3.1/highlight.min.js" nonce="nK75t_dJITTulcSuX3XoRw"></script>
+    <script nonce="nK75t_dJITTulcSuX3XoRw">hljs.highlightAll();</script>
+          <script src="//assets.adobedtm.com/launch-EN9edbebe1e12a4cc2acb4e72c15c52bd2.min.js" async nonce="nK75t_dJITTulcSuX3XoRw"></script>
+        <script type="text/javascript" nonce="nK75t_dJITTulcSuX3XoRw">
+      var dataLayer = {
+        page: {
+          pageInfo: {
+            pageName: '',
+            language: 'en'
+          }
+        }
+      }
+    </script>
+    <meta charset="utf-8" />
+<link rel="canonical" href="https://developer.dhl.com/api-reference/mydhl-api-dhl-express?language_content_entity=en" />
+<meta name="MobileOptimized" content="width" />
+<meta name="HandheldFriendly" content="true" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="/themes/custom/dhl/favicon.ico" type="image/vnd.microsoft.icon" />
+<link rel="alternate" hreflang="en" href="https://developer.dhl.com/api-reference/mydhl-api-dhl-express?language_content_entity=en" />
+<link rel="alternate" hreflang="ko" href="https://developer.dhl.com/api-reference/dhl-express-mydhl-api?language_content_entity=ko" />
+<link rel="alternate" hreflang="ja" href="https://developer.dhl.com/api-reference/dhl-express-mydhl-api?language_content_entity=ja" />
+<link rel="alternate" hreflang="zh-hans" href="https://developer.dhl.com/api-reference/dhl-express-mydhl-api?language_content_entity=zh-hans" />
+<link rel="alternate" hreflang="zh-hant" href="https://developer.dhl.com/api-reference/dhl-express-mydhl-api?language_content_entity=zh-hant" />
+<link rel="alternate" hreflang="th" href="https://developer.dhl.com/api-reference/dhl-express-mydhl-api?language_content_entity=th" />
+
+    <title>MyDHL API (DHL Express)</title>
+    <link rel="stylesheet" media="all" href="/sites/default/files/css/css_12bJDLk_bM1uW9mMOs7KBSCt6VRlHgd-zE2OQNFoxdQ.css" />
+<link rel="stylesheet" media="all" href="/sites/default/files/css/css_PW6_Dme5tkonZVKxfUQjQwxIPfFnDIwAYkGj_kfjq_c.css" />
+
+    
+  </head>
+  <body class="user-not-logged-in path-node page-node-type-api-reference navbar-is-static-top has-glyphicons">
+    <a href="#main-content" class="visually-hidden focusable skip-link">
+      Skip to main content
+    </a>
+    
+      <div class="dialog-off-canvas-main-canvas" data-off-canvas-main-canvas>
+    
+
+
+          <header class="navbar background--dhl-yellow navbar-default navbar-static-top" id="navbar" role="banner">
+          <div class="container-fluid">
+        <div class="navbar-header">
+        <div class="region region-navigation">
+      <div class="block-branding">
+          <a class="logo navbar-btn pull-left" href="/" title="Home" rel="home">
+        <!-- <img src="/themes/custom/dhl/logo.svg" alt="Home" /> -->
+      </a>
+                  <a class="navbar-text site-slogan" href="/" title="Home" rel="home">API Developer Portal</a>
+      </div>
+
+  </div>
+
+
+                    <div class="visible-xs search-icon--mobile">
+          <a href="/search" class="search-icon" title="Search"><img src="/themes/custom/dhl/images/icons/search.svg" /></a>
+        </div>
+        <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#navbar-collapse">
+          <span class="sr-only">Toggle navigation</span>
+          <span class="icon-bar icon-bar--first"></span>
+          <span class="icon-bar icon-bar--second"></span>
+          <span class="icon-bar icon-bar--third"></span>
+        </button>
+      
+                    <div id="navbar-collapse" class="navbar-collapse collapse">
+            <div class="region region-navigation-collapsible">
+    <nav role="navigation" aria-labelledby="block-dhl-main-menu-menu" id="block-dhl-main-menu">
+            
+  <h2 class="visually-hidden" id="block-dhl-main-menu-menu">Main navigation</h2>
+  
+
+        
+      <ul class="menu menu--main nav navbar-nav">
+                      <li class="expanded dropdown first">
+                                                                    <a href="/api-catalog" class="dropdown-toggle" data-toggle="dropdown" data-drupal-link-system-path="api-catalog">APIs <span class="caret"></span></a>
+                        <ul class="dropdown-menu">
+                      <li class="first">
+                                        <span class="navbar-text">API Service Types</span>
+              </li>
+                      <li>
+                                        <a href="/api-catalog?f%5B0%5D=api_catalog_service%3A3" data-drupal-link-query="{&quot;f&quot;:[&quot;api_catalog_service:3&quot;]}" data-drupal-link-system-path="api-catalog">Tracking APIs</a>
+              </li>
+                      <li>
+                                        <a href="/api-catalog?f%5B0%5D=api_catalog_service%3A40" data-drupal-link-query="{&quot;f&quot;:[&quot;api_catalog_service:40&quot;]}" data-drupal-link-system-path="api-catalog">Shipping APIs</a>
+              </li>
+                      <li class="last">
+                                        <a href="/api-catalog" class="btn btn-default btn-main-menu" data-drupal-link-system-path="api-catalog">Browse all services</a>
+              </li>
+        </ul>
+  
+              </li>
+                      <li>
+                                        <a href="/getting-started" data-drupal-link-system-path="node/52">Getting Started</a>
+              </li>
+                      <li>
+                                        <a href="/help-center" data-drupal-link-system-path="help-center">Help Center</a>
+              </li>
+                      <li class="expanded dropdown last">
+                                                                    <span class="lang-dropdown navbar-text dropdown-toggle" title="english version for navbar language switch container" data-toggle="dropdown">EN <span class="caret"></span></span>
+                        <ul class="dropdown-menu">
+                      <li class="first">
+                                        <a href="?lang=de" data-drupal-link-query="{&quot;lang&quot;:&quot;de&quot;}">DE</a>
+              </li>
+                      <li>
+                                        <a href="?lang=en" data-drupal-link-query="{&quot;lang&quot;:&quot;en&quot;}">EN</a>
+              </li>
+                      <li>
+                                        <a href="?lang=ja" data-drupal-link-query="{&quot;lang&quot;:&quot;ja&quot;}">JA</a>
+              </li>
+                      <li>
+                                        <a href="?lang=ko" data-drupal-link-query="{&quot;lang&quot;:&quot;ko&quot;}">KO</a>
+              </li>
+                      <li>
+                                        <a href="?lang=th" data-drupal-link-query="{&quot;lang&quot;:&quot;th&quot;}">TH</a>
+              </li>
+                      <li>
+                                        <a href="?lang=zh-hans" data-drupal-link-query="{&quot;lang&quot;:&quot;zh-hans&quot;}">ZH-HANS</a>
+              </li>
+                      <li class="last">
+                                        <a href="?lang=zh-hant" data-drupal-link-query="{&quot;lang&quot;:&quot;zh-hant&quot;}">ZH-HANT</a>
+              </li>
+        </ul>
+  
+              </li>
+        </ul>
+  
+
+  </nav>
+
+  </div>
+
+                      <div class="user-menu--logged-out visible-xs">
+              <ul class="menu menu--user nav navbar-nav">
+                <li class="register-link"><a href="/user/register" class="user__register-link">Register</a></li>
+                <li class="login-link"><a href="/user/login?destination=/node/112" class="user__login-link">Login</a></li>
+                <li class="search-link"><a href="/search" class="search-icon" title="Search"><img src="/themes/custom/dhl/images/icons/search.svg" /></a></li>
+              </ul>
+            </div>
+                                          <div class="user-menu--logged-out hidden-xs">
+              <ul class="menu menu--user nav navbar-nav">
+                <li class="register-link"><a href="/user/register" class="user__register-link">Register</a></li>
+                <li class="login-link"><a href="/user/login?destination=/node/112" class="user__login-link">Login</a></li>
+                <li class="search-link"><a href="/search" class="search-icon" title="Search"><img src="/themes/custom/dhl/images/icons/search.svg" /></a></li>
+              </ul>
+            </div>
+                  </div>
+          </div>
+          </div>
+      </header>
+</div>
+
+  
+              <div class="entitle">
+          <div class="region region-entitle">
+      
+
+  </div>
+
+      </div>
+      
+      <div class="sub-header" data-spy="affix" data-offset-top="56">
+        <div class="region region-sub-header">
+    <section id="block-dhlapireferencesectiontabs" class="block block-dhl-devportal-api-reference block-dhl-api-reference-section-tabs-block clearfix">
+  
+    
+
+      <div class="dhl-api-reference-nav__wrapper">
+  <div class="container-fluid">
+    <div class="row">
+      <div class="col-sm-12">
+        <nav class="dhl-api-reference-nav">
+          <div class="dhl-api-reference-nav__title">
+            <a href="">MyDHL API (DHL Express)</a>
+          </div>
+          <ul class="dhl-api-reference-nav__tabs">
+                      </ul>
+          <div class="dhl-api-reference-nav__buttons">
+            <span data-tracking="dataLayer.component.attributes.tabs"><span data-tracking="dataLayer.component.attributes.tabs" class="btn btn-primary js-try-now">Try now!</span></span>
+            <a href="/express/get-access-with-blocklist/112" class="btn btn-default">Get Access!</a>
+          </div>
+        </nav>
+      </div>
+    </div>
+  </div>
+</div>
+
+  </section>
+
+
+  </div>
+
+    </div>
+  
+  <div role="main" class="main-container container-fluid js-quickedit-main-content">
+    <div class="row">
+                              <div class="col-sm-12 heading" role="heading">
+              <div class="region region-header">
+    <div data-drupal-messages-fallback class="hidden"></div>
+
+  </div>
+
+          </div>
+              
+                                          <aside class="col-sm-3" role="complementary">
+                        <div class="region region-sidebar-first">
+    <div class="toggle-btn">
+  <span>Navigation Menu</span>
+  <svg xmlns="http://www.w3.org/2000/svg" class="arrow" viewBox="0 0 16 16">
+    <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z"/>
+  </svg>
+</div>
+<section class="block--get-started-navigation block block-dhl-devportal-api-reference block-get-started-navigation-block clearfix" id="block-ipnavigationgetstartednavigationblock">
+  
+    
+
+      
+  </section>
+
+
+  </div>
+
+          </aside>
+              
+            <div class="notification-block">
+        
+      </div>
+
+                  <section class="col-sm-6">
+        <div class="row">
+
+                    
+                                              
+                      
+                    
+                                <a id="main-content"></a>
+              <div class="region region-content">
+      <article role="article" about="/api-reference/dhl-express-mydhl-api?language_content_entity=en" class="view-mode--full api-reference is-featured-api full clearfix">
+
+  
+    
+
+  
+  <div class="content">
+    
+<div  class="description-card">
+    
+            <div class="field--name-field_display_title field field--name-field-display-title field--type-string field--label-hidden field--item">MyDHL API (DHL Express)</div>
+      
+            <div class="field--name-field_version field field--name-field-version field--type-string field--label-hidden field--item"><span class="badge--api">v 3.3.4</span></div>
+      
+      <div class="field--name-field_dhl_division field field--name-field-dhl-division field--type-entity-reference field--label-hidden field--items">
+      <b>Division: </b>
+              <span class="field--item"><span>DHL Express</span></span>
+          </div>
+  
+            <div class="field--name-field_list_description field field--name-field-list-description field--type-text-long field--label-hidden field--item"><p><strong>Best for:</strong></p><ul><li>Rating, Shipping, Tracking &amp; more for <strong>time-definite international shipments</strong></li><li>Users with a DHL <strong>Express customer account</strong></li><li>Available <strong>globally</strong></li></ul></div>
+      
+      <div class="field--name-field_region field field--name-field-region field--type-entity-reference field--label-hidden field--items">
+      <b>Region: </b>
+              <span class="field--item"><span>Global</span></span>
+          </div>
+  
+      <div class="field--name-field_service field field--name-field-service field--type-entity-reference field--label-hidden field--items">
+      <b>Used for: </b>
+              <span class="field--item"><span>Shipping</span>,</span>
+              <span class="field--item"><span>Tracking</span>,</span>
+              <span class="field--item"><span>Information</span>,</span>
+              <span class="field--item"><span>Additional Services</span>,</span>
+              <span class="field--item"><span>Location</span>,</span>
+              <span class="field--item"><span>Pickup</span></span>
+          </div>
+  
+  </div>
+<div  id="get-started-section">
+    
+      <div class="field--name-field_get_started_docs_elements field field--name-field-get-started-docs-elements field--type-entity-reference-revisions field--label-hidden field--items">
+              <div class="field--item">  <div class="paragraph paragraph--type--get-started-element paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_getstarted_title field field--name-field-p-getstarted-title field--type-string field--label-hidden field--item">Overview</div>
+      
+            <div class="field--name-field_p_getstarted_description field field--name-field-p-getstarted-description field--type-text-long field--label-hidden field--item"><p>MyDHL API combines the benefits of DHL Express with your in-house shipping processes. Integrating into your website, it connects with your existing order entry,  warehouse management and other business software systems to help you run a more streamlined and efficient operation. <strong>Simply integrate!</strong></p>
+
+<p><strong>MyDHL API</strong> is your one stop solution for all DHL EXPRESS service operations. It consists of:</p>
+
+<table align="center"><tbody><tr><td aling="center" style="width: 236px;">
+			<p> </p>
+			<img alt="Rating Icon" data-entity-type="file" data-entity-uuid="bf7b531e-3fb9-45e1-9b9c-724c76c1849a" height="53" src="/sites/default/files/inline-images/rating-icon-bg.png" title="Retrieve your own account based rates and available products/services" width="64" class="align-center" loading="lazy" /></td>
+			<td aling="center" style="width: 224px;">
+			<p> </p>
+			<img alt="Parcel Icon" data-entity-type="file" data-entity-uuid="b9e3192a-33c8-4889-ab00-d349061c3ffd" height="50" src="/sites/default/files/inline-images/Product-Icon_0.png" title="Retrieve products for One-piece shipment" width="68" class="align-center" loading="lazy" /></td>
+			<td aling="center" style="width: 224px;">
+			<p> </p>
+			<img alt="Fully Landed Cost" data-entity-type="file" data-entity-uuid="2e2e186d-a01a-4dd6-b179-38283512f2a4" height="49" src="/sites/default/files/inline-images/DHL_Customs_Services_rgb_BG.png" title="Retrieve Landed Cost" width="55" class="align-center" loading="lazy" /></td>
+			<td aling="center" style="width: 224px;">
+			<p> </p>
+			<img alt="Shipment Icon" data-entity-type="file" data-entity-uuid="800761e3-9317-469d-8445-8e6b0c406567" height="57" src="/sites/default/files/inline-images/shipping-icon-bg.png" title="Create your DHL Express shipments including shipping labels, pickups, electronic proof of delivery &amp; upload updated images of your custom invoice" width="78" class="align-center" loading="lazy" /></td>
+			<td aling="center" style="width: 224px;">
+			<p> </p>
+			<img alt="Pickup Icon" data-entity-type="file" data-entity-uuid="f23d0e26-788f-47af-a7f5-625e404010ce" height="64" src="/sites/default/files/inline-images/pickup-icon-bg.png" title="Request, Update or Cancel a DHL Express Pickup booking" width="75" class="align-center" loading="lazy" /></td>
+			<td aling="center" style="width: 224px;">
+			<p> </p>
+			<img alt="Tracking Icon" data-entity-type="file" data-entity-uuid="6dae7307-b3b5-4a5b-858d-c75290a00c74" height="40" src="/sites/default/files/inline-images/TrackingIcon-bg.png" title="Track your DHL Express shipment" width="54" class="align-center" loading="lazy" /></td>
+			<td aling="center" style="width: 224px;">
+			<p> </p>
+			<img alt="Globe Icon" data-entity-type="file" data-entity-uuid="3f0ecd4a-11f7-497a-8dea-84715dee2c9a" height="50" src="/sites/default/files/inline-images/DHL_Globe_rgb_BG.png" title="Validates if DHL Express has got pickup/delivery capabilities at origin/destination" width="56" class="align-center" loading="lazy" /></td>
+			<td aling="center" style="width: 224px;">
+			<p> </p>
+			<img alt="Integrated Solutions" data-entity-type="file" data-entity-uuid="3f121343-ec89-43f1-8623-e7b80eb641dd" height="46" src="/sites/default/files/inline-images/DHL_Integrated_Solutions_rgb_BG.png" title="Service to allocate identifiers upfront for DHL Express Breakbulk or Loose Break Bulk shipments" width="61" class="align-center" loading="lazy" /></td>
+		</tr><tr><td aling="center" class="text-align-center" style="width: 236px;"><b><a href="#operations-tag-rating" title="Retrieve your own account based rates and available products/services">Rating</a></b></td>
+			<td aling="center" class="text-align-center" style="width: 224px;"><a href="#operations-tag-product" title="Retrieve products for One-piece shipment"><b>Product</b></a></td>
+			<td aling="center" class="text-align-center" style="width: 224px;"><a href="#operations-rating-exp-api-landed-cost" title="Retrieve Landed Cost"><b>Landed Cost</b></a></td>
+			<td aling="center" class="text-align-center" style="width: 224px;"><a href="#operations-tag-shipment" title="Create your DHL Express shipments including shipping labels, pickups, electronic proof of delivery &amp; upload updated images of your custom invoice"><b>Shipment</b></a></td>
+			<td aling="center" class="text-align-center" style="width: 224px;"><a href="#operations-tag-pickup" title="Request, Update or Cancel a DHL Express Pickup booking"><b>Pickup</b></a></td>
+			<td aling="center" class="text-align-center" style="width: 224px;"><a href="#operations-tag-tracking" title="Track your DHL Express shipment"><b>Tracking</b></a></td>
+			<td aling="center" class="text-align-center" style="width: 224px;"><a href="#operations-tag-address" title="Validates if DHL Express has got pickup/delivery capabilities at origin/destination"><b>Address</b></a></td>
+			<td aling="center" class="text-align-center" style="width: 224px;"><a href="#operations-tag-identifier" title="Service to allocate identifiers upfront for DHL Express Breakbulk or Loose Break Bulk shipments"><b>Identifier</b></a></td>
+		</tr></tbody></table><h5>Optimize and grow your business</h5>
+
+<ul><li>Integrate DHL Express functions – such as fulfilment processes – into your existing system seamlessly</li>
+	<li>Access shipping options and rates for DHL Express without the need to switch programs or re-enter information</li>
+	<li>Retain the user interface your teams are familiar with – no need for timely and costly employee training</li>
+	<li>Sell more at your e-commerce checkout by offering DHL Express shipping products, Landed costs and On Demand Delivery</li>
+</ul><h5>Created for developers</h5>
+
+<ul><li>A single API based on industry standards that developers know and understand</li>
+	<li>Built with the fast-paced warehouse and time-sensitive e-commerce checkout in mind</li>
+	<li>Dedicated API environment to test your solution</li>
+	<li>Developer support from local DHL Express API experts</li>
+</ul><h3>Scope</h3>
+
+<h5><strong>Do more with MyDHL API</strong></h5>
+
+<table style="width:900px" summary="List of available DHL Express Services"><thead><tr><th scope="col" style="width:178px"><font color="#d40511">MyDHL API Services</font></th>
+			<th scope="col" style="width:615px"><span style="color:#d40511"><strong>Description</strong></span></th>
+		</tr></thead><tbody><tr><td style="width:178px">
+			<div id="Rating"><strong>RATING</strong></div>
+			</td>
+			<td style="width:615px">The Rating service Operation will return DHL EXPRESS product capabilities (products, value added services and estimated delivery time) and your DHL EXPRESS Account rates. </td>
+		</tr><tr><td style="width:178px">
+			<div id="Product"><strong>PRODUCT</strong></div>
+			</td>
+			<td style="width:615px">A light-weight version of the Rating service to retrieve available DHL Express products for a one-piece shipment.</td>
+		</tr><tr><td style="width:178px">
+			<div id="LandedCost"><strong>LANDED COST</strong></div>
+			</td>
+			<td style="width:615px">Retrieve the estimated Landed Cost which includes Duties &amp; Taxes. Please note for this service a catalogue of your items together with the customs data (i.e. HS Codes) needs to be provided upfront. </td>
+		</tr><tr><td style="width:178px">
+			<div id="Shipment"><strong>SHIPMENT</strong></div>
+			</td>
+			<td style="width:615px">
+			<p>The Shipment service Operation allows you to create complete DHL EXPRESS shipments which includes the shipping labels, optional customs documentation and pickups together with value added services such as Insurance. </p>
+
+			<p>DHL EXPRESS recommends to use the Rating service first to see all the available products and value added services first to then pass the desired DHL EXPRESS product and value added service into the Shipment service Operation.</p>
+
+			<p>In addition to creating DHL Express shipments the SHIPMENT service can also provide electronic proof of delivery for certain delivered shipments and upload updated customs invoice images for your shipments.</p>
+			</td>
+		</tr><tr><td style="width:178px">
+			<div id="Pickup"><strong>PICKUP</strong></div>
+			</td>
+			<td style="width:615px">The Pickup service can create, update or cancel DHL Express pickup requests </td>
+		</tr><tr><td style="width:178px">
+			<div id="Tracking"><strong>TRACKING</strong></div>
+			</td>
+			<td style="width:615px">The Tracking service retrieves tracking statuses for DHL Express Shipments</td>
+		</tr><tr><td style="width:178px">
+			<div id="Address"><strong>ADDRESS</strong></div>
+			</td>
+			<td style="width:615px">Validates if DHL Express has got pickup/delivery capabilities at origin/destination</td>
+		</tr><tr><td style="width:178px">
+			<div id="Identifier"><strong>IDENTIFIER</strong></div>
+			</td>
+			<td style="width:615px">Service to allocate identifiers upfront for DHL Express Breakbulk or Loose Break Bulk shipments</td>
+		</tr></tbody></table><h3><strong>Using the API</strong></h3>
+
+<p>The API has been designed for use by developers. You will need basic knowledge of REST APIs, JSON, and HTTPS. Also, your organization must to have an active customer account with DHL Express. If you need to learn more on how to get an account, go to the <a href="https://mydhl.express.dhl/gb/en/ship/open-account.html">DHL Express customer account request page</a>. </p>
+
+<p> </p>
+
+<h3 dir="ltr"><b id="docs-internal-guid-d9b7ea70-7fff-e737-2e6d-58747d6b1f32">Example use cases</b></h3>
+
+<p dir="ltr"><b>SIMPLY INTEGRATE IN YOUR EXISTING WEBSITE / SOLUTION</b></p>
+
+<p dir="ltr">Incorporating DHL shipping functionality into your websites, customer service applications or order processing systems makes it easy for you to ship and your customers to receive their parcels. DHL Express API allows you to stay up to date with DHL service availability, transit times, rates, shipment and courier pickup booking, along with shipment tracking from countries around the world. </p>
+
+<h5> </h5>
+</div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--get-started-element paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_getstarted_title field field--name-field-p-getstarted-title field--type-string field--label-hidden field--item">User Guide</div>
+      
+            <div class="field--name-field_p_getstarted_description field field--name-field-p-getstarted-description field--type-text-long field--label-hidden field--item"><h3>Get Access</h3>
+
+<p>To use the DHL Express API, your organization requires to have an active customer account with DHL Express.</p>
+
+<p><span style="color:#d40511">I <strong>already have</strong> a DHL Express Account number:</span></p>
+
+<table border="0" style="width: 875px;"><tbody><tr><td style="width: 421px;"><strong>[1.] Start your on-boarding process</strong></td>
+			<td style="width: 441px;"><strong>[2.] Get API access</strong></td>
+		</tr><tr><td style="width: 421px;" valign="center">
+			<div class="hidden-when-logged-in">
+			<ul><li hidden-when-logged-in=""><a href="/api-reference/dhl-express-mydhl-api#get-started-section/user-guide%get-access">Login</a> with your Developer Portal account</li>
+			</ul></div>
+
+			<ul><li hidden-when-logged-in="">Click <a href="/express/get-access-with-blocklist/112">here</a> to Get Access!</li>
+			</ul></td>
+			<td style="width: 441px;" valign="center">
+			<p>Your DHL Express API access will be provided and will be able to start developing your integration</p>
+
+			<p> </p>
+			</td>
+		</tr></tbody></table><p><span style="color:#d40511">If you are <strong>not a DHL Express customer</strong>, please proceed with the steps below to create a new customer account:</span></p>
+
+<center class="text-align-left">
+<table border="0" style="width: 879px;"><tbody><tr><td style="width: 297px;" valign="center"><strong>[1.] Request a customer account.</strong></td>
+			<td style="width: 242px;" valign="center"><strong>[2.] Account Setup</strong></td>
+			<td style="width: 320px;" valign="center"><strong>[3.] Get API access</strong></td>
+		</tr><tr><td style="width: 297px;">Go to the <a href="https://mydhl.express.dhl/gb/en/ship/open-account.html#/fs-step=connectors">DHL Express customer account request page</a>. Complete the form and click Submit.</td>
+			<td style="width: 242px;">The DHL Express team will contact you to set up your account. </td>
+			<td style="width: 320px;">Once you have been given your DHL Express Account, simply Click <a href="/express/get-access-with-blocklist/112">here </a>to get Access! </td>
+		</tr></tbody></table><h3>Authentication</h3>
+
+<p>Your DHL EXPRESS consultant will provide you with access credentials to the DHL EXPRESS API (MyDHL API) and assist in technical queries you may have.</p>
+
+<p><span lang="EN-GB" style="font-size:11.0pt" xml:lang="EN-GB"><span style="font-family:&quot;Calibri&quot;,sans-serif">Please ensure that the </span></span><span style="font-size:10.0pt"><span style="font-family:&quot;Segoe UI&quot;,sans-serif"><span style="color:black">Authorization </span></span></span><span lang="EN-GB" style="font-size:11.0pt" xml:lang="EN-GB"><span style="font-family:&quot;Calibri&quot;,sans-serif">header as part of the request is set as pre-emptively and following the BasicAuth standards. </span></span></p>
+
+<h3><strong>Environments</strong></h3>
+
+<p>The addressable API base URL/URI environment is:  </p>
+
+<table border="1" cellpadding="10" style="width: 646px;"><tbody><tr><td style="width: 275px;"><strong>Environment</strong></td>
+			<td style="width: 371px;"><strong>Description</strong></td>
+		</tr><tr><td style="width: 275px;">https://express.api.dhl.com/mydhlapi/test </td>
+			<td style="width: 371px;">Test environment to test your development against</td>
+		</tr><tr><td style="width: 275px;">https://express.api.dhl.com/mydhlapi</td>
+			<td style="width: 371px;">Production environment to create real transactions with DHL Express</td>
+		</tr></tbody></table><h3><strong>Quota Limits</strong></h3>
+
+<ul><li>The DHL EXPRESS Test Environment will provide you a daily limit of 500 Service invocations for your access credentials. This should be used to test your integration development with DHL EXPRESS</li>
+	<li>The DHL EXPRESS Test Environment has formal SLA's against it to ensure that support is at hand with availability. </li>
+</ul><h3><strong>Additional Information</strong></h3>
+
+<p>The input data for DHL Express API is validated in several steps. The first step is general schema validation<br />
+based on data cardinality and data content restrictions defined by the request message format (i.e.<br />
+schema validation). In a second step, several business rules are applied on the passed data. The<br />
+results of these validations are placed in the result message of the service operation. The service<br />
+operation always delivers a result message. All errors or validation errors are stored in this result<br />
+messages. </p>
+
+<p>Implementations should not add a byte order mark to the beginning of a JSON text. </p>
+</center>
+</div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--get-started-element paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_getstarted_title field field--name-field-p-getstarted-title field--type-string field--label-hidden field--item">Legal Terms</div>
+      
+            <div class="field--name-field_p_getstarted_description field field--name-field-p-getstarted-description field--type-text-long field--label-hidden field--item"><h5>Specific Terms for the use of and access to the DHL Express - MyDHL API ("MyDHL API")</h5><ol><li>When using or accessing the MyDHL API and its associated services (the “API Services”; for the avoidance of doubt, a reference to MyDHL API in these Legal Terms is deemed a reference to the MyDHL API including the API Services, unless the context suggests otherwise) you are entering into a legal agreement and you agree to all of these terms without amendment. In agreeing to these terms, you have already agreed to abide by DHL’s General Developer Portal Terms of Use, which represents an additional binding agreement relating to your use of the MyDHL API, the two sets of terms shall be interpreted collectively and known as (the „Legal Terms“) in this document.<br /> </li><li>To register for the use of MyDHL API You and/or the legal entity you are authorized to represent (hereinafter “You”/”Your”) need to have an active customer account with a DHL Express entity. An API Productive Key and access details will be provided to You subject to a successful validation of Your credentials by DHL.<br /> </li><li>If You engage an external developer, or other IT services provider to develop Your Application or any other third party (“Third Parties”) to access and/or use the MyDHL API on Your behalf, You remain fully liable for any acts or omissions of such Third Parties in connection with the access to and/or usage of the MyDHL API.<br /> </li><li>The Legal Terms govern Your use of and/or access to the MyDHL API and, unless otherwise stated herein, do not replace and/or modify the applicable terms and conditions of carriage; any transportation services agreement; or any other agreements with DHL Express or any of its affiliates, which govern services or products provided to You (separately, each an “Agreement”). Notwithstanding the foregoing, You expressly acknowledge and agree that solely with respect to Your use of and access to the MyDHL API the Legal Terms shall take precedence over the terms and conditions in an Agreement, unless an Agreement specifically addresses the use of or access to the MyDHL API by You, in which case the Agreement shall prevail.<br /> </li><li>Additional terms, to be accepted separately by You, may apply to certain API Services. Please be aware that transportation services provided by DHL Express are, and always remain, strictly subject to the <a href="https://mydhl.express.dhl/us/en/legal/terms-and-conditions.html">DHL Express Terms and Conditions of Carriage</a>.<br /> </li><li>You grant DHL Express the right to use all data, documents, logos or other information transmitted by You to or within the MyDHL API (“Information”), for the purposes specified in the API Services. This includes the use of the Information for the purpose of processing and transporting shipments. You shall ensure that all Information which You transmit to DHL Express via the MyDHL API is complete, correct and accurate. You will be solely responsible for any damage or consequence that may arise from the use of false or incorrect or incomplete Information. You shall be solely responsible for, and shall indemnify DHL Express in full against, any claims, losses, damages or consequences that may arise from the use of or reliance on the Information.<br /> </li><li>You are responsible for all activities conducted via the MyDHL API in accordance with all applicable laws, in particular competition, data protection and customs laws. You shall be responsible for the provision of the correct legal ground to process personal data in order for DHL Express to communicate with receivers and consignees of shipments. In particular, in countries where consent is required, You shall obtain the consent of any receiver for the receipt of any e-mail or SMS from DHL Express or any other data, documents or information in electronic form and in general, from any third party, for personal data owned by any third party and which You provided to DHL Express. On request of DHL Express, You shall provide DHL Express with evidence of such consent. <br /> </li><li>DHL Express will handle personal data in accordance with applicable data protection laws and the Deutsche Post DHL Data Privacy Policy. More information can be found on DHL Express’ <a href="https://mydhl.express.dhl/content/dam/downloads/global/privacy-notice/express_privacy_notice-v1.2c_us_en.pdf">Privacy Notice</a>. You must process all personal data You send to us or obtain from us, according to applicable data protection laws.<br /> </li><li>You accept that DHL Express will incur costs in processing shipping orders made via the MyDHL API and that DHL Express may request that You compensate it in the event that You do not subsequently tender a shipment for the shipping orders at the expected pick-up time. <br /> </li><li>The API Services are provided on an "as is" basis. DHL Express, to the fullest extent permitted by law, excludes all warranties, whether express, implied, statutory or otherwise, including but not limited to the implied warranties of merchantability, non-infringement of third parties rights and fitness for a particular purpose. DHL Express, its affiliates or agents make no representations or warranties about the accuracy, completeness, security or timeliness of the API Services. No information obtained via the MyDHL API shall create any warranty not expressly stated by DHL Express in the Legal Terms.<br /> </li><li>You shall use the MyDHL API only for the legitimate contractual purposes and only in connection with Your DHL Express shipments.<br /> </li><li><strong><u>API Services</u></strong></li></ol><p>The following prerequisites and restrictions apply for the use of and access to the API Services, the data or the information provided via the MyDHL API.</p><p>The details below are not an exhaustive list of the API Services available through the MyDHL API, DHL Express just wants You to be aware of specific elements of certain API Services available to You. </p><ul><li><u>"Create a Shipment"</u><ul><li>When using the API Service “Create a Shipment” this includes, amongst other things, the possibility to create and print shipping labels, to book shipment collections and access other value added services. Please be aware that the booking of the shipment within MyDHL API <strong><u>does not constitute the contract of carriage</u></strong>. The contract of carriage will only be concluded when the shipment is handed over or picked up and accepted by DHL Express.<br /> </li></ul></li><li><u>"Product and Rating"</u><ul><li>The API Service “Product” provides You with DHL Express’ product capabilities for a certain piece of a shipment, whereas the API Service “Rating” gives indications on prices and estimated delivery dates/times. </li><li>The API Service “Landed Cost” calculates an estimated landed cost that includes customs duties, freight charges, and other charges that You may provide to DHL Express. For the “Landed Cost” service as part of the DHL EXPRESS – MyDHL API additional terms and conditions shall apply as set out below.</li><li>Data requested and received, such as product name, product capability, rate(s), lead time(s)/estimated delivery date(s), is hereinafter referred to as “Product and/or Rating Data”. </li><li>The information about rates and transit time and/or delivery date, is only indicative and not guaranteed. DHL Express has no liability or responsibility for differences between this indicative quote and the actual rate or transit time. The final rate and/or transit time may differ based on the characteristics of the shipment, services requested and the packages actually tendered to DHL Express. Rates quoted may not include duties, taxes, customs charges or all surcharges and fees.</li><li>You shall <strong><u>not</u></strong> reveal to and/or provide any third parties, esp. other transportation and/or logistics services providers, with the Product and/or Rating Data without DHL Express’ prior written consent.</li><li>You shall not store and/or modify Product and/or Rating Data in any form; it is especially prohibited to analyze and/or derive data/information for competitive purposes from the Product and/or Rating Data without our prior written consent.<br /> </li></ul></li><li><u>"Landed Cost Service" or ("LC") </u>Cost Service” or (“LC”)<ul><li>LC is a service to provide You with landed cost estimates.  Landed costs are the total costs associated with shipping a product to your location from another location and include estimated transportation charges and customs duties.  LC is based on the information you provide. You acknowledge that the data provided via the LC is time-sensitive and may change frequently. You are solely responsible for providing the required shipment data, i.e. shipping values such as freight and insurance, to DHL Express in order to calculate the estimated landed costs. </li><li>LC does not replace the need for any insurance and the respective risk assessment by your insurance provider.  LC is solely offered to business customers. You may not use LC for any purpose that violates the General Developer Portal Terms of Use and these Legal Terms or any applicable law. You shall not substantially replicate products or services offered by DHL Express including, without limitation, features, functions or clients in LC. You shall not, under any circumstances, through applications or otherwise, repackage or resell LC services, or any part thereof, or data provided via LC and You agree not to create a database using the data/content provided via LC.</li><li><p>For all shipments, You are solely responsible for the accuracy of information which You fill in on shipment documents and also for complying with all applicable export, import, and other requirements applicable to your shipments.</p><p> </p></li></ul></li><li>"Document Image Request Service"<ul><li><span data-teams="true">The Document Image Request API Service enables you to retrieve images of key documents, including the Waybill, Commercial Invoice, and Customs Entry Document.</span></li><li><span data-teams="true">To request a Customs Entry Document, you must be the Exporter of Record (EOR).</span></li></ul></li></ul></div>
+      
+      </div>
+</div>
+          </div>
+  
+  </div>
+<div  id="reference-docs-section">
+    <div class="field--name-field_source_file field field--name-field-source-file field--type-file field--label-hidden field--item">
+        <div
+      id="swagger-ui-field_source_file-0"
+      data-open-api-specification="/sites/default/files/2026-10/dpdhl-express-api-3.3.4.yaml">
+    </div>
+      </div>
+
+  </div>
+<div  id="downloads-section">
+    
+      <div class="field--name-field_downloads field field--name-field-downloads field--type-entity-reference-revisions field--label-hidden field--items">
+              <div class="field--item">  <div class="paragraph paragraph--type--downloads paragraph--view-mode--default">
+          
+            <div class="field--name-field_file_to_upload field field--name-field-file-to-upload field--type-file field--label-hidden field--item"><span style="display: block;"  class="file file--mime-application-pdf file--application-pdf icon-before"><span class="file-link"
+    style="display: inline-block; border: none;margin: 5px 0; font-size: 16px;line-height: 16px; color: #d40511;"><a href="https://developer.dhl.com/sites/default/files/2025-01/Password_Reset_Instructions_v2.00_0.pdf" type="application/pdf" target="_blank" title="MyDHL API Password Reset Instructions" data-toggle="tooltip"
+      data-placement="bottom" data-original-title="Open file in new window" style="display: inline-block; width: 100%;"
+      download="MyDHL API Password Reset Instructions">MyDHL API Password Reset Instructions
+      <span class="file-icon"
+        style=" border: none;padding-left: 0;padding-top: 0;padding-bottom: 0;display:inline;float: right;"><svg class="download-icon" width="14" height="18" viewBox="0 0 14 18" fill="none"
+          xmlns="http://www.w3.org/2000/svg"><path
+            d="M14 16V18H0V16H14ZM13.4571 8.45705L12.0429 7.04295L8 11.0857V0.5H6V11.0857L1.95705 7.04295L0.54295 8.45705L7 14.9143L13.4571 8.45705Z"
+            fill="#D40511"></path></svg></span></a></span><span class="file-size"
+    style="border: none;font-size: 16px;font-weight: 400; color:#8c8c8c ; text-align: left;padding: 0; white-space: unset;">PDF
+    - 276.64 KB</span></span></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--downloads paragraph--view-mode--default">
+          
+            <div class="field--name-field_file_to_upload field field--name-field-file-to-upload field--type-file field--label-hidden field--item"><span style="display: block;"  class="file file--mime-application-pdf file--application-pdf icon-before"><span class="file-link"
+    style="display: inline-block; border: none;margin: 5px 0; font-size: 16px;line-height: 16px; color: #d40511;"><a href="https://developer.dhl.com/sites/default/files/2026-10/MyDHL%20API%20Reference%20data%20guide%20%283.3.4%29.pdf" type="application/pdf" target="_blank" title="MyDHL API Reference data guide (3.3.4).pdf" data-toggle="tooltip"
+      data-placement="bottom" data-original-title="Open file in new window" style="display: inline-block; width: 100%;"
+      download="MyDHL API Reference data guide (3.3.4).pdf">MyDHL API Reference data guide (3.3.4).pdf
+      <span class="file-icon"
+        style=" border: none;padding-left: 0;padding-top: 0;padding-bottom: 0;display:inline;float: right;"><svg class="download-icon" width="14" height="18" viewBox="0 0 14 18" fill="none"
+          xmlns="http://www.w3.org/2000/svg"><path
+            d="M14 16V18H0V16H14ZM13.4571 8.45705L12.0429 7.04295L8 11.0857V0.5H6V11.0857L1.95705 7.04295L0.54295 8.45705L7 14.9143L13.4571 8.45705Z"
+            fill="#D40511"></path></svg></span></a></span><span class="file-size"
+    style="border: none;font-size: 16px;font-weight: 400; color:#8c8c8c ; text-align: left;padding: 0; white-space: unset;">PDF
+    - 710.02 KB</span></span></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--downloads paragraph--view-mode--default">
+          
+            <div class="field--name-field_file_to_upload field field--name-field-file-to-upload field--type-file field--label-hidden field--item"><span style="display: block;"  class="file file--mime-application-zip file--package-x-generic icon-before"><span class="file-link"
+    style="display: inline-block; border: none;margin: 5px 0; font-size: 16px;line-height: 16px; color: #d40511;"><a href="https://developer.dhl.com/sites/default/files/2026-10/ExpressReferenceData_3.3.4.zip" type="application/zip" target="_blank" title="ExpressReferenceData_3.3.4.zip" data-toggle="tooltip"
+      data-placement="bottom" data-original-title="Open file in new window" style="display: inline-block; width: 100%;"
+      download="ExpressReferenceData_3.3.4.zip">ExpressReferenceData_3.3.4.zip
+      <span class="file-icon"
+        style=" border: none;padding-left: 0;padding-top: 0;padding-bottom: 0;display:inline;float: right;"><svg class="download-icon" width="14" height="18" viewBox="0 0 14 18" fill="none"
+          xmlns="http://www.w3.org/2000/svg"><path
+            d="M14 16V18H0V16H14ZM13.4571 8.45705L12.0429 7.04295L8 11.0857V0.5H6V11.0857L1.95705 7.04295L0.54295 8.45705L7 14.9143L13.4571 8.45705Z"
+            fill="#D40511"></path></svg></span></a></span><span class="file-size"
+    style="border: none;font-size: 16px;font-weight: 400; color:#8c8c8c ; text-align: left;padding: 0; white-space: unset;">ZIP
+    - 244.73 KB</span></span></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--downloads paragraph--view-mode--default">
+          
+      </div>
+</div>
+          </div>
+  
+  </div>
+<div  id="release-notes-section">
+    
+      <div class="field--name-field_release_note_elements field field--name-field-release-note-elements field--type-entity-reference-revisions field--label-hidden field--items">
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>3.3.4</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">11.Oct.2026</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Shipment<ul><li>U.S. Export EEI filing data enablement for Puerto Rico</li><li>Add 'AKO' as the IOSS Right to Use reference for the European Commission</li><li>Remove all legacy document types associated with 'CHA' and 'POA'</li><li>Rename the 'ABW' shipment or piece reference type from 'Stock Keeping Unit' to 'Merchant Product Identifier'</li></ul></li><li>Invoice<ul><li>U.S. Export EEI filing data enablement for Puerto Rico</li><li>Add 'AKO' as the IOSS Right to Use reference for the European Commission</li><li>Remove all legacy document types associated with 'CHA' and 'POA'</li><li>Rename the 'ABW' shipment or piece reference type from 'Stock Keeping Unit' to 'Merchant Product Identifier'</li></ul></li></ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>3.3.3</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">04.Oct.2026</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Shipment<ul><li>Update error messages for codes 7013 and 5005<br /> </li></ul></li><li>Pickup<ul><li>Update error messages for codes 5005<br /> </li></ul></li><li>Reference Data<ul><li>Update error messages for codes 7013 and 5005.</li></ul></li></ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>3.3.2</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">06.Sep.2026</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Shipment <ul><li>Introducing new 'FSR' (Food Safety Registration) type code under Registration Number type code for MY country usage<br /> </li></ul></li><li>Invoice<ul><li>Introducing new 'FSR' (Food Safety Registration) type code under Registration Number type code for MY country usage<br /> </li></ul></li></ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>3.3.1</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">28.Jun.2026</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Shipment<ul><li>Introducing new 'SRV' (Standardized Manufacturer Product ID) and 'MF' (Non-standardized Manufacturer Product ID) type code under Export Declaration Line Item's references   <br /> </li></ul></li><li>Invoice<ul><li>Introducing new 'SRV' (Standardized Manufacturer Product ID) and 'MF' (Non-standardized Manufacturer Product ID) type code under Export Declaration Line Item's references  <br /> </li></ul></li></ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>3.3.0</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">31.May.2026</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Shipment<ul><li>State or Province Code and State or Province Name - shipment manifest mapping adjustments</li><li>Enhanced pickup request validation to consider shipper account number–based pickup cutoff times.</li><li>Enhance Export Line Item Description validation to enforce a minimum of 1 character.</li><li>Enhance shipment and package level customer reference types comply with CI Mask reference data.</li><li>Added fallback support for label-free shipments in locations where the label-free service is unavailable.</li><li>Support Dangerous Goods declaration package count and custom descriptions up to a maximum length of 1000 characters.</li><li>Enhance shipment requests to support courier requests with shipperDetails for shipper role information in the shipment manifest file.</li><li>Enhance shipment notification emails to support printing up to 100 customer references of type 'CU'.<br /> </li></ul></li><li>Add Piece<ul><li>Enhance shipment and package level customer reference types comply with CI Mask reference data.<br /> </li></ul></li><li>Create Pickup<ul><li>Enhanced pickup request validation to consider shipper account number–based pickup cutoff times.<br /> </li></ul></li><li>Update Pickup<ul><li>Enhanced pickup request validation to consider shipper account number–based pickup cutoff times.<br /> </li></ul></li><li>Rates<ul><li>Enhance to return pickup capabilities based on the shipper account number–based pickup cutoff time.</li><li>Rates tariff response BI Data Feed for US team reporting usage<br /> </li></ul></li><li>Invoice<ul><li>Enhance Export Line Item Description validation to enforce a minimum of 1 character.<br /> </li></ul></li><li>Reference Data<ul><li>Enhance the 'country' dataset response to include both the ISO currency code and the currency name.</li><li>Enhance the 'customerShipmentReferenceType' dataset response to include an indicator for allowing multiple references.</li></ul></li></ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>3.2.2</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">05.Apr.2026</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Create Shipment<ul><li>Enhance the document rendering of Egypt (EG) ACID Number - 'AFM' shipment reference type on Waybill Document and Commercial Invoice printouts.</li></ul></li></ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>3.2.1</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">15.Mar.2026</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Create Shipment<ul><li>Introducing new 'FII' (FII– ‘Foreign Importer Identifier) type code under Registration Number type code</li><li>Introducing new 'BLI' (Broker License), 'ICD' (Internal Customs Document), 'EAD' (Export Accompanying Document), 'ETD' (Export Transit Document) type code under Export Declaration &amp; Line Item's customsDocuments</li><li>Introducing new 'CLN' (Customer Line Number) type code under Export Declaration Line Item's references<br /> </li></ul></li><li>Upload Invoice<ul><li>Introducing new 'FII' (FII– ‘Foreign Importer Identifier) type code under Registration Number type code</li><li>Introducing new 'BLI' (Broker License), 'ICD' (Internal Customs Document), 'EAD' (Export Accompanying Document), 'ETD' (Export Transit Document) type code under Export Declaration &amp; Line Item's customsDocuments</li><li>Introducing new 'CLN' (Customer Line Number) type code under Export Declaration Line Item's references<br /> </li></ul></li><li>Service Point<ul><li>Updated YAML details for returns list of service points based on the given postal location address, service point ID or geocode details for DHL Express Service points to pick-up and drop-off shipments</li></ul></li></ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>3.2.0</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">15.Feb.2026</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li> Shipment<ul><li>Enables Brazil (BR) shipment manifest mapping with shipper’s registration number type code 'CNP'.</li></ul></li><li>Invoice   <ul><li>Supports up to 100 exportDeclaration (invoices).</li></ul></li><li>Get Image<ul><li>Supports retrieval of uploaded document images using the Payer Account Number as a request parameter.</li></ul></li><li>Tracking<ul><li>Supports tracking by shipment reference using the Payer Account Number.</li></ul></li></ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>3.1.2</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">05.Jan.2026</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Create Shipment<ul><li>Introducting 'AFM' as shipment reference type to support Egypt’s ACID number (Advance Cargo Information Approval Number).</li><li>Removed 'MID','DLI','GST',and 'SUB' from the Registration Number type codes in the documentation.</li><li>UNCode is an optional field for dangerousGoods (HH) and contentID (E01).<br /> </li></ul></li><li>Upload Invoice<ul><li>Removed 'MID','DLI','GST',and 'SUB' from the Registration Number type codes in the documentation. </li></ul></li></ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>3.1.1</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">02.Nov.2025</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Shipment<ul><li>Introducing new 'OEI' (Original Export Invoice), 'RGR' (Return Goods Relief), 'CHA' (CHED-A), 'CP2' (CHED-PP)  type code under Export Declaration &amp; Line Item's customsDocuments</li><li>Introducing new 'AEI' (Original Import Declaration Number), 'EXN' (Mode of Statistics), 'AFK' (Bonded Goods Note), 'AEA' (Competent Authority Designated Code), 'PTA' (Preferential Treatment Agreement) type code under Export Declaration Line Item's references</li><li>Introducing new 'PTA' (Preferential Treatment Agreement) type code under Export Declaration references</li><li>Introducing new 'PEP' (Peppol ID) type code under Registration Number type code<br /> </li></ul></li><li>Invoice<ul><li>Introducing new 'OEI' (Original Export Invoice) type code under Export Declaration &amp; Line Item's customsDocuments<br /> - Introducing new 'AEI' (Original Import Declaration Number), 'EXN' (Mode of Statistics), 'AFK' (Bonded Goods Note), 'AEA' (Competent Authority Designated Code), 'PTA' (Preferential Treatment Agreement) type code under Export Declaration Line Item's references</li><li>Introducing new 'PTA' (Preferential Treatment Agreement) type code under Export Declaration references</li><li>Introducing new 'PEP' (Peppol ID) type code under Registration Number type code<br /> </li></ul></li><li>Early Shipment Screening<ul><li>New API enables denied party screening for breakbulk baby shipments to ensure compliance with DHL policies.</li></ul></li></ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>3.1.0</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">12.Oct.2025</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Landed Cost<ul><li>Enforce Line Item's Manufacturer Country Code<br /> </li></ul></li><li>Rates<ul><li>Return Inbound and Outbound Sort Codes<br /> </li></ul></li><li>Shipment<ul><li>Support Serbia (RS) postal regulation compliance</li><li>Sequence of shipping roles in Commercial Invoice template (COMMERCIAL_INVOICE_P_10 or COMMERCIAL_INVOICE_L_10) enhancement</li><li>Support only greater than 0.001 or positive value entries in package's dimension</li><li>Return Invoice (RET_COM_INVOICE_A4_01) template enhancement</li><li>Request pickup supported additional 3 pickup instructions with maximum length of 80 characters<br /> </li></ul></li><li>Get Image<ul><li>Account opening's date validation against the document image's account enhancement</li></ul></li></ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>3.0.1</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">17.Aug.2025</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Shipment<ul><li>Introducing new 'TAR' (Export Tariff Concession Order), 'TCO' (Import Tariff Concession Order), 'PX' (Pallet total quantity packages) type code under Export Declaration references</li><li>Introducing new 'ARN' (Original proof of export number), 'OP' (Original purchase order number), 'OSC' (Shipping country code (returns)), 'TAR' (Export Tariff Concession Order) and 'TCO' (Import Tariff Concession Order) type code under Export Declaration Line Item's references</li><li>Introducing new 'ORD' (Organization Registration Documents) type code under Export Declaration customsDocuments</li><li>Introducing new 'ORD' (Organization Registration Documents) type code under Export Declaration Line Item's customsDocuments<br /> </li></ul></li><li>Invoice<ul><li>Introducing new 'TAR' (Export Tariff Concession Order), 'TCO' (Import Tariff Concession Order), 'PX' (Pallet total quantity packages) type code under Export Declaration references</li><li>Introducing new 'ARN' (Original proof of export number), 'OP' (Original purchase order number), 'OSC' (Shipping country code (returns)), 'TAR' (Export Tariff Concession Order) and 'TCO' (Import Tariff Concession Order) type code under Export Declaration Line Item's references</li><li>Introducing new 'ORD' (Organization Registration Documents) type code under Export Declaration customsDocuments</li><li>Introducing new 'ORD' (Organization Registration Documents) type code under Export Declaration Line Item's customsDocuments</li></ul></li></ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>3.0.0</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">13.Jul.2025</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Landed Cost<ul><li>Introducing a new item-level tariff rate type called "preferential_rate" to account for preferential treatment in the rate calculation<br /> </li></ul></li><li>Shipment<ul><li>If a customer ships using DHL Express standardized packaging materials, each with its own code, there is no need to provide dimensions when the relevant package type code is given. The dimensions will be automatically populated in the background based on the code</li><li>It is not necessary to provide both gross and net weight for each line item under exportDeclaration; only one or the other is required</li><li>New addPiece API allows for additional pieces to be added to a previously created shipment that has not been picked up by DHL Express/had a scan against it<br /> </li></ul></li><li>Rates<ul><li>If a customer ships using DHL Express standardized packaging materials, each with its own code, there is no need to provide dimensions when the relevant package type code is given. The dimensions will be automatically populated in the background based on the code<br /> </li></ul></li><li>Get Image<ul><li>Support to retrieve shipment's DHL Issued proforma invoice (if created) via new document image type code 'DPF'</li></ul></li></ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>2.13.3</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">01.Jun.2025</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Shipment<ul><li>Support for new registration number type of 'FTN' (Foreign Tax Identification Number) for Mexico country usage  <br /> </li></ul></li><li>Invoice<ul><li>Support for new registration number type of 'FTN' (Foreign Tax Identification Number) for Mexico country usage  <br /> </li></ul></li></ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>2.13.1</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">06.Apr.2025</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Shipment<ul><li>Considering of special services of 'TF' (Verified Delivery) which is part of customer agreement on DHL Express shipper account level when rendering the Transport Label</li></ul></li></ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>2.13.0</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">23.Mar.2025</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Shipment<ul><li>Option to return rates for product B (BBX) onboarded customers<br /> </li></ul></li><li>Rates<ul><li>Option to return rates for product B (BBX) onboarded customers<br /> </li></ul></li><li>Get Image<ul><li>Supports document image retrieval of customs document type of 'TAS' (transport-accompanying-document) and 'GES' (generic-entry-summary)</li></ul></li></ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>2.12.1</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">19.Jan.2025</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Shipment
+	<ul><li>introducing new 'DDS' (Due Diligence Statement Reference Number) type code under Export Declaration/ Line Item references</li>
+		<li>Support for new registration number type of 'EIC' (eInvoice Carrier) for Taiwan country usage  <br />
+		 </li>
+	</ul></li>
+	<li>Invoice
+	<ul><li>introducing new 'DDS' (Due Diligence Statement Reference Number) type code under Export Declaration/ Line Item references</li>
+		<li>Support for new registration number type of 'EIC' (eInvoice Carrier) for Taiwan country usage  </li>
+	</ul></li>
+</ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>2.12.0</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">22.Oct.2024</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Shipment
+	<ul><li>Account validation enhancement on allowed product and network type combination</li>
+		<li>New release version number 'x-version' to return new 'pickupCutoffSameDayOutboundProcessing' field to replace legacy field 'GMTCutoffTime' in shipment response<br />
+		 </li>
+	</ul></li>
+	<li>Reference Data
+	<ul><li>New language codes details for document rendering Commercial Invoice, Shipment Receipt, Email Notification and Tracking localization</li>
+		<li>Updated new supported values for 'unitOfMeasurement' category</li>
+	</ul></li>
+	<li>Rates
+	<ul><li>New release version number 'x-version' to return new 'pickupCutoffSameDayOutboundProcessing' field to replace legacy field 'GMTCutoffTime' in rates response</li>
+	</ul></li>
+</ul><p><br />
+ </p>
+</div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>2.11.4</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">29.Sep.2024</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Shipment
+	<ul><li>Support for new Registration number type of 'IMS'  <br />
+		Note: 'IMS' code will be available in Production by the end of March 2025.</li>
+	</ul></li>
+</ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>2.11.2</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">28.Jul.2024</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Shipment
+	<ul><li>Invoice date field description updates</li>
+		<li>Reference Data updates on registration number information for Malaysia (MY) e-Invoice regulatory changes <br />
+		 </li>
+	</ul></li>
+	<li>Tracking
+	<ul><li>Tracking response with event remarks fields at shipment and pieces level</li>
+	</ul></li>
+</ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>2.11.1</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">26.May.2024</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Shipment
+	<ul><li>Support for manufacturerDetails customer role</li>
+		<li>exportDeclaration's and lineItems's customsDocuments typeCode updates with new 'PCH' value</li>
+		<li>'PPY' - Proof Of Payment typeCode is replaced with 'PCH' - Proof Of Purchase.</li>
+	</ul></li>
+	<li>Invoice
+	<ul><li>Support for manufacturerDetails customer role</li>
+		<li>exportDeclaration's and lineItems's customsDocuments typeCode updates with new 'PCH' value</li>
+		<li>'PPY' - Proof Of Payment typeCode is replaced with 'PCH' - Proof Of Purchase.</li>
+	</ul></li>
+</ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>2.11.0</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">31.Mar.2024</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Shipment
+	<ul><li>Handling of export line item’s taxes paid indicator applicable to the provided destination country dynamically</li>
+		<li>Support for Broker customer role</li>
+		<li>New 'linkLabelsByPieces' option under getAdditionalInformation's typeCode that return additional response fields in shipment response for linkage of individual piece’s reference number and its transport label or waybill document image type.</li>
+	</ul></li>
+	<li>Invoice
+	<ul><li>Support for Broker customer role</li>
+	</ul></li>
+	<li>Tracking
+	<ul><li>Tracking response with masking protected data and authorization process implementation</li>
+		<li>New request parameter to return GMT offset per event/ checkpoint</li>
+	</ul></li>
+</ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>2.10.1</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">10.Mar.2024</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><p>Tracking</p>
+
+<ul><li>Support for trackingView of 'all-check-with-remarks' and new parameter for requesting array of controlled access data codes in tracking response.</li>
+</ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>2.10.0</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">22.Oct.2023</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Shipment
+	<ul><li>Support for multilingual Global Shipment Receipt</li>
+	</ul></li>
+</ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>2.9.0</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">27.Aug.2023</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Shipment
+	<ul><li>bypassPLTError query parameter made publicly available without any restriction to all the DHL Express MyDHL API customers</li>
+		<li>Updated invoice display logic to individually and consistently show Freight and Insurance charges, preventing them from being categorized under "Other Charges" for enhanced clarity.</li>
+		<li>Considering of special services (CIN2, GoGreen/ GoGreen+) which is part of Customer agreement on DHL Express account level when rendering the Transport label</li>
+		<li>Enhanced data validation:  positive values are enforced for parameters such as totalNetWeight, totalGrossWeight, price, netValue weight, grossValue weight, additionalCharges's value, importCustomsDutyValue, and importTaxesValue.</li>
+	</ul></li>
+</ul><ul><li>Invoice
+	<ul><li>Updated invoice display logic to individually and consistently show Freight and Insurance charges, preventing them from being categorized under "Other Charges" for enhanced clarity.</li>
+	</ul></li>
+</ul><ul><li>Get Image
+	<ul><li>Support document image retrieval of customs document with both the Export and Import document function type</li>
+	</ul></li>
+</ul><ul><li>Reference Data – new API
+	<ul><li>Introduced new resource allowing to retrieve various DHL Express related reference data</li>
+	</ul></li>
+</ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>2.8.2</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">27.Jul.2023</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Service Point
+	<ul><li>Returns list of service points based on the given postal location address, service point ID or geocode details for DHL Express Service points to pick-up and drop-off shipments</li>
+	</ul></li>
+</ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>2.8.0</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">07.May.2023</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Shipment
+	<ul><li>Support for Customer own calculated totals and sub-totals amounts on the Commercial invoice ('preCalculatedTotalGoodsValue','preCalculatedTotalInvoiceValue','preCalculatedLineItemTotalValue' and 'totalWithImportDutiesAndTaxes'). If all of these provided in the request then DHL Express will not auto-calculate the values but will use what is provided by the customer in the request</li>
+		<li>Currency Code made optional for non-declarable shipments </li>
+		<li>Incoterm made optional for all non-declarable shipments</li>
+		<li>Introduced Shipment data validation flow to support data validation without label creation</li>
+		<li>Automated Digital Imaging (ADI) enablement</li>
+	</ul></li>
+</ul><p> </p>
+
+<ul><li>Invoice
+	<ul><li>Support for Customer own calculated totals and sub-totals amounts on the Commercial invoice ('preCalculatedTotalGoodsValue','preCalculatedTotalInvoiceValue','preCalculatedLineItemTotalValue' and 'totalWithImportDutiesAndTaxes'). If all of these provided in the request then DHL Express will not auto-calculate the values but will use what is provided by the customer in the request</li>
+	</ul></li>
+</ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>2.7.2</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">05.Mar.2023</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Shipment
+	<ul><li>Support for multiple UN code values for Excepted Quantities(HH)  under valueAddedServices/dangerousGoods</li>
+		<li>Support for multiple MRN (Movement Reference number) values under content/exportDeclaration/invoice/customerReferences</li>
+	</ul></li>
+</ul><ul><li>Invoice
+	<ul><li>Support for Commercial Invoice’s indicative duty and tax amount rendering for customs purpose using   COMMERCIAL_INVOICE_P_10 and COMMERCIAL_INVOICE_L_10 templates</li>
+		<li>Support for multiple MRN (Movement Reference number) values under content/exportDeclaration/invoice/customerReferences</li>
+	</ul></li>
+</ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>2.7.0</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">16.Oct.2022</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Shipment
+	<ul><li>Support Singapore OVR GSTN registration number and GST taxes</li>
+		<li>Support for Dangerous Goods customized statement on Shipment level</li>
+		<li>Validation of any Country code provided in the request message</li>
+	</ul></li>
+	<li>Invoice
+	<ul><li>Validation of any Country code provided in the request message</li>
+	</ul></li>
+	<li>Rates
+	<ul><li>Option to decide whether Quoted or Committed Estimated Delivery Date to be returned</li>
+	</ul></li>
+	<li>Address
+	<ul><li>Support for County name (Suburb)</li>
+	</ul></li>
+</ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>2.6.0</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">11.Sep.2022</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Shipment
+	<ul><li>Mandatory "exportDeclaration" section for declarable (non-documents) shipments</li>
+		<li>Support for Ultimate Consignee customer role</li>
+		<li>Introduced option that allows exact-match validation of postal address provided under Shipper and Receiver customer details</li>
+		<li>Support for Commercial Invoice’s indicative duty and tax amount rendering for customs purpose using COMMERCIAL_INVOICE_P_10 and COMMERCIAL_INVOICE_L_10 templates</li>
+	</ul></li>
+	<li>Invoice
+	<ul><li>Support for Ultimate Consignee customer role</li>
+	</ul></li>
+	<li>Rates
+	<ul><li>Introduced option to return dependent / mutual exclusive services list  </li>
+		<li>Introduced option that allows exact-match validation of postal address provided under Shipper and Receiver customer details</li>
+	</ul></li>
+</ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>2.5.0</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">09.Jul.2022</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Shipment
+	<ul><li>Support for Global Returns Invoice templateName 'RET_COM_INVOICE_A4_01'</li>
+	</ul></li>
+</ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>2.4.0</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">20.Feb.2022</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Shipment
+	<ul><li>Support for non-DHL barcode Licence plate identification number types</li>
+		<li>Added Export Line Item Reference Type of ECCN - No License Required indicator (NLR)</li>
+		<li>Ability to return provinceName in rendered Transport Label and Waybill document</li>
+		<li>List of supported incoterms updated</li>
+	</ul></li>
+	<li>Invoice
+	<ul><li>Added Export Line Item Reference Type of ECCN - No License Required indicator (NLR)</li>
+	</ul></li>
+	<li>Get Image – new API
+	<ul><li>Retrieve shipment related document images (Commercial Invoice, Waybill Document, Customs document)</li>
+	</ul></li>
+</ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>2.3.1</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">14.Dec.2021</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Shipment 
+	<ul><li>Removed &lt;function&gt; field in Shipment request</li>
+	</ul></li>
+</ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>2.3.0</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">25.Oct.2021</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Shipment
+	<ul><li>PDF Labels rendered can be requested to fit to A4 page size</li>
+	</ul></li>
+</ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>2.2.0</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">06.Sep.2021</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Landed Cost 
+	<ul><li>Return landed cost with partial or no commodity code</li>
+		<li>Improved error messages</li>
+		<li>Ability to return tariff formula</li>
+	</ul></li>
+</ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>2.1.0</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">11.Jul.2021</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul>
+<li>
+<p>Shipment</p>
+<ul>
+<li>Support for upload Invoice data for existing shipment</li>
+<li>Support for additional customs related e-commerce rules</li>
+</ul>
+</li>
+<li>
+<p>Invoice – new API</p>
+<ul>
+<li>Support for upload Invoice data before shipment is created</li>
+</ul>
+</li>
+</ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>2.0.0</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">12.Mar.2021</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Shipment
+	<ul><li>Support for the new European Union VAT and customs e-commerce rules for the import of low value consignments as of July 1st 2021</li>
+		<li>Support for Loose BBX shipments</li>
+		<li>Support for Label-Less return shipments</li>
+		<li>Support for Cash-On-Delivery shipments</li>
+		<li>Support for upload of additional document images for Advanced Shipments</li>
+	</ul></li>
+</ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>1.1.0</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">20.Jul.2020</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><p>Added new endpoints to the API:</p>
+
+<ul><li>Tracking</li>
+	<li>Pickup</li>
+	<li>Identifier</li>
+	<li>Address</li>
+</ul></div>
+      
+      </div>
+</div>
+              <div class="field--item">  <div class="paragraph paragraph--type--release-note paragraph--view-mode--default">
+          
+            <div class="field--name-field_p_release_note_title field field--name-field-p-release-note-title field--type-string field--label-hidden field--item"><h6>1.0.0</h6></div>
+      
+            <div class="field--name-field_p_release_note_date field field--name-field-p-release-note-date field--type-datetime field--label-hidden field--item">27.Mar.2020</div>
+      
+            <div class="field--name-field_p_release_note_description field field--name-field-p-release-note-description field--type-text-long field--label-hidden field--item"><ul><li>Initial Release of Rates, Shipments &amp; Fully Landed Cost - ready for Pilot</li>
+</ul></div>
+      
+      </div>
+</div>
+          </div>
+  
+  </div>
+    <div id="api-reference-app"></div>
+  </div>
+
+</article>
+
+
+  </div>
+
+                  </div>
+      </section>
+
+                              <aside class="col-sm-3" role="complementary">
+              <div class="region region-sidebar-second">
+    <section class="block--get-started-navigation block block-dhl-devportal-api-reference block-get-started-navigation-block clearfix" id="block-ipnavigationgetstartednavigationblock-2">
+  
+    
+
+      
+  </section>
+
+
+  </div>
+
+          </aside>
+                  </div>
+  </div>
+
+
+  <footer class="footer pseudo-container" role="contentinfo">
+    <div class="pre-footer region-pre-footer container">
+                        <div class="pre-footer-item-1">
+            <div class="region-pre-footer-aligner">
+                <div class="region region-pre-footer-item-1">
+    <section class="dhl-search-block-form block block-dhl-general block-dhl-search-block clearfix" data-drupal-selector="dhl-search-block-form" id="block-searchblock-3">
+  
+      <h2 class="block-title">Find Content</h2>
+    
+
+      <form action="/api-reference/mydhl-api-dhl-express" method="post" id="dhl-search-block-form" accept-charset="UTF-8">
+  <div class="form-item js-form-item form-type-search js-form-type-search form-item-text js-form-item-text form-no-label form-group">
+      <label for="edit-text--3" class="control-label sr-only">Search</label>
+  
+  
+  <div class="input-group"><input title="Enter the terms you wish to search for." data-drupal-selector="edit-text" class="form-search form-control" placeholder="Search" type="search" id="edit-text--3" name="text" value="" size="15" maxlength="128" /><span class="input-group-btn"><button type="submit" name="op" value="Search" class="button js-form-submit form-submit btn-primary btn icon-only"><span class="sr-only">Search</span><span class="icon glyphicon glyphicon-search" aria-hidden="true"></span></button></span></div>
+
+  
+  
+  </div>
+<input autocomplete="off" data-drupal-selector="form-k0knipujvmeuebjzdswkkjpsuwsorw6skpev0fjtvcc" type="hidden" name="form_build_id" value="form-K0KnIpujVMEueBJzDSwkKjPsUwsorw6sKpev0FJtvCc" /><input data-drupal-selector="edit-dhl-search-block-form" type="hidden" name="form_id" value="dhl_search_block_form" /><div class="form-actions form-group js-form-wrapper form-wrapper" data-drupal-selector="edit-actions" id="edit-actions--4"></div>
+
+</form>
+
+  </section>
+
+
+  </div>
+
+            </div>
+          </div>
+                                      <div class="pre-footer-item-2">
+            <div class="region-pre-footer-aligner">
+                <div class="region region-pre-footer-item-2">
+    <nav role="navigation" aria-labelledby="block-apisofourdivisions-menu" id="block-apisofourdivisions">
+      
+  <h2 id="block-apisofourdivisions-menu">APIs of our divisions</h2>
+  
+
+        
+      <ul class="menu menu--apis-of-our-divisions nav">
+                      <li class="first">
+                                        <a href="/dhl-ecommerce">DHL eCommerce</a>
+              </li>
+                      <li>
+                                        <a href="/dhl-express">DHL Express</a>
+              </li>
+                      <li>
+                                        <a href="/dhl-global-forwarding">DHL Global Forwarding</a>
+              </li>
+                      <li>
+                                        <a href="/dhl-freight" data-drupal-link-system-path="node/419">DHL Freight</a>
+              </li>
+                      <li>
+                                        <a href="/dhl-supply-chain">DHL Supply Chain</a>
+              </li>
+                      <li class="last">
+                                        <a href="/post-and-parcel-germany">Post &amp; Parcel Germany</a>
+              </li>
+        </ul>
+  
+
+  </nav>
+
+  </div>
+
+            </div>
+          </div>
+                                      <div class="pre-footer-item-3">
+            <div class="region-pre-footer-aligner">
+                <div class="region region-pre-footer-item-3">
+    <nav role="navigation" aria-labelledby="block-developers-menu" id="block-developers">
+      
+  <h2 id="block-developers-menu">Developers</h2>
+  
+
+        
+      <ul class="menu menu--developers nav">
+                      <li class="first">
+                                        <a href="/getting-started" data-drupal-link-system-path="node/52">Getting Started</a>
+              </li>
+                      <li>
+                                        <a href="/api-catalog" data-drupal-link-system-path="api-catalog">API Catalog</a>
+              </li>
+                      <li class="last">
+                                        <a href="https://status.api.dhl.com/" target="_blank">API Status</a>
+              </li>
+        </ul>
+  
+
+  </nav>
+
+  </div>
+
+            </div>
+          </div>
+                  </div>
+
+    <hr class="container">
+
+                  <div class="footer-main">
+          <div class="container">
+            <div class="footer-logo">
+              <?xml version="1.0" encoding="UTF-8"?>
+<svg id="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 196 51.8367">
+  <g>
+    <g>
+      <g>
+        <polygon points="0 22.1 26.5058 22.1 25.0581 24.0703 0 24.0703 0 22.1 0 22.1"/>
+        <polygon points="0 18.4444 29.1986 18.4444 27.7483 20.412 0 20.412 0 18.4444 0 18.4444"/>
+        <polygon points="0 25.7584 23.8146 25.7584 22.3733 27.7152 0 27.7152 0 25.7584 0 25.7584"/>
+      </g>
+      <g>
+        <polygon points="196 24.0703 169.5976 24.0703 171.0446 22.1014 196 22.1014 196 24.0703 196 24.0703"/>
+        <polygon points="196 27.7152 166.9128 27.7179 168.3537 25.7584 196 25.7584 196 27.7152 196 27.7152"/>
+        <polygon points="173.7354 18.4444 196 18.4444 196 20.4133 172.287 20.4147 173.7354 18.4444 173.7354 18.4444"/>
+      </g>
+    </g>
+    <g>
+      <path d="m25.6726,27.7152l12.578-17.0885h15.6082c1.7252,0,1.7026.655.8595,1.7975-.8562,1.16-2.3134,3.1546-3.1854,4.3322-.4426.5982-1.2431,1.6881,1.4089,1.6881h20.9101c-1.739,2.3822-7.3796,9.2708-17.5083,9.2708h-30.671Z"/>
+      <path d="m97.7056,18.443l-6.8202,9.2722h-17.9924s6.8172-9.2708,6.8233-9.2708l17.9893-.0014h0Z"/>
+      <path d="m123.7239,18.4444l-6.8239,9.2708h-17.9856s6.8178-9.2708,6.8239-9.2708h17.9856Z"/>
+      <path d="m129.5749,18.4444c.0006,0-1.314,1.7974-1.9528,2.6604-2.2593,3.0533-.2626,6.6104,7.1109,6.6104h28.8853l6.8226-9.2708h-40.8661Z"/>
+    </g>
+    <g>
+      <path d="m34.4685,0l-6.2621,8.5078h34.1288c1.7249,0,1.7023.655.8593,1.7974-.8562,1.1587-2.2894,3.1763-3.1614,4.3538-.4427.5969-1.2431,1.6867,1.4089,1.6867h13.9564s2.2495-3.0614,4.1352-5.6205c2.5655-3.4814.2225-10.7252-8.9486-10.7252h-36.1165Z"/>
+      <polygon points="125.2688 16.3458 81.2619 16.3458 93.2956 0 111.2819 0 104.3858 9.3721 112.4136 9.3721 119.3153 0 137.2989 0 125.2688 16.3458 125.2688 16.3458"/>
+      <path d="m162.2084,0l-12.0314,16.3458h-19.0593S143.1532,0,143.1592,0h19.0492Z"/>
+    </g>
+  </g>
+  <g>
+    <path d="m128.8412,48.3943c-1.7968,0-3.1939-.5507-4.1905-1.6523s-1.495-2.6294-1.495-4.5835v-1.1412c0-1.2981.2431-2.4096.7279-3.3343.4855-.9244,1.1675-1.6327,2.046-2.1243.8785-.4919,1.9082-.7377,3.0885-.7377.944,0,1.7901.1607,2.5375.4818.7475.3218,1.3971.7904,1.9474,1.4065l-1.7306,1.8296c-.4328-.4328-.8724-.7343-1.3181-.9048-.4463-.1705-.9116-.2559-1.3971-.2559-.944,0-1.6692.3184-2.1736.9541-.5051.6364-.7576,1.5706-.7576,2.8033v.9048c0,1.233.233,2.1739.6989,2.8228.4652.6492,1.1439.9737,2.0358.9737.813,0,1.4389-.2684,1.8785-.8062s.659-1.2326.659-2.0855h-2.597v-2.3998h5.489v2.282c0,1.1675-.2235,2.1672-.6692,2.9997-.4457.8332-1.0757,1.469-1.8886,1.9082s-1.7772.659-2.8914.659Z"/>
+    <path d="m136.4735,48.0993v-10.0324h2.6949v2.498c.1438-.4457.3376-.8687.58-1.2688.2431-.3997.5577-.7279.9447-.9835.3862-.2559.8684-.3835,1.4457-.3835.1182,0,.2262.0034.3248.0098.0979.0068.2195.023.364.049v2.6361c-.1053-.0128-.2201-.0226-.3444-.0294-.1249-.0064-.2458-.0098-.364-.0098-.7212,0-1.3113.1374-1.7705.4129s-.8002.5706-1.023.8852v6.2162h-2.8522Z"/>
+    <path d="m148.65,48.3353c-1.495,0-2.6726-.4328-3.5308-1.2981-.8596-.8657-1.289-2.0524-1.289-3.5605v-.787c0-1.5078.4295-2.6949,1.289-3.5605.8582-.8657,2.0358-1.2985,3.5308-1.2985s2.6719.4328,3.5308,1.2985,1.289,2.0527,1.289,3.5605v.787c0,1.5081-.4301,2.6949-1.289,3.5605-.8589.8653-2.0358,1.2981-3.5308,1.2981Zm0-2.3802c.6165,0,1.0979-.2097,1.4457-.6293s.5213-1.0557.5213-1.9082v-.6688c0-.8525-.1735-1.4882-.5213-1.9082-.3477-.4197-.8292-.6297-1.4457-.6297s-1.0986.21-1.4457.6297c-.3477.42-.5213,1.0557-.5213,1.9082v.6688c0,.8525.1735,1.4886.5213,1.9082.3471.4197.8292.6293,1.4457.6293Z"/>
+    <path d="m158.5058,48.2961c-.9838,0-1.7381-.3474-2.2627-1.0426s-.7867-1.6786-.7867-2.9508v-6.2358h2.8522v6.0586c0,.5382.1148.9639.3444,1.2789.2296.3147.5935.472,1.0919.472.3667,0,.6887-.0885.9636-.2657.2755-.1769.4983-.4031.6692-.6786v-6.8652h2.8522v10.0324h-2.6949v-1.7509c-.3018.5773-.7049,1.0459-1.21,1.4065s-1.1114.5412-1.8191.5412Z"/>
+    <path d="m166.8261,51.8367v-13.7698h2.6949v1.731c.2755-.603.6719-1.0753,1.1898-1.4163.5186-.341,1.1114-.5115,1.7806-.5115,1.1276,0,2.0095.4298,2.6456,1.2884.6361.8592.9541,2.0362.9541,3.5312v.787c0,1.495-.318,2.6723-.9541,3.5308-.6361.8592-1.5179,1.2887-2.6456,1.2887-1.2985,0-2.2364-.6033-2.813-1.81v5.3506h-2.8522Zm4.5835-11.5668c-.7218,0-1.2985.3082-1.7313.9247v3.7965c.4328.6033,1.0095.9048,1.7313.9048.5902,0,1.0426-.213,1.3572-.6391s.472-1.0392.472-1.8394v-.6688c0-.7998-.1573-1.4129-.472-1.8394-.3147-.4261-.7671-.6395-1.3572-.6395Z"/>
+  </g>
+</svg>
+
+            </div>
+            <div class="footer-bottom-block">
+                <div class="region region-footer">
+    <nav role="navigation" aria-labelledby="block-dhl-footer-menu" id="block-dhl-footer">
+            
+  <h2 class="visually-hidden" id="block-dhl-footer-menu">Footer menu</h2>
+  
+
+        
+      <ul class="menu menu--footer nav">
+                      <li class="first">
+                                        <a href="/imprint" title="Imprint" data-drupal-link-system-path="node/22">Imprint</a>
+              </li>
+                      <li>
+                                        <a href="/privacy-notice" title="Privacy Notice" data-drupal-link-system-path="node/24">Privacy Notice</a>
+              </li>
+                      <li>
+                                        <a href="/terms-use" data-drupal-link-system-path="node/23">Terms of Use</a>
+              </li>
+                      <li class="last">
+                                        <a href="#cookiepref">Cookie Settings</a>
+              </li>
+        </ul>
+  
+
+  </nav>
+
+  </div>
+
+            </div>
+            <div class="footer-text">
+              2026  © DHL International GmbH. All rights reserved.
+            </div>
+          </div>
+        </div>
+            </footer>
+
+<div id="modal-dialog-container"></div>
+
+  </div>
+
+    
+    <script type="application/json" data-drupal-selector="drupal-settings-json" nonce="nK75t_dJITTulcSuX3XoRw">{"path":{"baseUrl":"\/","scriptPath":null,"pathPrefix":"","currentPath":"node\/112","currentPathIsAdmin":false,"isFront":false,"currentLanguage":"en"},"pluralDelimiter":"\u0003","suppressDeprecationErrors":true,"data":{"extlink":{"extTarget":false,"extTargetNoOverride":false,"extNofollow":false,"extNoreferrer":false,"extFollowNoOverride":false,"extClass":"ext","extLabel":"(link is external)","extImgClass":false,"extSubdomains":true,"extExclude":"","extInclude":"","extCssExclude":"","extCssExplicit":"","extAlert":false,"extAlertText":"This link will take you to an external web site. We are not responsible for their content.","mailtoClass":"mailto","mailtoLabel":"(link sends email)","extUseFontAwesome":false,"extIconPlacement":"append","extFaLinkClasses":"fa fa-external-link","extFaMailtoClasses":"fa fa-envelope-o","whitelistedDomains":null}},"bootstrap":{"forms_has_error_value_toggle":1,"modal_animation":1,"modal_backdrop":"true","modal_focus_input":1,"modal_keyboard":1,"modal_select_text":1,"modal_show":1,"modal_size":"","popover_enabled":1,"popover_animation":1,"popover_auto_close":1,"popover_container":"body","popover_content":"","popover_delay":"0","popover_html":0,"popover_placement":"right","popover_selector":"","popover_title":"","popover_trigger":"click","tooltip_enabled":1,"tooltip_animation":1,"tooltip_container":"body","tooltip_delay":"0","tooltip_html":0,"tooltip_placement":"auto left","tooltip_selector":"","tooltip_trigger":"hover"},"ajaxTrustedUrl":{"form_action_p_pvdeGsVG5zNF_XLGPTvYSKCf43t8qZYSwcfZl2uzM":true},"dhlApiAuthKeys":[{"key":"demo-key","secret":"demo-secret","title":"DHL Pre-Defined Test Key","name":"public","description":"These credentials are pre-defined for demonstration purposes only. They are available for everyone, but their rate limits and permissions are limited. If you would like to use your own credentials, please select the \u0022Manual Entry\u0022 option."},{"name":"_none","title":"Manual Entry","description":"Use your own credentials.","secret":""}],"field_group":{"html_element":{"mode":"default","context":"view","settings":{"classes":"description-card","id":"","element":"div","show_label":false,"label_element":"h3","attributes":"","effect":"none","speed":"fast","show_empty_fields":false,"label_element_classes":""}}},"apiReferenceDocsMenu":[{"title":"rating","target":"operations-tag-rating","items":[{"requestType":"get","title":"Retrieve Rates for a one piece Shipment","target":"operations-rating-exp-api-rates"},{"requestType":"post","title":"Retrieve Rates for Multi-piece Shipments","target":"operations-rating-exp-api-rates-many"},{"requestType":"post","title":"Landed Cost","target":"operations-rating-exp-api-landed-cost"}]},{"title":"product","target":"operations-tag-product","items":[{"requestType":"get","title":"Retrieve available DHL Express products for a one piece Shipment","target":"operations-product-exp-api-products"}]},{"title":"shipment","target":"operations-tag-shipment","items":[{"requestType":"get","title":"Electronic Proof of Delivery","target":"operations-shipment-exp-api-shipments-epod"},{"requestType":"patch","title":"Upload Paperless Trade shipment (PLT) images of previously created shipment.","target":"operations-shipment-exp-api-shipments-img-upload"},{"requestType":"post","title":"Create Shipment","target":"operations-shipment-exp-api-shipments"},{"requestType":"patch","title":"Upload Commercial Invoice data for your DHL Express shipment","target":"operations-shipment-exp-api-shipments-invoice-data-awb"},{"requestType":"get","title":"Get Image","target":"operations-shipment-exp-api-shipments-documentimage"},{"requestType":"patch","title":"Adding new pieces to a previously created shipment.","target":"operations-shipment-exp-api-shipments-add-piece"}]},{"title":"tracking","target":"operations-tag-tracking","items":[{"requestType":"get","title":"Track a single DHL Express Shipment","target":"operations-tracking-exp-api-shipments-tracking"},{"requestType":"get","title":"Track a single or multiple DHL Express Shipments","target":"operations-tracking-exp-api-shipments-tracking-multi"}]},{"title":"pickup","target":"operations-tag-pickup","items":[{"requestType":"delete","title":"Cancel a DHL Express pickup booking request","target":"operations-pickup-exp-api-pickups-cancel"},{"requestType":"patch","title":"Update pickup information for an existing DHL Express pickup booking request","target":"operations-pickup-exp-api-pickups-update"},{"requestType":"post","title":"Create a DHL Express pickup booking request","target":"operations-pickup-exp-api-pickups"}]},{"title":"identifier","target":"operations-tag-identifier","items":[{"requestType":"get","title":"Service to allocate identifiers upfront for DHL Express Breakbulk or Loose Break Bulk shipments","target":"operations-identifier-exp-api-identifiers"}]},{"title":"address","target":"operations-tag-address","items":[{"requestType":"get","title":"Validate DHL Express pickup\/delivery capabilities at origin\/destination","target":"operations-address-exp-api-address-validate"}]},{"title":"invoice","target":"operations-tag-invoice","items":[{"requestType":"post","title":"Upload Commercial invoice data","target":"operations-invoice-exp-api-shipments-invoice-data"}]},{"title":"servicepoint","target":"operations-tag-servicepoint","items":[{"requestType":"get","title":"Returns list of service points based on the given postal location address, service point ID or geocode details for DHL Express Service points to pick-up and drop-off shipments","target":"operations-servicepoint-exp-api-servicepoints"}]},{"title":"reference-data","target":"operations-tag-reference-data","items":[{"requestType":"get","title":"provide reference data currently used for MyDHL API services usage.","target":"operations-reference-data-exp-api-reference-data"}]},{"title":"early-shipment-screening","target":"operations-tag-early-shipment-screening","items":[{"requestType":"post","title":"Early shipment screening for break bulk baby shipments","target":"operations-early-shipment-screening-exp-api-earlyshipmentscreening"}]}],"openApiSpecFile":"https:\/\/developer.dhl.com\/sites\/default\/files\/2026-10\/dpdhl-express-api-3.3.4.yaml","csp":{"nonce":"z8qV--VfJlhvJ83hNAEOgQ"},"user":{"uid":0,"permissionsHash":"b50cafa82007da536352eeefc2f267196e97fbffd31eccf45d35caae6ec41638"}}</script>
+<script src="/sites/default/files/js/js_CTfo6O_u150AzA6cyDqOp8dQReeKJaFOGEttqaXogfo.js" nonce="nK75t_dJITTulcSuX3XoRw"></script>
+
+    <script type="text/javascript" nonce="nK75t_dJITTulcSuX3XoRw">
+      if (typeof _satellite !== 'undefined') {
+        _satellite.pageBottom();
+      }
+    </script>
+  </body>
+</html>

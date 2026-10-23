@@ -1,0 +1,76 @@
+project_id = "cwaeldxeuqxzcohnflun"
+
+[functions.return-notifications]
+verify_jwt = false
+
+[functions.admin-push]
+verify_jwt = false
+
+[functions.myplug-chat]
+verify_jwt = false
+
+[functions.gift-finder]
+verify_jwt = false
+
+[functions.gpt-shopping]
+verify_jwt = false
+
+[functions.myplug-pay]
+verify_jwt = false
+
+[functions.push-notifications]
+verify_jwt = false
+
+[functions.order-status-handler]
+verify_jwt = false
+
+[functions.send-email]
+verify_jwt = false
+
+[functions.send-push]
+verify_jwt = false
+
+[functions.server]
+verify_jwt = false
+
+[functions.download-product-images]
+verify_jwt = false
+
+[functions.facecard-update]
+verify_jwt = false
+
+[functions.app-version]
+verify_jwt = false
+
+[functions.capture-ip-location]
+verify_jwt = false
+
+[functions.little-cab-estimate]
+verify_jwt = true
+
+[functions.little-cab-book]
+verify_jwt = true
+
+[functions.little-cab-cancel]
+verify_jwt = true
+
+[functions.little-cab-webhook]
+verify_jwt = false
+
+[functions.little-cab-sync]
+verify_jwt = false
+
+[functions.little-cab-worker]
+verify_jwt = false
+
+[functions.customer-rider-code]
+verify_jwt = false
+
+[functions.little-cab-reconcile]
+verify_jwt = false
+
+[functions.dhl-quote]
+verify_jwt = false
+
+[functions.dhl-label]
+verify_jwt = false

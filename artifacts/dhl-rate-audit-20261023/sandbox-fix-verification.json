@@ -1,0 +1,14 @@
+{
+  "deployedVerified": true,
+  "sandboxRelabellingRemoved": true,
+  "sandboxPaymentBypassRemoved": true,
+  "testsPassed": 8,
+  "files": {
+    "supabase\\functions\\dhl-quote\\index.ts": "06c1c60b0154d126fa983ae56d5a11808c500487314d44c9c3fe39954b593175",
+    "supabase\\functions\\_shared\\littleCab\\client.ts": "ae394150019cf06d6e6ba306aeecb3099cb974d919299747dbaad37cd5b50e42",
+    "supabase\\functions\\_shared\\littleCab\\http.ts": "80859c935ea0eabe66285fcd9f93dfd1badf7513b87663c3709311e6f98adbb1",
+    "supabase\\functions\\_shared\\shipping\\dhlApi.ts": "6ead52c816256c4274a3c9e36b678c8a9149dd6564f3fb7043360d79e49e1b47",
+    "supabase\\functions\\_shared\\shipping\\myDhl.ts": "ef3aabdc711430bf36d492096c96b58bb314fa62199d37493f5ed36c4bf0c4b4",
+    "supabase\\functions\\_shared\\shipping\\parcel.ts": "476a3b088a60888cdd16572eaa498f945d62ec1ffa1813117964d595750a9f49"
+  }
+}

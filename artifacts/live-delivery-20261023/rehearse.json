@@ -1,0 +1,17 @@
+{
+  "mode": "rehearse",
+  "hash": "5c209b20cfb66672b6882a3ce7ec5129e39b7b2d2e9cf12c7d870a54e9817610",
+  "before": "false",
+  "after": "false",
+  "checks": {
+    "privateAttempts": true,
+    "privateCompletion": true,
+    "noDispatchBeforeAcceptance": true,
+    "acceptanceQueuesDhl": true,
+    "idempotentWaybill": true,
+    "liveRecordsLinked": true,
+    "fixturesRolledBack": true,
+    "acceptancePauseUnchanged": true
+  },
+  "physicalShipmentRequested": false
+}

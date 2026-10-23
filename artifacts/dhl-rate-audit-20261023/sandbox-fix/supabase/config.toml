@@ -1,0 +1,4 @@
+project_id = "cwaeldxeuqxzcohnflun"
+
+[functions.dhl-quote]
+verify_jwt = false

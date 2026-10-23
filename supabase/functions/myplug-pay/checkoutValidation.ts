@@ -2,6 +2,7 @@ export async function requireConfirmedDhlQuote(db:any,orderId:string) {
  const result=await db.from('delivery_estimates').select('*').eq('order_id',orderId);
  if(result.error)throw new Error('Unable to verify shipping quote. Try again.');
  if((result.data || []).some((quote:any)=>quote.courier_provider==='dhl' && !['dhl_account_rate','dhl_admin_approved'].includes(quote.pricing_policy)))throw new Error('Request a fresh DHL shipping quote before payment.');
+ if((result.data || []).some((quote:any)=>quote.courier_provider==='dhl' && quote.pricing_policy==='dhl_account_rate' && (!quote.dhl_quote?.productCode || quote.dhl_quote.sandbox!==false)))throw new Error('Request a fresh production DHL shipping quote before payment.');
  if((result.data || []).some((q:any)=>q.courier_provider==='dhl' && q.dhl_quote?.productCode)) {
   const [order,items]=await Promise.all([db.from('orders').select('*').eq('id',orderId).single(),db.from('order_items').select('*').eq('order_id',orderId)]);
   if(order.error || items.error || !order.data)throw new Error('Unable to verify DHL order');
@@ -40,12 +41,14 @@ export function validateCheckout(order: any, items: any[], products: any[], esti
   for (const quote of estimates) {
     if(quote.courier_provider==='dhl') {
       const destination=quote.shipping_destination || {},saved=order.delivery_destination || {};
+      if(destination.countryCode!=='KE' && (quote.dhl_quote?.customsReviewRequired!==true || quote.dhl_quote?.dutiesPayer!=='recipient'))throw new Error('Refresh your international DHL quote for admin customs review.');
       if(!destination.countryCode || !destination.street || !['countryCode','city','town','postalCode','street','state'].every(k=>(destination[k] || '')===(saved[k] || '')))throw new Error('DHL postal destination changed. Refresh shipping quote.');
       if(quote.pricing_policy==='dhl_account_rate') {
         const data=quote.dhl_quote;
         if(data?.sandbox!==false || !data.expiresAt || Date.parse(data.expiresAt)<=Date.now())throw new Error('Refresh your DHL quote.');
         const vendorItems=items.filter(i=>i.vendor_id===quote.vendor_id);
         if(!Array.isArray(data.items) || data.items.length!==vendorItems.length || vendorItems.some(i=>!data.items.some((q:any)=>q.product?.id===i.product_id && q.quantity===i.quantity)))throw new Error('Cart changed. Refresh your DHL quote.');
+        if(data.items.some((item:any)=>['weight_kg','length_cm','width_cm','height_cm'].some(key=>!Number.isFinite(Number(item.product?.[key])) || Number(item.product[key])<=0)))throw new Error('The vendor must add packed parcel weight and dimensions before DHL checkout.');
       }
     }
     if(quote.courier_provider==='dhl' && !['dhl_account_rate','dhl_admin_approved'].includes(quote.pricing_policy)) throw new Error('Request a fresh DHL shipping quote before payment.');

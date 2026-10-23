@@ -874,6 +874,15 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
         return false;
       }
     } else if (stepIndex === 3) {
+      if (![formData.weight_kg, formData.length_cm, formData.width_cm, formData.height_cm]
+        .every(value => Number.isFinite(Number(value)) && Number(value) > 0)) {
+        toast({
+          title: "Package Measurements Required",
+          description: "Enter the packed weight in kg and length, width and height in cm. All values must be greater than zero.",
+          variant: "destructive"
+        });
+        return false;
+      }
       if (!sellingPrice || sellingPrice <= 0) {
         toast({
           title: "Valid Price Required",
@@ -1661,13 +1670,15 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
               {/* Package Dimensions & Weight */}
               <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                 <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Package dimensions &amp; weight <span className="text-slate-400 font-normal">(for delivery logistics)</span>
+                  Package dimensions &amp; weight <span className="text-slate-400 font-normal">(required)</span>
                 </Label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <Input
                     type="number"
                     step="0.1"
-                    min={0}
+                    min={0.1}
+                    required
+                    aria-label="Packed length in cm"
                     value={formData.length_cm || ""}
                     onChange={e => setFormData(prev => ({ ...prev, length_cm: parseFloat(e.target.value) || undefined }))}
                     placeholder="L (cm)"
@@ -1676,7 +1687,9 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                   <Input
                     type="number"
                     step="0.1"
-                    min={0}
+                    min={0.1}
+                    required
+                    aria-label="Packed width in cm"
                     value={formData.width_cm || ""}
                     onChange={e => setFormData(prev => ({ ...prev, width_cm: parseFloat(e.target.value) || undefined }))}
                     placeholder="W (cm)"
@@ -1685,7 +1698,9 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                   <Input
                     type="number"
                     step="0.1"
-                    min={0}
+                    min={0.1}
+                    required
+                    aria-label="Packed height in cm"
                     value={formData.height_cm || ""}
                     onChange={e => setFormData(prev => ({ ...prev, height_cm: parseFloat(e.target.value) || undefined }))}
                     placeholder="H (cm)"
@@ -1694,7 +1709,9 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                   <Input
                     type="number"
                     step="0.01"
-                    min={0}
+                    min={0.01}
+                    required
+                    aria-label="Packed weight in kg"
                     value={formData.weight_kg || ""}
                     onChange={e => setFormData(prev => ({ ...prev, weight_kg: parseFloat(e.target.value) || undefined }))}
                     placeholder="Weight (kg)"
@@ -1702,7 +1719,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                   />
                 </div>
                 <p className="text-[11px] text-slate-400">
-                  Helps delivery riders and customers calculate accurate same-day doorstep shipping fees.
+                  Enter the actual measurements of the packed product so delivery fees can be calculated.
                 </p>
               </div>
             </div>

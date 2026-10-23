@@ -1,0 +1,24 @@
+{
+  "checkedAt": "2026-10-23T19:41:43.071Z",
+  "migration": true,
+  "trigger": true,
+  "counts": {
+    "customs_reviews": "0",
+    "booking_attempts": "0"
+  },
+  "endpoints": {
+    "dhl-customs": true,
+    "dhl-quote": true,
+    "dhl-label": true
+  },
+  "appBackendParity": {
+    "_shared/shipping/customs.ts": true,
+    "_shared/shipping/dhlApi.ts": true,
+    "_shared/shipping/booking.ts": true,
+    "dhl-quote/index.ts": true,
+    "dhl-customs/index.ts": true,
+    "myplug-pay/checkoutValidation.ts": true,
+    "dhl-label/index.ts": true
+  },
+  "noPhysicalShipmentRequested": true
+}

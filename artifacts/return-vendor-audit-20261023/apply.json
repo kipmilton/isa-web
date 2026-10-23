@@ -1,0 +1,11 @@
+{
+  "mode": "apply",
+  "hash": "7a01bfa4cc2af65741d56d3429521b2b56bd799f0be170490bb5fe6c21d549f7",
+  "checks": {
+    "existingReturnsUnchanged": true,
+    "noHistoricEmailsQueued": true,
+    "serviceOnlyClaims": true,
+    "workerScheduled": true
+  },
+  "committed": true
+}

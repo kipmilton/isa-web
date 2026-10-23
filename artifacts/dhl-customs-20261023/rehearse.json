@@ -1,0 +1,16 @@
+{
+  "mode": "rehearse",
+  "hash": "2ec1cc6211c270bf4c0e0ff29bf0db61b4a65926f9d102cf5ee1f10d5156cc6b",
+  "checks": {
+    "privateWrite": true,
+    "serviceOnlyApproval": true,
+    "vendorAcceptanceHeld": true,
+    "retryCannotBypass": true,
+    "draftDoesNotDispatch": true,
+    "approvalQueues": true,
+    "customerCannotRead": true,
+    "productEditorPreservesApproval": true,
+    "noShipments": true
+  },
+  "committed": false
+}

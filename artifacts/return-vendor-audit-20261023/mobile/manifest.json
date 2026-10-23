@@ -1,0 +1,62 @@
+[
+  {
+    "path": "src/components/ReturnRequestPanel.tsx",
+    "beforeHash": "4635dde0d6991d5aaf2a60834c5b8a9276b695f8589dd1b9fd078fa3221b7f63",
+    "afterHash": "4635dde0d6991d5aaf2a60834c5b8a9276b695f8589dd1b9fd078fa3221b7f63"
+  },
+  {
+    "path": "src/components/ReturnOperations.tsx",
+    "beforeHash": "50c9a5ff1289ed74c9d436011b467a3ab91522b6e0470116b1a0469e0e84f002",
+    "afterHash": "50c9a5ff1289ed74c9d436011b467a3ab91522b6e0470116b1a0469e0e84f002"
+  },
+  {
+    "path": "src/components/vendor/VendorPendingOrderPrompt.tsx",
+    "beforeHash": "33ef524b0a91edc3b56de58f2179393c3b121d7c9b74fafd767eb19e632579c3",
+    "afterHash": "33ef524b0a91edc3b56de58f2179393c3b121d7c9b74fafd767eb19e632579c3"
+  },
+  {
+    "path": "supabase/functions/return-email-worker/index.ts",
+    "beforeHash": "943be5cdac68656659f5f0e12e2ee18f413f56475aa367947dfb3907a4c8689b",
+    "afterHash": "943be5cdac68656659f5f0e12e2ee18f413f56475aa367947dfb3907a4c8689b"
+  },
+  {
+    "path": "supabase/functions/_shared/shipping/returnEmails.ts",
+    "beforeHash": "2af6da2be34f83e12ed20b5eb075df2b6943397f60c34ca21fd0b735ea056541",
+    "afterHash": "e4cbf04904dcd3938529c88b232426af10122fd0bfceeb4dbafcb403963cc595"
+  },
+  {
+    "path": "supabase/functions/return-collection-worker/index.ts",
+    "beforeHash": "68d1b4b03b207b7cb57b910165ea122287cf4b42a977c914a78f05c3b39346c0",
+    "afterHash": "68d1b4b03b207b7cb57b910165ea122287cf4b42a977c914a78f05c3b39346c0"
+  },
+  {
+    "path": "supabase/functions/return-notifications/index.ts",
+    "beforeHash": "ed082cdb81c1e27c470fb5657a3f6985be783a5f75c9113bbb5d0d548b077327",
+    "afterHash": "e218d3741766e9aaa4e51df0f9dc3eb798095779825be475d1b77b1b33065946"
+  },
+  {
+    "path": "supabase/functions/lib/templates.ts",
+    "beforeHash": "7bead5d011dda5851fb44e9e2310f78f592fffba4b036c11807ef7226e19bb2d",
+    "afterHash": "07d87cb7474fd4aa9b17c8d7a973d4607832f36eb1c376f864db86bae8927bc6"
+  },
+  {
+    "path": "supabase/migrations/20261024002000_return_customer_emails.sql",
+    "beforeHash": "7251379986ced8f836d0ec7585877727f0a8ccbf633c2d7f96379eca2005b746",
+    "afterHash": "7a01bfa4cc2af65741d56d3429521b2b56bd799f0be170490bb5fe6c21d549f7"
+  },
+  {
+    "path": "src/components/vendor/sections/VendorReturns.tsx",
+    "beforeHash": "1b23d64e8d837cbbeee33345a97b2e61a08adaa1796406e50c540c72bc83ed1d",
+    "afterHash": "1b23d64e8d837cbbeee33345a97b2e61a08adaa1796406e50c540c72bc83ed1d"
+  },
+  {
+    "path": "src/components/VendorDashboard.tsx",
+    "beforeHash": "a3a81f627bce2e41762a6eca9ca563fe0202e9d2f74e3f0b55ab6054f64e4601",
+    "afterHash": "a3a81f627bce2e41762a6eca9ca563fe0202e9d2f74e3f0b55ab6054f64e4601"
+  },
+  {
+    "path": "supabase/config.toml",
+    "beforeHash": "8edf24658a4d9d2e411eba42c4bc5ff93fcbd0786d240031bbd66d703b20d751",
+    "afterHash": "8edf24658a4d9d2e411eba42c4bc5ff93fcbd0786d240031bbd66d703b20d751"
+  }
+]

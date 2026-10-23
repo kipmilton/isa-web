@@ -209,10 +209,7 @@ const AdminDelivery = () => {
             <MapPin className="h-5 w-5" /> Vendor Pickup Locations
           </CardTitle>
           <CardDescription>
-            All vendor pickup addresses live here. Couriers (Little Cab in
-            production) read these to schedule pickups. Delivery fees are set
-            via the <code className="font-mono">DELIVERY_FLAT_FEE_KSH</code>{" "}
-            edge function secret.
+            LittleCab uses each vendor’s GPS pickup location. DHL uses their postal pickup address. Both use the saved pickup contacts; fees come from the selected courier quote.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

@@ -14,7 +14,7 @@ function worker(payload) {
       then(resolve){if(patch)writes.push(patch);return Promise.resolve({data:patch?[]:[{return_id:'return',trip_id:'trip'}]}).then(resolve);}};
     return q;
   },rpc:async(name,args)=>{if(name==='apply_return_collection_status')statuses.push(args);return{data:[]};}};
-  const mocks={
+  const mocks={ '../_shared/shipping/returnEmails.ts':{processReturnEmail:async()=>{}},
     '../_shared/shipping/returnDhl.ts':{bookDhlReturn:async()=>{},syncDhlReturn:async()=>{}},
     '../_shared/littleCab/client.ts':{adminDb:db,callLittleCab:async()=>payload,getLittleCabToken:async()=>''},
     '../_shared/littleCab/contracts.ts':{coordinates:()=>true,kenyaPhone:x=>x,vehicleEstimate:()=>({maximum:100}),providerStatus:()=> 'in_transit'},
@@ -50,3 +50,4 @@ test('return shipment reverses contacts: customer sends and vendor receives',()=
   assert.equal(p.vehicle.details.recipientMobile,'vendor-phone');
   assert.equal(p.pickUp.latlng,'-1,36');assert.equal(p.dropOff.latlng,'-2,37');
 });
+

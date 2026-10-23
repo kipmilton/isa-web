@@ -8,7 +8,7 @@ const parcel=load('supabase/functions/_shared/shipping/parcel.ts');
 const origin={countryCode:'KE',city:'Nairobi',postalCode:'00100',street:'Example store, Test Road'};
 const destination={countryCode:'KE',city:'Mombasa',postalCode:'80100',street:'Example building'};
 const credentials={DHL_API_USERNAME:'test',DHL_API_PASSWORD:'secret',DHL_ACCOUNT_NUMBER:'123456789'};
-function api(fetch,env=credentials){return load('supabase/functions/_shared/shipping/dhlApi.ts',{'./parcel.ts':parcel,'./myDhl.ts':load('supabase/functions/_shared/shipping/myDhl.ts',{}, {Deno:{env:{get:k=>env[k]}}})},{fetch,Deno:{env:{get:k=>env[k]}}});}
+function api(fetch,env=credentials){return load('supabase/functions/_shared/shipping/dhlApi.ts',{'./customs.ts':load('supabase/functions/_shared/shipping/customs.ts',{'./parcel.ts':parcel}),'./parcel.ts':parcel,'./myDhl.ts':load('supabase/functions/_shared/shipping/myDhl.ts',{}, {Deno:{env:{get:k=>env[k]}}})},{fetch,Deno:{env:{get:k=>env[k]}}});}
 test('missing product measurements use approved defaults and quantity is preserved',()=>{
  const p=parcel.dhlPackages([{quantity:2,product:{}}]);assert.equal(p.length,2);assert.equal(p[0].weight,1.5);assert.deepEqual(JSON.parse(JSON.stringify(p[0].dimensions)),{length:30,width:10,height:40});
  assert.equal(parcel.dhlPackages([{quantity:1,product:{weight_kg:2,length_cm:50}}])[0].dimensions.length,50);
@@ -53,5 +53,5 @@ test('DHL labels are admin-only before any private lookup',async()=>{
  const endpoint=labelEndpoint(false);assert.equal((await endpoint.run()).status,403);assert.equal(endpoint.reads(),0);
 });
 test('admin label access returns only the matching waybill PDF',async()=>{
- const endpoint=labelEndpoint();const response=await endpoint.run();assert.equal(response.status,200);assert.equal((await response.json()).filename,'DHL-1234567890.pdf');
+ const endpoint=labelEndpoint();const response=await endpoint.run();assert.equal(response.status,200);assert.equal((await response.json()).filename,'DHL-label-1234567890.pdf');
 });

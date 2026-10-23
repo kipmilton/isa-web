@@ -31,7 +31,7 @@ test('all payment platforms reject old flat DHL quotes before opening payment',a
  const {requireConfirmedDhlQuote}=load('supabase/functions/myplug-pay/checkoutValidation.ts');
  const db=quotes=>({from:()=>({select(){return this;},eq:async()=>({data:quotes})})});
  for(const policy of ['dhl_domestic_flat_2000','dhl_flat_2000','legacy_quote'])await assert.rejects(requireConfirmedDhlQuote(db([{courier_provider:'dhl',pricing_policy:policy}]),'order'),/fresh DHL/);
- await requireConfirmedDhlQuote(db([{courier_provider:'dhl',pricing_policy:'dhl_account_rate'}]),'order');
+ await assert.rejects(requireConfirmedDhlQuote(db([{courier_provider:'dhl',pricing_policy:'dhl_account_rate'}]),'order'),/fresh production DHL/);
  await requireConfirmedDhlQuote(db([{courier_provider:'little_cab',pricing_policy:'little_cab_upper_estimate'}]),'order');
 });
 function vendorScreen({canAccept=true,state='awaiting_acceptance',fail=false}={}) {

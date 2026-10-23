@@ -1,0 +1,142 @@
+{
+  "settings": [
+    {
+      "key": "dhl_booking_enabled",
+      "value": "false"
+    },
+    {
+      "key": "vendor_order_acceptance_paused",
+      "value": "false"
+    }
+  ],
+  "availability": {
+    "paused": false,
+    "reason": "Orders can be accepted from 8am to 10pm (Nairobi time).",
+    "canAccept": true
+  },
+  "cron": [
+    {
+      "jobid": "1",
+      "jobname": "myplug-delivery-worker",
+      "schedule": "* * * * *",
+      "active": true
+    },
+    {
+      "jobid": "2",
+      "jobname": "myplug-delivery-sync",
+      "schedule": "* * * * *",
+      "active": true
+    }
+  ],
+  "functions": [
+    {
+      "proname": "claim_delivery_job",
+      "definition": "CREATE OR REPLACE FUNCTION public.claim_delivery_job(p_order_ids uuid[] DEFAULT NULL::uuid[])\n RETURNS SETOF vendor_fulfillments\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\nBEGIN\n -- A submitted HTTP request may have succeeded. Never automatically rebook an expired submission.\n UPDATE vendor_fulfillments SET booking_state='needs_review',last_error='Booking result unknown; reconcile with courier',updated_at=now()\n WHERE booking_state='submitted' AND lease_until<now();\n UPDATE vendor_fulfillments SET booking_state='queued',updated_at=now() WHERE booking_state='processing' AND lease_until<now();\n RETURN QUERY UPDATE vendor_fulfillments SET booking_state='processing',attempts=attempts+1,\n attempt_id=gen_random_uuid(),lease_until=now()+interval '4 minutes',updated_at=now()\n WHERE (order_id,vendor_id) IN (SELECT order_id,vendor_id FROM vendor_fulfillments WHERE booking_state='queued'\n AND (p_order_ids IS NULL OR order_id=ANY(p_order_ids)) AND next_attempt_at<=now() ORDER BY next_attempt_at FOR UPDATE SKIP LOCKED LIMIT 1) RETURNING *;\nEND $function$\n"
+    },
+    {
+      "proname": "confirm_delivery_payment",
+      "definition": "CREATE OR REPLACE FUNCTION public.confirm_delivery_payment(p_order_id uuid, p_transaction_id uuid)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\nDECLARE o orders; t transactions;\nBEGIN\n SELECT * INTO o FROM orders WHERE id=p_order_id FOR UPDATE;\n SELECT * INTO t FROM transactions WHERE id=p_transaction_id;\n IF o.id IS NULL OR t.id IS NULL OR t.order_id IS DISTINCT FROM o.id OR t.status IS DISTINCT FROM 'success' OR t.amount IS NULL OR o.total_amount IS NULL\n   OR abs(t.amount-o.total_amount)>=0.01 OR upper(COALESCE(t.currency,''))<>upper(COALESCE(o.currency,'KES'))\n THEN RAISE EXCEPTION 'Verified matching payment required'; END IF;\n INSERT INTO delivery_payment_confirmations(order_id,transaction_id) VALUES(o.id,t.id) ON CONFLICT DO NOTHING;\n INSERT INTO vendor_fulfillments(order_id,vendor_id,customer_id)\n SELECT DISTINCT o.id,i.vendor_id,o.user_id FROM order_items i WHERE i.order_id=o.id AND i.vendor_id IS NOT NULL ON CONFLICT DO NOTHING;\nEND $function$\n"
+    },
+    {
+      "proname": "delivery_payment_candidates",
+      "definition": "CREATE OR REPLACE FUNCTION public.delivery_payment_candidates()\n RETURNS SETOF transactions\n LANGUAGE sql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\n WITH candidates AS (\n SELECT t.id FROM transactions t JOIN orders o ON o.id=t.order_id\n WHERE lower(t.provider)='pesapal' AND t.reference_id IS NOT NULL\n AND t.status IN ('pending','success') AND o.status NOT IN ('cancelled','refunded','delivered')\n AND NOT EXISTS(SELECT 1 FROM delivery_payment_confirmations c WHERE c.order_id=t.order_id)\n AND (t.delivery_checked_at IS NULL OR t.delivery_checked_at<now()-interval '5 minutes')\n ORDER BY t.delivery_checked_at NULLS FIRST LIMIT 5 FOR UPDATE OF t SKIP LOCKED\n ) UPDATE transactions t SET delivery_checked_at=now() FROM candidates c WHERE t.id=c.id RETURNING t.*;\n$function$\n"
+    },
+    {
+      "proname": "link_order_delivery_estimates",
+      "definition": "CREATE OR REPLACE FUNCTION public.link_order_delivery_estimates(p_order_id uuid, p_estimate_ids uuid[])\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nDECLARE o public.orders; e public.delivery_estimates; vendors integer; total numeric:=0; destination jsonb;\nBEGIN\n SELECT * INTO o FROM public.orders WHERE id=p_order_id FOR UPDATE;\n IF auth.uid() IS NULL OR o.user_id IS DISTINCT FROM auth.uid() THEN RAISE EXCEPTION 'Order ownership required'; END IF;\n IF o.payment_status IN ('paid','completed') THEN RAISE EXCEPTION 'Cannot change paid delivery quotes'; END IF;\n IF NOT EXISTS(SELECT 1 FROM public.delivery_estimates WHERE id=ANY(p_estimate_ids) AND courier_provider='dhl') THEN\n  PERFORM public.link_order_delivery_estimates_before_live_dhl(p_order_id,p_estimate_ids); RETURN;\n END IF;\n SELECT count(DISTINCT vendor_id) INTO vendors FROM public.order_items WHERE order_id=o.id;\n IF vendors=0 OR vendors<>COALESCE(cardinality(p_estimate_ids),0) OR EXISTS(SELECT 1 FROM public.order_items WHERE order_id=o.id AND vendor_id IS NULL) THEN RAISE EXCEPTION 'A quote is required for each vendor'; END IF;\n PERFORM id FROM public.delivery_estimates WHERE id=ANY(p_estimate_ids) ORDER BY id FOR UPDATE;\n IF (SELECT count(DISTINCT vendor_id) FROM public.delivery_estimates WHERE id=ANY(p_estimate_ids))<>vendors THEN RAISE EXCEPTION 'Duplicate or missing vendor quotes'; END IF;\n FOR e IN SELECT * FROM public.delivery_estimates WHERE id=ANY(p_estimate_ids) LOOP\n  IF e.customer_id IS DISTINCT FROM o.user_id OR e.order_id IS NOT NULL AND e.order_id<>o.id OR e.currency<>'KES' OR e.fee_kes<0\n   OR NOT EXISTS(SELECT 1 FROM public.order_items WHERE order_id=o.id AND vendor_id=e.vendor_id) THEN RAISE EXCEPTION 'Quote ownership or amount invalid'; END IF;\n  IF e.courier_provider<>'dhl' OR e.pricing_policy NOT IN ('dhl_account_rate','dhl_admin_approved') THEN RAISE EXCEPTION 'Confirmed DHL quotes required'; END IF;\n  IF e.pricing_policy='dhl_account_rate' AND (COALESCE(e.dhl_quote->>'sandbox','true')<>'false' OR COALESCE((e.dhl_quote->>'expiresAt')::timestamptz,'epoch')<now()) THEN RAISE EXCEPTION 'Refresh expired or test DHL quote'; END IF;\n  IF e.pricing_policy='dhl_account_rate' AND (\n   (SELECT COALESCE(jsonb_agg(jsonb_build_object('id',i.product_id,'qty',i.quantity) ORDER BY i.product_id),'[]'::jsonb) FROM public.order_items i WHERE i.order_id=o.id AND i.vendor_id=e.vendor_id)\n   IS DISTINCT FROM (SELECT COALESCE(jsonb_agg(jsonb_build_object('id',q#>>'{product,id}','qty',(q->>'quantity')::integer) ORDER BY q#>>'{product,id}'),'[]'::jsonb) FROM jsonb_array_elements(e.dhl_quote->'items') q)) THEN RAISE EXCEPTION 'Cart changed. Refresh DHL quote'; END IF;\n  IF e.shipping_destination->>'countryCode' IS NULL OR length(COALESCE(e.shipping_destination->>'city',e.shipping_destination->>'town',''))=0 OR length(COALESCE(e.shipping_destination->>'street',''))<3 THEN RAISE EXCEPTION 'DHL postal destination required'; END IF;\n  IF destination IS NOT NULL AND destination IS DISTINCT FROM e.shipping_destination THEN RAISE EXCEPTION 'All parcels must use the same destination'; END IF;\n  destination:=e.shipping_destination;total:=total+e.fee_kes;\n END LOOP;\n IF abs(total-greatest(COALESCE(o.delivery_fee,0),COALESCE(o.shipping_amount,0)))>0.01 THEN RAISE EXCEPTION 'Delivery charge does not match saved quotes'; END IF;\n IF EXISTS(SELECT 1 FROM public.delivery_estimates WHERE order_id=o.id AND NOT(id=ANY(p_estimate_ids))) THEN RAISE EXCEPTION 'Order already has other quotes'; END IF;\n UPDATE public.delivery_estimates SET order_id=o.id WHERE id=ANY(p_estimate_ids);\n UPDATE public.orders SET delivery_zone=CASE WHEN destination->>'countryCode'='KE' THEN 'rest_of_kenya' ELSE 'international' END,delivery_destination=destination WHERE id=o.id;\nEND $function$\n"
+    },
+    {
+      "proname": "route_delivery_fulfillment",
+      "definition": "CREATE OR REPLACE FUNCTION public.route_delivery_fulfillment()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nDECLARE e public.delivery_estimates;\nBEGIN\n IF NEW.acceptance='accepted' THEN\n  SELECT * INTO e FROM public.delivery_estimates WHERE order_id=NEW.order_id AND vendor_id=NEW.vendor_id ORDER BY created_at DESC LIMIT 1;\n  IF e.courier_provider='dhl' AND (NEW.booking_state IN ('queued','processing') OR (NEW.booking_state='blocked' AND NEW.last_error IN ('Vendor pickup location missing or invalid. Admin must arrange delivery.','Customer delivery coordinates missing. Admin must arrange delivery.'))) THEN\n   IF (SELECT value FROM public.app_settings WHERE key='dhl_booking_enabled')='true' AND e.pricing_policy='dhl_account_rate'\n    AND e.dhl_quote->>'sandbox'='false' AND length(COALESCE(e.dhl_quote->>'productCode',''))>0 THEN\n    IF NEW.booking_state='blocked' THEN NEW.booking_state='queued'; END IF; NEW.last_error=NULL;\n   ELSE NEW.booking_state='blocked'; NEW.last_error='DHL API activation pending. Admin follow-up required.'; END IF;\n  END IF;\n END IF;\n RETURN NEW;\nEND $function$\n"
+    },
+    {
+      "proname": "vendor_order_action",
+      "definition": "CREATE OR REPLACE FUNCTION public.vendor_order_action(p_order_id uuid, p_action text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\nDECLARE f vendor_fulfillments; o orders; booking_issue text;\nBEGIN\n IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;\n SELECT * INTO o FROM orders WHERE id=p_order_id FOR UPDATE;\n SELECT * INTO f FROM vendor_fulfillments WHERE order_id=p_order_id AND vendor_id=auth.uid() FOR UPDATE;\n IF f.order_id IS NULL THEN RAISE EXCEPTION 'Verified payment and vendor ownership required'; END IF;\n IF o.status IN ('cancelled','refunded','vendor_rejected','delivery_cancelled','delivered') THEN RAISE EXCEPTION 'Order no longer accepts vendor actions'; END IF;\n IF p_action NOT IN ('accept','reject') THEN RAISE EXCEPTION 'Invalid action'; END IF;\n IF f.acceptance <> 'pending' THEN\n   IF (p_action='accept' AND f.acceptance='accepted') OR (p_action='reject' AND f.acceptance='rejected') THEN\n     RETURN jsonb_build_object('ok',true,'bookingState',f.booking_state);\n   END IF;\n   RAISE EXCEPTION 'Acceptance already recorded';\n END IF;\n IF p_action='accept' AND NOT (public.vendor_acceptance_availability()->>'canAccept')::boolean THEN\r\n   RAISE EXCEPTION '%', public.vendor_acceptance_availability()->>'reason';\r\n END IF;\r\n IF p_action='accept' AND COALESCE(o.fulfillment_method,'delivery')<>'pickup' THEN\n   IF NOT EXISTS(SELECT 1 FROM vendor_pickup_locations WHERE vendor_id=auth.uid() AND is_active AND latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180) THEN booking_issue := 'Vendor pickup location missing or invalid. Admin must arrange delivery.'; END IF;\n   IF o.delivery_location_lat IS NULL OR o.delivery_location_lng IS NULL THEN booking_issue := 'Customer delivery coordinates missing. Admin must arrange delivery.'; END IF;\n END IF;\n UPDATE vendor_fulfillments SET acceptance=CASE WHEN p_action='accept' THEN 'accepted' ELSE 'rejected' END,\n  accepted_at=CASE WHEN p_action='accept' THEN now() END,\n  booking_state=CASE WHEN p_action='reject' THEN 'rejected' WHEN o.fulfillment_method='pickup' THEN 'pickup' WHEN booking_issue IS NOT NULL THEN 'blocked' ELSE 'queued' END,\r\n  last_error=booking_issue,\n  parcel_status=CASE WHEN p_action='reject' THEN 'vendor_rejected' ELSE 'preparing' END,updated_at=now()\n WHERE order_id=f.order_id AND vendor_id=f.vendor_id RETURNING * INTO f;\n RETURN jsonb_build_object('ok',true,'bookingState',f.booking_state);\nEND $function$\n"
+    }
+  ],
+  "recent": [
+    {
+      "order_number": "OR2610220003",
+      "status": "delivered",
+      "payment_status": "completed",
+      "acceptance": "accepted",
+      "booking_state": "booked",
+      "last_error": null,
+      "courier_provider": "little_cab",
+      "shipping_zone": "nairobi",
+      "verified_payment": true
+    },
+    {
+      "order_number": "OR2610170007",
+      "status": "paid",
+      "payment_status": "completed",
+      "acceptance": "pending",
+      "booking_state": "awaiting_acceptance",
+      "last_error": null,
+      "courier_provider": "little_cab",
+      "shipping_zone": "nairobi",
+      "verified_payment": true
+    },
+    {
+      "order_number": "OR2610170004",
+      "status": "paid",
+      "payment_status": "completed",
+      "acceptance": "pending",
+      "booking_state": "awaiting_acceptance",
+      "last_error": null,
+      "courier_provider": "little_cab",
+      "shipping_zone": "nairobi",
+      "verified_payment": true
+    },
+    {
+      "order_number": "OR2610170003",
+      "status": "delivered",
+      "payment_status": "completed",
+      "acceptance": "accepted",
+      "booking_state": "booked",
+      "last_error": null,
+      "courier_provider": "little_cab",
+      "shipping_zone": "nairobi",
+      "verified_payment": true
+    },
+    {
+      "order_number": "OR2610170002",
+      "status": "delivered",
+      "payment_status": "completed",
+      "acceptance": "accepted",
+      "booking_state": "booked",
+      "last_error": null,
+      "courier_provider": "little_cab",
+      "shipping_zone": "nairobi",
+      "verified_payment": true
+    },
+    {
+      "order_number": "OR2610170001",
+      "status": "delivered",
+      "payment_status": "completed",
+      "acceptance": "accepted",
+      "booking_state": "booked",
+      "last_error": null,
+      "courier_provider": "little_cab",
+      "shipping_zone": "nairobi",
+      "verified_payment": true
+    },
+    {
+      "order_number": "OR2609300003",
+      "status": "paid",
+      "payment_status": "completed",
+      "acceptance": "accepted",
+      "booking_state": "needs_review",
+      "last_error": "Courier result requires reconciliation",
+      "courier_provider": null,
+      "shipping_zone": null,
+      "verified_payment": true
+    }
+  ],
+  "counts": [
+    {
+      "total_dhl_attempts": "0",
+      "confirmed_waybills": "0"
+    }
+  ]
+}

@@ -9,7 +9,6 @@ Deno.serve(async req=>{
  try {
   const {user}=await authenticated(req);
   const body=await req.json(),destination=postalAddress(body.destination);
-  if(destination.countryCode!=='KE' && body.preview!==true)return json({error:'International DHL shipping needs customs review. Contact support before payment.',code:'DHL_CUSTOMS_REVIEW_REQUIRED'},409);
   if(!Array.isArray(body.items) || !body.items.length || body.items.length>50) return json({error:'Cart items required'},400);
   const ids=body.items.map((i:any)=>i.product_id);
   if(ids.some((id:any)=>typeof id!=='string' || !/^[0-9a-f-]{36}$/i.test(id)))return json({error:'Invalid cart'},400);
@@ -23,6 +22,9 @@ Deno.serve(async req=>{
   }
   const parcels=[];
   for(const [vendorId,items] of groups){
+   if(body.preview!==true && items.some(({product}:any)=>['weight_kg','length_cm','width_cm','height_cm'].some(key=>!Number.isFinite(Number(product[key])) || Number(product[key])<=0))) {
+    return json({error:'The vendor must add packed parcel weight and dimensions before DHL checkout.',code:'DHL_MEASUREMENTS_REQUIRED'},409);
+   }
    const pickup=await adminDb.from('vendor_pickup_locations').select('id,dhl_address').eq('vendor_id',vendorId).eq('is_active',true).order('is_primary',{ascending:false}).limit(1).maybeSingle();
    if(pickup.error || !pickup.data)return json({error:'Vendor pickup address is unavailable'},409);
    const origin=postalAddress(pickup.data.dhl_address);
@@ -34,7 +36,7 @@ Deno.serve(async req=>{
     const selected=[...rates].sort((a,b)=>a.fee-b.fee)[0];
     const saved=await adminDb.from('delivery_estimates').insert({customer_id:user.id,vendor_id:vendorId,courier_provider:'dhl',pricing_policy:'dhl_account_rate',currency:'KES',fee_kes:selected.fee,
      pickup_snapshot:{id:pickup.data.id,dhl_address:origin},pickup_address:[origin.street,origin.city,origin.postalCode].join(', '),dropoff_address:[destination.street,destination.city,destination.postalCode,destination.countryCode].join(', '),
-     shipping_zone:destination.countryCode==='KE'?'rest_of_kenya':'international',shipping_destination:destination,dhl_quote:{...selected,origin,destination,items,expiresAt:new Date(Date.now()+15*60000).toISOString()}}).select('id').single();
+     shipping_zone:destination.countryCode==='KE'?'rest_of_kenya':'international',shipping_destination:destination,dhl_quote:{...selected,origin,destination,items,customsReviewRequired:destination.countryCode!=='KE',dutiesPayer:'recipient',expiresAt:new Date(Date.now()+15*60000).toISOString()}}).select('id').single();
     if(saved.error){
       console.error('[dhl-quote save error]', saved.error);
       throw Error('DHL_SAVE_QUOTE_FAILED: ' + saved.error.message);

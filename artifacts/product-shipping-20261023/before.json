@@ -1,0 +1,250 @@
+{
+  "pickups": [
+    {
+      "vendor_id": "20808452-b2e3-4207-b6f5-071255156172",
+      "rows": "1",
+      "gps_rows": "1",
+      "dhl_rows": "1",
+      "locations": [
+        {
+          "id": "ea2f14ce-1484-4333-9a67-68793ef8f1e5",
+          "active": true,
+          "primary": true,
+          "dhl_city": "Gigiri / UN",
+          "gps_valid": true,
+          "postal_code": "00621",
+          "has_contact_name": true,
+          "has_contact_phone": true
+        }
+      ]
+    },
+    {
+      "vendor_id": "4a950dba-31db-4735-95d2-54d9112720f7",
+      "rows": "1",
+      "gps_rows": "1",
+      "dhl_rows": "1",
+      "locations": [
+        {
+          "id": "5884406f-801d-44c0-8611-041414ca78f3",
+          "active": true,
+          "primary": true,
+          "dhl_city": "Tom Mboya",
+          "gps_valid": true,
+          "postal_code": "00400",
+          "has_contact_name": true,
+          "has_contact_phone": true
+        }
+      ]
+    },
+    {
+      "vendor_id": "6ef0b9a4-a261-4206-8140-f6045b50f57f",
+      "rows": "1",
+      "gps_rows": "1",
+      "dhl_rows": "1",
+      "locations": [
+        {
+          "id": "3a662f99-26c1-491e-833d-def68ced8d04",
+          "active": true,
+          "primary": true,
+          "dhl_city": "Kayole",
+          "gps_valid": true,
+          "postal_code": "00518",
+          "has_contact_name": true,
+          "has_contact_phone": true
+        }
+      ]
+    },
+    {
+      "vendor_id": "7dcd041b-2585-4d65-806a-bbc87a7e8245",
+      "rows": "1",
+      "gps_rows": "1",
+      "dhl_rows": "1",
+      "locations": [
+        {
+          "id": "73ef9254-9825-4774-ac46-6f7138cf7f1c",
+          "active": true,
+          "primary": true,
+          "dhl_city": "Westlands",
+          "gps_valid": true,
+          "postal_code": "00606",
+          "has_contact_name": true,
+          "has_contact_phone": true
+        }
+      ]
+    },
+    {
+      "vendor_id": "a01d701a-6d67-4d19-a833-201c64322100",
+      "rows": "1",
+      "gps_rows": "1",
+      "dhl_rows": "1",
+      "locations": [
+        {
+          "id": "fc6adf1d-6272-426b-b202-ef9bed41b038",
+          "active": true,
+          "primary": true,
+          "dhl_city": "Nairobi GPO",
+          "gps_valid": true,
+          "postal_code": "00100",
+          "has_contact_name": true,
+          "has_contact_phone": true
+        }
+      ]
+    },
+    {
+      "vendor_id": "a935fe79-6775-496c-85ee-8815882b598a",
+      "rows": "1",
+      "gps_rows": "1",
+      "dhl_rows": "1",
+      "locations": [
+        {
+          "id": "a611eea1-f674-4a54-a9be-31d39dbf5498",
+          "active": true,
+          "primary": true,
+          "dhl_city": "Parklands",
+          "gps_valid": true,
+          "postal_code": "00623",
+          "has_contact_name": true,
+          "has_contact_phone": true
+        }
+      ]
+    },
+    {
+      "vendor_id": "b29b2901-ee87-4d7f-ae56-b67edfaa0123",
+      "rows": "1",
+      "gps_rows": "1",
+      "dhl_rows": "0",
+      "locations": [
+        {
+          "id": "50358dec-4b61-4d00-8ba4-8043d846d55d",
+          "active": true,
+          "primary": true,
+          "dhl_city": null,
+          "gps_valid": true,
+          "postal_code": null,
+          "has_contact_name": true,
+          "has_contact_phone": true
+        }
+      ]
+    },
+    {
+      "vendor_id": "bf8cf78c-35b3-491d-aea7-d288d879f7d6",
+      "rows": "1",
+      "gps_rows": "1",
+      "dhl_rows": "1",
+      "locations": [
+        {
+          "id": "2d3627d8-d003-4a03-a28a-c88ef2c8a74b",
+          "active": true,
+          "primary": true,
+          "dhl_city": "Nairobi GPO",
+          "gps_valid": true,
+          "postal_code": "00100",
+          "has_contact_name": false,
+          "has_contact_phone": true
+        }
+      ]
+    },
+    {
+      "vendor_id": "d53e762b-7ed9-4a93-8f5a-c8d3967919bd",
+      "rows": "1",
+      "gps_rows": "1",
+      "dhl_rows": "1",
+      "locations": [
+        {
+          "id": "ea1914c8-64ad-4d35-8048-e3207366ee72",
+          "active": true,
+          "primary": true,
+          "dhl_city": "City Square",
+          "gps_valid": true,
+          "postal_code": "00200",
+          "has_contact_name": true,
+          "has_contact_phone": true
+        }
+      ]
+    },
+    {
+      "vendor_id": "de6aa049-298b-491e-b73d-6e36ff80966f",
+      "rows": "1",
+      "gps_rows": "1",
+      "dhl_rows": "1",
+      "locations": [
+        {
+          "id": "2038452e-1d31-499e-b291-094b1c8c4384",
+          "active": true,
+          "primary": true,
+          "dhl_city": "Tom Mboya",
+          "gps_valid": true,
+          "postal_code": "00400",
+          "has_contact_name": true,
+          "has_contact_phone": true
+        }
+      ]
+    },
+    {
+      "vendor_id": "e82fc496-d467-4bde-b137-441c916f33e3",
+      "rows": "1",
+      "gps_rows": "1",
+      "dhl_rows": "1",
+      "locations": [
+        {
+          "id": "4b4183fc-429f-4682-b57d-ff9ce4272d62",
+          "active": true,
+          "primary": true,
+          "dhl_city": "City Square",
+          "gps_valid": true,
+          "postal_code": "00200",
+          "has_contact_name": true,
+          "has_contact_phone": true
+        }
+      ]
+    },
+    {
+      "vendor_id": "e8e356c1-0a68-4423-af5d-92a0523e3d36",
+      "rows": "1",
+      "gps_rows": "1",
+      "dhl_rows": "1",
+      "locations": [
+        {
+          "id": "bcaad0b6-b24a-41a5-9c7c-2c80030754db",
+          "active": true,
+          "primary": true,
+          "dhl_city": "Lavington",
+          "gps_valid": true,
+          "postal_code": "00603",
+          "has_contact_name": true,
+          "has_contact_phone": true
+        }
+      ]
+    }
+  ],
+  "products": {
+    "total": "88",
+    "active": "83"
+  },
+  "columns": [
+    {
+      "column_name": "weight_kg",
+      "data_type": "numeric",
+      "column_default": null,
+      "is_nullable": "YES"
+    },
+    {
+      "column_name": "length_cm",
+      "data_type": "numeric",
+      "column_default": null,
+      "is_nullable": "YES"
+    },
+    {
+      "column_name": "width_cm",
+      "data_type": "numeric",
+      "column_default": null,
+      "is_nullable": "YES"
+    },
+    {
+      "column_name": "height_cm",
+      "data_type": "numeric",
+      "column_default": null,
+      "is_nullable": "YES"
+    }
+  ]
+}

@@ -1,0 +1,434 @@
+{
+  "configuration": {
+    "environment": "production",
+    "environmentUpdatedAt": "2026-10-23T10:44:50.174Z",
+    "credentials": [
+      {
+        "name": "DHL_ACCOUNT_NUMBER",
+        "configured": true,
+        "updatedAt": "2026-10-21T14:13:37.384Z"
+      },
+      {
+        "name": "DHL_API_PASSWORD",
+        "configured": true,
+        "updatedAt": "2026-10-21T14:12:24.122Z"
+      },
+      {
+        "name": "DHL_API_USERNAME",
+        "configured": true,
+        "updatedAt": "2026-10-21T14:11:57.883Z"
+      }
+    ],
+    "bookingEnabled": true
+  },
+  "quotes": [
+    {
+      "id": "f0ee38b0-93fc-4d39-8404-743b12e19906",
+      "created_at": "2026-10-23T17:48:01.622Z",
+      "fee_kes": "11613.43",
+      "currency": "KES",
+      "pricing_policy": "dhl_account_rate",
+      "shipping_zone": "international",
+      "country": "US",
+      "city": "Los Angeles",
+      "sandbox": "false",
+      "product_code": "P",
+      "service_name": "EXPRESS WORLDWIDE",
+      "provider_fee": "11613.43",
+      "expires_at": "2026-10-23T18:03:01.597Z",
+      "items": [
+        {
+          "quantity": 1,
+          "width_cm": null,
+          "height_cm": null,
+          "length_cm": null,
+          "weight_kg": null,
+          "product_id": "fa5e71a1-a83b-4c92-91c6-0511fe64c425"
+        }
+      ]
+    },
+    {
+      "id": "9051ac68-d2ad-4260-9ff8-d3944fcbd992",
+      "created_at": "2026-10-23T17:45:52.571Z",
+      "fee_kes": "5264.88",
+      "currency": "KES",
+      "pricing_policy": "dhl_account_rate",
+      "shipping_zone": "rest_of_kenya",
+      "country": "KE",
+      "city": "Bahati",
+      "sandbox": "false",
+      "product_code": "N",
+      "service_name": "EXPRESS DOMESTIC",
+      "provider_fee": "5264.88",
+      "expires_at": "2026-10-23T18:00:52.509Z",
+      "items": [
+        {
+          "quantity": 1,
+          "width_cm": null,
+          "height_cm": null,
+          "length_cm": null,
+          "weight_kg": null,
+          "product_id": "fa5e71a1-a83b-4c92-91c6-0511fe64c425"
+        }
+      ]
+    },
+    {
+      "id": "1b7a31aa-f3ae-4fd5-b4e5-ed6e3f4eba3c",
+      "created_at": "2026-10-23T12:36:01.417Z",
+      "fee_kes": "5264.88",
+      "currency": "KES",
+      "pricing_policy": "dhl_account_rate",
+      "shipping_zone": "rest_of_kenya",
+      "country": "KE",
+      "city": "Londiani",
+      "sandbox": "false",
+      "product_code": "N",
+      "service_name": "EXPRESS DOMESTIC",
+      "provider_fee": "5264.88",
+      "expires_at": "2026-10-23T12:51:01.360Z",
+      "items": [
+        {
+          "quantity": 1,
+          "width_cm": null,
+          "height_cm": null,
+          "length_cm": null,
+          "weight_kg": null,
+          "product_id": "fa5e71a1-a83b-4c92-91c6-0511fe64c425"
+        }
+      ]
+    },
+    {
+      "id": "423bedbf-da75-41f5-bf49-6d7b99d40ae4",
+      "created_at": "2026-10-23T10:56:26.155Z",
+      "fee_kes": "5264.88",
+      "currency": "KES",
+      "pricing_policy": "dhl_account_rate",
+      "shipping_zone": "rest_of_kenya",
+      "country": "KE",
+      "city": "Bahati",
+      "sandbox": "false",
+      "product_code": "N",
+      "service_name": "EXPRESS DOMESTIC",
+      "provider_fee": "5264.88",
+      "expires_at": "2026-10-23T11:11:26.101Z",
+      "items": [
+        {
+          "quantity": 1,
+          "width_cm": null,
+          "height_cm": null,
+          "length_cm": null,
+          "weight_kg": null,
+          "product_id": "fa5e71a1-a83b-4c92-91c6-0511fe64c425"
+        }
+      ]
+    },
+    {
+      "id": "1c150bb0-7388-416b-874f-47a9746f1e1a",
+      "created_at": "2026-10-23T10:47:11.855Z",
+      "fee_kes": "5264.88",
+      "currency": "KES",
+      "pricing_policy": "dhl_account_rate",
+      "shipping_zone": "rest_of_kenya",
+      "country": "KE",
+      "city": "Bahati",
+      "sandbox": "false",
+      "product_code": "N",
+      "service_name": "EXPRESS DOMESTIC",
+      "provider_fee": "5264.88",
+      "expires_at": "2026-10-23T11:02:11.809Z",
+      "items": [
+        {
+          "quantity": 1,
+          "width_cm": null,
+          "height_cm": null,
+          "length_cm": null,
+          "weight_kg": null,
+          "product_id": "fa5e71a1-a83b-4c92-91c6-0511fe64c425"
+        }
+      ]
+    },
+    {
+      "id": "f67df2d7-92c9-47f6-bf08-cd84c386381f",
+      "created_at": "2026-10-23T09:28:16.339Z",
+      "fee_kes": "5264.88",
+      "currency": "KES",
+      "pricing_policy": "dhl_account_rate",
+      "shipping_zone": "rest_of_kenya",
+      "country": "KE",
+      "city": "Bamburi",
+      "sandbox": "false",
+      "product_code": "N",
+      "service_name": "EXPRESS DOMESTIC",
+      "provider_fee": "5264.88",
+      "expires_at": "2026-10-23T09:43:16.281Z",
+      "items": [
+        {
+          "quantity": 1,
+          "width_cm": null,
+          "height_cm": null,
+          "length_cm": null,
+          "weight_kg": null,
+          "product_id": "fa5e71a1-a83b-4c92-91c6-0511fe64c425"
+        }
+      ]
+    },
+    {
+      "id": "a1f1a054-6d77-40e7-974f-8f7f396606c8",
+      "created_at": "2026-10-21T18:14:36.927Z",
+      "fee_kes": "5282.52",
+      "currency": "KES",
+      "pricing_policy": "dhl_account_rate",
+      "shipping_zone": "rest_of_kenya",
+      "country": "KE",
+      "city": "Elwak",
+      "sandbox": "false",
+      "product_code": "N",
+      "service_name": "EXPRESS DOMESTIC",
+      "provider_fee": "5282.52",
+      "expires_at": "2026-10-21T18:29:36.829Z",
+      "items": [
+        {
+          "quantity": 1,
+          "width_cm": null,
+          "height_cm": null,
+          "length_cm": null,
+          "weight_kg": 0.25,
+          "product_id": "548e5863-487a-405a-9b1a-f0f893d084a3"
+        }
+      ]
+    },
+    {
+      "id": "94c1ca14-c25a-410e-bba8-13e6caefcc64",
+      "created_at": "2026-10-21T16:08:17.563Z",
+      "fee_kes": "5282.52",
+      "currency": "KES",
+      "pricing_policy": "dhl_account_rate",
+      "shipping_zone": "rest_of_kenya",
+      "country": "KE",
+      "city": "Eldoret",
+      "sandbox": "false",
+      "product_code": "N",
+      "service_name": "EXPRESS DOMESTIC",
+      "provider_fee": "5282.52",
+      "expires_at": "2026-10-21T16:23:17.530Z",
+      "items": [
+        {
+          "quantity": 1,
+          "width_cm": null,
+          "height_cm": null,
+          "length_cm": null,
+          "weight_kg": 0.25,
+          "product_id": "548e5863-487a-405a-9b1a-f0f893d084a3"
+        }
+      ]
+    },
+    {
+      "id": "01f013f3-74b2-4306-8ca7-23c4da97d40e",
+      "created_at": "2026-10-21T16:00:19.743Z",
+      "fee_kes": "5282.52",
+      "currency": "KES",
+      "pricing_policy": "dhl_account_rate",
+      "shipping_zone": "rest_of_kenya",
+      "country": "KE",
+      "city": "Mgange",
+      "sandbox": "false",
+      "product_code": "N",
+      "service_name": "EXPRESS DOMESTIC",
+      "provider_fee": "5282.52",
+      "expires_at": "2026-10-21T16:15:19.665Z",
+      "items": [
+        {
+          "quantity": 1,
+          "width_cm": null,
+          "height_cm": null,
+          "length_cm": null,
+          "weight_kg": 0.25,
+          "product_id": "548e5863-487a-405a-9b1a-f0f893d084a3"
+        }
+      ]
+    },
+    {
+      "id": "8c33c4ff-0f10-4dea-ae53-e98334658970",
+      "created_at": "2026-10-21T15:33:23.750Z",
+      "fee_kes": "11655.32",
+      "currency": "KES",
+      "pricing_policy": "dhl_account_rate",
+      "shipping_zone": "international",
+      "country": "US",
+      "city": "New York",
+      "sandbox": "false",
+      "product_code": "P",
+      "service_name": "EXPRESS WORLDWIDE",
+      "provider_fee": "11655.32",
+      "expires_at": "2026-10-21T15:48:23.660Z",
+      "items": [
+        {
+          "quantity": 1,
+          "width_cm": null,
+          "height_cm": null,
+          "length_cm": null,
+          "weight_kg": 0.25,
+          "product_id": "548e5863-487a-405a-9b1a-f0f893d084a3"
+        }
+      ]
+    },
+    {
+      "id": "24b1f4d4-f153-46e3-908e-ea65644fe12d",
+      "created_at": "2026-10-21T15:02:25.551Z",
+      "fee_kes": "5282.52",
+      "currency": "KES",
+      "pricing_policy": "dhl_account_rate",
+      "shipping_zone": "rest_of_kenya",
+      "country": "KE",
+      "city": "Githurai",
+      "sandbox": "false",
+      "product_code": "N",
+      "service_name": "EXPRESS DOMESTIC",
+      "provider_fee": "5282.52",
+      "expires_at": "2026-10-21T15:17:25.349Z",
+      "items": [
+        {
+          "quantity": 1,
+          "width_cm": null,
+          "height_cm": null,
+          "length_cm": null,
+          "weight_kg": 0.25,
+          "product_id": "548e5863-487a-405a-9b1a-f0f893d084a3"
+        }
+      ]
+    },
+    {
+      "id": "715818dc-a99d-40f2-aa31-ac67ee34ed33",
+      "created_at": "2026-10-21T14:59:27.517Z",
+      "fee_kes": "5282.52",
+      "currency": "KES",
+      "pricing_policy": "dhl_account_rate",
+      "shipping_zone": "rest_of_kenya",
+      "country": "KE",
+      "city": "Mombasa",
+      "sandbox": "false",
+      "product_code": "N",
+      "service_name": "EXPRESS DOMESTIC",
+      "provider_fee": "5282.52",
+      "expires_at": "2026-10-21T15:14:27.432Z",
+      "items": [
+        {
+          "quantity": 1,
+          "width_cm": null,
+          "height_cm": null,
+          "length_cm": null,
+          "weight_kg": 0.25,
+          "product_id": "548e5863-487a-405a-9b1a-f0f893d084a3"
+        }
+      ]
+    },
+    {
+      "id": "dcaed071-8f79-44da-8d0f-4b66616da0b9",
+      "created_at": "2026-10-21T14:57:45.631Z",
+      "fee_kes": "5282.52",
+      "currency": "KES",
+      "pricing_policy": "dhl_account_rate",
+      "shipping_zone": "rest_of_kenya",
+      "country": "KE",
+      "city": "Londiani",
+      "sandbox": "false",
+      "product_code": "N",
+      "service_name": "EXPRESS DOMESTIC",
+      "provider_fee": "5282.52",
+      "expires_at": "2026-10-21T15:12:45.579Z",
+      "items": [
+        {
+          "quantity": 1,
+          "width_cm": null,
+          "height_cm": null,
+          "length_cm": null,
+          "weight_kg": 0.25,
+          "product_id": "548e5863-487a-405a-9b1a-f0f893d084a3"
+        }
+      ]
+    },
+    {
+      "id": "a7efffb9-7a32-49e9-bf37-a46929318791",
+      "created_at": "2026-10-07T07:54:22.838Z",
+      "fee_kes": "2000",
+      "currency": "KES",
+      "pricing_policy": "dhl_flat_2000",
+      "shipping_zone": "nairobi",
+      "country": null,
+      "city": null,
+      "sandbox": null,
+      "product_code": null,
+      "service_name": null,
+      "provider_fee": null,
+      "expires_at": null,
+      "items": null
+    },
+    {
+      "id": "298efa30-10bb-4538-b481-9e79de481b1b",
+      "created_at": "2026-09-29T21:43:26.962Z",
+      "fee_kes": "5745",
+      "currency": "KES",
+      "pricing_policy": "legacy_quote",
+      "shipping_zone": "nairobi",
+      "country": null,
+      "city": null,
+      "sandbox": null,
+      "product_code": null,
+      "service_name": null,
+      "provider_fee": null,
+      "expires_at": null,
+      "items": null
+    }
+  ],
+  "products": [
+    {
+      "total_products": "83",
+      "missing_weight": "72",
+      "missing_dimensions": "77"
+    }
+  ],
+  "summary": [
+    {
+      "shipping_zone": "international",
+      "fee": "11613.43",
+      "count": "1",
+      "first_at": "2026-10-23T17:48:01.622Z",
+      "last_at": "2026-10-23T17:48:01.622Z"
+    },
+    {
+      "shipping_zone": "rest_of_kenya",
+      "fee": "5264.88",
+      "count": "5",
+      "first_at": "2026-10-23T09:28:16.339Z",
+      "last_at": "2026-10-23T17:45:52.571Z"
+    },
+    {
+      "shipping_zone": "rest_of_kenya",
+      "fee": "5282.52",
+      "count": "6",
+      "first_at": "2026-10-21T14:57:45.631Z",
+      "last_at": "2026-10-21T18:14:36.927Z"
+    },
+    {
+      "shipping_zone": "international",
+      "fee": "11655.32",
+      "count": "1",
+      "first_at": "2026-10-21T15:33:23.750Z",
+      "last_at": "2026-10-21T15:33:23.750Z"
+    },
+    {
+      "shipping_zone": "nairobi",
+      "fee": "2000.00",
+      "count": "1",
+      "first_at": "2026-10-07T07:54:22.838Z",
+      "last_at": "2026-10-07T07:54:22.838Z"
+    },
+    {
+      "shipping_zone": "nairobi",
+      "fee": "5745.00",
+      "count": "1",
+      "first_at": "2026-09-29T21:43:26.962Z",
+      "last_at": "2026-09-29T21:43:26.962Z"
+    }
+  ]
+}

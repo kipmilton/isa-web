@@ -1,0 +1,97 @@
+{
+  "cron": [],
+  "emails": [
+    {
+      "template": "customer_rider_on_way",
+      "count": "1"
+    },
+    {
+      "template": "vendor_rider_assigned",
+      "count": "2"
+    }
+  ],
+  "returns": [
+    {
+      "order_number": "OR2610170001",
+      "status": "completed",
+      "courier_provider": "little_cab",
+      "state": "delivered",
+      "parcel_status": "delivered",
+      "has_start_code": true,
+      "has_end_code": true,
+      "received": false,
+      "refunded_amount": "700.00"
+    },
+    {
+      "order_number": "OR2610170003",
+      "status": "completed",
+      "courier_provider": null,
+      "state": null,
+      "parcel_status": null,
+      "has_start_code": false,
+      "has_end_code": false,
+      "received": false,
+      "refunded_amount": "700.00"
+    },
+    {
+      "order_number": "OR2610170002",
+      "status": "approved",
+      "courier_provider": "little_cab",
+      "state": "delivered",
+      "parcel_status": "delivered",
+      "has_start_code": true,
+      "has_end_code": true,
+      "received": false,
+      "refunded_amount": null
+    }
+  ],
+  "codes": [
+    {
+      "order": "OR2610170001",
+      "role": "customer",
+      "startVisible": true,
+      "endVisible": false,
+      "canReceive": true,
+      "received": false
+    },
+    {
+      "order": "OR2610170001",
+      "role": "vendor",
+      "startVisible": false,
+      "endVisible": false,
+      "canReceive": true,
+      "received": false
+    },
+    {
+      "order": "OR2610170002",
+      "role": "customer",
+      "startVisible": true,
+      "endVisible": false,
+      "canReceive": true,
+      "received": false
+    },
+    {
+      "order": "OR2610170002",
+      "role": "vendor",
+      "startVisible": false,
+      "endVisible": false,
+      "canReceive": true,
+      "received": false
+    }
+  ],
+  "checks": {
+    "activeReturnWorker": false,
+    "customerNeverSeesEnd": true,
+    "vendorEndRequiresReceipt": true
+  },
+  "definitions": [
+    {
+      "proname": "return_collection_list",
+      "definition": "CREATE OR REPLACE FUNCTION public.return_collection_list()\n RETURNS jsonb\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\n SELECT coalesce(jsonb_agg(jsonb_build_object('return_id',r.id,'order_id',r.order_id,'order_number',o.order_number,'product_name',i.product_name,\r\n 'status',r.status,'return_type',r.return_type,'reason',r.reason,'message',r.message,'notes',coalesce(r.admin_notes,r.vendor_notes),\r\n 'start_code',CASE WHEN r.user_id=auth.uid() THEN c.start_code END,'end_code',CASE WHEN r.vendor_id=auth.uid() AND c.received_at IS NOT NULL THEN c.end_code END,'can_receive',(c.courier_provider='dhl' OR c.end_code IS NOT NULL) AND c.state IN ('booked','delivered') AND c.parcel_status IN ('picked_up','in_transit','delivered'),'courier_provider',c.courier_provider,'tracking_reference',CASE WHEN c.courier_provider='dhl' THEN c.trip_id END,'collection_state',CASE WHEN r.status='completed' AND c.return_id IS NULL THEN 'not_required' ELSE c.state END,'parcel_status',c.parcel_status,'last_error',c.last_error,'received_at',c.received_at,\r\n 'refund_amount',w.amount,'created_at',r.created_at) ORDER BY r.created_at DESC),'[]'::jsonb)\r\n FROM return_requests r JOIN orders o ON o.id=r.order_id LEFT JOIN order_items i ON i.id=r.order_item_id\r\n LEFT JOIN return_collections c ON c.return_id=r.id LEFT JOIN return_wallet_entries w ON w.return_id=r.id\r\n WHERE auth.uid() IS NOT NULL AND (r.vendor_id=auth.uid() OR r.user_id=auth.uid() OR public.is_admin_actor(auth.uid()));\r\n$function$\n"
+    },
+    {
+      "proname": "confirm_return_receipt",
+      "definition": "CREATE OR REPLACE FUNCTION public.confirm_return_receipt(p_return_id uuid, p_notes text)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\nDECLARE r public.return_requests; c public.return_collections; o public.orders; i public.order_items; amount numeric;\r\nBEGIN\r\n SELECT * INTO r FROM return_requests WHERE id=p_return_id FOR UPDATE;\r\n IF auth.uid() IS NULL OR r.id IS NULL OR r.vendor_id IS DISTINCT FROM auth.uid() THEN RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501'; END IF;\r\n SELECT * INTO c FROM return_collections WHERE return_id=r.id FOR UPDATE;\r\n IF r.status='completed' AND c.received_at IS NOT NULL THEN RETURN; END IF;\r\n IF NOT (r.status='approved' OR (r.status='completed' AND c.route->>'recorded_return'='true')) OR c.state NOT IN ('booked','delivered') OR coalesce(c.parcel_status,'') NOT IN ('picked_up','in_transit','delivered') OR (c.courier_provider='little_cab' AND c.end_code IS NULL) OR c.trip_id IS NULL THEN RAISE EXCEPTION 'Courier must confirm return delivery before receipt'; END IF;\r\n IF length(trim(coalesce(p_notes,'')))=0 THEN RAISE EXCEPTION 'Receipt notes required'; END IF;\r\n SELECT * INTO o FROM orders WHERE id=r.order_id FOR UPDATE;\r\n SELECT * INTO i FROM order_items WHERE id=r.order_item_id AND order_id=r.order_id AND vendor_id=r.vendor_id;\r\n PERFORM 1 FROM profiles WHERE id=r.vendor_id FOR UPDATE;\r\n IF r.return_type='refund' THEN\r\n   -- Exact purchased line total, not the full multi-vendor order or a current catalog price.\r\n   amount:=i.total_price;\r\n   IF amount IS NULL OR amount<=0 OR coalesce(o.currency,'KES')<>'KES' OR coalesce(o.payment_status,'') NOT IN ('paid','completed') THEN\r\n     RAISE EXCEPTION 'Verified KES item payment required for wallet refund'; END IF;\r\n   INSERT INTO return_wallet_entries(return_id,order_id,vendor_id,customer_id,amount,currency)\r\n   VALUES(r.id,o.id,r.vendor_id,r.user_id,amount,'KES') ON CONFLICT DO NOTHING;\r\n END IF;\r\n UPDATE return_collections SET state='received',received_by=auth.uid(),received_at=now(),updated_at=now() WHERE return_id=r.id;\r\n UPDATE return_requests SET status='completed',vendor_notes=p_notes WHERE id=r.id;\r\nEND $function$\n"
+    }
+  ]
+}

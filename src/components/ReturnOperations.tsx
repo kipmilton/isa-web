@@ -63,7 +63,7 @@ export default function ReturnOperations({ vendor = false }: { vendor?: boolean 
   // Handle Admin Action (Approve) or Vendor Action (Received)
   async function act(row: any, receipt: boolean) {
     if (receipt && !vendorChecked[row.return_id]) {
-      toast.error('Please confirm that you have inspected and received the parcel in good condition.');
+      toast.error('Please confirm that you have physically received and checked the returned parcel.');
       return;
     }
 
@@ -74,7 +74,7 @@ export default function ReturnOperations({ vendor = false }: { vendor?: boolean 
         throw new Error('Please enter approval notes before proceeding.');
       }
 
-      const defaultNote = receipt ? 'Vendor confirmed returned parcel received in good condition' : 'Admin approved return';
+      const defaultNote = receipt ? 'Vendor confirmed returned parcel physically received and checked' : 'Admin approved return';
       const actionNotes = notes[row.return_id]?.trim() || defaultNote;
 
       const { error: rpcErr } = await (supabase as any).rpc(
@@ -89,8 +89,8 @@ export default function ReturnOperations({ vendor = false }: { vendor?: boolean 
 
       toast.success(
         receipt 
-          ? 'Return confirmed received! Trip end code is now revealed.' 
-          : 'Return approved! Courier collection has been scheduled.'
+          ? (row.courier_provider === 'dhl' ? 'Return receipt confirmed.' : 'Return confirmed received! Trip end code is now revealed.') 
+          : 'Return approved. Collection is being arranged.'
       );
 
       await load();
@@ -326,7 +326,7 @@ export default function ReturnOperations({ vendor = false }: { vendor?: boolean 
             </h3>
             <p className="text-xs text-muted-foreground">
               {vendor 
-                ? 'When a customer return arrives, inspect the item, check the box, and click "Accept Return" to reveal the rider trip end code.' 
+                ? 'When a customer return arrives, inspect the item, check the box, and confirm receipt. LittleCab reveals the trip end code; DHL uses tracking and receipt confirmation.' 
                 : 'Admin approval schedules collection from the customer to the vendor. Refunds credit the customer wallet and deduct the vendor balance upon receipt.'}
             </p>
           </div>
@@ -456,7 +456,7 @@ export default function ReturnOperations({ vendor = false }: { vendor?: boolean 
                             className="mt-0.5"
                           />
                           <label htmlFor={`check-${r.return_id}`} className="text-xs font-semibold cursor-pointer">
-                            I have inspected and received this return parcel in good condition.
+                            I have physically received and checked this returned parcel.
                           </label>
                         </div>
                         <Button
@@ -465,7 +465,7 @@ export default function ReturnOperations({ vendor = false }: { vendor?: boolean 
                           className="w-full bg-green-600 hover:bg-green-700 text-white font-bold text-xs py-2.5"
                         >
                           {busy === r.return_id ? <RefreshCw className="h-4 w-4 animate-spin mr-2" /> : <Key className="h-4 w-4 mr-2" />}
-                          Accept Return & Reveal Trip End Code
+                          {r.courier_provider === 'dhl' ? 'Confirm received' : 'Received � reveal trip end code'}
                         </Button>
                       </div>
                     ) : (
@@ -498,3 +498,4 @@ export default function ReturnOperations({ vendor = false }: { vendor?: boolean 
     </section>
   );
 }
+

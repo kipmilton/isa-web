@@ -1,0 +1,3 @@
+import {readFileSync,writeFileSync} from 'node:fs';
+const path='src/components/vendor/VendorRiderStatus.tsx';let s=readFileSync(path,'utf8');s=s.replace("row.delivery_id?'Courier booked':'Collection pending'","row.delivery_id?'Courier booked':row.booking_state==='blocked'?'Awaiting MyPlug customs / delivery review':'Collection pending'");writeFileSync(path,s);
+for(const path of ['scripts/test-dhl-postal.mjs','scripts/test-live-dhl-booking.mjs']){let s=readFileSync(path,'utf8');s=s.replace("'./parcel.ts':parcel","'./customs.ts':load('supabase/functions/_shared/shipping/customs.ts',{'./parcel.ts':parcel}),'./parcel.ts':parcel");s=s.replace('/customs review/','/customs review/i');writeFileSync(path,s);}

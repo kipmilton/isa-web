@@ -1,0 +1,499 @@
+// @ts-nocheck
+import { useCallback, useEffect, useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
+import { 
+  RotateCcw, 
+  Search, 
+  CheckCircle2, 
+  Clock, 
+  AlertCircle, 
+  Package, 
+  Truck, 
+  Key, 
+  RefreshCw,
+  ExternalLink
+} from 'lucide-react';
+import { toast } from 'sonner';
+
+export default function ReturnOperations({ vendor = false }: { vendor?: boolean }) {
+  const [rows, setRows] = useState<any[]>([]);
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [vendorChecked, setVendorChecked] = useState<Record<string, boolean>>({});
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+
+  // Admin Manual Return Form State
+  const [orderQuery, setOrderQuery] = useState('');
+  const [lookupLoading, setLookupLoading] = useState(false);
+  const [orderData, setOrderData] = useState<any>(null);
+  const [overrideReason, setOverrideReason] = useState('Defective product / customer return request');
+  const [overrideNotes, setOverrideNotes] = useState('Admin authorized return collection after 24h window');
+  const [autoApprove, setAutoApprove] = useState(true);
+  const [submittingOverride, setSubmittingOverride] = useState(false);
+  const [overrideSuccess, setOverrideSuccess] = useState<any>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const { data, error: rpcErr } = await (supabase as any).rpc('return_collection_list');
+      if (rpcErr) {
+        setError(rpcErr.message);
+      } else {
+        setRows(data || []);
+        setError('');
+      }
+    } catch (err: any) {
+      setError(err?.message || 'Unable to load returns list');
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+    const timer = setInterval(() => void load(), 20000);
+    return () => clearInterval(timer);
+  }, [load]);
+
+  // Handle Admin Action (Approve) or Vendor Action (Received)
+  async function act(row: any, receipt: boolean) {
+    if (receipt && !vendorChecked[row.return_id]) {
+      toast.error('Please confirm that you have inspected and received the parcel in good condition.');
+      return;
+    }
+
+    setBusy(row.return_id);
+    setError('');
+    try {
+      if (!receipt && !notes[row.return_id]?.trim()) {
+        throw new Error('Please enter approval notes before proceeding.');
+      }
+
+      const defaultNote = receipt ? 'Vendor confirmed returned parcel received in good condition' : 'Admin approved return';
+      const actionNotes = notes[row.return_id]?.trim() || defaultNote;
+
+      const { error: rpcErr } = await (supabase as any).rpc(
+        receipt ? 'confirm_return_receipt' : 'approve_return_collection',
+        {
+          p_return_id: row.return_id,
+          p_notes: actionNotes
+        }
+      );
+
+      if (rpcErr) throw rpcErr;
+
+      toast.success(
+        receipt 
+          ? 'Return confirmed received! Trip end code is now revealed.' 
+          : 'Return approved! Courier collection has been scheduled.'
+      );
+
+      await load();
+      window.dispatchEvent(new Event('myplug:return-updated'));
+      window.dispatchEvent(new Event('myplug:delivery-updated'));
+    } catch (e: any) {
+      setError(e.message || 'Unable to process return');
+      toast.error(e.message || 'Action failed');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  // Admin: Look up order details by Order Number
+  const handleLookupOrder = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const cleanNum = orderQuery.trim().toUpperCase();
+    if (!cleanNum) {
+      toast.error('Please enter an order number (e.g. OR2610170002)');
+      return;
+    }
+
+    setLookupLoading(true);
+    setError('');
+    setOrderData(null);
+    setOverrideSuccess(null);
+
+    try {
+      const { data, error: lookupErr } = await (supabase as any).rpc('admin_lookup_return_order', {
+        p_order_number: cleanNum
+      });
+
+      if (lookupErr) throw lookupErr;
+
+      if (!data || !data.found) {
+        toast.error(data?.error || `Order ${cleanNum} not found`);
+        return;
+      }
+
+      setOrderData(data);
+      toast.success(`Order ${cleanNum} retrieved`);
+    } catch (err: any) {
+      console.error('Lookup error:', err);
+      toast.error(err.message || 'Failed to lookup order');
+    } finally {
+      setLookupLoading(false);
+    }
+  };
+
+  // Admin: Submit manual return override
+  const handleAuthorizeReturn = async () => {
+    if (!orderData?.order_number) return;
+    setSubmittingOverride(true);
+    setError('');
+
+    try {
+      const { data, error: rpcErr } = await (supabase as any).rpc('admin_authorize_manual_return', {
+        p_order_number: orderData.order_number,
+        p_reason: overrideReason.trim(),
+        p_notes: overrideNotes.trim(),
+        p_auto_approve: autoApprove
+      });
+
+      if (rpcErr) throw rpcErr;
+
+      setOverrideSuccess(data);
+      toast.success(
+        autoApprove 
+          ? `Return for ${orderData.order_number} authorized & collection booked!`
+          : `Return for ${orderData.order_number} placed in Pending status.`
+      );
+
+      setOrderData(null);
+      setOrderQuery('');
+      await load();
+      window.dispatchEvent(new Event('myplug:return-updated'));
+    } catch (err: any) {
+      console.error('Authorize error:', err);
+      toast.error(err.message || 'Failed to authorize return');
+      setError(err.message);
+    } finally {
+      setSubmittingOverride(false);
+    }
+  };
+
+  return (
+    <section className="space-y-6">
+      {/* Admin Manual Override Form (>24h window) */}
+      {!vendor && (
+        <Card className="border-orange-200 bg-gradient-to-br from-orange-50/50 via-white to-amber-50/30 dark:border-orange-950 dark:from-orange-950/20 dark:via-black dark:to-background shadow-sm">
+          <CardHeader className="pb-3">
+            <div className="flex items-center gap-2 text-orange-600">
+              <RotateCcw className="h-5 w-5" />
+              <CardTitle className="text-lg font-bold">Manual Return Authorization (Support Override / &gt;24h)</CardTitle>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Authorize and book returns for customers after the 24-hour return window has closed. Enter the order number to automatically schedule courier collection, notify the customer and vendor, credit the customer wallet, and deduct the vendor balance.
+            </p>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <form onSubmit={handleLookupOrder} className="flex flex-col sm:flex-row gap-2">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Enter Order Number (e.g. OR2610170002)"
+                  value={orderQuery}
+                  onChange={(e) => setOrderQuery(e.target.value)}
+                  className="pl-9 font-mono uppercase bg-white dark:bg-black"
+                />
+              </div>
+              <Button type="submit" disabled={lookupLoading || !orderQuery.trim()} className="bg-orange-500 hover:bg-orange-600 text-white">
+                {lookupLoading ? <RefreshCw className="h-4 w-4 animate-spin mr-2" /> : <Search className="h-4 w-4 mr-2" />}
+                Lookup Order
+              </Button>
+            </form>
+
+            {/* Display Looked Up Order Summary */}
+            {orderData && (
+              <div className="rounded-xl border border-orange-200 bg-white p-4 space-y-3 dark:border-orange-900/50 dark:bg-black/40">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+                  <div>
+                    <h4 className="font-bold text-sm text-gray-900 dark:text-gray-100">
+                      Order #{orderData.order_number}
+                    </h4>
+                    <p className="text-xs text-muted-foreground">Placed on {new Date(orderData.created_at).toLocaleDateString()}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Badge variant="outline" className="text-xs capitalize">{orderData.payment_status}</Badge>
+                    <Badge variant="outline" className="text-xs capitalize">{orderData.order_status}</Badge>
+                    {orderData.courier_provider && (
+                      <Badge className="bg-orange-100 text-orange-800 text-xs uppercase">{orderData.courier_provider}</Badge>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                  <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-zinc-900">
+                    <p className="font-semibold text-gray-700 dark:text-gray-300">Customer</p>
+                    <p className="text-gray-900 dark:text-gray-100">{orderData.customer?.name || 'Customer'}</p>
+                    <p className="text-muted-foreground">{orderData.customer?.phone}</p>
+                    <p className="text-muted-foreground truncate">{orderData.customer?.email}</p>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-zinc-900">
+                    <p className="font-semibold text-gray-700 dark:text-gray-300">Vendor</p>
+                    <p className="text-gray-900 dark:text-gray-100">{orderData.vendor?.brand_name || 'Vendor'}</p>
+                    <p className="text-muted-foreground">{orderData.vendor?.phone}</p>
+                    <p className="text-muted-foreground truncate">{orderData.vendor?.email}</p>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-zinc-900">
+                    <p className="font-semibold text-gray-700 dark:text-gray-300">Return Item</p>
+                    <p className="font-medium text-gray-900 dark:text-gray-100 truncate">{orderData.item?.product_name || 'Item'}</p>
+                    <p className="text-orange-600 font-bold">Qty {orderData.item?.quantity || 1} · KSh {Number(orderData.item?.total_price || 0).toLocaleString()}</p>
+                  </div>
+                </div>
+
+                {orderData.existing_return && (
+                  <div className="p-2.5 rounded-lg border border-amber-200 bg-amber-50/70 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300">
+                    <p className="font-semibold">Existing Return Found (Status: {orderData.existing_return.status})</p>
+                    <p>Authorizing will reset and reschedule collection with the new instructions.</p>
+                  </div>
+                )}
+
+                <div className="space-y-3 pt-2">
+                  <div>
+                    <Label className="text-xs font-semibold">Return Reason</Label>
+                    <Input
+                      value={overrideReason}
+                      onChange={(e) => setOverrideReason(e.target.value)}
+                      placeholder="e.g. Defective product / customer return request"
+                      className="mt-1 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-xs font-semibold">Admin / Support Notes</Label>
+                    <Textarea
+                      rows={2}
+                      value={overrideNotes}
+                      onChange={(e) => setOverrideNotes(e.target.value)}
+                      placeholder="e.g. Admin authorized return collection and full refund after 24h window"
+                      className="mt-1 text-xs"
+                    />
+                  </div>
+
+                  <div className="flex items-center space-x-2 pt-1">
+                    <Checkbox
+                      id="autoApprove"
+                      checked={autoApprove}
+                      onCheckedChange={(checked) => setAutoApprove(!!checked)}
+                    />
+                    <label htmlFor="autoApprove" className="text-xs font-medium cursor-pointer">
+                      Immediately book courier collection and notify customer & vendor
+                    </label>
+                  </div>
+
+                  <div className="flex gap-2 pt-2">
+                    <Button
+                      onClick={handleAuthorizeReturn}
+                      disabled={submittingOverride}
+                      className="flex-1 bg-green-600 hover:bg-green-700 text-white font-semibold text-xs py-2"
+                    >
+                      {submittingOverride ? <RefreshCw className="h-4 w-4 animate-spin mr-2" /> : <CheckCircle2 className="h-4 w-4 mr-2" />}
+                      {autoApprove ? 'Authorize & Book Return Collection' : 'Create Return (Leave in Pending)'}
+                    </Button>
+                    <Button variant="outline" onClick={() => setOrderData(null)} className="text-xs">
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {overrideSuccess && (
+              <div className="rounded-xl border border-green-200 bg-green-50 p-3 text-xs text-green-800 dark:border-green-900 dark:bg-green-950/40 dark:text-green-300">
+                <p className="font-bold flex items-center gap-1.5">
+                  <CheckCircle2 className="h-4 w-4" />
+                  Return successfully authorized for #{overrideSuccess.order_number}!
+                </p>
+                <p className="mt-1">
+                  Status: <strong>{overrideSuccess.status}</strong> · Refund: <strong>KSh {Number(overrideSuccess.total_price || 0).toLocaleString()}</strong>. Courier collection is queued and notifications have been triggered.
+                </p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Main Returns & Collections List */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h3 className="text-lg font-bold">
+              {vendor ? 'Customer Returns & Parcel Receipts' : 'Active Returns and Collections'}
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              {vendor 
+                ? 'When a customer return arrives, inspect the item, check the box, and click "Accept Return" to reveal the rider trip end code.' 
+                : 'Admin approval schedules collection from the customer to the vendor. Refunds credit the customer wallet and deduct the vendor balance upon receipt.'}
+            </p>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => void load()} className="text-xs">
+            <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
+            Refresh
+          </Button>
+        </div>
+
+        {error && (
+          <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300 flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        {!rows.length ? (
+          <div className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+            No active returns found.
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {rows.map((r) => (
+              <article
+                key={r.return_id}
+                className="rounded-2xl border bg-white p-4 space-y-3 shadow-sm dark:border-zinc-800 dark:bg-zinc-950"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+                  <div>
+                    <h4 className="font-bold text-sm text-gray-900 dark:text-gray-100 flex items-center gap-2">
+                      <Package className="h-4 w-4 text-orange-500" />
+                      {r.order_number ? `#${r.order_number} · ` : ''}{r.product_name || 'Order Item'}
+                    </h4>
+                    <p className="text-xs text-muted-foreground">Return ID: {r.return_id}</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge variant={r.status === 'approved' ? 'default' : r.status === 'completed' ? 'secondary' : 'outline'} className="capitalize text-xs">
+                      {r.status}
+                    </Badge>
+                    <Badge variant="outline" className="capitalize text-xs">
+                      {r.return_type || 'refund'}
+                    </Badge>
+                  </div>
+                </div>
+
+                <div className="text-xs space-y-1 text-gray-700 dark:text-gray-300">
+                  <p><span className="font-semibold">Reason:</span> {r.reason || 'None specified'}</p>
+                  {r.message && <p><span className="font-semibold">Customer details:</span> {r.message}</p>}
+                  {r.notes && <p><span className="font-semibold">Notes:</span> {r.notes}</p>}
+                </div>
+
+                {/* Collection & Tracking Status */}
+                <div className="rounded-xl bg-slate-50 p-3 text-xs space-y-1.5 dark:bg-zinc-900">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold flex items-center gap-1.5">
+                      <Truck className="h-3.5 w-3.5 text-blue-500" />
+                      Collection: {r.collection_state === 'not_required' ? 'No courier collection requested' : (r.collection_state || 'Awaiting approval')}
+                      {r.parcel_status ? ` · ${r.parcel_status.replace(/_/g, ' ')}` : ''}
+                    </span>
+                    {r.courier_provider && (
+                      <span className="text-[10px] uppercase font-bold text-muted-foreground">{r.courier_provider}</span>
+                    )}
+                  </div>
+
+                  {r.last_error && (
+                    <p className="text-amber-700 dark:text-amber-400 font-medium">Notice: {r.last_error}</p>
+                  )}
+
+                  {r.refund_amount && (
+                    <p className="text-green-700 dark:text-green-400 font-semibold">
+                      Wallet refund amount: KSh {Number(r.refund_amount).toLocaleString()}
+                    </p>
+                  )}
+
+                  {r.received_at && (
+                    <p className="text-muted-foreground">
+                      Received & confirmed on {new Date(r.received_at).toLocaleString()}
+                    </p>
+                  )}
+
+                  {r.tracking_reference && (
+                    <p>
+                      DHL return tracking:{' '}
+                      <a
+                        className="underline text-orange-600 inline-flex items-center gap-1"
+                        href={'https://www.dhl.com/global-en/home/tracking.html?tracking-id=' + encodeURIComponent(r.tracking_reference)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {r.tracking_reference} <ExternalLink className="h-3 w-3" />
+                      </a>
+                    </p>
+                  )}
+
+                  {/* Customer View: Start Code */}
+                  {r.start_code && (
+                    <div className="rounded-lg bg-orange-100 p-2 text-orange-900 font-semibold text-center dark:bg-orange-950 dark:text-orange-200">
+                      Rider Pickup Code: <span className="font-mono text-base font-bold tracking-widest">{r.start_code}</span>
+                      <p className="text-[10px] font-normal">Give this code to the rider picking up your return.</p>
+                    </div>
+                  )}
+
+                  {/* Vendor View: End Code after confirmation */}
+                  {r.end_code && (
+                    <div className="rounded-lg bg-green-100 p-2.5 text-green-950 font-semibold text-center border border-green-200 dark:bg-green-950/60 dark:text-green-200 dark:border-green-800">
+                      Trip End Code:{' '}
+                      <span className="font-mono text-lg font-bold tracking-widest text-green-700 dark:text-green-300">
+                        {r.end_code}
+                      </span>
+                      <p className="text-[11px] font-normal mt-0.5">
+                        Give this 4-digit code to the rider to complete the handover delivery.
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Actions: Admin Approval or Vendor Receipt */}
+                {((!vendor && r.status === 'pending') || (vendor && ['approved', 'completed'].includes(r.status) && !r.received_at && r.can_receive)) && (
+                  <div className="space-y-2.5 border-t pt-3">
+                    {vendor ? (
+                      <div className="space-y-2">
+                        <div className="flex items-start space-x-2 rounded-xl bg-orange-50/70 p-3 border border-orange-200 dark:bg-orange-950/30 dark:border-orange-900">
+                          <Checkbox
+                            id={`check-${r.return_id}`}
+                            checked={!!vendorChecked[r.return_id]}
+                            onCheckedChange={(checked) => setVendorChecked({ ...vendorChecked, [r.return_id]: !!checked })}
+                            className="mt-0.5"
+                          />
+                          <label htmlFor={`check-${r.return_id}`} className="text-xs font-semibold cursor-pointer">
+                            I have inspected and received this return parcel in good condition.
+                          </label>
+                        </div>
+                        <Button
+                          disabled={busy !== null || !vendorChecked[r.return_id]}
+                          onClick={() => void act(r, true)}
+                          className="w-full bg-green-600 hover:bg-green-700 text-white font-bold text-xs py-2.5"
+                        >
+                          {busy === r.return_id ? <RefreshCw className="h-4 w-4 animate-spin mr-2" /> : <Key className="h-4 w-4 mr-2" />}
+                          Accept Return & Reveal Trip End Code
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        <Textarea
+                          aria-label={'Notes for return ' + r.return_id}
+                          value={notes[r.return_id] || ''}
+                          onChange={(e) => setNotes({ ...notes, [r.return_id]: e.target.value })}
+                          placeholder="Approval notes (e.g. Approved return for rider collection and refund)"
+                          rows={2}
+                          className="text-xs"
+                        />
+                        <Button
+                          disabled={busy !== null}
+                          onClick={() => void act(r, false)}
+                          className="w-full bg-orange-500 hover:bg-orange-600 text-white font-semibold text-xs py-2"
+                        >
+                          {busy === r.return_id ? <RefreshCw className="h-4 w-4 animate-spin mr-2" /> : <CheckCircle2 className="h-4 w-4 mr-2" />}
+                          Approve Return & Dispatch Collection
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

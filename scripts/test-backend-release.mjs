@@ -31,6 +31,7 @@ test('installed app initiation and status retain legacy responses; only web orde
   const legacyTx = { id: 'tx', status: 'success', amount: 250, currency: 'KES', redirect_url: 'https://pay.example.test', metadata: {} };
   const query = { select() { return this; }, eq() { return this; }, async maybeSingle() { return { data: legacyTx }; }, async insert() { return {}; } };
   load('supabase/functions/myplug-pay/index.ts', {
+    './checkoutValidation.ts': load('supabase/functions/myplug-pay/checkoutValidation.ts'),
     './websiteCheckout.ts': { async initiateWebsiteCheckout() { websiteCalls++; return Response.json({ website: true }); } },
     'https://deno.land/std@0.224.0/http/server.ts': { serve(fn) { handler = fn; } },
     'https://deno.land/std@0.224.0/http/status.ts': { STATUS_CODE: { NotFound: 404, MethodNotAllowed: 405 } },

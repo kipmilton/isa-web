@@ -1,5 +1,6 @@
 import { DhlRateError, dhlAccessConfigured } from './myDhl.ts';
 import { postalAddress, dhlPackages } from './parcel.ts';
+import { applyCustoms } from './customs.ts';
 export function dhlEnvironment(){return Deno.env.get('DHL_ENVIRONMENT') || 'test';}
 async function request(path:string,body?:any,reference?:string) {
  if(!dhlAccessConfigured())throw new DhlRateError('DHL_NOT_CONFIGURED');
@@ -108,7 +109,8 @@ export function dhlPostal(input:any) {
    postalCode: a.postalCode,
    addressLine1: lines[0],
    ...(lines[1]?{addressLine2:lines[1]}:{}),
-   ...(lines[2]?{addressLine3:lines[2]}:{})
+   ...(lines[2]?{addressLine3:lines[2]}:{}),
+   ...(a.countryCode!=='KE' && a.state?{provinceCode:a.state}:{})
  };
 }
 export async function quoteDhl(input:{origin:any;destination:any;items:any[];shippingDateTime:string;declaredValue:number}) {
@@ -128,17 +130,19 @@ export async function quoteDhl(input:{origin:any;destination:any;items:any[];shi
  if(!rates.length)throw new DhlRateError('DHL_NO_KES_RATE');
  return {rates,packages};
 }
-export function buildDhlShipment(input:{origin:any;destination:any;shipper:any;receiver:any;items:any[];productCode:string;shippingDateTime:string;reference:string;accountNumber:string}) {
- if(input.origin.countryCode!==input.destination.countryCode)throw Error('DHL_CUSTOMS_REVIEW_REQUIRED');
+export function buildDhlShipment(input:{origin:any;destination:any;shipper:any;receiver:any;items:any[];productCode:string;shippingDateTime:string;reference:string;accountNumber:string;customs?:any}) {
+ const international=input.origin.countryCode!==input.destination.countryCode;
+ if(international && !input.customs)throw Error('DHL_CUSTOMS_REVIEW_REQUIRED');
  const party=(address:any,contact:any)=>{
   const phone=String(contact.phone || '').replace(/[^0-9+]/g,'');
   if(!contact.name?.trim() || !/^\+?[1-9]\d{6,14}$/.test(phone))throw Error('DHL_CONTACT_REQUIRED');
   return {postalAddress:dhlPostal(address),contactInformation:{fullName:contact.name.slice(0,100),companyName:(contact.company || contact.name).slice(0,100),phone,...(contact.email?{email:contact.email}:{})}};
  };
- return {plannedShippingDateAndTime:input.shippingDateTime,pickup:{isRequested:true,closeTime:'17:00',location:'Reception'},productCode:input.productCode,
+ const payload={plannedShippingDateAndTime:input.shippingDateTime,pickup:{isRequested:true,closeTime:'17:00',location:'Reception'},productCode:input.productCode,
  accounts:[{typeCode:'shipper',number:input.accountNumber}],customerDetails:{shipperDetails:party(input.origin,input.shipper),receiverDetails:party(input.destination,input.receiver)},
  customerReferences:[{typeCode:'CU',value:input.reference}],content:{packages:dhlPackages(input.items),isCustomsDeclarable:false,description:'Clothing and accessories',unitOfMeasurement:'metric',incoterm:'DAP'},
  outputImageProperties:{encodingFormat:'pdf'},estimatedDeliveryDate:{isRequested:true,typeCode:'QDDC'}};
+ return international?applyCustoms(payload,input.customs,dhlPostal):payload;
 }
 export async function createDhlShipment(payload:any,reference:string) {
  // A POST is deliberately issued once. An uncertain result needs reconciliation.

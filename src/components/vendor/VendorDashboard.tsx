@@ -1,6 +1,7 @@
 
 // @ts-nocheck
 import VendorOrderAlerts from "@/components/vendor/VendorOrderAlerts";
+import VendorPendingOrderPrompt from "@/components/vendor/VendorPendingOrderPrompt";
 import { useEffect, useState } from "react";
 import { AlertTriangle, Menu, X, Bell, MessageCircle, BarChart3 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -327,6 +328,7 @@ const VendorDashboard = ({ user, onLogout }: VendorDashboardProps) => {
 
   return (
     <div className="flex h-screen bg-gray-50">
+      <VendorPendingOrderPrompt vendorId={user.id} onOpenOrders={() => setActiveSection('orders')} />
       {/* Desktop Sidebar */}
       <div className="hidden md:block">
         <VendorSidebar

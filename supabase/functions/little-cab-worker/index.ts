@@ -12,6 +12,9 @@ Deno.serve(async req=>{
    vehicle:Deno.env.get('LITTLE_CAB_VEHICLE_TYPE') || null,
    liveBookingsFrom:Deno.env.get('LITTLE_CAB_LIVE_BOOKINGS_FROM') || null,
    configured:['LITTLE_CAB_HOST','LITTLE_CAB_USERNAME','LITTLE_CAB_PASSWORD','LITTLE_CAB_CORPORATE_ID','LITTLE_CAB_WEBHOOK_SECRET'].every(key=>!!Deno.env.get(key)),
+   dhl:{environment:Deno.env.get('DHL_ENVIRONMENT') || 'test',bookingEnabled:Deno.env.get('DHL_BOOKING_ENABLED')==='true',
+    configured:['DHL_API_USERNAME','DHL_API_PASSWORD','DHL_ACCOUNT_NUMBER'].every(key=>!!Deno.env.get(key))},
+   paymentProviderLive:(Deno.env.get('PESAPAL_BASE_URL') || 'https://pay.pesapal.com/v3/api')==='https://pay.pesapal.com/v3/api',
  });
  if(payload.orderId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(payload.orderId)) return json({error:'Invalid order ID'},400);
  if(Deno.env.get('LITTLE_CAB_DISPATCH_ENABLED')!=='true') return json({ok:true,processed:0,disabled:true});

@@ -1,0 +1,72 @@
+[
+  {
+    "path": "supabase/functions/_shared/shipping/customs.ts",
+    "beforeHash": "83752fb7e2759ea742f66cc4fdbaa17bb111b9652230f021658c0fc5bfca9169",
+    "afterHash": "f29fa8fe9d792ee2aaf099bf0fd02ddeeb24b58a9cfe528a89ef57fdcf4e7e82"
+  },
+  {
+    "path": "supabase/functions/_shared/shipping/dhlApi.ts",
+    "beforeHash": "db093b6fb245cdc7f2f9b003fd35bdcc17d186e47b8e571f5398f76d0e5f8f67",
+    "afterHash": "dd873229c1e59bbd84e15404aae3fc1e695f0f0888120b6ecbbd3f35e6b4f97a"
+  },
+  {
+    "path": "supabase/functions/_shared/shipping/booking.ts",
+    "beforeHash": "1709889cfb141680e764b4341871131136d792bf76f33e8b6bb41724ac4c14c5",
+    "afterHash": "1709889cfb141680e764b4341871131136d792bf76f33e8b6bb41724ac4c14c5"
+  },
+  {
+    "path": "supabase/functions/dhl-label/index.ts",
+    "beforeHash": "52de5f5699b6d666f1de4daeaa0af1b3e69411962c27dc7aeb2aec2973c7bd72",
+    "afterHash": "52de5f5699b6d666f1de4daeaa0af1b3e69411962c27dc7aeb2aec2973c7bd72"
+  },
+  {
+    "path": "supabase/functions/dhl-quote/index.ts",
+    "beforeHash": "b19b6c132f597df9ec44c84e52aeee7a3c6bf193c30c07c6c3765902860646f7",
+    "afterHash": "b19b6c132f597df9ec44c84e52aeee7a3c6bf193c30c07c6c3765902860646f7"
+  },
+  {
+    "path": "supabase/functions/myplug-pay/checkoutValidation.ts",
+    "beforeHash": "5da7e6412ef6e3e2b8550b40607c910825dd3a47ad342f3070e92bb1b3d2a96e",
+    "afterHash": "5da7e6412ef6e3e2b8550b40607c910825dd3a47ad342f3070e92bb1b3d2a96e"
+  },
+  {
+    "path": "supabase/functions/little-cab-worker/index.ts",
+    "beforeHash": "54fbcacd3ecc95a950694b0a2ab53842e6b7ce94db717be86467000107f5f560",
+    "afterHash": "54fbcacd3ecc95a950694b0a2ab53842e6b7ce94db717be86467000107f5f560"
+  },
+  {
+    "path": "supabase/functions/dhl-customs/index.ts",
+    "beforeHash": "a31e713ed7885c441d66a2e986472c5e281095370f61405ef5f51f5c19451ca3",
+    "afterHash": "a31e713ed7885c441d66a2e986472c5e281095370f61405ef5f51f5c19451ca3"
+  },
+  {
+    "path": "supabase/migrations/20261023213000_product_shipping_measurements.sql",
+    "beforeHash": "9d0b289d1c7d8afc5d415426238ce7a9c38477a4aea2ddea015f9d867852a339",
+    "afterHash": "9d0b289d1c7d8afc5d415426238ce7a9c38477a4aea2ddea015f9d867852a339"
+  },
+  {
+    "path": "supabase/migrations/20261024001000_admin_international_customs.sql",
+    "beforeHash": "2ec1cc6211c270bf4c0e0ff29bf0db61b4a65926f9d102cf5ee1f10d5156cc6b",
+    "afterHash": "2ec1cc6211c270bf4c0e0ff29bf0db61b4a65926f9d102cf5ee1f10d5156cc6b"
+  },
+  {
+    "path": "src/components/EnhancedCheckoutModal.tsx",
+    "beforeHash": "70f9fa60edf825db1b99a113d48c86609ffac586ecc8525a73fd876e03678294",
+    "afterHash": "70f9fa60edf825db1b99a113d48c86609ffac586ecc8525a73fd876e03678294"
+  },
+  {
+    "path": "src/components/vendor/VendorRiderStatus.tsx",
+    "beforeHash": "6bb11fc0f8f431085ed8e97fc1f37831e19cb7aea6464db25f6975e8c3dc76be",
+    "afterHash": "6bb11fc0f8f431085ed8e97fc1f37831e19cb7aea6464db25f6975e8c3dc76be"
+  },
+  {
+    "path": "src/components/VendorProductManagement.tsx",
+    "beforeHash": "36ee07dd3c592075181e01ea6c53d84c3a99e8aad139eff110ecd4f71ccf9f29",
+    "afterHash": "36ee07dd3c592075181e01ea6c53d84c3a99e8aad139eff110ecd4f71ccf9f29"
+  },
+  {
+    "path": "supabase/config.toml",
+    "beforeHash": "77f85fe28ca76fe189ff0fcbb8ddd6e477a1a4f5ccb8fd581b79e9628da57629",
+    "afterHash": "77f85fe28ca76fe189ff0fcbb8ddd6e477a1a4f5ccb8fd581b79e9628da57629"
+  }
+]

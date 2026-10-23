@@ -1,0 +1,17 @@
+{
+  "mode": "apply",
+  "hash": "9d0b289d1c7d8afc5d415426238ce7a9c38477a4aea2ddea015f9d867852a339",
+  "count": 88,
+  "checks": {
+    "unchangedCatalogue": true,
+    "unchangedPickups": true,
+    "allMeasurementsSaved": true,
+    "missingRejected": true,
+    "zeroRejected": true,
+    "negativeRejected": true,
+    "nanRejected": true,
+    "infiniteRejected": true,
+    "noDefaults": true
+  },
+  "committed": true
+}

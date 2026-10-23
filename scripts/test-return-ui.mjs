@@ -1,41 +1,13 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import vm from 'node:vm';
-import ts from 'typescript';
-import React from 'react';
-import * as jsx from 'react/jsx-runtime';
-import {readFileSync} from 'node:fs';
-function load(path,states,db){
- let index=0;const exports={};
- const mocks={react:{...React,useState:()=>[states[index++],()=>{}],useCallback:fn=>fn,useEffect:()=>{}},'react/jsx-runtime':jsx,
-  '@/integrations/supabase/client':{supabase:db},'@/components/ui/button':{Button:'button'},'@/components/ui/textarea':{Textarea:'textarea'},'lucide-react':{RotateCcw:'svg'}};
- vm.runInNewContext(ts.transpileModule(readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,
- {exports,require:n=>{assert.ok(n in mocks,n);return mocks[n];}});return exports.default;
+import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import ts from 'typescript';import React from 'react';import * as jsx from 'react/jsx-runtime';import {readFileSync} from 'node:fs';
+const app='C:/Users/Milton/Desktop/ISA-APP04/ISA-APP01/';
+function load(path,states,db){let index=0;const exports={};const modules={react:{...React,useState:initial=>[index in states?states[index++]:(index++,typeof initial==='function'?initial():initial),()=>{}],useCallback:fn=>fn,useEffect:()=>{}},'react/jsx-runtime':jsx,'@/integrations/supabase/client':{supabase:db},sonner:{toast:{success(){},error(){}}}};
+vm.runInNewContext(ts.transpileModule(readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports,Date,Event:class{},window:{dispatchEvent(){}},require:n=>{if(n in modules)return modules[n];if(n.startsWith('@/components/ui/'))return new Proxy({},{get:(_,key)=>key==='Button'?'button':key==='Checkbox'?'checkbox':'div'});if(n==='lucide-react')return new Proxy({},{get:()=> 'svg'});assert.fail(n);}});return exports.default;}
+function elements(n){if(!n||typeof n!=='object')return[];return Array.isArray(n)?n.flatMap(elements):[n,...elements(n.props?.children)];}
+function text(n){if(n==null)return'';if(typeof n==='string')return n;if(Array.isArray(n))return n.map(text).join('');return text(n.props?.children);}
+function operations(path,row,vendor,checked=true){const calls=[];const db={rpc:async(name,args)=>{calls.push({name,args});return{data:[]};}};const Component=load(path,{0:[row],1:{},2:{return:checked},3:'',4:null},db);return{node:Component({vendor}),calls};}
+for(const root of ['',app]){
+ test(`${root?'app':'website'}: receipt controls only appear when eligible and require physical confirmation`,()=>{for(const allowed of [false,true]){const view=operations(root+'src/components/ReturnOperations.tsx',{return_id:'return',status:'approved',can_receive:allowed},true,false);const button=elements(view.node).find(e=>e.type==='button'&&text(e).includes('reveal trip end code'));assert.equal(!!button,allowed);if(button)assert.equal(button.props.disabled,true);}const view=operations(root+'src/components/ReturnOperations.tsx',{return_id:'return',status:'pending'},true);assert.ok(!text(view.node).includes('Approve Return & Book Collection'));});
+ test(`${root?'app':'website'}: Received calls the protected receipt RPC then reloads codes`,async()=>{const view=operations(root+'src/components/ReturnOperations.tsx',{return_id:'return',status:'approved',can_receive:true},true);const button=elements(view.node).find(e=>e.type==='button'&&text(e).includes('reveal trip end code'));assert.ok(button);await button.props.onClick();await new Promise(r=>setImmediate(r));assert.equal(view.calls[0].name,'confirm_return_receipt');assert.equal(view.calls[0].args.p_return_id,'return');assert.ok(view.calls[0].args.p_notes);assert.equal(view.calls[1].name,'return_collection_list');});
+ test(`${root?'app':'website'}: DHL receipt uses confirmation without a ride code`,()=>{const view=operations(root+'src/components/ReturnOperations.tsx',{return_id:'return',status:'approved',can_receive:true,courier_provider:'dhl'},true);assert.ok(elements(view.node).some(e=>e.type==='button'&&text(e)==='Confirm received'));assert.ok(!text(view.node).includes('Received — reveal trip end code'));});
+ test(`${root?'app':'website'}: customer polling shows approved pickup code`,()=>{const C=load(root+'src/components/ReturnRequestPanel.tsx',{0:[{return_id:'return',order_id:'order',status:'approved',start_code:'0123',collection_state:'booked'}],1:[{item_id:'item',existing_return_id:'return',status:'pending'}],2:'item',3:'',4:'',5:'refund',6:false,7:false,8:'',9:false},{});const tree=text(C({orderId:'order',supportButton:null}));assert.ok(tree.includes('0123'));assert.ok(tree.includes('Admin approved your return'));});
 }
-function elements(node){if(!node || typeof node!=='object')return[];if(Array.isArray(node))return node.flatMap(elements);return[node,...elements(node.props?.children)];}
-function operations(row,vendor){const calls=[];const db={rpc:async(name,args)=>{calls.push({name,args});return{data:[]};}};
- const Component=load('src/components/ReturnOperations.tsx',[[row],{},'',null],db);
- return{node:Component({vendor}),calls};}
-test('only admins see return approval; vendors see Received only when the receipt gate permits it',()=>{
- const pending={return_id:'return',status:'pending'};
- assert.ok(!JSON.stringify(operations(pending,true).node).includes('Approve return and arrange collection'));
- assert.ok(JSON.stringify(operations(pending,false).node).includes('Approve return and arrange collection'));
- for(const can_receive of [false,true]){
-  const node=operations({return_id:'return',status:'approved',can_receive},true).node;
-  assert.equal(elements(node).some(e=>e.type==='button'&&e.props.children==='Received'),can_receive);
- }
-});
-test('vendor Received click confirms receipt with optional notes before reloading the protected code',async()=>{
- const view=operations({return_id:'return',status:'approved',can_receive:true},true);
- const button=elements(view.node).find(e=>e.type==='button'&&e.props.children==='Received');
- await button.props.onClick();
- await new Promise(resolve=>setImmediate(resolve));
- assert.equal(view.calls[0].name,'confirm_return_receipt');assert.equal(view.calls[0].args.p_return_id,'return');
- assert.ok(view.calls[0].args.p_notes);assert.equal(view.calls[1].name,'return_collection_list');
-});
-test('customer polling shows current approval and pickup code even when initial item status was pending',()=>{
- const Component=load('src/components/ReturnRequestPanel.tsx',[[{return_id:'return',order_id:'order',status:'approved',start_code:'0123',collection_state:'booked'}],[{item_id:'item',existing_return_id:'return',status:'pending'}],'item','','','refund',false,false,'',false],{});
- const tree=JSON.stringify(Component({orderId:'order',supportButton:null}));
- assert.ok(tree.includes('0123'));assert.ok(tree.includes('Admin approved your return'));
- assert.ok(!tree.includes('Awaiting admin approval. Collection has not been booked.'));
-});

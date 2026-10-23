@@ -1,0 +1,32 @@
+{
+  "checkedAt": "2026-10-23T18:34:19.991Z",
+  "runtime": {
+    "dispatchEnabled": true,
+    "liveConfirmed": true,
+    "vehicle": "PARCELS",
+    "liveBookingsFrom": "2026-10-15T13:23:26.376Z",
+    "configured": true,
+    "dhl": {
+      "environment": "production",
+      "bookingEnabled": true,
+      "configured": true
+    },
+    "paymentProviderLive": true
+  },
+  "readiness": {
+    "total_active_products": "83",
+    "measured_products": "83",
+    "ready_products": "81"
+  },
+  "settings": [
+    {
+      "key": "dhl_booking_enabled",
+      "value": "true"
+    },
+    {
+      "key": "vendor_order_acceptance_paused",
+      "value": "false"
+    }
+  ],
+  "physicalShipmentRequested": false
+}

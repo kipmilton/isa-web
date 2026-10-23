@@ -127,5 +127,14 @@ verify_jwt = false
 [functions.dhl-label]
 verify_jwt = false
 
+[functions.dhl-customs]
+verify_jwt = false
+
+[functions.return-email-worker]
+verify_jwt = false
+
+[functions.return-notifications]
+verify_jwt = false
+
 [functions.capture-ip-location]
 verify_jwt = false
