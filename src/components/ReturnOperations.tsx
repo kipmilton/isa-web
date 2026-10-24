@@ -29,6 +29,25 @@ export default function ReturnOperations({ vendor = false }: { vendor?: boolean 
   const [vendorChecked, setVendorChecked] = useState<Record<string, boolean>>({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
+  const [syncingId, setSyncingId] = useState<string | null>(null);
+
+  const handleSyncLiveCode = async (returnId: string) => {
+    setSyncingId(returnId);
+    try {
+      const { data, error: syncErr } = await (supabase as any).rpc('sync_return_collection', {
+        p_return_id: returnId
+      });
+      if (syncErr) throw syncErr;
+      await load();
+      toast.success('Live courier code verified & updated from rider trip');
+    } catch (err: any) {
+      console.warn('Sync notice:', err);
+      await load();
+      toast.info('Fetched latest updates');
+    } finally {
+      setSyncingId(null);
+    }
+  };
 
   // Admin Manual Return Form State
   const [orderQuery, setOrderQuery] = useState('');
@@ -326,7 +345,7 @@ export default function ReturnOperations({ vendor = false }: { vendor?: boolean 
             </h3>
             <p className="text-xs text-muted-foreground">
               {vendor 
-                ? 'When a customer return arrives, inspect the item, check the box, and confirm receipt. LittleCab reveals the trip end code; DHL uses tracking and receipt confirmation.' 
+                ? 'When a customer return arrives, inspect the returned parcel carefully. For rider returns, provide the 4-digit Trip End Code to the rider to complete delivery; DHL returns are tracked automatically.' 
                 : 'Admin approval schedules collection from the customer to the vendor. Refunds credit the customer wallet and deduct the vendor balance upon receipt.'}
             </p>
           </div>
@@ -387,7 +406,9 @@ export default function ReturnOperations({ vendor = false }: { vendor?: boolean 
                       {r.parcel_status ? ` · ${r.parcel_status.replace(/_/g, ' ')}` : ''}
                     </span>
                     {r.courier_provider && (
-                      <span className="text-[10px] uppercase font-bold text-muted-foreground">{r.courier_provider}</span>
+                      <span className="text-[10px] font-bold text-muted-foreground">
+                        {r.courier_provider === 'little_cab' ? 'Rider' : r.courier_provider === 'dhl' ? 'DHL Express' : r.courier_provider}
+                      </span>
                     )}
                   </div>
 
@@ -423,52 +444,71 @@ export default function ReturnOperations({ vendor = false }: { vendor?: boolean 
 
                   {/* Customer View: Start Code */}
                   {r.start_code && (
-                    <div className="rounded-lg bg-orange-100 p-2 text-orange-900 font-semibold text-center dark:bg-orange-950 dark:text-orange-200">
-                      Rider Pickup Code: <span className="font-mono text-base font-bold tracking-widest">{r.start_code}</span>
-                      <p className="text-[10px] font-normal">Give this code to the rider picking up your return.</p>
+                    <div className="space-y-2">
+                      <div className="rounded-lg bg-orange-100 p-3 text-orange-900 font-semibold text-center dark:bg-orange-950 dark:text-orange-200">
+                        Rider Pickup Code: <span className="font-mono text-base font-bold tracking-widest">{r.start_code}</span>
+                        <p className="text-xs font-normal mt-0.5">Give this code to the rider picking up your return.</p>
+                      </div>
+                      <div className="rounded-xl border border-blue-200/70 bg-blue-50/80 p-3 text-xs text-blue-950 leading-relaxed space-y-1 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-200">
+                        <p className="font-semibold text-blue-900 dark:text-blue-100">Rider pickup guidance:</p>
+                        <p>• The rider's app only displays the return drop-off destination after they enter this code and start the trip.</p>
+                        <p>• If the rider asks where to deliver before starting, inform them that the destination appears immediately on their screen once the trip begins. If uncomfortable, the rider can cancel to assign another rider.</p>
+                      </div>
                     </div>
                   )}
 
-                  {/* Vendor View: End Code after confirmation */}
-                  {r.end_code && (
-                    <div className="rounded-lg bg-green-100 p-2.5 text-green-950 font-semibold text-center border border-green-200 dark:bg-green-950/60 dark:text-green-200 dark:border-green-800">
-                      Trip End Code:{' '}
-                      <span className="font-mono text-lg font-bold tracking-widest text-green-700 dark:text-green-300">
-                        {r.end_code}
-                      </span>
-                      <p className="text-[11px] font-normal mt-0.5">
-                        Give this 4-digit code to the rider to complete the handover delivery.
-                      </p>
-                    </div>
-                  )}
+                  
                 </div>
 
-                {/* Actions: Admin Approval or Vendor Receipt */}
-                {((!vendor && r.status === 'pending') || (vendor && ['approved', 'completed'].includes(r.status) && !r.received_at && r.can_receive)) && (
-                  <div className="space-y-2.5 border-t pt-3">
-                    {vendor ? (
-                      <div className="space-y-2">
-                        <div className="flex items-start space-x-2 rounded-xl bg-orange-50/70 p-3 border border-orange-200 dark:bg-orange-950/30 dark:border-orange-900">
-                          <Checkbox
-                            id={`check-${r.return_id}`}
-                            checked={!!vendorChecked[r.return_id]}
-                            onCheckedChange={(checked) => setVendorChecked({ ...vendorChecked, [r.return_id]: !!checked })}
-                            className="mt-0.5"
-                          />
-                          <label htmlFor={`check-${r.return_id}`} className="text-xs font-semibold cursor-pointer">
-                            I have physically received and checked this returned parcel.
-                          </label>
+                                {/* Actions & Status: Vendor Trip End Code Instructions or Admin Approval */}
+                {vendor ? (
+                  <div className="space-y-2 border-t pt-3">
+                    {r.end_code ? (
+                      <div className="rounded-xl border border-green-200 bg-green-50/90 p-4 space-y-2.5 text-center dark:border-green-900 dark:bg-green-950/40">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-1.5 text-green-800 dark:text-green-300">
+                            <Key className="h-4 w-4 text-green-600" />
+                            <span className="text-xs font-bold uppercase tracking-wider">Courier Trip End Code</span>
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={syncingId === r.return_id}
+                            onClick={() => void handleSyncLiveCode(r.return_id)}
+                            className="h-7 px-2 text-[11px] font-bold text-green-700 hover:text-green-800 hover:bg-green-100 dark:text-green-300 dark:hover:bg-green-900"
+                            title="Fetch latest code from rider trip"
+                          >
+                            <RefreshCw className={`h-3 w-3 mr-1 ${syncingId === r.return_id ? 'animate-spin' : ''}`} />
+                            {syncingId === r.return_id ? 'Checking...' : 'Fetch latest code'}
+                          </Button>
                         </div>
-                        <Button
-                          disabled={busy !== null || !vendorChecked[r.return_id]}
-                          onClick={() => void act(r, true)}
-                          className="w-full bg-green-600 hover:bg-green-700 text-white font-bold text-xs py-2.5"
-                        >
-                          {busy === r.return_id ? <RefreshCw className="h-4 w-4 animate-spin mr-2" /> : <Key className="h-4 w-4 mr-2" />}
-                          {r.courier_provider === 'dhl' ? 'Confirm received' : 'Received � reveal trip end code'}
-                        </Button>
+                        <div className="font-mono text-2xl font-black tracking-widest text-green-700 dark:text-green-300 py-1.5 px-5 bg-white dark:bg-zinc-900 rounded-lg inline-block border border-green-300 dark:border-green-800 shadow-sm">
+                          {r.end_code}
+                        </div>
+                        <p className="text-xs text-green-800 dark:text-green-300 max-w-md mx-auto">
+                          When the rider arrives with your parcel, inspect the returned item carefully. Once satisfied, give this 4-digit code to the rider. The ride and return delivery will complete automatically once the rider enters it.
+                        </p>
+                      </div>
+                    ) : r.courier_provider === 'dhl' ? (
+                      <div className="rounded-xl border border-blue-200 bg-blue-50/80 p-3 text-xs text-blue-800 dark:border-blue-900 dark:bg-blue-950/40 flex items-center gap-2">
+                        <Truck className="h-4 w-4 text-blue-600 shrink-0" />
+                        <span>DHL Express return parcel. Delivery and receipt are tracked automatically via waybill {r.tracking_reference || ''}.</span>
+                      </div>
+                    ) : r.status === 'completed' || r.received_at ? (
+                      <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 flex items-center gap-2">
+                        <CheckCircle2 className="h-4 w-4 text-green-600 shrink-0" />
+                        <span>Return delivered and completed successfully.</span>
                       </div>
                     ) : (
+                      <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 flex items-center gap-2">
+                        <Clock className="h-4 w-4 text-amber-600 shrink-0" />
+                        <span>Trip end code will appear here as soon as the collection rider is dispatched.</span>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  r.status === 'pending' && (
+                    <div className="space-y-2.5 border-t pt-3">
                       <div className="space-y-2">
                         <Textarea
                           aria-label={'Notes for return ' + r.return_id}
@@ -487,8 +527,8 @@ export default function ReturnOperations({ vendor = false }: { vendor?: boolean 
                           Approve Return & Dispatch Collection
                         </Button>
                       </div>
-                    )}
-                  </div>
+                    </div>
+                  )
                 )}
               </article>
             ))}

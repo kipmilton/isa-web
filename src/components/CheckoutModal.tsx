@@ -792,10 +792,7 @@ function LocationStep({
                   <h4 className="font-bold text-slate-900 dark:text-white text-base">Nairobi & Environs</h4>
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Nairobi, Kiambu, Rongai, Kitengela, Syokimau, Thika, Ruiru, Ruaka, Ngong
-                </p>
-                <p className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 mt-0.5">
-                  Deliveries within 24hrs
+                  Nairobi, Kiambu, Rongai & borders
                 </p>
               </div>
             </div>
@@ -819,10 +816,7 @@ function LocationStep({
                   <h4 className="font-bold text-slate-900 dark:text-white text-base">Rest of Kenya</h4>
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Nakuru, Mombasa, Kisumu, Eldoret, Nanyuki, Naivasha, Malindi & other counties
-                </p>
-                <p className="text-[11px] font-medium text-amber-700 dark:text-amber-400 mt-0.5">
-                  Inter-county door-to-door parcel delivery
+                  All 47 counties outside Nairobi
                 </p>
               </div>
             </div>
@@ -846,10 +840,7 @@ function LocationStep({
                   <h4 className="font-bold text-slate-900 dark:text-white text-base">International</h4>
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Deliveries abroad: USA, United Kingdom, Canada, UAE, Europe & more
-                </p>
-                <p className="text-[11px] font-medium text-blue-600 dark:text-blue-400 mt-0.5">
-                  DHL international delivery
+                  Deliveries abroad worldwide
                 </p>
               </div>
             </div>
@@ -874,7 +865,7 @@ function LocationStep({
         <div>
           <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">Nairobi & Environs</h3>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            Pinpoint GPS or search destination for instant delivery rates.
+            Pinpoint GPS or search delivery destination.
           </p>
         </div>
         <button
@@ -1022,7 +1013,7 @@ function ConfirmStep({
         <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
           Review your destination and delivery estimate before continuing.
         </p>
-        {selected.destination?.countryCode && selected.destination.countryCode !== 'KE' && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">You pay destination import duties and taxes separately. After the vendor accepts your order, MyPlug will complete customs review before booking DHL collection. We may contact you for a tax ID or other required information.</p>}
+        
       </div>
 
       <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 p-5 space-y-4">

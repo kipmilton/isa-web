@@ -8,6 +8,7 @@ export interface Promotion {
   button_text?: string;
   images: string[];
   product_ids?: string[];
+  category?: string;
   vendor_id?: string | null;
   is_active: boolean;
   sort_order: number;
@@ -22,6 +23,7 @@ export interface CreatePromotionData {
   button_text?: string;
   images: string[];
   product_ids?: string[];
+  category?: string;
   vendor_id?: string | null;
   is_active?: boolean;
   sort_order?: number;
@@ -34,6 +36,7 @@ export const DEFAULT_PROMOTIONS: Promotion[] = [
     title: "20% off swimwear this week only",
     description: "Upgrade your wardrobe with premium swimwear sets, beach shorts, and accessories for the season.",
     button_text: "Shop now",
+    category: "Swimwear",
     images: [
       "https://images.unsplash.com/photo-1576995853123-5a10305d93c0?auto=format&fit=crop&w=600&q=80",
       "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=80",
@@ -49,6 +52,7 @@ export const DEFAULT_PROMOTIONS: Promotion[] = [
     title: "Trending Electronics & Gadgets",
     description: "Save up to 30% on wireless earbuds, smartwatches, and premium audio essentials.",
     button_text: "Explore Deals",
+    category: "Electronics",
     images: [
       "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=600&q=80",
       "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80",

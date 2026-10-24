@@ -125,7 +125,7 @@ export class DeliveryCostService {
     const totalCost = baseCost;
 
     const deliveryTimeHours = config.fast_delivery_hours;
-    const deliveryTimeMessage = `LittleCab Motorcycle Courier (${config.fast_delivery_hours}h delivery)`;
+    const deliveryTimeMessage = `Rider Delivery (${config.fast_delivery_hours}h delivery)`;
 
     return {
       baseCost,

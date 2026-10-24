@@ -40,9 +40,9 @@ function formatDhlErrorMessage(rawError: any): string {
 
 export function DeliveryZoneChoices({onSelect}:{onSelect:(zone:DeliveryZone)=>void}) {
  return <div className="space-y-3"><h3 className="text-2xl font-bold">Where should we deliver?</h3>{([
-  ['nairobi','Nairobi & environs','Direct rider delivery'],
-  ['rest_of_kenya','Rest of Kenya','DHL delivery'],
-  ['international','International','DHL delivery'],
+  ['nairobi','Nairobi & environs','Nairobi, Kiambu, Rongai & borders'],
+  ['rest_of_kenya','Rest of Kenya','All 47 counties outside Nairobi'],
+  ['international','International','Deliveries abroad worldwide'],
  ] as const).map(([zone,title,description])=><button key={zone} type="button" onClick={()=>onSelect(zone)} className="flex w-full items-center gap-3 rounded-2xl border p-4 text-left transition hover:border-orange-500"><span className="rounded-full bg-orange-50 p-3 text-orange-600">{zone==='international'?<Plane className="h-5 w-5"/>:<Package className="h-5 w-5"/>}</span><span><span className="block font-semibold">{title}</span><span className="text-xs text-muted-foreground">{description}</span></span></button>)}</div>;
 }
 

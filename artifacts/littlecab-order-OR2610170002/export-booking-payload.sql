@@ -1,7 +1,3 @@
--- Run in the Supabase SQL Editor for project cwaeldxeuqxzcohnflun.
--- Read-only: retrieves the saved booking body, not a reconstructed example.
--- Share request_payload with Little Cab, together with the trip ID.
--- Authentication and callback headers are deliberately not selected.
 SELECT
   o.order_number,
   d.little_cab_trip_id AS trip_id,

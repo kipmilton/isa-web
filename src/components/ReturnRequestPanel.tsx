@@ -82,7 +82,12 @@ export default function ReturnRequestPanel({ orderId, onSuccess, supportButton }
         {selected.status === 'approved' && <p>Admin approved your return. Collection: {collection?.collection_state || 'being arranged'}. {collection?.courier_provider === 'dhl' ? 'Use your DHL return waybill for collection.' : 'Give the pickup code to the rider when handing over your item.'} Refunds are credited after the vendor confirms receipt.</p>}
         {collection?.tracking_reference && <p>DHL return tracking: <a className="underline" href={'https://www.dhl.com/global-en/home/tracking.html?tracking-id='+encodeURIComponent(collection.tracking_reference)} target="_blank" rel="noopener noreferrer">{collection.tracking_reference}</a></p>}
         {collection?.tracking_reference && <Button variant="outline" disabled={busy} onClick={() => void downloadLabel()}>Download DHL return label</Button>}
-        {collection?.start_code && ['approved','completed'].includes(selected.status || '') && !collection?.received_at && <p>Return pickup code: <strong>{collection.start_code}</strong></p>}
+        {collection?.start_code && ['approved','completed'].includes(selected.status || '') && !collection?.received_at && (
+          <div className="space-y-1.5">
+            <p>Return pickup code: <strong className="font-mono text-base tracking-wider">{collection.start_code}</strong></p>
+            <p className="text-xs text-muted-foreground">Give this code to the rider. The drop-off location only displays on the rider's screen after starting the trip with this code.</p>
+          </div>
+        )}
         {collection?.last_error && <p>Collection needs support assistance. Please contact support for the next steps.</p>}
         {selected.status === 'completed' && <p>Return completed. {collection?.collection_state === 'not_required' ? 'No courier collection was requested.' : !collection?.received_at ? `Physical collection: ${collection?.collection_state || 'being arranged'}.` : 'Vendor receipt confirmed.'} {collection?.refund_amount ? `KSh ${Number(collection.refund_amount).toLocaleString()} credited to your wallet.` : ''}</p>}
         {selected.status === 'rejected' && <p>This item does not qualify for a return under this decision. Kindly contact support if you need help.</p>}

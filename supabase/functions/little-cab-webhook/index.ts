@@ -1,6 +1,7 @@
 import { recoverCallback } from '../_shared/littleCab/recovery.ts';
 import { adminDb,callLittleCab } from '../_shared/littleCab/client.ts';
 import { check,applyStatus } from '../_shared/littleCab/automation.ts';
+import { providerStatus } from '../_shared/littleCab/contracts.ts';
 import { json,requireSecret } from '../_shared/littleCab/http.ts';
 Deno.serve(async req=>{
  if(req.method!=='POST') return json({error:'Method not allowed'},405);
@@ -24,6 +25,37 @@ Deno.serve(async req=>{
      // Compact callbacks omit codes. Read the existing trip immediately after recovery.
      if(attemptId && !payload.metrics?.otp) {
        try {await applyStatus(delivery,await callLittleCab({method:'GET',path:'/service/ride/'+encodeURIComponent(payload.tripId)+'/status'}),'sync');} catch { /* The scheduled sync retries this read. */ }
+     }
+   } else {
+     const returnCollection = check(await adminDb.from('return_collections').select('*').eq('trip_id',payload.tripId).maybeSingle());
+     if(returnCollection) {
+       const otp=payload.metrics?.otp;
+       const codes:any={};
+       if(/^[0-9]{4}$/.test(String(otp?.startTrip ?? ''))) codes.start_code=String(otp.startTrip);
+       if(/^[0-9]{4}$/.test(String(otp?.endTrip ?? ''))) codes.end_code=String(otp.endTrip);
+       if(Object.keys(codes).length) {
+         check(await adminDb.from('return_collections').update(codes).eq('return_id',returnCollection.return_id));
+       }
+       const status=providerStatus(payload);
+       if(status) {
+         check(await adminDb.rpc('apply_return_collection_status',{p_return_id:returnCollection.return_id,p_status:status}));
+       }
+       if(!payload.metrics?.otp) {
+         try {
+           const snapshot=await callLittleCab({method:'GET',path:'/service/ride/'+encodeURIComponent(payload.tripId)+'/status'});
+           const snapOtp=snapshot?.metrics?.otp;
+           const snapCodes:any={};
+           if(/^[0-9]{4}$/.test(String(snapOtp?.startTrip ?? ''))) snapCodes.start_code=String(snapOtp.startTrip);
+           if(/^[0-9]{4}$/.test(String(snapOtp?.endTrip ?? ''))) snapCodes.end_code=String(snapOtp.endTrip);
+           if(Object.keys(snapCodes).length) {
+             check(await adminDb.from('return_collections').update(snapCodes).eq('return_id',returnCollection.return_id));
+           }
+           const snapStatus=providerStatus(snapshot);
+           if(snapStatus) {
+             check(await adminDb.rpc('apply_return_collection_status',{p_return_id:returnCollection.return_id,p_status:snapStatus}));
+           }
+         } catch { /* Periodic polling will catch it */ }
+       }
      }
    }
    return json({ok:true});
