@@ -1,3 +1,4 @@
+import { detectMainCategory } from "@/utils/categoryDetection";
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -124,6 +125,7 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
   const [rejectProductId, setRejectProductId] = useState<string | null>(null);
   const [processing, setProcessing] = useState(false);
   const [migrationReports, setMigrationReports] = useState<Record<string, {
+    productName?: string;
     status: 'idle' | 'success' | 'partial' | 'failed';
     completed: number;
     failed: number;
@@ -142,6 +144,9 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
       // Extract existing attributes or specifications
       const specs = viewProduct.specifications || {};
       const specAttrs = specs.attributes || specs;
+      const detected = detectMainCategory(viewProduct.main_category || viewProduct.category, viewProduct.name);
+      const initialMainCat = detected.main_category || viewProduct.main_category || viewProduct.category || "";
+      const initialSubCat = viewProduct.subcategory || detected.subcategory || "";
 
       setEditForm({
         name: viewProduct.name || "",
@@ -152,8 +157,8 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
         brand: viewProduct.brand || "",
         brand_level: viewProduct.brand_level || "entry",
         sku: viewProduct.sku || "",
-        main_category: viewProduct.main_category || viewProduct.category || "",
-        subcategory: viewProduct.subcategory || "",
+        main_category: initialMainCat,
+        subcategory: initialSubCat,
         sub_subcategory: viewProduct.sub_subcategory || "",
         sizes: specAttrs?.Size || specAttrs?.size || "",
         colors: specAttrs?.Color || specAttrs?.color || "",
@@ -238,39 +243,69 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
 
   const approveProduct = async (id: string) => {
     setProcessing(true);
-    const { error } = await supabase.from('products').update({ status: 'approved', is_active: true }).eq('id', id);
-    if (error) {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
-      setProcessing(false);
-      return;
+    const product = products.find(p => p.id === id);
+    const productName = product?.name || 'Product';
+
+    // Auto-detect & normalize category if needed
+    const detected = product ? detectMainCategory(product.main_category || product.category, product.name) : null;
+    const updatePayload: Record<string, any> = {
+      status: 'approved',
+      is_active: true,
+      updated_at: new Date().toISOString()
+    };
+    if (detected && detected.main_category) {
+      updatePayload.main_category = detected.main_category;
+      updatePayload.category = detected.main_category;
+      if (detected.subcategory && (!product.subcategory || product.subcategory === '')) {
+        updatePayload.subcategory = detected.subcategory;
+      }
     }
 
-    const product = products.find(p => p.id === id);
+    let { data: updated, error } = await supabase.from('products').update(updatePayload).eq('id', id).select();
+    if (error || !updated || updated.length === 0) {
+      // Fallback to RPC
+      const { data: rpcData, error: rpcErr } = await (supabase as any).rpc('admin_approve_product', {
+        p_product_id: id,
+        p_category: updatePayload.category || null,
+        p_main_category: updatePayload.main_category || null,
+        p_subcategory: updatePayload.subcategory || null
+      });
+      if (rpcErr && (!updated || updated.length === 0)) {
+        toast({
+          title: "Approval Failed",
+          description: error?.message || rpcErr?.message || "Database permission denied. Please run the SQL migration in Supabase.",
+          variant: "destructive"
+        });
+        setProcessing(false);
+        return;
+      }
+    }
+
     if (product?.vendor_id) {
       await supabase.from('notifications').insert({
         product_id: id,
         vendor_id: product.vendor_id,
         type: 'product_approved',
-        message: `Your product "${product.name}" has been approved and is now live!`
+        message: `Your product "${productName}" has been approved and is now live!`
       });
     }
 
     const migrationResult = await ImageMigrationService.migrateProductImages(id);
+    const isClean = migrationResult.failed === 0;
     const report = {
-      status: migrationResult.status === 'completed' && migrationResult.failed === 0
-        ? 'success'
-        : migrationResult.completed > 0
-          ? 'partial'
-          : 'failed',
+      productName,
+      status: (isClean ? 'success' : migrationResult.completed > 0 ? 'partial' : 'failed') as 'success' | 'partial' | 'failed',
       completed: migrationResult.completed,
       failed: migrationResult.failed,
       errors: migrationResult.errors.map((item) => `${item.url}: ${item.error}`)
     };
 
-    setMigrationReports(prev => ({ ...prev, [id]: report }));
+    if (report.failed > 0) {
+      setMigrationReports(prev => ({ ...prev, [id]: report }));
+    }
 
     if (report.status === 'success') {
-      toast({ title: 'Product Approved', description: 'Product is now live and images were verified.' });
+      toast({ title: 'Product Approved', description: `"${productName}" is now live!` });
     } else if (report.status === 'partial') {
       toast({
         title: 'Product Approved',
@@ -278,8 +313,8 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
       });
     } else {
       toast({
-        title: 'Product Approved',
-        description: 'The product is live with its original image links. Image copying failed; use Retry Migration.',
+        title: 'Product Approved with Warning',
+        description: 'The product is live with its original image links. Some remote images could not be copied.',
         variant: 'destructive'
       });
     }
@@ -536,19 +571,23 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
       }
 
       // 1. Update products table
-      const { data: updatedProductData, error: pErr } = await supabase
+      let { data: updatedProductData, error: pErr } = await supabase
         .from('products')
         .update(updatePayload)
         .eq('id', productId)
         .select();
 
-      if (pErr) {
-        console.error("Products update error:", pErr);
-        throw new Error(pErr.message || "Failed to update product details");
-      }
-
-      if (!updatedProductData || updatedProductData.length === 0) {
-        console.warn("Products update returned 0 rows. Please ensure admin permissions/RLS are configured in Supabase.");
+      if (pErr || !updatedProductData || updatedProductData.length === 0) {
+        // Fallback to RPC
+        const { data: rpcData, error: rpcErr } = await (supabase as any).rpc('admin_update_product', {
+          p_product_id: productId,
+          p_updates: updatePayload,
+          p_auto_approve: autoApprove
+        });
+        if (rpcErr && (pErr || !updatedProductData || updatedProductData.length === 0)) {
+          console.error("Products update error:", pErr || rpcErr);
+          throw new Error(pErr?.message || rpcErr?.message || "Failed to update product details due to database RLS policy.");
+        }
       }
 
       // 2. Update product_images table (sync secondary table)
@@ -670,13 +709,13 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
           ) : (
             <div className="space-y-4">
               {products.length === 0 && <div className="text-center p-8 text-muted-foreground">No pending products to review</div>}
-              {Object.keys(migrationReports).length > 0 && (
-                <Card className="p-3 bg-muted/40 border-dashed">
-                  <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">Image Migration Status</div>
+              {Object.entries(migrationReports).filter(([_, r]) => r.failed > 0).length > 0 && (
+                <Card className="p-3 bg-amber-500/10 border-amber-300 border-dashed">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400 mb-2">Image Migration Issues</div>
                   <div className="space-y-2">
-                    {Object.entries(migrationReports).map(([prodId, report]) => (
+                    {Object.entries(migrationReports).filter(([_, r]) => r.failed > 0).map(([prodId, report]) => (
                       <div key={prodId} className="text-xs flex items-center justify-between border-b pb-1 last:border-b-0">
-                        <div className="truncate max-w-[200px]">{products.find(p => p.id === prodId)?.name || prodId}</div>
+                        <div className="truncate max-w-[200px] font-medium">{report.productName || products.find(p => p.id === prodId)?.name || prodId}</div>
                         <div className="flex items-center gap-2">
                           <Badge variant={report.status === 'success' ? 'default' : report.status === 'partial' ? 'secondary' : 'destructive'} className="text-[10px]">
                             {report.status === 'success' ? 'Migrated' : report.status === 'partial' ? 'Partial' : 'Failed'}

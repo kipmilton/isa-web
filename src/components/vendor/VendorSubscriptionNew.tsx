@@ -17,7 +17,7 @@ import { VendorPlanService, Plan } from "@/services/vendorPlanService";
 const VendorSubscriptionNew = () => {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [currentPlan, setCurrentPlan] = useState<Plan | null>(null);
-  const [planLimit, setPlanLimit] = useState(40);
+  const [planLimit, setPlanLimit] = useState(100);
   const [currentCount, setCurrentCount] = useState(0);
   const [billingToggle, setBillingToggle] = useState<'monthly' | 'annually'>('monthly');
   const [showPaymentDialog, setShowPaymentDialog] = useState(false);

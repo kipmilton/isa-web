@@ -125,20 +125,15 @@ export class ProductService {
     if (!hasSearch && category && category !== 'All') {
       const catLower = category.toLowerCase();
       if (catLower.includes('beauty') || catLower.includes('personal care') || catLower.includes('health')) {
-        query = query.in('category', [
-          'Beauty & Personal Care', 
-          'Health & Beauty', 
-          'Beauty', 
-          'Health and Beauty', 
-          'Beauty & Health',
-          'Beauty & Personal care'
-        ]);
+        query = query.or('category.in.("Beauty & Personal Care","Health & Beauty","Beauty","Health and Beauty","Beauty & Health","Beauty & Personal care"),main_category.in.("Beauty & Personal Care","Health & Beauty","Beauty")');
       } else if (catLower.includes('home')) {
-        query = query.in('category', ['Home & Living', 'Home', 'Home and Living', 'home']);
+        query = query.or('category.in.("Home & Living","Home","Home and Living","home"),main_category.in.("Home & Living","Home")');
       } else if (catLower.includes('baby') || catLower.includes('kid')) {
-        query = query.in('category', ['Baby & Kids', 'Baby', 'Kids', 'Baby and Kids']);
+        query = query.or('category.in.("Baby & Kids","Baby","Kids","Baby and Kids"),main_category.in.("Baby & Kids","Baby")');
+      } else if (catLower.includes('electronic')) {
+        query = query.or('category.ilike.%electronic%,main_category.ilike.%electronic%,category.in.("Accessories","AirPods","Mac","iPhone","Display")');
       } else {
-        query = query.eq('category', category);
+        query = query.or(`category.eq.${category},main_category.eq.${category}`);
       }
     }
     if (hasSearch) {

@@ -41,6 +41,7 @@ import ImageUpload from "./ImageUpload";
 import ProductAttributes from "./ProductAttributes";
 import ProductImageFallback from "@/components/ProductImageFallback";
 import { normalizeAppAssetUrl } from "@/lib/appConfig";
+import { VendorPlanService } from "@/services/vendorPlanService";
 
 interface VendorProductManagementProps {
   user: any;
@@ -1025,6 +1026,22 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
           description: "Your product was updated successfully"
         });
       } else {
+        // Enforce vendor product upload limit (free trial up to 100 products)
+        try {
+          const planInfo = await VendorPlanService.getVendorPlanLimit(user.id);
+          if (planInfo.limit !== Infinity && (planInfo.currentCount || 0) >= planInfo.limit) {
+            toast({
+              title: "Product Limit Reached",
+              description: `You have reached your limit of ${planInfo.limit} products. Please upgrade your plan to upload more.`,
+              variant: "destructive"
+            });
+            setLoading(false);
+            return;
+          }
+        } catch (planErr) {
+          console.warn("Could not check plan limit:", planErr);
+        }
+
         const result = await ProductService.createProduct(productData);
         if (result.error) throw new Error(result.error.message);
         productId = result.data[0]?.id;

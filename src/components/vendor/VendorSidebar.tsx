@@ -127,6 +127,7 @@ const VendorSidebar = ({
             )}
           </div>
         </div>
+
       </div>
 
       {/* Navigation */}

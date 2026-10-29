@@ -27,6 +27,7 @@ import VendorAnalytics from "./sections/VendorAnalytics";
 import { TurnstileComponent } from "@/components/ui/turnstile";
 import { Button } from "@/components/ui/button";
 import { ProductService } from "@/services/productService";
+import VendorTempOfflineToggle from "./VendorTempOfflineToggle";
 
 interface VendorDashboardProps {
   user: any;
@@ -182,7 +183,7 @@ const VendorDashboard = ({ user, onLogout }: VendorDashboardProps) => {
         return (
           <div>
             <UpgradeButton />
-            <VendorHome vendorId={user.id} plan={plan} planExpiry={planExpiry} productCount={productCount} onUpgrade={handleUpgradeClick} />
+            <VendorHome vendorId={user.id} plan={plan} planExpiry={planExpiry} productCount={productCount} onUpgrade={handleUpgradeClick} onOpenOrders={() => setActiveSection('orders')} />
           </div>
         );
       case "pickup":
@@ -373,6 +374,10 @@ const VendorDashboard = ({ user, onLogout }: VendorDashboardProps) => {
               <p className="text-xs text-gray-600 truncate">{user.name}</p>
             </div>
           </div>
+          <div className="flex items-center gap-2">
+            <VendorTempOfflineToggle vendorId={user.id} variant="pill" />
+            <VendorOrderAlerts vendorId={user.id} productNotifications={notifications} onOpenOrders={() => setActiveSection('orders')} onReadProducts={async () => { await Promise.all(notifications.filter(n => !n.read).map(n => ProductService.markNotificationAsRead(n.id))); await fetchNotifications(); }} />
+          </div>
         </div>
 
         <div className="p-4 md:p-8">
@@ -400,12 +405,15 @@ const VendorDashboard = ({ user, onLogout }: VendorDashboardProps) => {
             </div>
           )}
           {/* Notification bell - hide title on mobile since mobile header already shows it */}
-          <div className="flex items-center justify-between mb-4">
-            <div className="hidden md:block">
+          <div className="hidden md:flex items-center justify-between mb-4">
+            <div>
               <h1 className="text-lg font-semibold text-gray-900">{getGreeting()}, {user.name}</h1>
               <p className="text-xs text-gray-500">Welcome to your dashboard</p>
             </div>
-            <VendorOrderAlerts vendorId={user.id} productNotifications={notifications} onOpenOrders={() => setActiveSection('orders')} onReadProducts={async () => { await Promise.all(notifications.filter(n => !n.read).map(n => ProductService.markNotificationAsRead(n.id))); await fetchNotifications(); }} />
+            <div className="flex items-center gap-3">
+              <VendorTempOfflineToggle vendorId={user.id} variant="pill" />
+              <VendorOrderAlerts vendorId={user.id} productNotifications={notifications} onOpenOrders={() => setActiveSection('orders')} onReadProducts={async () => { await Promise.all(notifications.filter(n => !n.read).map(n => ProductService.markNotificationAsRead(n.id))); await fetchNotifications(); }} />
+            </div>
           </div>
           {renderContent()}
           {/* Upgrade Modal Placeholder */}

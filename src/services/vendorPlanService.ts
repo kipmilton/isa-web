@@ -69,19 +69,19 @@ export class VendorPlanService {
       // Default freemium
       const plans = await this.getPlans();
       const freemium = plans.find(p => p.slug === 'freemium');
-      return { plan: freemium || null, limit: 40, currentCount: count };
+      return { plan: freemium || null, limit: 100, currentCount: count };
     }
 
     // Check if expired
     if (sub.expires_at && new Date(sub.expires_at) < new Date()) {
       const plans = await this.getPlans();
       const freemium = plans.find(p => p.slug === 'freemium');
-      return { plan: freemium || null, limit: 40, currentCount: count };
+      return { plan: freemium || null, limit: 100, currentCount: count };
     }
 
     const plans = await this.getPlans();
     const plan = plans.find(p => p.id === sub.plan_id);
-    const limit = plan?.product_limit === -1 ? Infinity : (plan?.product_limit || 40);
+    const limit = plan?.product_limit === -1 ? Infinity : (plan?.product_limit || 100);
     return { plan: plan || null, limit, currentCount: count };
   }
 

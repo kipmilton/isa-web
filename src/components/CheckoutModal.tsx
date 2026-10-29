@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { OrderService } from "@/services/orderService";
+import { VendorTempOfflineService } from "@/services/vendorTempOfflineService";
 import { DeliveryService, determineCourierPartner, CarrierDetails } from "@/services/deliveryService";
 import { AddressService, addressToPickedLocation } from "@/services/addressService";
 import { getCurrentPosition, reverseGeocode } from "@/services/geolocationService";
@@ -440,6 +441,18 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
       toast({ title: "Recipient name required", description: (error as Error).message, variant: "destructive" });
       return;
     }
+    // Check if any cart items belong to vendors who are currently offline
+    const offlineCheck = await VendorTempOfflineService.checkCartItemsAvailability(cartItems.map((item) => item.product_id));
+    if (offlineCheck.hasOfflineItems) {
+      const names = offlineCheck.unavailableProducts.map((p) => `"${p.name}"`).join(", ");
+      toast({
+        title: "Vendor Temporarily Offline",
+        description: `${names} is currently unavailable because the vendor is temporarily away. Please remove it from your cart to proceed.`,
+        variant: "destructive"
+      });
+      return;
+    }
+
     setPaying(true);
     if (orderId) {
       setShowPesaPal(true);

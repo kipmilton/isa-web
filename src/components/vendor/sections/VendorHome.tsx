@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DollarSign, Package, ShoppingCart, Star, Eye, TrendingUp } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import VendorTempOfflineToggle from "../VendorTempOfflineToggle";
 
 interface VendorHomeProps {
   vendorId: string;
@@ -14,11 +15,12 @@ interface VendorHomeProps {
   planExpiry?: string | null;
   productCount?: number;
   onUpgrade?: () => void;
+  onOpenOrders?: () => void;
 }
 
 type TimeFilter = 'today' | 'week' | 'month' | 'all';
 
-const VendorHome = ({ vendorId }: VendorHomeProps) => {
+const VendorHome = ({ vendorId, onOpenOrders }: VendorHomeProps) => {
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('all');
   const [profileStats, setStats] = useState({
     totalSales: 0,
@@ -66,8 +68,9 @@ const VendorHome = ({ vendorId }: VendorHomeProps) => {
   if (vendorOrders.isError && !vendorOrders.data) return <p role="alert" className="p-6">Orders could not be loaded. <button onClick={() => void vendorOrders.refetch()}>Retry</button></p>;
   return (
     <div className="space-y-4 sm:space-y-6 p-4 sm:p-6 lg:p-8">
+      <VendorTempOfflineToggle vendorId={vendorId} variant="banner" />
       {(statsError || vendorOrders.isError) && <p role="alert">{statsError || 'Order data could not be refreshed.'}</p>}
-      <VendorRecentOrders vendorId={vendorId} />
+      <VendorRecentOrders vendorId={vendorId} onOpenOrders={onOpenOrders} />
 
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>

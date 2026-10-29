@@ -118,7 +118,7 @@ const ShopDashboard = () => {
   const [productLoading, setProductLoading] = useState(false);
   const [cartItems, setCartItems] = useState<any[]>([]);
   const [likedItems, setLikedItems] = useState<any[]>([]);
-  const [priceRange, setPriceRange] = useState<[number, number]>([0, 100000]);
+  const [priceRange, setPriceRange] = useState<[number, number]>([0, 1000000]);
   const [showProductReviews, setShowProductReviews] = useState<string | null>(null);
   const [reviewText, setReviewText] = useState("");
   const [reviewRating, setReviewRating] = useState(5);
@@ -178,11 +178,15 @@ const ShopDashboard = () => {
   // Filter products for the active showcase category
   const activeShowcaseProducts = products.filter((p: any) => {
     const cat = (p.category || '').toLowerCase().trim();
+    const mainCat = (p.main_category || '').toLowerCase().trim();
     const target = activeShowcase.name.toLowerCase().trim();
     if (target === 'beauty & personal care') {
-      return cat === 'beauty & personal care' || cat === 'health & beauty' || cat === 'beauty' || cat.includes('beauty');
+      return cat === 'beauty & personal care' || cat === 'health & beauty' || cat === 'beauty' || cat.includes('beauty') || mainCat.includes('beauty');
     }
-    return cat === target || cat.includes(target);
+    if (target === 'electronics') {
+      return cat === 'electronics' || cat.includes('electronic') || mainCat === 'electronics' || mainCat.includes('electronic') || ['accessories', 'airpods', 'mac', 'iphone', 'display'].includes(cat);
+    }
+    return cat === target || cat.includes(target) || mainCat === target || mainCat.includes(target);
   });
 
   const handleSelectAndScrollCategory = (categoryName: string) => {
@@ -337,10 +341,12 @@ const ShopDashboard = () => {
     // Only show approved, active, unbanned products
     data = data.filter((product: any) => product.status === 'approved' && !product.banned && product.is_active !== false);
     
-    // Apply price range filter
-    data = data.filter((product: any) => 
-      product.price >= priceRange[0] && product.price <= priceRange[1]
-    );
+    // Apply price range filter if customized
+    if (priceRange[0] > 0 || priceRange[1] < 1000000) {
+      data = data.filter((product: any) => 
+        product.price >= priceRange[0] && product.price <= priceRange[1]
+      );
+    }
     
     // Fetch real ratings and review counts for each product
     const productsWithRatings = await Promise.all(
@@ -1618,14 +1624,14 @@ const ShopDashboard = () => {
                 <Slider
                   value={priceRange}
                   onValueChange={(value) => setPriceRange(value as [number, number])}
-                  max={100000}
+                  max={1000000}
                   min={0}
-                  step={500}
+                  step={1000}
                   className="w-full"
                 />
                 <div className="flex justify-between text-xs font-semibold text-slate-600">
                   <span>KES {priceRange[0].toLocaleString()}</span>
-                  <span>KES {priceRange[1].toLocaleString()}</span>
+                  <span>KES {priceRange[1] >= 1000000 ? '1,000,000+' : priceRange[1].toLocaleString()}</span>
                 </div>
               </div>
             </Card>
@@ -1656,7 +1662,7 @@ const ShopDashboard = () => {
                 ? `No products found matching ${searchQuery.trim()}. Try a different search term.`
                 : "Try adjusting your search or browse different categories"}
             </p>
-            <Button onClick={() => { setSelectedCategory("All"); setSearchQuery(""); setPriceRange([0, 100000]); }} className="bg-orange-500 hover:bg-orange-600">
+            <Button onClick={() => { setSelectedCategory("All"); setSearchQuery(""); setPriceRange([0, 1000000]); }} className="bg-orange-500 hover:bg-orange-600">
               Browse All Products
             </Button>
           </div>

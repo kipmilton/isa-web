@@ -1,3 +1,4 @@
+import { detectMainCategory } from "@/utils/categoryDetection";
 // @ts-nocheck
 import { supabase } from "@/integrations/supabase/client";
 import { ImageUploadService } from "./imageUploadService";
@@ -164,6 +165,9 @@ export class ProductImportService {
 
   static buildInsertRow(vendorId: string, sessionId: string, source: string, row: Record<string, any>) {
     const mapped = this.mapImportFields(row);
+    const detected = detectMainCategory(mapped.category, mapped.name);
+    const finalMainCat = detected.main_category || mapped.category || null;
+    const finalSubCat = mapped.subcategory || detected.subcategory || null;
     return {
       vendor_id: vendorId,
       session_id: sessionId,
@@ -182,8 +186,8 @@ export class ProductImportService {
       length_cm: mapped.length_cm ?? null,
       width_cm: mapped.width_cm ?? null,
       height_cm: mapped.height_cm ?? null,
-      category: mapped.category || null,
-      subcategory: mapped.subcategory || null,
+      category: finalMainCat,
+      subcategory: finalSubCat,
       sub_subcategory: mapped.sub_subcategory || null,
       main_image: mapped.main_image || mapped.image_url || null,
       image_url: mapped.image_url || mapped.main_image || null,
@@ -364,7 +368,11 @@ export class ProductImportService {
       throw new Error(`${invalid.length} product(s) have issues. Fix: ${msg}`);
     }
 
-    const products = selected.map(p => ({
+    const products = selected.map(p => {
+      const detected = detectMainCategory(p.category, p.name);
+      const finalMainCat = detected.main_category || p.category || '';
+      const finalSubCat = p.subcategory || detected.subcategory || '';
+      return {
       vendor_id: vendorId,
       name: p.name,
       description: p.description || '',
@@ -374,10 +382,10 @@ export class ProductImportService {
       sku: p.sku || null,
       brand: p.brand || null,
       stock_quantity: p.stock || 0,
-      category: p.category || '',
-      subcategory: p.subcategory || '',
+      category: finalMainCat,
+      subcategory: finalSubCat,
       sub_subcategory: p.sub_subcategory || '',
-      main_category: p.category || '',
+      main_category: finalMainCat,
       main_image: p.main_image || p.image_url || '',
       images: p.images && p.images.length
         ? (p.main_image && !p.images.includes(p.main_image) ? [p.main_image, ...p.images] : p.images)
@@ -394,10 +402,11 @@ export class ProductImportService {
       warranty_period: p.warranty_period ?? null,
       warranty_unit: p.warranty_unit || null,
       has_warranty: !!p.warranty_period,
-      commission_percentage: CommissionService.getCategoryCommissionRate(p.category, p.subcategory),
+      commission_percentage: CommissionService.getCategoryCommissionRate(finalMainCat, finalSubCat),
       status: 'pending',
       is_active: false,
-    }));
+    };
+    });
 
     // Chunk inserts for large submissions
     const CHUNK = 50;

@@ -2,18 +2,48 @@ import { useState } from 'react';
 import { Bell } from 'lucide-react';
 import { useVendorOrders } from '@/hooks/useVendorOrders';
 import { awaitingVendor } from '@/lib/vendorOrderMetrics';
+
 const money = (n: any) => `KSh ${Number(n || 0).toLocaleString('en-KE')}`;
+
 export function VendorRecentOrders({ vendorId, onOpenOrders }: { vendorId: string; onOpenOrders?: () => void }) {
   const { orders, isPending, error } = useVendorOrders(vendorId);
-  return <section className="my-4 rounded-xl border bg-white p-4 text-slate-900 dark:bg-slate-900 dark:text-white">
-    <h2 className="font-semibold">Latest orders</h2>
-    {error ? <p role="alert">Orders could not be refreshed. Please try again.</p> : isPending ? <p>Loading orders…</p> : !orders.length ? <p>No paid orders yet.</p> : orders.slice(0, 5).map(o => <button key={o.id} onClick={onOpenOrders} className="block w-full border-b py-3 text-left last:border-0">
-      <span className="font-semibold">{o.order_number}</span> · {money(o.total_amount)}
-      <span className="block text-sm">{(o.items || []).map((i: any) => `${i.quantity} × ${i.product_name}`).join(', ')}</span>
-      <span className="text-xs">{o.status.replaceAll('_', ' ')} · {new Date(o.created_at).toLocaleString('en-GB', { timeZone: 'Africa/Nairobi' })}</span>
-    </button>)}
-  </section>;
+  if (isPending || error) return null;
+
+  const pending = orders.filter(awaitingVendor);
+  if (!pending.length) return null;
+
+  const count = pending.length;
+  const label = count === 1 ? 'You have a new order, check now?' : `You have ${count} new orders, check now?`;
+
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={onOpenOrders}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onOpenOrders?.(); }}
+      className="my-3 flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl border border-orange-300 bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-md hover:shadow-lg transition-all cursor-pointer transform hover:-translate-y-0.5 active:translate-y-0"
+    >
+      <div className="flex items-center gap-3 min-w-0">
+        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20 text-white shrink-0">
+          <Bell className="h-5 w-5 animate-bounce" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-sm sm:text-base font-bold leading-tight truncate">
+            {label}
+          </p>
+          <p className="text-xs text-orange-100 font-medium truncate mt-0.5">
+            Order {pending[0]?.order_number} {count > 1 ? `and ${count - 1} more` : ''} · Awaiting your confirmation
+          </p>
+        </div>
+      </div>
+      <div className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white text-orange-600 font-bold text-xs shrink-0 shadow-sm hover:bg-orange-50 transition-colors">
+        Check Now
+        <span aria-hidden="true">→</span>
+      </div>
+    </div>
+  );
 }
+
 export default function VendorOrderAlerts({ vendorId, onOpenOrders, productNotifications = [], onReadProducts }: { vendorId: string; onOpenOrders: () => void; productNotifications?: any[]; onReadProducts?: () => void | Promise<void> }) {
   const [open, setOpen] = useState(false);
   const { orders, error } = useVendorOrders(vendorId);

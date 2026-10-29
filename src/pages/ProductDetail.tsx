@@ -65,7 +65,7 @@ const ProductDetail = () => {
   const [productImages, setProductImages] = useState<ProductImage[]>([]);
   const [productAttributes, setProductAttributes] = useState<ProductAttribute[]>([]);
   const [productReviews, setProductReviews] = useState<ProductReview[]>([]);
-  const [vendorInfo, setVendorInfo] = useState<{ first_name?: string; last_name?: string; company?: string; brand_name?: string; logo_url?: string; county?: string } | null>(null);
+  const [vendorInfo, setVendorInfo] = useState<{ first_name?: string; last_name?: string; company?: string; brand_name?: string; logo_url?: string; county?: string; is_temp_offline?: boolean } | null>(null);
   const [loading, setLoading] = useState(true);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [showImageModal, setShowImageModal] = useState(false);
@@ -129,6 +129,12 @@ const ProductDetail = () => {
     ]
   } : {}, [product, vendorInfo]);
   useSEO(productSEO);
+
+  const isVendorOffline = Boolean(
+    (product as any)?.temp_offline_hidden ||
+    (product as any)?.is_temp_offline ||
+    vendorInfo?.is_temp_offline
+  );
 
   // Session/token refreshes must not reload the whole product screen.
   useEffect(() => {
@@ -300,7 +306,7 @@ const ProductDetail = () => {
        } else if (productResult.data.vendor_id) {
          const { data: vendorProfile, error: vendorError } = await supabase
            .from('profiles')
-           .select('first_name, last_name, company, brand_name, logo_url, county')
+           .select('first_name, last_name, company, brand_name, logo_url, county, is_temp_offline')
            .eq('id', productResult.data.vendor_id)
            .single();
 
@@ -872,7 +878,7 @@ const ProductDetail = () => {
 
                 <Button
                   onClick={handleAddToCart}
-                  disabled={isInCart || (product.stock_quantity || 0) === 0}
+                  disabled={isInCart || (product.stock_quantity || 0) === 0 || isVendorOffline}
                   className={`flex-1 h-11 font-bold text-sm rounded-xl transition-all ${
                     isInCart
                       ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
@@ -885,7 +891,7 @@ const ProductDetail = () => {
 
                 <Button
                   onClick={handleBuyNow}
-                  disabled={(product.stock_quantity || 0) === 0}
+                  disabled={(product.stock_quantity || 0) === 0 || isVendorOffline}
                   className="flex-1 h-11 font-bold text-sm rounded-xl bg-slate-900 hover:bg-black text-white shadow-md transition-all hover:scale-[1.01]"
                 >
                   <Zap className="w-4 h-4 mr-1.5 text-amber-400 fill-amber-400" />
