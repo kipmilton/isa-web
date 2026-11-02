@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Heart, ShoppingCart, Star, ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
+import { ProductConditionBadge } from "@/utils/productCondition";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -358,7 +359,10 @@ const ChatProductQuickView = ({ product, open, onClose, onAddToCart, onToggleLik
             {/* Product Info */}
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-2">
+                <div className="space-y-1">
                 <h2 className="text-xl font-semibold text-gray-900">{details.name}</h2>
+                <ProductConditionBadge product={details} size="sm" />
+              </div>
                 {details.brand && (
                   <Badge variant="secondary" className="shrink-0">{details.brand}</Badge>
                 )}

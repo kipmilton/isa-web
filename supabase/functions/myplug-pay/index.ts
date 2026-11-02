@@ -350,9 +350,56 @@ async function handleInitiate(req: Request): Promise<Response> {
       console.warn('Ignoring invalid payment order_id:', payload.order_id);
     }
 
-    if(safeOrderId) {
-      try {await requireConfirmedDhlQuote(supabase,safeOrderId);}
-      catch(error) {return corsResponse(JSON.stringify({error:(error as Error).message}),{status:409});}
+    // Authorize caller and enforce order amount integrity
+    const authHeader = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
+    let authenticatedUser: any = null;
+    if (authHeader) {
+      const { data: authData } = await supabase.auth.getUser(authHeader);
+      authenticatedUser = authData?.user || null;
+    }
+
+    if (payload.user_id && authenticatedUser && authenticatedUser.id !== payload.user_id) {
+      return corsResponse(JSON.stringify({ error: "Unauthorized: User ID mismatch" }), { status: 401 });
+    }
+
+    if (safeOrderId) {
+      const { data: orderRow, error: orderErr } = await supabase
+        .from('orders')
+        .select('*')
+        .eq('id', safeOrderId)
+        .maybeSingle();
+
+      if (orderErr || !orderRow) {
+        return corsResponse(JSON.stringify({ error: "Order not found" }), { status: 404 });
+      }
+
+      if (authenticatedUser && orderRow.user_id !== authenticatedUser.id) {
+        return corsResponse(JSON.stringify({ error: "Unauthorized: You do not own this order" }), { status: 403 });
+      }
+
+      if (['paid', 'completed'].includes(orderRow.payment_status)) {
+        return corsResponse(JSON.stringify({ error: "Order has already been paid" }), { status: 409 });
+      }
+
+      if (!amountsMatch(payload.amount, orderRow.total_amount)) {
+        return corsResponse(JSON.stringify({ 
+          error: "Payment amount does not match order total",
+          expected: Number(orderRow.total_amount),
+          received: Number(payload.amount)
+        }), { status: 400 });
+      }
+
+      if (!currenciesMatch(payload.currency, orderRow.currency)) {
+        return corsResponse(JSON.stringify({ error: "Currency mismatch" }), { status: 400 });
+      }
+
+      // Enforce authoritative database values
+      payload.amount = Number(orderRow.total_amount);
+      payload.currency = orderRow.currency;
+      payload.user_id = orderRow.user_id;
+
+      try { await requireConfirmedDhlQuote(supabase, safeOrderId); }
+      catch (error) { return corsResponse(JSON.stringify({ error: (error as Error).message }), { status: 409 }); }
     }
     const result: IsaPayResponse = await initiateCardPayment({
       ...payload,

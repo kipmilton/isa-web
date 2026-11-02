@@ -345,9 +345,34 @@ async function updateFacecard(supabase: any, userId: string, userMessage: string
   }
 }
 
+function rateLimit(ip: string, limit = 30, windowMs = 60_000) {
+  const now = Date.now();
+  const key = `rl_ai:${ip}`;
+  const store = (globalThis as any).__rl_ai || ((globalThis as any).__rl_ai = new Map());
+  const rec = store.get(key) as { count: number; reset: number } | undefined;
+  if (!rec || rec.reset < now) {
+    store.set(key, { count: 1, reset: now + windowMs });
+    return { allowed: true, remaining: limit - 1 };
+  }
+  if (rec.count >= limit) {
+    return { allowed: false, remaining: 0, retryAfter: Math.max(0, rec.reset - now) };
+  }
+  rec.count += 1;
+  return { allowed: true, remaining: limit - rec.count };
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
+  }
+
+  const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+  const rl = rateLimit(ip, 30, 60_000);
+  if (!rl.allowed) {
+    return new Response(JSON.stringify({ success: false, error: 'Too Many Requests. Please slow down.' }), {
+      status: 429,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Retry-After': String(Math.ceil((rl as any).retryAfter / 1000)) },
+    });
   }
 
   try {

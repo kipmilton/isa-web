@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { useState, useEffect } from "react";
+import DOMPurify from "dompurify";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -324,7 +325,7 @@ const VendorGuide = ({ userId }: VendorGuideProps) => {
                       {module.content && (
                         <div
                           className="prose prose-sm max-w-none text-gray-700"
-                          dangerouslySetInnerHTML={{ __html: module.content }}
+                          dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(module.content) }}
                         />
                       )}
 

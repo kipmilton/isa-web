@@ -1,6 +1,8 @@
 // @ts-nocheck
 import { supabase } from "@/integrations/supabase/client";
 import { Product, ProductAttribute, ProductImage, ProductReview } from "@/types/product";
+const sanitizeFilterTerm = (val: string) => (val || '').replace(/[(),"'\\]/g, '').trim();
+
 
 export class ProductService {
   private static vendorSelect(includeLogo = true) {
@@ -133,7 +135,7 @@ export class ProductService {
       } else if (catLower.includes('electronic')) {
         query = query.or('category.ilike.%electronic%,main_category.ilike.%electronic%,category.in.("Accessories","AirPods","Mac","iPhone","Display")');
       } else {
-        query = query.or(`category.eq.${category},main_category.eq.${category}`);
+        query = query.or(`category.eq.${sanitizeFilterTerm(category)},main_category.eq.${sanitizeFilterTerm(category)}`);
       }
     }
     if (hasSearch) {
@@ -300,7 +302,7 @@ export class ProductService {
       .from('product_reviews')
       .delete()
       .eq('id', id)
-      .or(`user_id.eq.${userId},customer_id.eq.${userId}`);
+      .or(`user_id.eq.${sanitizeFilterTerm(userId)},customer_id.eq.${sanitizeFilterTerm(userId)}`);
   }
 
   static async getUserReview(productId: string, userId: string) {
@@ -308,7 +310,7 @@ export class ProductService {
       .from('product_reviews')
       .select('*')
       .eq('product_id', productId)
-      .or(`user_id.eq.${userId},customer_id.eq.${userId}`)
+      .or(`user_id.eq.${sanitizeFilterTerm(userId)},customer_id.eq.${sanitizeFilterTerm(userId)}`)
       .maybeSingle();
     
     if (error && error.code !== 'PGRST116') { // PGRST116 is "not found"

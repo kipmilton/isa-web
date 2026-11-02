@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -45,6 +46,19 @@ const normalizeStoreUrl = (storeUrl: unknown): URL => {
 
   if (url.protocol !== "https:") {
     throw new Error("WooCommerce imports require a secure HTTPS store URL.");
+  }
+
+  const hostname = url.hostname.toLowerCase();
+  if (
+    hostname === "localhost" ||
+    hostname === "127.0.0.1" ||
+    hostname === "0.0.0.0" ||
+    hostname.startsWith("10.") ||
+    hostname.startsWith("192.168.") ||
+    hostname.startsWith("169.254.") ||
+    /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(hostname)
+  ) {
+    throw new Error("Private or loopback network store URLs are not allowed.");
   }
 
   url.hash = "";
@@ -132,6 +146,18 @@ serve(async (req) => {
   }
 
   try {
+    const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+    if (!token) {
+      return jsonResponse({ error: "Authentication required to import products." }, 401);
+    }
+    const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
+    const { data: { user }, error: authErr } = await supabaseAdmin.auth.getUser(token);
+    if (authErr || !user) {
+      return jsonResponse({ error: "Invalid session. Please sign in again." }, 401);
+    }
+
     const body = await req.json();
     const storeUrl = normalizeStoreUrl(body?.storeUrl);
     const consumerKey = typeof body?.consumerKey === "string" ? body.consumerKey.trim() : "";

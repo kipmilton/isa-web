@@ -95,22 +95,29 @@ export class ProductImportService {
       return String(v).split(/[|;,]/).map(s => s.trim()).filter(Boolean);
     };
 
-    const mainImage = find('main_image', 'image', 'image_url', 'img', 'photo', 'picture', 'thumbnail');
+    const mainImage = find('main_image', 'image', 'image_url', 'img', 'photo', 'picture', 'thumbnail', 'src', 'img_src', 'image_src');
     const galleryRaw = find('images', 'gallery', 'image_urls', 'photos');
     let gallery: string[] = [];
     if (Array.isArray(galleryRaw)) gallery = galleryRaw.filter(Boolean).map(String);
     else if (galleryRaw) gallery = splitList(galleryRaw);
 
+    const rawStock = int(find('stock', 'quantity', 'stock_quantity', 'qty', 'inventory'));
+
     return {
-      name: String(find('name', 'product_name', 'title', 'item_name', 'product') || 'Unnamed Product'),
+      name: String(find('name', 'product_name', 'title', 'item_name', 'product', 'heading', 'model') || 'Unnamed Product'),
       description: String(find('description', 'desc', 'product_description', 'details', 'long_description') || ''),
-      price: num(find('price', 'cost', 'amount', 'unit_price', 'selling_price')) || 0,
+      price: num(find('price', 'cost', 'amount', 'unit_price', 'selling_price', 'price_text', 'kes', 'ksh')) || 0,
       discount_price: num(find('discount_price', 'sale_price', 'discounted_price')),
       currency: String(find('currency') || 'KES'),
       sku: String(find('sku', 'product_code', 'item_code') || ''),
-      stock: int(find('stock', 'quantity', 'stock_quantity', 'qty', 'inventory')) || 0,
+      stock: rawStock !== null ? rawStock : 10,
       brand: String(find('brand', 'manufacturer', 'make') || ''),
-      condition: String(find('condition', 'product_condition') || 'new'),
+      condition: (() => {
+        const c = String(find('condition', 'product_condition', 'state') || '').toLowerCase();
+        if (c.includes('refurbish') || c.includes('renew') || c.includes('ex-uk') || c.includes('used')) return 'refurbished';
+        if (c.includes('new')) return 'brand_new';
+        return c || 'brand_new';
+      })(),
       warranty_period: int(find('warranty_period', 'warranty')),
       warranty_unit: String(find('warranty_unit') || 'months'),
       weight_kg: num(find('weight', 'weight_kg')),

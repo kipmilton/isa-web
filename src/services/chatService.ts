@@ -1,3 +1,5 @@
+import { supabase } from "@/integrations/supabase/client";
+
 interface ChatResponse {
   success: boolean;
   message: string;
@@ -19,27 +21,17 @@ interface ChatResponse {
 export class ChatService {
   static async sendMessage(customerId: string, message: string): Promise<ChatResponse> {
     try {
-      // Call Supabase Edge Function
-      const response = await fetch(
-        'https://cwaeldxeuqxzcohnflun.supabase.co/functions/v1/chat',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN3YWVsZHhldXF4emNvaG5mbHVuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTA4NTQyNjYsImV4cCI6MjA2NjQzMDI2Nn0.Mq1BIhsvpT78f5TNqXaejRSnERehVfo9teJ_lk-UllY`
-          },
-          body: JSON.stringify({
-            customerId,
-            message
-          })
+      const { data, error } = await supabase.functions.invoke('chat', {
+        body: {
+          customerId,
+          message
         }
-      );
+      });
 
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+      if (error) {
+        throw error;
       }
 
-      const data = await response.json();
       return data;
     } catch (error) {
       console.error('Chat API error:', error);

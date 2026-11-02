@@ -25,6 +25,7 @@ import AccountSetupModal from "@/components/AccountSetupModal";
 import NotificationBell from "@/components/ui/notification-bell";
 import { useNavigate, Link } from "react-router-dom";
 import ProductImageFallback from "@/components/ProductImageFallback";
+import { ProductConditionBadge } from "@/utils/productCondition";
 import { useUISound } from "@/contexts/SoundContext";
 import ShareButton from "@/components/sharing/ShareButton";
 import EnhancedWishlistModal from "@/components/wishlist/EnhancedWishlistModal";
@@ -1425,9 +1426,12 @@ const ShopDashboard = () => {
                         {/* Product Info */}
                         <div className="p-3 flex flex-col flex-1 justify-between gap-2">
                           <div className="space-y-1">
-                            <span className="text-[10px] font-semibold uppercase tracking-wider text-orange-600 block truncate">
-                              {prod.category}
-                            </span>
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="text-[10px] font-semibold uppercase tracking-wider text-orange-600 block truncate">
+                                {prod.category}
+                              </span>
+                              <ProductConditionBadge product={prod} size="xs" />
+                            </div>
                             <h5 className="font-bold text-xs text-slate-800 line-clamp-2 leading-snug group-hover:text-orange-600 transition-colors">
                               {prod.name}
                             </h5>
@@ -1763,7 +1767,10 @@ const ShopDashboard = () => {
                     <CardContent className="p-3.5 sm:p-4 flex flex-col flex-1 justify-between gap-3">
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
-                          <span className="truncate max-w-[140px] text-orange-600/90 font-medium">{product.category}</span>
+                          <div className="flex items-center gap-1.5 truncate max-w-[180px]">
+                            <span className="text-orange-600/90 font-medium truncate">{product.category}</span>
+                            <ProductConditionBadge product={product} size="xs" />
+                          </div>
                           {product.rating > 0 ? (
                             <div className="flex items-center gap-1 text-amber-500">
                               <Star className="w-3 h-3 fill-current" />

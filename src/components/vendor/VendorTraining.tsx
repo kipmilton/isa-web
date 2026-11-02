@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { useState, useEffect } from "react";
+import DOMPurify from "dompurify";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -402,7 +403,7 @@ const VendorTraining = ({ userId, onComplete, onProgressChange }: VendorTraining
               <p className="text-gray-600 text-sm sm:text-base">{currentModule.description}</p>
               {currentModule.content && (
                 <div className="prose max-w-none text-sm sm:text-base">
-                  <div dangerouslySetInnerHTML={{ __html: currentModule.content }} />
+                  <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(currentModule.content) }} />
                 </div>
               )}
             </div>

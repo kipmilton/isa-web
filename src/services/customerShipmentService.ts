@@ -26,15 +26,15 @@ export function buildCustomerShipments(orders:any[],deliveries:any[],estimates:a
   const pending=missing.map(vendor=>{
    const quote=estimates.find(e=>e.order_id===order.id && e.vendor_id===vendor);
    return {id:`order-${order.id}-${vendor}`,order_id:order.id,order_number:order.order_number,
-    carrier:quote?.courier_provider==='dhl' || order.delivery_zone==='rest_of_kenya'?'DHL':quote?.courier_provider==='little_cab'?'Rider':'MyPlug delivery',
+    carrier:quote?.courier_provider==='fargo'?'Fargo Courier':quote?.courier_provider==='dhl'?'DHL':quote?.courier_provider==='little_cab'?'Rider':order.delivery_zone==='rest_of_kenya'?'Fargo Courier':'MyPlug delivery',
     status:order.status==='completed'?'delivered':order.status,updated_at:order.updated_at || order.created_at,
     items:(order.items || []).filter((i:any)=>i.vendor_id===vendor)};
   });
   if(!parcels.length && !pending.length)pending.push({id:`order-${order.id}`,order_id:order.id,order_number:order.order_number,
-   carrier:order.delivery_zone==='rest_of_kenya'?'DHL':'MyPlug delivery',status:order.status==='completed'?'delivered':order.status,
+   carrier:order.delivery_zone==='rest_of_kenya'?'Fargo Courier':'MyPlug delivery',status:order.status==='completed'?'delivered':order.status,
    updated_at:order.updated_at || order.created_at,items:order.items || []});
   return [...parcels.map(parcel=>({id:parcel.id,order_id:order.id,order_number:order.order_number,
-   carrier:parcel.courier_provider==='dhl'?'DHL':'Rider',status:parcel.status,
+   carrier:parcel.courier_provider==='fargo'?'Fargo Courier':parcel.courier_provider==='dhl'?'DHL':'Rider',status:parcel.status,
    driver_name:parcel.driver_name,driver_phone:parcel.driver_phone,vehicle_reg:parcel.vehicle_reg,
    tracking_url:safeTrackingLink(parcel.tracking_url),tracking_number:parcel.courier_reference,
    completed_at:parcel.completed_at,updated_at:parcel.updated_at,

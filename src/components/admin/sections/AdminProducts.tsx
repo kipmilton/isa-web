@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Search, Filter, Eye, AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { ProductConditionBadge } from "@/utils/productCondition";
 import AdminProductShipping from './AdminProductShipping';
 
 const AdminProducts = () => {
@@ -478,7 +479,10 @@ const AdminProducts = () => {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline">{product.category}</Badge>
+                      <div className="flex flex-col items-start gap-1">
+                        <Badge variant="outline">{product.category}</Badge>
+                        <ProductConditionBadge product={product} size="xs" />
+                      </div>
                     </TableCell>
                     <TableCell>
                       {formatCurrency(product.price)}

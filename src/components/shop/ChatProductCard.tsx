@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Heart, ShoppingCart, Star, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { ProductConditionBadge } from "@/utils/productCondition";
 import { useAuth } from "@/hooks/useAuth";
 import { OrderService } from "@/services/orderService";
 import { useUISound } from "@/contexts/SoundContext";
@@ -228,11 +229,14 @@ const ChatProductCard = ({ product, onAddToCart, onToggleLike, onViewDetails }: 
         </button>
 
         {/* Brand Badge */}
-        {product.brand && (
-          <div className="absolute top-2 left-2 bg-foreground/70 text-background text-xs px-2 py-1 rounded">
-            {product.brand}
-          </div>
-        )}
+        <div className="absolute top-2 left-2 flex flex-col items-start gap-1 z-10">
+          {product.brand && (
+            <div className="bg-foreground/70 text-background text-xs px-2 py-1 rounded">
+              {product.brand}
+            </div>
+          )}
+          <ProductConditionBadge product={product} size="xs" />
+        </div>
       </div>
 
       <CardContent className="p-3 space-y-2">

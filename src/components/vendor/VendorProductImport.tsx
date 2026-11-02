@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import {
   Upload, FileSpreadsheet, Globe, Check, X, AlertCircle, ArrowLeft, ArrowRight,
-  ImageIcon, Loader2, Trash2, Plus, Wand2, Search, Filter
+  ImageIcon, Loader2, Trash2, Plus, Wand2, Search, Filter, Sparkles, ExternalLink
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ProductImportService, ImportedProduct } from "@/services/productImportService";
@@ -33,7 +33,7 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
   const [step, setStep] = useState<'import' | 'preview' | 'edit'>('import');
   const [importMethod, setImportMethod] = useState<'csv' | 'excel' | 'api'>('csv');
   const [apiUrl, setApiUrl] = useState('');
-  const [productSource, setProductSource] = useState<'standard' | 'woocommerce'>('standard');
+  const [productSource, setProductSource] = useState<'normal_website' | 'woocommerce' | ''>('');
   const [wooStoreUrl, setWooStoreUrl] = useState('');
   const [wooConsumerKey, setWooConsumerKey] = useState('');
   const [wooConsumerSecret, setWooConsumerSecret] = useState('');
@@ -402,7 +402,7 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
           <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="csv"><Upload className="w-4 h-4 mr-2" /> CSV</TabsTrigger>
             <TabsTrigger value="excel"><FileSpreadsheet className="w-4 h-4 mr-2" /> Excel</TabsTrigger>
-            <TabsTrigger value="api"><Globe className="w-4 h-4 mr-2" /> API / Store</TabsTrigger>
+            <TabsTrigger value="api"><Globe className="w-4 h-4 mr-2" /> Website / Store</TabsTrigger>
           </TabsList>
 
           <TabsContent value="csv">
@@ -431,38 +431,132 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
 
           <TabsContent value="api">
             <Card>
-              <CardContent className="pt-6 space-y-4">
+              <CardContent className="pt-6 space-y-5">
                 <div>
-                  <Label>Product Source</Label>
+                  <Label className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                    Select Website Platform <span className="text-red-500">*</span>
+                  </Label>
+                  <p className="text-xs text-muted-foreground mt-0.5 mb-2">
+                    Choose whether you are importing from WordPress / WooCommerce or a normal custom website.
+                  </p>
                   <Select value={productSource} onValueChange={(v: any) => setProductSource(v)}>
                     <SelectTrigger className="mt-1">
-                      <SelectValue />
+                      <SelectValue placeholder="Choose website type..." />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="standard">Standard JSON API</SelectItem>
-                      <SelectItem value="woocommerce">WooCommerce / WordPress Store</SelectItem>
+                      <SelectItem value="woocommerce">WordPress / WooCommerce Store</SelectItem>
+                      <SelectItem value="normal_website">Normal Website (Non-WordPress / Custom Website)</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
 
-                {productSource === 'standard' ? (
-                  <>
-                    <p className="text-sm text-muted-foreground">
-                      Public REST endpoint returning JSON. Array, or object with <code>products</code>/<code>data</code>/<code>items</code>.
-                    </p>
-                    <div className="flex gap-2">
-                      <Input placeholder="https://api.example.com/products" value={apiUrl}
-                        onChange={(e) => setApiUrl(e.target.value)} className="flex-1" />
-                      <Button onClick={handleApiImport} disabled={loading}>
-                        {loading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Globe className="w-4 h-4 mr-2" />}
-                        Fetch
-                      </Button>
+                {!productSource && (
+                  <div className="p-8 border border-dashed rounded-xl text-center space-y-2 bg-slate-50/50 dark:bg-slate-800/40">
+                    <div className="w-10 h-10 rounded-full bg-orange-100 dark:bg-orange-950/60 text-orange-600 flex items-center justify-center mx-auto">
+                      <Globe className="w-5 h-5" />
                     </div>
-                  </>
-                ) : (
+                    <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                      Choose Your Website Type Above
+                    </h4>
+                    <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
+                      Select <strong>WordPress / WooCommerce</strong> if your store has WooCommerce REST API keys, or select <strong>Normal Website</strong> for custom sites (e.g. Next.js, Shopify, or websites like shwariphones.africa).
+                    </p>
+                  </div>
+                )}
+
+                {productSource === 'normal_website' && (
+                  <div className="space-y-4">
+                    <div className="rounded-xl border border-orange-200 dark:border-orange-900/60 bg-orange-50/40 dark:bg-orange-950/20 p-4 space-y-4">
+                      <div className="flex items-start gap-3">
+                        <div className="w-8 h-8 rounded-lg bg-orange-500 text-white flex items-center justify-center shrink-0 mt-0.5">
+                          <Sparkles className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                            How to Import Products from Normal (Non-WordPress) Websites
+                          </h4>
+                          <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">
+                            For websites without an open REST API (such as <strong>shwariphones.africa</strong>, Shopify, Next.js, or custom stores), follow these 3 quick steps to extract your entire catalog in under 2 minutes:
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Step-by-Step Instructions */}
+                      <div className="space-y-3 pt-1">
+                        {/* Step 1 */}
+                        <div className="flex items-start gap-3 p-3.5 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-2xs">
+                          <div className="w-6 h-6 rounded-full bg-orange-100 text-orange-700 dark:bg-orange-900/60 dark:text-orange-300 font-bold text-xs flex items-center justify-center shrink-0">
+                            1
+                          </div>
+                          <div className="space-y-1 flex-1">
+                            <p className="text-xs font-bold text-slate-900 dark:text-white">
+                              Install Instant Data Scraper (Free Chrome Extension)
+                            </p>
+                            <p className="text-xs text-slate-500 leading-relaxed">
+                              Add the free extension to Google Chrome. It works automatically without any sign-up or credit card required.
+                            </p>
+                            <a
+                              href="https://chromewebstore.google.com/detail/instant-data-scraper/ofaokhiedipichpaobibbnahnkdoiiah"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-600 hover:text-orange-700 underline pt-0.5"
+                            >
+                              Get Instant Data Scraper on Chrome Web Store <ExternalLink className="w-3.5 h-3.5" />
+                            </a>
+                          </div>
+                        </div>
+
+                        {/* Step 2 */}
+                        <div className="flex items-start gap-3 p-3.5 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-2xs">
+                          <div className="w-6 h-6 rounded-full bg-orange-100 text-orange-700 dark:bg-orange-900/60 dark:text-orange-300 font-bold text-xs flex items-center justify-center shrink-0">
+                            2
+                          </div>
+                          <div className="space-y-1 flex-1">
+                            <p className="text-xs font-bold text-slate-900 dark:text-white">
+                              Open the Website &amp; Click Scrape to CSV
+                            </p>
+                            <p className="text-xs text-slate-500 leading-relaxed">
+                              Open the website's catalog page (e.g. <code className="bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded text-xs text-orange-700 dark:text-orange-300">https://shwariphones.africa/all</code>). Click the <strong>Instant Data Scraper</strong> extension icon in your browser toolbar, then click the green <strong>"CSV"</strong> button to download the product list.
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Step 3 */}
+                        <div className="flex items-start gap-3 p-3.5 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-2xs">
+                          <div className="w-6 h-6 rounded-full bg-orange-100 text-orange-700 dark:bg-orange-900/60 dark:text-orange-300 font-bold text-xs flex items-center justify-center shrink-0">
+                            3
+                          </div>
+                          <div className="space-y-2.5 flex-1">
+                            <div>
+                              <p className="text-xs font-bold text-slate-900 dark:text-white">
+                                Upload the Downloaded CSV File Here
+                              </p>
+                              <p className="text-xs text-slate-500 leading-relaxed mt-0.5">
+                                MyPlug automatically maps device models, high-res photos, prices, categories, and condition (Brand New / Refurbished) seamlessly:
+                              </p>
+                            </div>
+                            <input
+                              type="file"
+                              accept=".csv"
+                              onChange={handleFileUpload}
+                              className="block w-full text-xs file:mr-3 file:py-2 file:px-3.5 file:rounded-md file:border-0 file:bg-orange-600 file:text-white hover:file:bg-orange-700 cursor-pointer"
+                            />
+                            {loading && (
+                              <div className="flex items-center gap-2 text-xs text-orange-600 font-medium">
+                                <Loader2 className="w-4 h-4 animate-spin" /> Processing products...
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {productSource === 'woocommerce' && (
                   <div className="space-y-4">
                     <div>
-                      <Label>Store URL</Label>
+                      <Label className="text-xs font-semibold">Store URL</Label>
                       <Input
                         placeholder="https://example.com"
                         value={wooStoreUrl}
@@ -471,7 +565,7 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
                       />
                     </div>
                     <div>
-                      <Label>Consumer Key</Label>
+                      <Label className="text-xs font-semibold">Consumer Key</Label>
                       <Input
                         placeholder="ck_..."
                         value={wooConsumerKey}
@@ -481,7 +575,7 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
                       />
                     </div>
                     <div>
-                      <Label>Consumer Secret</Label>
+                      <Label className="text-xs font-semibold">Consumer Secret</Label>
                       <Input
                         type="password"
                         placeholder="cs_..."
@@ -491,7 +585,7 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
                         autoComplete="off"
                       />
                     </div>
-                    <Button onClick={handleWooCommerceImport} disabled={loading}>
+                    <Button onClick={handleWooCommerceImport} disabled={loading} className="bg-orange-600 hover:bg-orange-700 text-white">
                       {loading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Globe className="w-4 h-4 mr-2" />}
                       Fetch Products
                     </Button>

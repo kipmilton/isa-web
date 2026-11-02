@@ -33,6 +33,7 @@ import { Product, ProductAttribute, ProductImage, ProductReview } from "@/types/
 import { ProductService } from "@/services/productService";
 import { OrderService } from "@/services/orderService";
 import ProductDeliveryEstimate from "@/components/ProductDeliveryEstimate";
+import { ProductConditionBadge } from "@/utils/productCondition";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -694,6 +695,7 @@ const ProductDetail = () => {
                 {product.subcategory && (
                   <Badge variant="outline">{product.subcategory}</Badge>
                 )}
+                <ProductConditionBadge product={product} size="sm" />
               </div>
               <p className="text-gray-600">{product.description}</p>
             </div>
@@ -746,6 +748,12 @@ const ProductDetail = () => {
                 </CardHeader>
                 <CardContent>
                   <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <span className="text-sm font-medium text-gray-600">Condition:</span>
+                      <span className="ml-2 inline-flex items-center">
+                        <ProductConditionBadge product={product} size="xs" />
+                      </span>
+                    </div>
                     {product.ram && (
                       <div>
                         <span className="text-sm font-medium text-gray-600">RAM:</span>

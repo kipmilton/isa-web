@@ -1,5 +1,7 @@
 import DeliveryRiderTools from '@/components/admin/DeliveryRiderTools';
 import AdminDhlCustoms from './AdminDhlCustoms';
+import AdminFargoDeliveries from './AdminFargoDeliveries';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -80,7 +82,7 @@ function Parcel({row,onSaved}:{row:any;onSaved:()=>void}) {
  {!canManage && <p className="text-xs text-slate-500">Verified payment and vendor acceptance are required. Queued or active automatic booking must finish or fail before manual booking.</p>}
  {editing && <div className="grid gap-3 rounded-lg bg-slate-50 p-3">
  <p className="text-sm">Book with your courier outside MyPlug first. This form records that booking; it does not request another rider. Tracking is visible to the customer and admins, not the vendor. For failed/cancelled deliveries, use a new reference and confirm reconciliation; the previous booking remains in audit history.</p>
- <label>Courier<select className="block w-full rounded border p-2" value={provider} onChange={e=>setProvider(e.target.value)} disabled={!!d && !replacement}><option value="other">Other courier</option><option value="little_cab">Little Cab</option><option value="dhl">DHL</option></select></label>
+ <label>Courier<select className="block w-full rounded border p-2" value={provider} onChange={e=>setProvider(e.target.value)} disabled={!!d && !replacement}><option value="fargo">Fargo Courier</option><option value="little_cab">Little Cab</option><option value="dhl">DHL</option><option value="other">Other courier</option></select></label>
  <label>Courier booking / waybill reference<Input value={reference} onChange={e=>setReference(e.target.value)} maxLength={150} disabled={!!d && !replacement}/></label>
  <label>Customer tracking link (optional)<Input type="url" placeholder="https://…" value={link} onChange={e=>setLink(e.target.value)}/></label>
  <label>Delivery status<select className="block w-full rounded border p-2" value={status} onChange={e=>setStatus(e.target.value)}>{statusOptions.map(s=><option key={s} value={s}>{label(s)}</option>)}</select></label>

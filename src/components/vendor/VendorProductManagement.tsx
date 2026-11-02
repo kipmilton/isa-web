@@ -24,6 +24,7 @@ import {
   Check,
   CheckCircle2,
   Sparkles,
+  RefreshCw,
   Info,
   ShieldCheck,
   Truck,
@@ -56,6 +57,7 @@ interface ProductFormData {
   category: string;
   subcategory?: string;
   sub_subcategory?: string;
+  condition?: "brand_new" | "refurbished" | "";
   brand?: string;
   brand_level?: "entry" | "medium" | "high";
   stock_quantity: number;
@@ -426,6 +428,7 @@ const INITIAL_FORM_STATE: ProductFormData = {
   category: "",
   subcategory: "",
   sub_subcategory: "",
+  condition: "",
   brand: "",
   brand_level: "entry",
   stock_quantity: 0,
@@ -617,6 +620,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
       category: product.category || "",
       subcategory: product.subcategory || "",
       sub_subcategory: product.sub_subcategory || "",
+      condition: (product.condition as any) || (product.category === 'Electronics' ? 'brand_new' : ""),
       brand: product.brand || "",
       brand_level: (product.brand_level as any) || "entry",
       stock_quantity: product.stock_quantity || 0,
@@ -865,6 +869,14 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
         });
         return false;
       }
+      if (mainCategory === 'Electronics' && !formData.condition) {
+        toast({
+          title: "Condition Required",
+          description: "Please specify whether this electronic product is Brand New or Refurbished.",
+          variant: "destructive"
+        });
+        return false;
+      }
     } else if (stepIndex === 2) {
       if (!formData.images || formData.images.length < 1) {
         toast({
@@ -962,6 +974,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
         sku: generatedSku,
         category: mainCategory,
         main_category: mainCategory,
+        condition: mainCategory === 'Electronics' ? (formData.condition || 'brand_new') : (formData.condition || null),
         subcategory: subCategory || null,
         sub_subcategory: subSubCategory || null,
         tags: formData.tags || [],
@@ -1374,6 +1387,93 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                   </div>
                 )}
               </div>
+
+              {/* Compulsory Condition for Electronics */}
+              {mainCategory === 'Electronics' && (
+                <div className="space-y-3 p-4 rounded-xl border border-orange-200 dark:border-orange-900/60 bg-orange-50/40 dark:bg-orange-950/20">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <Label className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                        Product Condition <span className="text-red-500">*</span>
+                      </Label>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        Please specify whether this electronic device is Brand New or Refurbished.
+                      </p>
+                    </div>
+                    {formData.condition && (
+                      <span className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider ${
+                        formData.condition === 'refurbished'
+                          ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200'
+                          : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200'
+                      }`}>
+                        {formData.condition === 'refurbished' ? 'Refurbished' : 'Brand New'}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    {/* Brand New Option */}
+                    <button
+                      type="button"
+                      onClick={() => setFormData(prev => ({ ...prev, condition: 'brand_new' }))}
+                      className={`flex items-start gap-3 p-3.5 rounded-xl border text-left transition-all ${
+                        formData.condition === 'brand_new'
+                          ? 'border-emerald-500 bg-emerald-50/80 dark:bg-emerald-950/40 ring-2 ring-emerald-500/20 shadow-xs'
+                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:border-slate-300 dark:hover:border-slate-600'
+                      }`}
+                    >
+                      <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                        formData.condition === 'brand_new'
+                          ? 'bg-emerald-500 text-white shadow-xs'
+                          : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
+                      }`}>
+                        <Sparkles className="w-5 h-5" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-bold text-slate-900 dark:text-white">Brand New</span>
+                          {formData.condition === 'brand_new' && (
+                            <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                          )}
+                        </div>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
+                          Original factory packaging, sealed, untouched, and never used.
+                        </p>
+                      </div>
+                    </button>
+
+                    {/* Refurbished Option */}
+                    <button
+                      type="button"
+                      onClick={() => setFormData(prev => ({ ...prev, condition: 'refurbished' }))}
+                      className={`flex items-start gap-3 p-3.5 rounded-xl border text-left transition-all ${
+                        formData.condition === 'refurbished'
+                          ? 'border-amber-500 bg-amber-50/80 dark:bg-amber-950/40 ring-2 ring-amber-500/20 shadow-xs'
+                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:border-slate-300 dark:hover:border-slate-600'
+                      }`}
+                    >
+                      <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                        formData.condition === 'refurbished'
+                          ? 'bg-amber-500 text-white shadow-xs'
+                          : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
+                      }`}>
+                        <RefreshCw className="w-5 h-5" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-bold text-slate-900 dark:text-white">Refurbished</span>
+                          {formData.condition === 'refurbished' && (
+                            <Check className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                          )}
+                        </div>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
+                          Professionally inspected, cleaned, tested & certified fully functional.
+                        </p>
+                      </div>
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {/* Search Tags */}
               <div className="space-y-1.5 pt-2">
@@ -1875,6 +1975,18 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                 </div>
                 <div className="flex justify-between py-2.5">
                   <span className="text-slate-500">Category</span>
+                {mainCategory === 'Electronics' && (
+                  <div className="flex justify-between py-2.5">
+                    <span className="text-slate-500">Condition</span>
+                    <span className={`font-bold text-xs px-2.5 py-0.5 rounded-full uppercase tracking-wider ${
+                      formData.condition === 'refurbished'
+                        ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
+                        : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'
+                    }`}>
+                      {formData.condition === 'refurbished' ? 'Refurbished' : 'Brand New'}
+                    </span>
+                  </div>
+                )}
                   <span className="font-medium text-slate-800 dark:text-slate-200">
                     {mainCategory} {subCategory ? `> ${subCategory}` : ''} {subSubCategory ? `> ${subSubCategory}` : ''}
                   </span>

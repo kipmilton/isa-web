@@ -488,6 +488,15 @@ serve(async (req: Request) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+  const rl = rateLimit(ip, 40, 60_000);
+  if (!rl.allowed) {
+    return new Response(JSON.stringify({ error: 'Too Many Requests. Please slow down.' }), {
+      status: 429,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Retry-After': String(Math.ceil((rl as any).retryAfter / 1000)) },
+    });
+  }
+
   try {
     const body = await req.json() as {
       action?: string;

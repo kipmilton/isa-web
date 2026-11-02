@@ -35,7 +35,7 @@ export interface CustomerAddress {
   updated_at?: string | null;
 }
 
-export type CourierPartner = 'little_cab' | 'dhl';
+export type CourierPartner = 'little_cab' | 'dhl' | 'fargo';
 export type DeliveryZone = 'nairobi' | 'rest_of_kenya' | 'international';
 export interface ShippingDestination {
  countryCode: string; country?: string; county?: string; town?: string;

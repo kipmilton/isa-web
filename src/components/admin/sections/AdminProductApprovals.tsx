@@ -28,11 +28,13 @@ import {
   Package,
   Layers,
   Sparkles,
+  RefreshCw,
   Tag
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { ImageMigrationService } from "@/services/imageMigrationService";
+import { ProductConditionBadge } from "@/utils/productCondition";
 import { ImageUploadService } from "@/services/imageUploadService";
 import ImageCropperModal from "@/components/common/ImageCropperModal";
 import { resolveProductGallery } from "@/utils/productGallery";
@@ -71,6 +73,7 @@ interface EditProductForm {
   display_resolution: string;
   plug_type: string;
   voltage: string;
+  condition: string;
 }
 
 const INITIAL_EDIT_FORM: EditProductForm = {
@@ -106,6 +109,7 @@ const INITIAL_EDIT_FORM: EditProductForm = {
   display_resolution: "",
   plug_type: "",
   voltage: "",
+  condition: "brand_new",
 };
 
 const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
@@ -181,6 +185,7 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
         display_resolution: viewProduct.display_resolution || "",
         plug_type: viewProduct.plug_type || "",
         voltage: viewProduct.voltage || "",
+        condition: viewProduct.condition || (viewProduct.category === "Electronics" || viewProduct.main_category === "Electronics" ? "brand_new" : ""),
       });
 
       // Also query product_images table to get the latest ordered gallery
@@ -259,6 +264,9 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
       if (detected.subcategory && (!product.subcategory || product.subcategory === '')) {
         updatePayload.subcategory = detected.subcategory;
       }
+    }
+    if ((product?.category === 'Electronics' || product?.main_category === 'Electronics' || detected?.main_category === 'Electronics') && !product?.condition) {
+      updatePayload.condition = 'brand_new';
     }
 
     let { data: updated, error } = await supabase.from('products').update(updatePayload).eq('id', id).select();
@@ -558,6 +566,7 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
         display_resolution: editForm.display_resolution?.trim() || null,
         plug_type: editForm.plug_type || null,
         voltage: editForm.voltage?.trim() || null,
+        condition: editForm.condition || (editForm.main_category === "Electronics" ? "brand_new" : null),
         updated_at: new Date().toISOString()
       };
 
@@ -772,7 +781,12 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
                         <div className="text-xs text-muted-foreground">{p.profiles?.company}</div>
                       </TableCell>
                       <TableCell className="font-medium">KES {p.price?.toLocaleString()}</TableCell>
-                      <TableCell><Badge variant="outline">{p.category || 'N/A'}</Badge></TableCell>
+                      <TableCell>
+                        <div className="flex flex-col items-start gap-1">
+                          <Badge variant="outline">{p.category || 'N/A'}</Badge>
+                          <ProductConditionBadge product={p} size="xs" />
+                        </div>
+                      </TableCell>
                       <TableCell>
                         <div className="flex gap-1 items-center">
                           <Button variant="ghost" size="sm" onClick={() => setViewProduct(p)} title="Inspect & Edit Product Details">
@@ -1171,6 +1185,59 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
                         ))}
                       </SelectContent>
                     </Select>
+                  </div>
+                </div>
+
+                {/* Condition Selector (Brand New vs Refurbished) */}
+                <div className="p-3.5 rounded-xl border border-orange-200 dark:border-orange-900/50 bg-orange-50/40 dark:bg-orange-950/20 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <Label className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                        Product Condition (New / Refurbished)
+                      </Label>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        Edit or verify whether this product appears as Brand New or Refurbished for customers.
+                      </p>
+                    </div>
+                    <span className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider ${
+                      editForm.condition === 'refurbished'
+                        ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200'
+                        : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200'
+                    }`}>
+                      {editForm.condition === 'refurbished' ? 'Refurbished' : 'Brand New'}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setEditForm(prev => ({ ...prev, condition: 'brand_new' }))}
+                      className={`flex items-center justify-between px-3 py-2.5 rounded-lg border text-xs font-semibold transition-all ${
+                        editForm.condition !== 'refurbished'
+                          ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-100 ring-2 ring-emerald-500/20 shadow-xs'
+                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2">
+                        <Sparkles className="w-4 h-4 text-emerald-600" />
+                        Brand New (Factory Sealed)
+                      </span>
+                      {editForm.condition !== 'refurbished' && <Check className="w-4 h-4 text-emerald-600" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditForm(prev => ({ ...prev, condition: 'refurbished' }))}
+                      className={`flex items-center justify-between px-3 py-2.5 rounded-lg border text-xs font-semibold transition-all ${
+                        editForm.condition === 'refurbished'
+                          ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-100 ring-2 ring-amber-500/20 shadow-xs'
+                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2">
+                        <RefreshCw className="w-4 h-4 text-amber-600" />
+                        Refurbished (Certified & Restored)
+                      </span>
+                      {editForm.condition === 'refurbished' && <Check className="w-4 h-4 text-amber-600" />}
+                    </button>
                   </div>
                 </div>
               </div>

@@ -1,13 +1,16 @@
 // @ts-nocheck
 import { accountRecipientName, validateRecipientName, courierInstructions } from "@/lib/orderRecipient";
 import { RecipientNameInput, PackagingInstructionsInput } from "@/components/checkout/OrderRecipientFields";
-import DhlDestinationForm, { ShippingDestination } from '@/components/checkout/DhlDestinationForm';
+import DhlDestinationForm, { ShippingDestination, DeliveryZoneChoices } from '@/components/checkout/DhlDestinationForm';
+import FargoDestinationForm from '@/components/checkout/FargoDestinationForm';
+import CountrywideSpeedChoices from '@/components/checkout/CountrywideSpeedChoices';
 import { getDhlCheckoutQuote } from '@/services/dhlCheckoutService';
 import DeliveryHoursNotice from "@/components/checkout/DeliveryHoursNotice";
 import { rememberCheckoutCart } from "@/lib/checkoutCartSnapshot";
 import React, { useState, useEffect, useRef } from "react";
 import {
   MapPin,
+  Crosshair,
   Navigation,
   Search,
   ChevronRight,
@@ -64,6 +67,18 @@ interface PlaceItem {
   fee?: number;
 }
 
+const NAIROBI_POPULAR_PLACES: PlaceItem[] = [
+  { id: "pop-1", label: "Westlands, Nairobi", latitude: -1.265, longitude: 36.804, county: "Nairobi County" },
+  { id: "pop-2", label: "Kilimani and Kileleshwa, Nairobi", latitude: -1.290, longitude: 36.786, county: "Nairobi County" },
+  { id: "pop-3", label: "Karen, Nairobi", latitude: -1.320, longitude: 36.705, county: "Nairobi County" },
+  { id: "pop-4", label: "CBD, Nairobi", latitude: -1.286, longitude: 36.817, county: "Nairobi County" },
+  { id: "pop-5", label: "Lavington, Nairobi", latitude: -1.278, longitude: 36.768, county: "Nairobi County" },
+  { id: "pop-6", label: "Ngong Road, Nairobi", latitude: -1.300, longitude: 36.770, county: "Nairobi County" },
+  { id: "pop-7", label: "Thika Road & Roysambu, Nairobi", latitude: -1.220, longitude: 36.880, county: "Nairobi County" },
+  { id: "pop-8", label: "South B / South C, Nairobi", latitude: -1.312, longitude: 36.833, county: "Nairobi County" },
+  { id: "pop-9", label: "Parklands, Nairobi", latitude: -1.261, longitude: 36.821, county: "Nairobi County" },
+];
+
 const KENYA_POPULAR_PLACES: PlaceItem[] = [
   { id: "1", label: "Westlands, Nairobi", latitude: -1.265, longitude: 36.804, county: "Nairobi County" },
   { id: "2", label: "Kilimani / Kileleshwa, Nairobi", latitude: -1.290, longitude: 36.786, county: "Nairobi County" },
@@ -97,6 +112,8 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
   const [step, setStep] = useState<"location" | "confirm" | "instructions" | "payment" | "success">("location");
   const [deliveryZone, setDeliveryZone] = useState<"nairobi" | "rest_of_kenya" | "international" | null>(null);
+  const [countrywideSpeed, setCountrywideSpeed] = useState<"standard" | "express" | null>(null);
+  const [highFarePrompt, setHighFarePrompt] = useState<{ fare: number; pendingLocation: any; ids: string[] } | null>(null);
   const [selectedCounty, setSelectedCounty] = useState<string>("");
   const [selectedTown, setSelectedTown] = useState<string>("");
   const [streetBuilding, setStreetBuilding] = useState<string>("");
@@ -133,7 +150,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const quoteRequestRef = useRef(0);
   const cartSignature = JSON.stringify(cartItems.map(item => [item.product_id, item.quantity, item.product?.price, item.product?.vendor_id]));
 
-  const changeDeliveryZone=(zone: 'nairobi'|'rest_of_kenya'|'international'|null)=>{quoteRequestRef.current++;setDeliveryZone(zone);setSelectedLocation(null);setEstimateIds([]);setLocating(false);};
+  const changeDeliveryZone=(zone: 'nairobi'|'rest_of_kenya'|'international'|null)=>{quoteRequestRef.current++;setDeliveryZone(zone);setCountrywideSpeed(null);setHighFarePrompt(null);setSelectedLocation(null);setEstimateIds([]);setLocating(false);};
   const subtotal = cartItems.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   const totalItemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
   const deliveryFee = selectedLocation?.fee ?? 0;
@@ -407,6 +424,39 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
     }
   };
 
+  const handleFargoQuoteConfirmed = (quoteResult: {
+    total: number;
+    destination: ShippingDestination;
+    carrier: any;
+    estimateIds: string[];
+  }) => {
+    const validName = (quoteResult.destination.name || recipientName || accountRecipientName(user) || '').trim();
+    const validPhone = (quoteResult.destination.phone || recipientPhone || user?.phone_number || '').trim();
+    if (validName) {
+      try {
+        setRecipientName(validateRecipientName(validName));
+      } catch {
+        setRecipientName(validName);
+      }
+    }
+    if (validPhone) setRecipientPhone(validPhone);
+    setEstimateIds(quoteResult.estimateIds);
+    setSelectedLocation({
+      label: [quoteResult.destination.street, quoteResult.destination.city, quoteResult.destination.stateOrProvince || quoteResult.destination.county].filter(Boolean).join(', '),
+      latitude: null,
+      longitude: null,
+      county: quoteResult.destination.stateOrProvince || quoteResult.destination.county || 'Rest of Kenya',
+      fee: quoteResult.total,
+      carrier: quoteResult.carrier,
+      destination: {
+        ...quoteResult.destination,
+        name: validName,
+        phone: validPhone,
+      },
+    });
+    setStep('confirm');
+  };
+
   const requestShippingQuote = async (destination:ShippingDestination,name:string,phone:string) => {
     if(!user?.id)throw Error('Sign in to request a shipping quote.');
     const request=++quoteRequestRef.current;
@@ -574,19 +624,24 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
           {/* STEP 1: LOCATION */}
           {step === "location" && (
             <LocationStep
-              initialName={recipientName}
+              initialName={recipientName || accountRecipientName(user)}
               initialPhone={user?.phone_number || ""}
               deliveryZone={deliveryZone}
               setDeliveryZone={changeDeliveryZone}
-              selectedCounty={selectedCounty}
-              setSelectedCounty={setSelectedCounty}
-              selectedTown={selectedTown}
-              setSelectedTown={setSelectedTown}
-              streetBuilding={streetBuilding}
-              setStreetBuilding={setStreetBuilding}
+              countrywideSpeed={countrywideSpeed}
+              setCountrywideSpeed={setCountrywideSpeed}
+              cartItems={cartItems}
+              customerId={user?.id || ""}
+              onFargoQuoteConfirmed={handleFargoQuoteConfirmed}
+              highFarePrompt={highFarePrompt}
+              onSwitchToCountrywide={() => {
+                setHighFarePrompt(null);
+                setDeliveryZone('rest_of_kenya');
+                setCountrywideSpeed(null);
+              }}
+              formatPrice={formatPrice}
               requestShippingQuote={requestShippingQuote}
-              locationMode={locationMode}
-              setLocationMode={setLocationMode}
+              savedAddresses={savedAddresses}
               locating={locating}
               useCurrentLocation={useCurrentLocation}
               query={query}
@@ -594,8 +649,6 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
               searchResults={searchResults}
               searching={searching}
               pickPlace={pickPlace}
-              savedAddresses={savedAddresses}
-              loadingAddresses={loadingAddresses}
               pickSavedAddress={pickSavedAddress}
             />
           )}
@@ -607,6 +660,12 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
               formatPrice={formatPrice}
               onChangeLocation={() => setStep("location")}
               onNext={() => setStep("instructions")}
+              onSwitchToCountrywide={() => {
+                setHighFarePrompt(null);
+                setDeliveryZone('rest_of_kenya');
+                setCountrywideSpeed(null);
+                setStep("location");
+              }}
             />
           )}
 
@@ -728,18 +787,20 @@ function ProgressBar({ step, onBack, backDisabled = false }: { step: string; onB
 }
 
 function LocationStep({
-  initialName, initialPhone,
+  initialName,
+  initialPhone,
   deliveryZone,
   setDeliveryZone,
-  selectedCounty,
-  setSelectedCounty,
-  selectedTown,
-  setSelectedTown,
-  streetBuilding,
-  setStreetBuilding,
+  countrywideSpeed,
+  setCountrywideSpeed,
+  cartItems,
+  customerId,
+  onFargoQuoteConfirmed,
+  highFarePrompt,
+  onSwitchToCountrywide,
+  formatPrice,
   requestShippingQuote,
-  locationMode,
-  setLocationMode,
+  savedAddresses,
   locating,
   useCurrentLocation,
   query,
@@ -747,211 +808,190 @@ function LocationStep({
   searchResults,
   searching,
   pickPlace,
-  savedAddresses,
-  loadingAddresses,
   pickSavedAddress,
 }: {
-  initialName: string; initialPhone: string;
+  initialName: string;
+  initialPhone: string;
   deliveryZone: "nairobi" | "rest_of_kenya" | "international" | null;
-  setDeliveryZone: (z: "nairobi" | "rest_of_kenya" | "international" | null) => void;
-  selectedCounty: string;
-  setSelectedCounty: (c: string) => void;
-  selectedTown: string;
-  setSelectedTown: (t: string) => void;
-  streetBuilding: string;
-  setStreetBuilding: (s: string) => void;
-  requestShippingQuote: (destination:ShippingDestination,name:string,phone:string) => Promise<void>;
-  locationMode: string | null;
-  setLocationMode: (m: "current" | "search" | "saved") => void;
+  setDeliveryZone: (zone: "nairobi" | "rest_of_kenya" | "international" | null) => void;
+  countrywideSpeed: "standard" | "express" | null;
+  setCountrywideSpeed: (speed: "standard" | "express" | null) => void;
+  cartItems: any[];
+  customerId: string;
+  onFargoQuoteConfirmed: (res: any) => void;
+  highFarePrompt: { fare: number; pendingLocation: any; ids: string[] } | null;
+  onSwitchToCountrywide: () => void;
+  formatPrice: (p: number) => string;
+  requestShippingQuote: (dest: ShippingDestination, name: string, phone: string) => Promise<any>;
+  savedAddresses: CustomerAddress[];
   locating: boolean;
   useCurrentLocation: () => void;
   query: string;
-  handleSearchChange: (t: string) => void;
+  handleSearchChange: (q: string) => void;
   searchResults: PlaceItem[];
   searching: boolean;
   pickPlace: (p: PlaceItem) => void;
-  savedAddresses: CustomerAddress[];
-  loadingAddresses: boolean;
   pickSavedAddress: (a: CustomerAddress) => void;
 }) {
-  const currentCountyObj = KENYA_REST_OF_COUNTRY.find(c => c.county === selectedCounty);
-  const townsList = currentCountyObj?.towns || [];
-  const selectedTownObj = townsList.find(t => t.name === selectedTown);
-
-  // If no zone selected yet, display the 3 Destination Cards
+  // If no zone selected yet, display the clean DeliveryZoneChoices
   if (!deliveryZone) {
+    return <DeliveryZoneChoices onSelect={(zone) => setDeliveryZone(zone)} />;
+  }
+
+  // FLOW 2: REST OF KENYA (STANDARD FARGO OR EXPRESS DHL)
+  if (deliveryZone === 'rest_of_kenya') {
+    if (!countrywideSpeed) {
+      return (
+        <CountrywideSpeedChoices
+          onSelect={(speed) => setCountrywideSpeed(speed)}
+          onBack={() => setDeliveryZone(null)}
+        />
+      );
+    }
+    if (countrywideSpeed === 'standard') {
+      return (
+        <FargoDestinationForm
+          cartItems={cartItems}
+          customerId={customerId}
+          initialName={initialName}
+          initialPhone={initialPhone}
+          onBack={() => setCountrywideSpeed(null)}
+          onQuoteConfirmed={onFargoQuoteConfirmed}
+        />
+      );
+    }
     return (
-      <div className="space-y-4">
-        <div>
-          <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">Where are you delivering to?</h3>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Choose your delivery destination to view available courier services and rates.
-          </p>
-        </div>
-
-        <div className="space-y-3 pt-2">
-          {/* OPTION 1: NAIROBI & ENVIRONS */}
-          <button
-            type="button"
-            onClick={() => setDeliveryZone("nairobi")}
-            className="group flex w-full items-center justify-between rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/60 p-4 text-left transition-all hover:border-[#FF6A00] hover:bg-orange-50/30 dark:hover:bg-slate-800 shadow-sm"
-          >
-            <div className="flex items-start gap-3.5">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-100 dark:bg-orange-950/60 text-[#FF6A00] shrink-0 font-bold text-xl">
-                🛵
-              </span>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h4 className="font-bold text-slate-900 dark:text-white text-base">Nairobi & Environs</h4>
-                </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Nairobi, Kiambu, Rongai & borders
-                </p>
-              </div>
-            </div>
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 group-hover:bg-[#FF6A00] group-hover:text-white shrink-0 ml-3 transition-colors">
-              <ChevronRight className="h-5 w-5" />
-            </div>
-          </button>
-
-          {/* OPTION 2: REST OF KENYA */}
-          <button
-            type="button"
-            onClick={() => setDeliveryZone("rest_of_kenya")}
-            className="group flex w-full items-center justify-between rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/60 p-4 text-left transition-all hover:border-[#FF6A00] hover:bg-orange-50/30 dark:hover:bg-slate-800 shadow-sm"
-          >
-            <div className="flex items-start gap-3.5">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 shrink-0 font-bold text-xl">
-                📦
-              </span>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h4 className="font-bold text-slate-900 dark:text-white text-base">Rest of Kenya</h4>
-                </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  All 47 counties outside Nairobi
-                </p>
-              </div>
-            </div>
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 group-hover:bg-[#FF6A00] group-hover:text-white shrink-0 ml-3 transition-colors">
-              <ChevronRight className="h-5 w-5" />
-            </div>
-          </button>
-
-          {/* OPTION 3: INTERNATIONAL */}
-          <button
-            type="button"
-            onClick={() => setDeliveryZone("international")}
-            className="group flex w-full items-center justify-between rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/60 p-4 text-left transition-all hover:border-[#FF6A00] hover:bg-orange-50/30 dark:hover:bg-slate-800 shadow-sm"
-          >
-            <div className="flex items-start gap-3.5">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 shrink-0 font-bold text-xl">
-                ✈️
-              </span>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h4 className="font-bold text-slate-900 dark:text-white text-base">International</h4>
-                </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Deliveries abroad worldwide
-                </p>
-              </div>
-            </div>
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 group-hover:bg-[#FF6A00] group-hover:text-white shrink-0 ml-3 transition-colors">
-              <ChevronRight className="h-5 w-5" />
-            </div>
-          </button>
-        </div>
-      </div>
+      <DhlDestinationForm
+        zone="rest_of_kenya"
+        onBack={() => setCountrywideSpeed(null)}
+        onQuoteRequest={requestShippingQuote}
+        initialName={initialName}
+        initialPhone={initialPhone}
+      />
     );
   }
 
-  if(deliveryZone==='rest_of_kenya' || deliveryZone==='international') return <DhlDestinationForm
-    key={deliveryZone} zone={deliveryZone} onBack={()=>setDeliveryZone(null)}
-    onQuoteRequest={requestShippingQuote}
-    initialName={initialName} initialPhone={initialPhone} />;
+  // FLOW 3: INTERNATIONAL
+  if (deliveryZone === 'international') {
+    return (
+      <DhlDestinationForm
+        zone="international"
+        onBack={() => setDeliveryZone(null)}
+        onQuoteRequest={requestShippingQuote}
+        initialName={initialName}
+        initialPhone={initialPhone}
+      />
+    );
+  }
 
-  // FLOW 1: NAIROBI & ENVIRONS (ORIGINAL LITTLE CAB FLOW - 100% PRESERVED)
+  // FLOW 1: NAIROBI & ENVIRONS - MATCHING SCREENSHOT UI
+  const placesToShow = query.trim() ? searchResults : NAIROBI_POPULAR_PLACES;
+
   return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between pb-1 border-b border-slate-200 dark:border-slate-800">
-        <div>
-          <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">Nairobi & Environs</h3>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            Pinpoint GPS or search delivery destination.
-          </p>
+    <div className="space-y-4">
+      {highFarePrompt && (
+        <div className="flex items-center justify-between rounded-2xl border border-orange-200/80 bg-[#FFF5ED] dark:border-orange-900/50 dark:bg-orange-950/30 p-4 shadow-sm">
+          <div>
+            <h4 className="font-bold text-slate-900 dark:text-white text-base">Save up to KES 600</h4>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">Send nationwide instead</p>
+          </div>
+          <button
+            type="button"
+            onClick={onSwitchToCountrywide}
+            className="rounded-full border border-[#FF6A00] bg-transparent px-5 py-2 text-sm font-semibold text-[#FF6A00] hover:bg-[#FF6A00] hover:text-white transition-colors"
+          >
+            Switch
+          </button>
         </div>
+      )}
+
+      {/* Header */}
+      <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={() => setDeliveryZone(null)}
-          className="text-xs font-semibold text-[#FF6A00] hover:underline"
+          className="p-1 -ml-1 rounded-full text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+          title="Back to delivery zones"
         >
-          Change Zone
+          <ArrowLeft className="w-5 h-5 text-slate-700 dark:text-slate-300" />
         </button>
+        <div>
+          <h3 className="text-2xl font-bold text-slate-900 dark:text-white leading-tight">Where in Nairobi?</h3>
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Doorstep delivery</p>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      {/* "Use current location" Card */}
+      <button
+        type="button"
+        onClick={useCurrentLocation}
+        disabled={locating}
+        className="flex w-full items-center justify-between rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/60 p-4 text-left transition-all hover:border-[#FF6A00] hover:bg-orange-50/20 dark:hover:bg-slate-800 shadow-sm group"
+      >
+        <div className="flex items-center gap-3.5">
+          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#FF6A00] text-white shrink-0 shadow-sm">
+            {locating ? <Loader2 className="h-5 w-5 animate-spin" /> : <Crosshair className="h-5 w-5" />}
+          </span>
+          <div>
+            <p className="font-bold text-slate-900 dark:text-white text-base">Use current location</p>
+            {locating && <p className="text-xs text-orange-600 font-medium">Pinpointing GPS…</p>}
+          </div>
+        </div>
+        <ChevronRight className="h-5 w-5 text-slate-400 group-hover:text-slate-600 transition-colors shrink-0" />
+      </button>
+
+      {/* Pill Search Input */}
+      <div className="relative">
+        <div className="flex items-center gap-2.5 rounded-full border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/60 px-4 py-3 shadow-sm focus-within:border-[#FF6A00]">
+          <Search className="h-4 w-4 text-slate-400 shrink-0" />
+          <input
+            value={query}
+            onChange={(e) => handleSearchChange(e.target.value)}
+            placeholder="Estate, mall or landmark"
+            className="flex-1 bg-transparent text-sm focus:outline-none text-slate-900 dark:text-white placeholder:text-slate-400"
+          />
+          {searching && <Loader2 className="h-4 w-4 animate-spin text-[#FF6A00]" />}
+        </div>
+      </div>
+
+      {/* Pin on map link */}
+      <div className="px-1">
         <button
           type="button"
           onClick={useCurrentLocation}
-          disabled={locating}
-          className={`flex items-center gap-3 rounded-xl border-2 p-4 text-left transition-all ${
-            locationMode === "current"
-              ? "border-[#FF6A00] bg-orange-500/10 dark:bg-orange-950/30"
-              : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/60 hover:bg-slate-50 dark:hover:bg-slate-800"
-          }`}
+          className="flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline"
         >
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#FF6A00] text-white shrink-0 shadow-sm">
-            {locating ? <Loader2 className="h-5 w-5 animate-spin" /> : <Navigation className="h-5 w-5" />}
-          </span>
-          <div>
-            <p className="text-sm font-semibold text-slate-900 dark:text-white">Use current location</p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">{locating ? "Pinpointing GPS…" : "Fastest option via GPS"}</p>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setLocationMode("search")}
-          className={`flex items-center gap-3 rounded-xl border-2 p-4 text-left transition-all ${
-            locationMode === "search"
-              ? "border-[#FF6A00] bg-orange-500/10 dark:bg-orange-950/30"
-              : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/60 hover:bg-slate-50 dark:hover:bg-slate-800"
-          }`}
-        >
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#12294B] dark:bg-slate-700 text-white shrink-0 shadow-sm">
-            <Search className="h-5 w-5" />
-          </span>
-          <div>
-            <p className="text-sm font-semibold text-slate-900 dark:text-white">Search location</p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Search estate, town or landmark</p>
-          </div>
+          <MapPin className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+          <span>Pin on map</span>
         </button>
       </div>
 
-      {/* Saved Addresses Section (if available) */}
-      {savedAddresses.length > 0 && (
-        <div className="pt-1">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Saved Addresses</span>
-            <Badge variant="outline" className="text-[10px]">{savedAddresses.length} saved</Badge>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-36 overflow-y-auto">
+      {/* Saved Addresses Section */}
+      {!query.trim() && savedAddresses.length > 0 && (
+        <div className="space-y-1 pt-1">
+          <p className="text-xs text-slate-500 dark:text-slate-400 font-medium px-1">Saved</p>
+          <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {savedAddresses.map((addr) => (
               <button
                 key={addr.id}
                 type="button"
                 onClick={() => pickSavedAddress(addr)}
                 disabled={locating}
-                className="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-800 text-left hover:border-orange-500 hover:bg-orange-50/50 dark:hover:bg-orange-950/20 transition-all text-xs"
+                className="flex w-full items-start gap-3 py-3 px-1 text-left hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors"
               >
-                <Home className="w-4 h-4 text-orange-600 dark:text-orange-400 shrink-0 mt-0.5" />
+                <Home className="w-5 h-5 text-slate-600 dark:text-slate-400 shrink-0 mt-0.5" />
                 <div className="flex-1 min-w-0">
-                  <div className="font-semibold text-slate-900 dark:text-white truncate">
-                    {addr.address_label || "Saved Address"}
-                    {addr.is_default && <span className="ml-1 text-[10px] text-orange-600 font-bold">(Default)</span>}
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-slate-900 dark:text-white text-sm">
+                      {addr.address_label || "Custom"}
+                    </span>
+                    {addr.is_default && (
+                      <span className="text-xs text-slate-400 font-normal">Default</span>
+                    )}
                   </div>
-                  <div className="text-[11px] text-slate-500 truncate">{addr.address || addr.county}</div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                    {addr.address || addr.county}
+                  </p>
                 </div>
               </button>
             ))}
@@ -959,50 +999,37 @@ function LocationStep({
         </div>
       )}
 
-      {/* Search Input and Suggestions */}
-      {(locationMode === "search" || savedAddresses.length === 0) && (
-        <div className="space-y-3 pt-2">
-          <div className="flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-800 px-3.5 py-3 bg-slate-50 dark:bg-slate-800/50">
-            <Search className="h-4 w-4 text-slate-400 shrink-0" />
-            <input
-              autoFocus
-              value={query}
-              onChange={(e) => handleSearchChange(e.target.value)}
-              placeholder="Type area, estate, mall, or town in Kenya…"
-              className="flex-1 bg-transparent text-sm focus:outline-none text-slate-900 dark:text-white placeholder:text-slate-400"
-            />
-            {searching && <Loader2 className="h-4 w-4 animate-spin text-[#FF6A00]" />}
-          </div>
+      {/* Popular areas or Search Results */}
+      <div className="space-y-1 pt-1">
+        <p className="text-xs text-slate-500 dark:text-slate-400 font-medium px-1">
+          {query.trim() ? "Search results" : "Popular areas"}
+        </p>
 
-          <div className="flex items-start gap-2 rounded-xl bg-orange-500/10 dark:bg-orange-950/30 p-3">
-            <Navigation className="mt-0.5 h-4 w-4 text-[#FF6A00] shrink-0" />
-            <p className="text-xs leading-snug text-orange-800 dark:text-orange-300">
-              Pick your delivery location. Each vendor parcel receives an instant delivery quote. Delivery is arranged swiftly after payment and vendor acceptance directly to your door.
-            </p>
-          </div>
-
-          <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-            {searchResults.map((p) => (
+        <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-64 overflow-y-auto">
+          {placesToShow.map((p) => {
+            const parts = p.label.split(",");
+            const areaName = parts[0]?.trim() || p.label;
+            const subName = parts.slice(1).join(",").trim() || p.county || "Nairobi";
+            return (
               <button
                 key={p.id}
                 type="button"
                 onClick={() => pickPlace(p)}
                 disabled={locating}
-                className="flex w-full items-center justify-between rounded-xl border border-slate-200 dark:border-slate-800 p-3 text-left transition-all hover:border-[#FF6A00] hover:bg-slate-50 dark:hover:bg-slate-800/80"
+                className="flex w-full items-center justify-between py-3 px-1 text-left hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors"
               >
-                <span className="flex items-center gap-2.5 text-xs sm:text-sm font-medium text-slate-900 dark:text-white truncate">
-                  <MapPin className="h-4 w-4 text-slate-400 shrink-0" />
-                  <span className="truncate">{p.label}</span>
-                </span>
-                <ChevronRight className="h-4 w-4 text-slate-400 shrink-0 ml-2" />
+                <div>
+                  <p className="font-bold text-slate-900 dark:text-white text-sm">{areaName}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{subName}</p>
+                </div>
               </button>
-            ))}
-            {searchResults.length === 0 && (
-              <p className="py-4 text-center text-sm text-slate-500">No matching areas found — try a different search query.</p>
-            )}
-          </div>
+            );
+          })}
+          {query.trim() && searchResults.length === 0 && !searching && (
+            <p className="py-4 text-center text-xs text-slate-500">No matching areas found — try a different search query.</p>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 }
@@ -1012,15 +1039,32 @@ function ConfirmStep({
   formatPrice,
   onChangeLocation,
   onNext,
+  onSwitchToCountrywide,
 }: {
   selected: { label: string; fee: number; carrier: CarrierDetails; destination?: {countryCode:string} };
   formatPrice: (val: number) => string;
   onChangeLocation: () => void;
   onNext: () => void;
+  onSwitchToCountrywide?: () => void;
 }) {
 
   return (
     <div className="space-y-5">
+      {selected.fee > 1000 && onSwitchToCountrywide && (
+        <div className="flex items-center justify-between rounded-2xl border border-orange-200/80 bg-[#FFF5ED] dark:border-orange-900/50 dark:bg-orange-950/30 p-4 shadow-sm">
+          <div>
+            <h4 className="font-bold text-slate-900 dark:text-white text-base">Save up to KES 600</h4>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">Send nationwide instead</p>
+          </div>
+          <button
+            type="button"
+            onClick={onSwitchToCountrywide}
+            className="rounded-full border border-[#FF6A00] bg-transparent px-5 py-2 text-sm font-semibold text-[#FF6A00] hover:bg-[#FF6A00] hover:text-white transition-colors"
+          >
+            Switch
+          </button>
+        </div>
+      )}
       <div>
         <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">Confirm delivery details</h3>
         <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">

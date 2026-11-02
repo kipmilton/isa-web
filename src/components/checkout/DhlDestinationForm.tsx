@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Loader2, Package, Plane, AlertCircle } from 'lucide-react';
+import { Loader2, Package, Plane, AlertCircle, MapPin, Truck, Globe, ChevronRight } from 'lucide-react';
 import { KENYA_REST_OF_COUNTRY, SUPPORTED_INTERNATIONAL_COUNTRIES } from '@/data/dhlLocations';
 
 import type { ShippingDestination, DeliveryZone } from '@/types/delivery';
@@ -38,12 +38,61 @@ function formatDhlErrorMessage(rawError: any): string {
   return str;
 }
 
-export function DeliveryZoneChoices({onSelect}:{onSelect:(zone:DeliveryZone)=>void}) {
- return <div className="space-y-3"><h3 className="text-2xl font-bold">Where should we deliver?</h3>{([
-  ['nairobi','Nairobi & environs','Nairobi, Kiambu, Rongai & borders'],
-  ['rest_of_kenya','Rest of Kenya','All 47 counties outside Nairobi'],
-  ['international','International','Deliveries abroad worldwide'],
- ] as const).map(([zone,title,description])=><button key={zone} type="button" onClick={()=>onSelect(zone)} className="flex w-full items-center gap-3 rounded-2xl border p-4 text-left transition hover:border-orange-500"><span className="rounded-full bg-orange-50 p-3 text-orange-600">{zone==='international'?<Plane className="h-5 w-5"/>:<Package className="h-5 w-5"/>}</span><span><span className="block font-semibold">{title}</span><span className="text-xs text-muted-foreground">{description}</span></span></button>)}</div>;
+export function DeliveryZoneChoices({ onSelect }: { onSelect: (zone: DeliveryZone) => void }) {
+  return (
+    <div className="space-y-4">
+      <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">Where should we deliver to?</h3>
+      <div className="divide-y divide-slate-100 dark:divide-slate-800">
+        {/* NAIROBI & ENVIRONS */}
+        <button
+          type="button"
+          onClick={() => onSelect('nairobi')}
+          className="flex w-full items-center justify-between py-4 text-left hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors group px-1"
+        >
+          <div className="flex items-center gap-3.5">
+            <MapPin className="h-5 w-5 text-slate-700 dark:text-slate-300 shrink-0" />
+            <div>
+              <p className="font-bold text-slate-900 dark:text-white text-base">Nairobi & environs</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Nairobi, Kiambu, Rongai</p>
+            </div>
+          </div>
+          <ChevronRight className="h-4 w-4 text-slate-400 group-hover:text-slate-600 transition-colors shrink-0" />
+        </button>
+
+        {/* REST OF KENYA */}
+        <button
+          type="button"
+          onClick={() => onSelect('rest_of_kenya')}
+          className="flex w-full items-center justify-between py-4 text-left hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors group px-1"
+        >
+          <div className="flex items-center gap-3.5">
+            <Truck className="h-5 w-5 text-slate-700 dark:text-slate-300 shrink-0" />
+            <div>
+              <p className="font-bold text-slate-900 dark:text-white text-base">Rest of Kenya</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">All other counties</p>
+            </div>
+          </div>
+          <ChevronRight className="h-4 w-4 text-slate-400 group-hover:text-slate-600 transition-colors shrink-0" />
+        </button>
+
+        {/* INTERNATIONAL */}
+        <button
+          type="button"
+          onClick={() => onSelect('international')}
+          className="flex w-full items-center justify-between py-4 text-left hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors group px-1"
+        >
+          <div className="flex items-center gap-3.5">
+            <Globe className="h-5 w-5 text-slate-700 dark:text-slate-300 shrink-0" />
+            <div>
+              <p className="font-bold text-slate-900 dark:text-white text-base">International</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Worldwide</p>
+            </div>
+          </div>
+          <ChevronRight className="h-4 w-4 text-slate-400 group-hover:text-slate-600 transition-colors shrink-0" />
+        </button>
+      </div>
+    </div>
+  );
 }
 
 export default function DhlDestinationForm({zone,onBack,onQuoteRequest,initialName='',initialPhone=''}:{

@@ -34,6 +34,16 @@ export interface CarrierDetails {
 }
 
 export function determineCourierPartner(_fee: number, _county?: string, _address?: string, provider: CourierPartner = 'little_cab'): CarrierDetails {
+  if (provider === 'fargo') {
+    return {
+      partner: 'fargo',
+      name: 'Fargo Courier Countrywide',
+      tagline: 'Standard nationwide delivery (24–48 hrs)',
+      estimatedTime: '24–48 hours across Kenya',
+      isCountrywide: true,
+      badgeColor: 'bg-orange-100 text-orange-950 border-orange-300 dark:bg-orange-950/60 dark:text-orange-200',
+    };
+  }
   return provider === 'dhl' ? {
     partner: 'dhl', name: 'Inter-County Doorstep Delivery', tagline: 'Countrywide parcel delivery',
     estimatedTime: 'Arrival date confirmed after booking', isCountrywide: true,

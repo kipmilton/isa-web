@@ -37,12 +37,25 @@ serve(async (req) => {
       });
     }
 
+    // Authoritative DB verification: prevent unauthenticated spoofed payloads
+    const { data: dbOrder, error: orderErr } = await supabase
+      .from('orders')
+      .select('id, user_id, status, total_amount, order_number')
+      .eq('id', newRow.id)
+      .maybeSingle();
+
+    if (orderErr || !dbOrder) {
+      return new Response(JSON.stringify({ error: 'Order not found in database' }), {
+        status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     const prevStatus = oldRow?.status;
-    const newStatus = newRow.status;
-    const orderId = newRow.id;
-    const customerId = newRow.user_id;
-    const amount = newRow.total_amount;
-    const orderNumber = newRow.order_number;
+    const newStatus = dbOrder.status;
+    const orderId = dbOrder.id;
+    const customerId = dbOrder.user_id;
+    const amount = dbOrder.total_amount;
+    const orderNumber = dbOrder.order_number;
 
     // ── Helpers ──
 

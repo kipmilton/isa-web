@@ -63,6 +63,7 @@ export interface Product {
   has_warranty?: boolean;
   delivery_methods?: string[];
   materials?: string[];
+  condition?: 'brand_new' | 'refurbished' | string | null;
   // Extended electronics fields
   display_resolution?: string;
   display_size_inch?: number;

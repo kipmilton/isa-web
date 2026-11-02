@@ -22,6 +22,7 @@ import {
   ShieldAlert
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 export default function ReturnOperations({ vendor = false }: { vendor?: boolean }) {
   const [rows, setRows] = useState<any[]>([]);
@@ -30,6 +31,56 @@ export default function ReturnOperations({ vendor = false }: { vendor?: boolean 
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [syncingId, setSyncingId] = useState<string | null>(null);
+
+  // Fargo Return Booking State (Admin)
+  const [fargoModalOpen, setFargoModalOpen] = useState(false);
+  const [selectedFargoReturn, setSelectedFargoReturn] = useState<any | null>(null);
+  const [fargoWaybill, setFargoWaybill] = useState('');
+  const [fargoTrackingUrl, setFargoTrackingUrl] = useState('');
+  const [fargoStatus, setFargoStatus] = useState('driver_assigned');
+  const [fargoNotes, setFargoNotes] = useState('');
+  const [savingFargo, setSavingFargo] = useState(false);
+
+  const openFargoReturnModal = (row: any) => {
+    setSelectedFargoReturn(row);
+    setFargoWaybill(row.tracking_reference || '');
+    setFargoTrackingUrl(row.tracking_url || (row.tracking_reference ? 'https://www.fargocourier.co.ke/tracking?waybill=' + encodeURIComponent(row.tracking_reference) : ''));
+    setFargoStatus(row.parcel_status || 'driver_assigned');
+    setFargoNotes(row.notes || 'Admin arranged Fargo Courier return drop-off/collection');
+    setFargoModalOpen(true);
+  };
+
+  const handleSaveFargoReturn = async () => {
+    if (!selectedFargoReturn) return;
+    if (!fargoWaybill.trim()) {
+      toast.error('Please enter the Fargo consignment / waybill reference');
+      return;
+    }
+
+    setSavingFargo(true);
+    try {
+      const { data, error: rpcErr } = await (supabase as any).rpc('admin_book_fargo_return', {
+        p_return_id: selectedFargoReturn.return_id,
+        p_waybill_ref: fargoWaybill.trim(),
+        p_tracking_url: fargoTrackingUrl.trim(),
+        p_status: fargoStatus,
+        p_admin_notes: fargoNotes.trim() || 'Fargo Courier return recorded by admin'
+      });
+
+      if (rpcErr) throw rpcErr;
+
+      toast.success('Fargo return booked! Waybill: ' + fargoWaybill.trim());
+      setFargoModalOpen(false);
+      setSelectedFargoReturn(null);
+      await load();
+      window.dispatchEvent(new Event('myplug:return-updated'));
+    } catch (err: any) {
+      console.error('Fargo return error:', err);
+      toast.error(err.message || 'Failed to record Fargo return');
+    } finally {
+      setSavingFargo(false);
+    }
+  };
 
   const handleSyncLiveCode = async (returnId: string) => {
     setSyncingId(returnId);
@@ -430,10 +481,10 @@ export default function ReturnOperations({ vendor = false }: { vendor?: boolean 
 
                   {r.tracking_reference && (
                     <p>
-                      DHL return tracking:{' '}
+                      {r.courier_provider === 'fargo' ? 'Fargo Courier return tracking: ' : 'DHL return tracking: '}
                       <a
-                        className="underline text-orange-600 inline-flex items-center gap-1"
-                        href={'https://www.dhl.com/global-en/home/tracking.html?tracking-id=' + encodeURIComponent(r.tracking_reference)}
+                        className="underline text-orange-600 inline-flex items-center gap-1 font-semibold"
+                        href={r.tracking_url || (r.courier_provider === 'fargo' ? 'https://www.fargocourier.co.ke/tracking?waybill=' + encodeURIComponent(r.tracking_reference) : 'https://www.dhl.com/global-en/home/tracking.html?tracking-id=' + encodeURIComponent(r.tracking_reference))}
                         target="_blank"
                         rel="noopener noreferrer"
                       >
@@ -489,10 +540,37 @@ export default function ReturnOperations({ vendor = false }: { vendor?: boolean 
                           When the rider arrives with your parcel, inspect the returned item carefully. Once satisfied, give this 4-digit code to the rider. The ride and return delivery will complete automatically once the rider enters it.
                         </p>
                       </div>
-                    ) : r.courier_provider === 'dhl' ? (
-                      <div className="rounded-xl border border-blue-200 bg-blue-50/80 p-3 text-xs text-blue-800 dark:border-blue-900 dark:bg-blue-950/40 flex items-center gap-2">
-                        <Truck className="h-4 w-4 text-blue-600 shrink-0" />
-                        <span>DHL Express return parcel. Delivery and receipt are tracked automatically via waybill {r.tracking_reference || ''}.</span>
+                    ) : (r.courier_provider === 'dhl' || r.courier_provider === 'fargo') ? (
+                      <div className="rounded-xl border border-blue-200 bg-blue-50/80 p-3 text-xs text-blue-800 dark:border-blue-900 dark:bg-blue-950/40 space-y-2">
+                        <div className="flex items-center gap-2">
+                          <Truck className="h-4 w-4 text-blue-600 shrink-0" />
+                          <span>
+                            {r.courier_provider === 'fargo' ? 'Fargo Courier' : 'DHL Express'} return parcel. 
+                            Waybill: <strong>{r.tracking_reference || 'Pending'}</strong>
+                          </span>
+                        </div>
+                        {r.can_receive && !r.received_at && (
+                          <div className="pt-2 border-t border-blue-200 dark:border-blue-900/60 space-y-2">
+                            <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer text-slate-800 dark:text-slate-200">
+                              <input
+                                type="checkbox"
+                                checked={!!vendorChecked[r.return_id]}
+                                onChange={(e) => setVendorChecked({ ...vendorChecked, [r.return_id]: e.target.checked })}
+                                className="rounded text-orange-500"
+                              />
+                              I have physically received and inspected the returned parcel.
+                            </label>
+                            <Button
+                              size="sm"
+                              disabled={!vendorChecked[r.return_id] || busy === r.return_id}
+                              onClick={() => void act(r, true)}
+                              className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold text-xs"
+                            >
+                              {busy === r.return_id ? <RefreshCw className="h-3.5 w-3.5 animate-spin mr-1.5" /> : <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />}
+                              Confirm Return Received & Release Customer Refund
+                            </Button>
+                          </div>
+                        )}
                       </div>
                     ) : r.status === 'completed' || r.received_at ? (
                       <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 flex items-center gap-2">
@@ -507,7 +585,15 @@ export default function ReturnOperations({ vendor = false }: { vendor?: boolean 
                     )}
                   </div>
                 ) : (
-                  r.status === 'pending' && (
+                  (!vendor && r.courier_provider === 'fargo' && r.status !== 'completed' && r.status !== 'rejected') ? (
+                    <div className="border-t pt-3 flex items-center justify-between">
+                      <span className="text-xs text-muted-foreground">Fargo Return Waybill: <strong>{r.tracking_reference || 'Not booked yet'}</strong></span>
+                      <Button size="sm" variant="outline" onClick={() => openFargoReturnModal(r)} className="text-xs border-orange-300 text-orange-600">
+                        <Truck className="h-3.5 w-3.5 mr-1" />
+                        Update Fargo Waybill / Status
+                      </Button>
+                    </div>
+                  ) : r.status === 'pending' && (
                     <div className="space-y-2.5 border-t pt-3">
                       <div className="space-y-2">
                         <Textarea
@@ -518,14 +604,25 @@ export default function ReturnOperations({ vendor = false }: { vendor?: boolean 
                           rows={2}
                           className="text-xs"
                         />
-                        <Button
-                          disabled={busy !== null}
-                          onClick={() => void act(r, false)}
-                          className="w-full bg-orange-500 hover:bg-orange-600 text-white font-semibold text-xs py-2"
-                        >
-                          {busy === r.return_id ? <RefreshCw className="h-4 w-4 animate-spin mr-2" /> : <CheckCircle2 className="h-4 w-4 mr-2" />}
-                          Approve Return & Dispatch Collection
-                        </Button>
+                        <div className="flex flex-col sm:flex-row gap-2">
+                          <Button
+                            disabled={busy !== null}
+                            onClick={() => void act(r, false)}
+                            className="flex-1 bg-orange-500 hover:bg-orange-600 text-white font-semibold text-xs py-2"
+                          >
+                            {busy === r.return_id ? <RefreshCw className="h-4 w-4 animate-spin mr-2" /> : <CheckCircle2 className="h-4 w-4 mr-2" />}
+                            Approve Return & Dispatch Collection
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => openFargoReturnModal(r)}
+                            className="border-orange-300 text-orange-600 hover:bg-orange-50 dark:hover:bg-orange-950/30 text-xs font-semibold"
+                          >
+                            <Truck className="h-3.5 w-3.5 mr-1 text-orange-500" />
+                            Book with Fargo Courier
+                          </Button>
+                        </div>
                       </div>
                     </div>
                   )
@@ -535,6 +632,93 @@ export default function ReturnOperations({ vendor = false }: { vendor?: boolean 
           </div>
         )}
       </div>
+    
+      {/* Fargo Return Booking Dialog */}
+      <Dialog open={fargoModalOpen} onOpenChange={setFargoModalOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Truck className="h-5 w-5 text-orange-500" />
+              Fargo Courier Return Booking
+            </DialogTitle>
+          </DialogHeader>
+          {selectedFargoReturn && (
+            <div className="space-y-4 pt-2 text-xs">
+              <div className="rounded-xl bg-orange-50/70 p-3 dark:bg-orange-950/30 space-y-1">
+                <p className="font-semibold text-orange-900 dark:text-orange-200">
+                  Return #{selectedFargoReturn.order_number || selectedFargoReturn.return_id.slice(0, 8)}: {selectedFargoReturn.product_name}
+                </p>
+                <p className="text-muted-foreground">Reason: {selectedFargoReturn.reason}</p>
+                {selectedFargoReturn.message && <p className="text-muted-foreground">Details: {selectedFargoReturn.message}</p>}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold">Fargo Consignment / Waybill #</Label>
+                <Input
+                  placeholder="e.g. FRG-RET-98213"
+                  value={fargoWaybill}
+                  onChange={(e) => {
+                    setFargoWaybill(e.target.value);
+                    if (!fargoTrackingUrl || fargoTrackingUrl.includes('fargocourier.co.ke')) {
+                      setFargoTrackingUrl('https://www.fargocourier.co.ke/tracking?waybill=' + encodeURIComponent(e.target.value.trim()));
+                    }
+                  }}
+                  className="font-mono text-xs uppercase"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold">Fargo Tracking URL</Label>
+                <Input
+                  placeholder="https://www.fargocourier.co.ke/tracking?waybill=..."
+                  value={fargoTrackingUrl}
+                  onChange={(e) => setFargoTrackingUrl(e.target.value)}
+                  className="text-xs font-mono"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold">Return Parcel Status</Label>
+                <select
+                  value={fargoStatus}
+                  onChange={(e) => setFargoStatus(e.target.value)}
+                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-xs"
+                >
+                  <option value="driver_assigned">Booking Confirmed (Awaiting Drop-off / Collection)</option>
+                  <option value="picked_up">Parcel Collected by Fargo</option>
+                  <option value="in_transit">In Transit to Vendor Depot</option>
+                  <option value="delivered">Delivered to Vendor (Ready for inspection)</option>
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold">Admin Notes for Customer & Vendor</Label>
+                <Textarea
+                  rows={2}
+                  placeholder="e.g. Fargo collection booked. Customer drop-off at nearest branch or await rider."
+                  value={fargoNotes}
+                  onChange={(e) => setFargoNotes(e.target.value)}
+                  className="text-xs"
+                />
+              </div>
+
+              <div className="flex gap-2 pt-2">
+                <Button
+                  onClick={handleSaveFargoReturn}
+                  disabled={savingFargo || !fargoWaybill.trim()}
+                  className="flex-1 bg-orange-500 hover:bg-orange-600 text-white font-semibold text-xs py-2"
+                >
+                  {savingFargo ? <RefreshCw className="h-4 w-4 animate-spin mr-1.5" /> : <CheckCircle2 className="h-4 w-4 mr-1.5" />}
+                  Save Fargo Return Booking
+                </Button>
+                <Button variant="outline" onClick={() => setFargoModalOpen(false)} className="text-xs">
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }
