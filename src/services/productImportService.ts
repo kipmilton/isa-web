@@ -653,7 +653,6 @@ export class ProductImportService {
         currency: p.currency || 'KES',
         sku: p.sku || null,
         brand: p.brand || null,
-        condition: p.condition || 'brand_new',
         stock_quantity: p.stock || 0,
         category: finalMainCat,
         subcategory: finalSubCat,
@@ -666,6 +665,7 @@ export class ProductImportService {
         tags: p.tags || [],
         specifications: {
           ...(p.specifications || {}),
+          condition: p.condition || 'brand_new',
           attributes: p.attributes || {}
         },
         weight_kg: safeWeight,

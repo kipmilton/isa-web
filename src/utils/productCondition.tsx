@@ -38,10 +38,14 @@ export function getProductConditionInfo(product?: {
   category?: string | null;
   main_category?: string | null;
   condition?: string | null;
+  specifications?: any;
 } | null): ProductConditionInfo | null {
   if (!product) return null;
 
-  const rawCondition = (product.condition || '').toLowerCase().trim();
+  const specCondition = product.specifications && typeof product.specifications === 'object'
+    ? (product.specifications.condition || product.specifications.Condition || product.specifications['Product Condition'])
+    : '';
+  const rawCondition = (product.condition || specCondition || '').toLowerCase().trim();
   const isElec = isElectronicsCategory(product.category, product.main_category);
 
   // Explicitly marked refurbished

@@ -63,28 +63,63 @@ export class ProductService {
   }
 
   static async createProduct(product: Omit<Product, 'id'>) {
-    return await supabase
+    const payload: any = { ...product };
+    if (payload.condition) {
+      payload.specifications = {
+        ...(typeof payload.specifications === 'object' && payload.specifications ? payload.specifications : {}),
+        condition: payload.condition,
+      };
+    }
+    let res = await supabase
       .from('products')
       .insert([{ 
-        ...product, 
+        ...payload, 
         status: 'pending',
         is_active: false,
         banned: false
       }])
       .select();
+
+    if (res.error && res.error.message && res.error.message.includes('condition')) {
+      delete payload.condition;
+      res = await supabase
+        .from('products')
+        .insert([{ 
+          ...payload, 
+          status: 'pending',
+          is_active: false,
+          banned: false
+        }])
+        .select();
+    }
+    return res;
   }
 
   static async updateProduct(id: string, updates: Partial<Product>, vendorId?: string) {
+    const payload: any = { ...updates };
+    if (payload.condition) {
+      payload.specifications = {
+        ...(typeof payload.specifications === 'object' && payload.specifications ? payload.specifications : {}),
+        condition: payload.condition,
+      };
+    }
     let query = supabase
       .from('products')
-      .update(updates)
+      .update(payload)
       .eq('id', id);
     
     if (vendorId) {
       query = query.eq('vendor_id', vendorId);
     }
     
-    return await query.select();
+    let res = await query.select();
+    if (res.error && res.error.message && res.error.message.includes('condition')) {
+      delete payload.condition;
+      let retryQuery = supabase.from('products').update(payload).eq('id', id);
+      if (vendorId) retryQuery = retryQuery.eq('vendor_id', vendorId);
+      res = await retryQuery.select();
+    }
+    return res;
   }
 
   static async deleteProduct(id: string) {

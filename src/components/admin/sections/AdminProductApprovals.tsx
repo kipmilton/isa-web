@@ -266,10 +266,17 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
       }
     }
     if ((product?.category === 'Electronics' || product?.main_category === 'Electronics' || detected?.main_category === 'Electronics') && !product?.condition) {
-      updatePayload.condition = 'brand_new';
+      const curSpecs = typeof product?.specifications === 'object' && product?.specifications ? product.specifications : {};
+      updatePayload.specifications = { ...curSpecs, condition: 'brand_new' };
     }
 
     let { data: updated, error } = await supabase.from('products').update(updatePayload).eq('id', id).select();
+    if (error && error.message && error.message.includes('condition')) {
+      delete updatePayload.condition;
+      const retry = await supabase.from('products').update(updatePayload).eq('id', id).select();
+      updated = retry.data;
+      error = retry.error;
+    }
     if (error || !updated || updated.length === 0) {
       // Fallback to RPC
       const { data: rpcData, error: rpcErr } = await (supabase as any).rpc('admin_approve_product', {
@@ -566,7 +573,10 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
         display_resolution: editForm.display_resolution?.trim() || null,
         plug_type: editForm.plug_type || null,
         voltage: editForm.voltage?.trim() || null,
-        condition: editForm.condition || (editForm.main_category === "Electronics" ? "brand_new" : null),
+        specifications: {
+          ...(typeof viewProduct?.specifications === 'object' && viewProduct?.specifications ? viewProduct.specifications : {}),
+          condition: editForm.condition || (editForm.main_category === "Electronics" ? "brand_new" : null),
+        },
         updated_at: new Date().toISOString()
       };
 
