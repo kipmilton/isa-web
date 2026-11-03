@@ -20,6 +20,7 @@ import { ProductImportService, ImportedProduct } from "@/services/productImportS
 import { VendorPlanService } from "@/services/vendorPlanService";
 import { CategoryService, Category } from "@/services/categoryService";
 import { CATEGORY_TREE, VENDOR_CATEGORY_TREE } from "./VendorProductManagement";
+import { formatUserFriendlyError } from "@/utils/formatUserFriendlyError";
 import * as XLSX from "xlsx";
 
 interface VendorProductImportProps {
@@ -198,7 +199,7 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
       setStep('preview');
       toast({ title: "Imported & Selected", description: `${products.length} products loaded. All products are selected by default.` });
     } catch (error: any) {
-      toast({ title: "Import failed", description: error.message, variant: "destructive" });
+      toast({ title: "Import failed", description: formatUserFriendlyError(error), variant: "destructive" });
     } finally {
       setLoading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -237,7 +238,7 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
       setStep('preview');
       toast({ title: "Imported & Selected", description: `${products.length} products loaded and selected.` });
     } catch (error: any) {
-      toast({ title: "Import failed", description: error.message, variant: "destructive" });
+      toast({ title: "Import failed", description: formatUserFriendlyError(error), variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -274,7 +275,7 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
     } catch (error: any) {
       toast({
         title: "WooCommerce import failed",
-        description: error.message || "Failed to fetch products from WooCommerce.",
+        description: formatUserFriendlyError(error),
         variant: "destructive",
       });
     } finally {
@@ -416,7 +417,7 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
       toast({ title: "Submitted", description: `${selected.length} products submitted for approval.` });
       onComplete();
     } catch (error: any) {
-      toast({ title: "Submission failed", description: error.message, variant: "destructive" });
+      toast({ title: "Submission failed", description: formatUserFriendlyError(error), variant: "destructive" });
     } finally {
       setSubmitting(false);
     }
@@ -1168,17 +1169,47 @@ const EditProductCard = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="sm:col-span-2">
             <Label className="text-xs">Name *</Label>
-            <Input value={product.name || ''} onChange={(e) => patch({ name: e.target.value })} onBlur={(e) => blur({ name: e.target.value })} />
+            <Input
+              value={product.name || ''}
+              onChange={(e) => patch({ name: e.target.value })}
+              onBlur={(e) => blur({ name: e.target.value })}
+              className={!product.name?.trim() ? 'border-destructive' : ''}
+            />
+            {!product.name?.trim() && (
+              <p className="text-[11px] text-destructive mt-1 font-medium flex items-center gap-1">
+                <AlertCircle className="w-3 h-3" /> Kindly fill in product name
+              </p>
+            )}
           </div>
           <div className="sm:col-span-2">
             <Label className="text-xs">Description *</Label>
-            <Textarea rows={3} value={product.description || ''}
+            <Textarea
+              rows={3}
+              value={product.description || ''}
               onChange={(e) => patch({ description: e.target.value })}
-              onBlur={(e) => blur({ description: e.target.value })} />
+              onBlur={(e) => blur({ description: e.target.value })}
+              className={(!product.description || product.description.trim().length < 10) ? 'border-destructive' : ''}
+            />
+            {(!product.description || product.description.trim().length < 10) && (
+              <p className="text-[11px] text-destructive mt-1 font-medium flex items-center gap-1">
+                <AlertCircle className="w-3 h-3" /> Kindly fill in product description (at least 10 characters)
+              </p>
+            )}
           </div>
           <div>
             <Label className="text-xs">Price (KES) *</Label>
-            <Input type="number" value={product.price || ''} onChange={(e) => patch({ price: parseFloat(e.target.value) || 0 })} onBlur={(e) => blur({ price: parseFloat(e.target.value) || 0 })} />
+            <Input
+              type="number"
+              value={product.price || ''}
+              onChange={(e) => patch({ price: parseFloat(e.target.value) || 0 })}
+              onBlur={(e) => blur({ price: parseFloat(e.target.value) || 0 })}
+              className={(!product.price || product.price <= 0) ? 'border-destructive' : ''}
+            />
+            {(!product.price || product.price <= 0) && (
+              <p className="text-[11px] text-destructive mt-1 font-medium flex items-center gap-1">
+                <AlertCircle className="w-3 h-3" /> Kindly enter a valid price
+              </p>
+            )}
           </div>
           <div>
             <Label className="text-xs">Discount price</Label>
@@ -1198,12 +1229,11 @@ const EditProductCard = ({
           </div>
           <div>
             <Label className="text-xs">Condition</Label>
-            <Select value={product.condition || 'new'} onValueChange={v => { patch({ condition: v }); blur({ condition: v }); }}>
+            <Select value={product.condition || 'brand_new'} onValueChange={v => { patch({ condition: v }); blur({ condition: v }); }}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="new">New</SelectItem>
+                <SelectItem value="brand_new">Brand New</SelectItem>
                 <SelectItem value="refurbished">Refurbished</SelectItem>
-                <SelectItem value="used">Used</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -1214,11 +1244,16 @@ const EditProductCard = ({
           <div>
             <Label className="text-xs">Main category *</Label>
             <Select value={product.category || ''} onValueChange={v => { patch({ category: v, subcategory: '', sub_subcategory: '' }); blur({ category: v, subcategory: '', sub_subcategory: '' }); }}>
-              <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+              <SelectTrigger className={!product.category ? 'border-destructive' : ''}><SelectValue placeholder="Select" /></SelectTrigger>
               <SelectContent>
                 {mainCategories.map(c => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}
               </SelectContent>
             </Select>
+            {!product.category && (
+              <p className="text-[11px] text-destructive mt-1 font-medium flex items-center gap-1">
+                <AlertCircle className="w-3 h-3" /> Kindly select a category
+              </p>
+            )}
           </div>
           <div>
             <Label className="text-xs">Subcategory</Label>
@@ -1247,12 +1282,18 @@ const EditProductCard = ({
             {(product.main_image || product.image_url) ? (
               <img src={product.main_image || product.image_url} alt="" className="w-24 h-24 object-cover rounded border" />
             ) : (
-              <div className="w-24 h-24 bg-muted rounded flex items-center justify-center"><ImageIcon className="w-8 h-8 text-muted-foreground" /></div>
+              <div className="w-24 h-24 bg-muted rounded flex items-center justify-center border border-dashed border-destructive/50"><ImageIcon className="w-8 h-8 text-muted-foreground" /></div>
             )}
             <div className="flex flex-col gap-2 flex-1 min-w-0">
               <Input placeholder="Image URL" value={product.main_image || product.image_url || ''}
                 onChange={e => patch({ main_image: e.target.value, image_url: e.target.value })}
-                onBlur={e => blur({ main_image: e.target.value, image_url: e.target.value })} />
+                onBlur={e => blur({ main_image: e.target.value, image_url: e.target.value })}
+                className={(!product.main_image && !product.image_url) ? 'border-destructive' : ''} />
+              {!product.main_image && !product.image_url && (
+                <p className="text-[11px] text-destructive font-medium flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3" /> Kindly upload or provide a main image
+                </p>
+              )}
               <label className="text-xs">
                 <input type="file" accept="image/*" className="hidden"
                   onChange={(e) => e.target.files?.[0] && uploadMain(e.target.files[0])} />
@@ -1331,16 +1372,76 @@ const EditProductCard = ({
           </div>
         </div>
 
-        {/* Shipping */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div><Label className="text-xs">Weight (kg)</Label>
-            <Input type="number" step="0.01" value={product.weight_kg ?? ''} onChange={e => patch({ weight_kg: e.target.value ? parseFloat(e.target.value) : null })} onBlur={e => blur({ weight_kg: e.target.value ? parseFloat(e.target.value) : null })} /></div>
-          <div><Label className="text-xs">Length (cm)</Label>
-            <Input type="number" step="0.1" value={product.length_cm ?? ''} onChange={e => patch({ length_cm: e.target.value ? parseFloat(e.target.value) : null })} onBlur={e => blur({ length_cm: e.target.value ? parseFloat(e.target.value) : null })} /></div>
-          <div><Label className="text-xs">Width (cm)</Label>
-            <Input type="number" step="0.1" value={product.width_cm ?? ''} onChange={e => patch({ width_cm: e.target.value ? parseFloat(e.target.value) : null })} onBlur={e => blur({ width_cm: e.target.value ? parseFloat(e.target.value) : null })} /></div>
-          <div><Label className="text-xs">Height (cm)</Label>
-            <Input type="number" step="0.1" value={product.height_cm ?? ''} onChange={e => patch({ height_cm: e.target.value ? parseFloat(e.target.value) : null })} onBlur={e => blur({ height_cm: e.target.value ? parseFloat(e.target.value) : null })} /></div>
+        {/* Shipping Package Dimensions & Weight */}
+        <div>
+          <Label className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+            Package Dimensions &amp; Weight (for delivery)
+          </Label>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-1.5">
+            <div>
+              <Label className="text-[11px] text-slate-600 dark:text-slate-400">Weight (kg) *</Label>
+              <Input
+                type="number"
+                step="0.01"
+                placeholder="0.45"
+                value={product.weight_kg ?? ''}
+                onChange={e => patch({ weight_kg: e.target.value ? parseFloat(e.target.value) : null })}
+                onBlur={e => blur({ weight_kg: e.target.value ? parseFloat(e.target.value) : null })}
+                className={(!product.weight_kg || Number(product.weight_kg) <= 0) ? 'border-destructive' : ''}
+              />
+              {(!product.weight_kg || Number(product.weight_kg) <= 0) && (
+                <p className="text-[10px] text-destructive mt-1 font-medium">Kindly fill weight</p>
+              )}
+            </div>
+            <div>
+              <Label className="text-[11px] text-slate-600 dark:text-slate-400">Length (cm) *</Label>
+              <Input
+                type="number"
+                step="0.1"
+                placeholder="19.0"
+                value={product.length_cm ?? ''}
+                onChange={e => patch({ length_cm: e.target.value ? parseFloat(e.target.value) : null })}
+                onBlur={e => blur({ length_cm: e.target.value ? parseFloat(e.target.value) : null })}
+                className={(!product.length_cm || Number(product.length_cm) <= 0) ? 'border-destructive' : ''}
+              />
+              {(!product.length_cm || Number(product.length_cm) <= 0) && (
+                <p className="text-[10px] text-destructive mt-1 font-medium">Kindly fill length</p>
+              )}
+            </div>
+            <div>
+              <Label className="text-[11px] text-slate-600 dark:text-slate-400">Width (cm) *</Label>
+              <Input
+                type="number"
+                step="0.1"
+                placeholder="10.0"
+                value={product.width_cm ?? ''}
+                onChange={e => patch({ width_cm: e.target.value ? parseFloat(e.target.value) : null })}
+                onBlur={e => blur({ width_cm: e.target.value ? parseFloat(e.target.value) : null })}
+                className={(!product.width_cm || Number(product.width_cm) <= 0) ? 'border-destructive' : ''}
+              />
+              {(!product.width_cm || Number(product.width_cm) <= 0) && (
+                <p className="text-[10px] text-destructive mt-1 font-medium">Kindly fill width</p>
+              )}
+            </div>
+            <div>
+              <Label className="text-[11px] text-slate-600 dark:text-slate-400">Height (cm) *</Label>
+              <Input
+                type="number"
+                step="0.1"
+                placeholder="3.5"
+                value={product.height_cm ?? ''}
+                onChange={e => patch({ height_cm: e.target.value ? parseFloat(e.target.value) : null })}
+                onBlur={e => blur({ height_cm: e.target.value ? parseFloat(e.target.value) : null })}
+                className={(!product.height_cm || Number(product.height_cm) <= 0) ? 'border-destructive' : ''}
+              />
+              {(!product.height_cm || Number(product.height_cm) <= 0) && (
+                <p className="text-[10px] text-destructive mt-1 font-medium">Kindly fill height</p>
+              )}
+            </div>
+          </div>
+          <p className="text-[11px] text-slate-400 mt-1">
+            Package measurements are required for calculating courier rider &amp; delivery fees.
+          </p>
         </div>
 
         {/* Warranty + barcode */}

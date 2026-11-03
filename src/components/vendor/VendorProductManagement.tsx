@@ -38,6 +38,7 @@ import { CommissionService, CommissionInfo } from "@/services/commissionService"
 import { useToast } from "@/hooks/use-toast";
 import { useConfetti } from "@/contexts/ConfettiContext";
 import { useNavigate } from "react-router-dom";
+import { formatUserFriendlyError } from "@/utils/formatUserFriendlyError";
 import ImageUpload from "./ImageUpload";
 import ProductAttributes from "./ProductAttributes";
 import ProductImageFallback from "@/components/ProductImageFallback";
@@ -487,6 +488,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState<ProductFormData>(INITIAL_FORM_STATE);
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [priceIncludesVat, setPriceIncludesVat] = useState(true);
   const sellingPrice = customerProductPrice(Math.max(0, Number(formData.price) || 0), priceIncludesVat);
   const [productAttributes, setProductAttributes] = useState<Omit<ProductAttribute, 'id' | 'product_id' | 'created_at' | 'updated_at'>[]>([]);
@@ -851,68 +853,56 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
 
   // Step validation
   const validateStep = (stepIndex: number): boolean => {
+    const errors: Record<string, string> = {};
+
     if (stepIndex === 0) {
       if (!formData.name.trim()) {
-        toast({
-          title: "Product Name Required",
-          description: "Please enter a product name to continue.",
-          variant: "destructive"
-        });
-        return false;
+        errors.name = "Kindly enter a product name to continue.";
       }
     } else if (stepIndex === 1) {
       if (!mainCategory) {
-        toast({
-          title: "Category Required",
-          description: "Please select a main category to continue.",
-          variant: "destructive"
-        });
-        return false;
+        errors.category = "Kindly select a main category to continue.";
       }
       if (mainCategory === 'Electronics' && !formData.condition) {
-        toast({
-          title: "Condition Required",
-          description: "Please specify whether this electronic product is Brand New or Refurbished.",
-          variant: "destructive"
-        });
-        return false;
+        errors.condition = "Kindly specify whether this product is Brand New or Refurbished.";
       }
     } else if (stepIndex === 2) {
       if (!formData.images || formData.images.length < 1) {
-        toast({
-          title: "Image Required",
-          description: "Please upload at least 1 image for your product to continue.",
-          variant: "destructive"
-        });
-        return false;
+        errors.images = "Kindly upload at least 1 image for your product to continue.";
       }
     } else if (stepIndex === 3) {
-      if (![formData.weight_kg, formData.length_cm, formData.width_cm, formData.height_cm]
-        .every(value => Number.isFinite(Number(value)) && Number(value) > 0)) {
-        toast({
-          title: "Package Measurements Required",
-          description: "Enter the packed weight in kg and length, width and height in cm. All values must be greater than zero.",
-          variant: "destructive"
-        });
-        return false;
-      }
       if (!sellingPrice || sellingPrice <= 0) {
-        toast({
-          title: "Valid Price Required",
-          description: "Please enter a valid selling price.",
-          variant: "destructive"
-        });
-        return false;
+        errors.price = "Kindly enter a valid selling price greater than 0.";
       }
       if (formData.stock_quantity === undefined || formData.stock_quantity < 0) {
-        toast({
-          title: "Stock Required",
-          description: "Please specify your stock quantity.",
-          variant: "destructive"
-        });
-        return false;
+        errors.stock_quantity = "Kindly specify your stock quantity.";
+      }
+      if (!formData.length_cm || Number(formData.length_cm) <= 0) {
+        errors.length_cm = "Kindly enter length (cm).";
+      }
+      if (!formData.width_cm || Number(formData.width_cm) <= 0) {
+        errors.width_cm = "Kindly enter width (cm).";
+      }
+      if (!formData.height_cm || Number(formData.height_cm) <= 0) {
+        errors.height_cm = "Kindly enter height (cm).";
+      }
+      if (!formData.weight_kg || Number(formData.weight_kg) <= 0) {
+        errors.weight_kg = "Kindly enter weight (kg).";
       }
     }
+
+    setFormErrors(errors);
+
+    if (Object.keys(errors).length > 0) {
+      const firstError = Object.values(errors)[0];
+      toast({
+        title: "Please Complete Required Fields",
+        description: firstError,
+        variant: "destructive"
+      });
+      return false;
+    }
+
     return true;
   };
 
@@ -1111,8 +1101,8 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
     } catch (error) {
       console.error("Error saving product:", error);
       toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to save product",
+        title: "Could Not Save Product",
+        description: formatUserFriendlyError(error),
         variant: "destructive"
       });
     } finally {
@@ -1228,11 +1218,19 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                 <Input
                   id="product_name"
                   value={formData.name}
-                  onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+                  onChange={(e) => {
+                    setFormData(prev => ({ ...prev, name: e.target.value }));
+                    if (formErrors.name) setFormErrors(prev => ({ ...prev, name: '' }));
+                  }}
                   placeholder="e.g. Wireless Noise-Cancelling Headphones"
                   required
-                  className="bg-slate-50/50 dark:bg-slate-800/50"
+                  className={`bg-slate-50/50 dark:bg-slate-800/50 ${formErrors.name ? 'border-destructive ring-1 ring-destructive' : ''}`}
                 />
+                {formErrors.name && (
+                  <p className="text-xs text-destructive font-medium mt-1 flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5" /> {formErrors.name}
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1327,7 +1325,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                       }
                     }}
                   >
-                    <SelectTrigger className="bg-slate-50/50 dark:bg-slate-800/50">
+                    <SelectTrigger className={`bg-slate-50/50 dark:bg-slate-800/50 ${formErrors.category ? 'border-destructive ring-1 ring-destructive' : ''}`}>
                       <SelectValue placeholder="Select category" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1336,6 +1334,11 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                       ))}
                     </SelectContent>
                   </Select>
+                  {formErrors.category && (
+                    <p className="text-xs text-destructive font-medium mt-1 flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5" /> {formErrors.category}
+                    </p>
+                  )}
                 </div>
 
                 {mainCategory && getSubcategories(mainCategory).length > 0 && (
@@ -1472,6 +1475,11 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                       </div>
                     </button>
                   </div>
+                  {formErrors.condition && (
+                    <p className="text-xs text-destructive font-medium mt-1.5 flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5" /> {formErrors.condition}
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -1667,6 +1675,11 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                 multiple={true}
                 maxImages={8}
               />
+              {formErrors.images && (
+                <p className="text-xs text-destructive font-medium mt-1.5 flex items-center gap-1">
+                  <AlertCircle className="w-3.5 h-3.5" /> {formErrors.images}
+                </p>
+              )}
 
               {formData.images && formData.images.length > 0 && formData.images.length < 3 && (
                 <div className="flex items-center gap-2.5 p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-lg text-xs text-amber-800 dark:text-amber-300 animate-in fade-in duration-150">
@@ -1705,12 +1718,20 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                       type="number"
                       min={0}
                       value={formData.price || ""}
-                      onChange={e => setFormData(prev => ({ ...prev, price: parseFloat(e.target.value) || 0 }))}
+                      onChange={e => {
+                        setFormData(prev => ({ ...prev, price: parseFloat(e.target.value) || 0 }));
+                        if (formErrors.price) setFormErrors(prev => ({ ...prev, price: '' }));
+                      }}
                       required
                       placeholder="2,500"
-                      className="pl-11 bg-slate-50/50 dark:bg-slate-800/50"
+                      className={`pl-11 bg-slate-50/50 dark:bg-slate-800/50 ${formErrors.price ? 'border-destructive ring-1 ring-destructive' : ''}`}
                     />
                   </div>
+                  {formErrors.price && (
+                    <p className="text-xs text-destructive font-medium mt-1 flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5" /> {formErrors.price}
+                    </p>
+                  )}
                   <label className="mt-2 flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300">
                     <input type="checkbox" checked={priceIncludesVat} onChange={e => setPriceIncludesVat(e.target.checked)} />
                     This price includes VAT
@@ -1777,67 +1798,105 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                   type="number"
                   min={0}
                   value={formData.stock_quantity ?? ""}
-                  onChange={e => setFormData(prev => ({ ...prev, stock_quantity: parseInt(e.target.value) || 0 }))}
+                  onChange={e => {
+                    setFormData(prev => ({ ...prev, stock_quantity: parseInt(e.target.value) || 0 }));
+                    if (formErrors.stock_quantity) setFormErrors(prev => ({ ...prev, stock_quantity: '' }));
+                  }}
                   required
                   placeholder="e.g. 20 units"
-                  className="bg-slate-50/50 dark:bg-slate-800/50 max-w-xs"
+                  className={`bg-slate-50/50 dark:bg-slate-800/50 max-w-xs ${formErrors.stock_quantity ? 'border-destructive ring-1 ring-destructive' : ''}`}
                 />
+                {formErrors.stock_quantity && (
+                  <p className="text-xs text-destructive font-medium mt-1 flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5" /> {formErrors.stock_quantity}
+                  </p>
+                )}
               </div>
 
               {/* Package Dimensions & Weight */}
               <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                 <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Package dimensions &amp; weight <span className="text-slate-400 font-normal">(required)</span>
+                  Package dimensions &amp; weight <span className="text-red-500">*</span> <span className="text-slate-400 font-normal">(required for delivery calculation)</span>
                 </Label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <Input
-                    type="number"
-                    step="0.1"
-                    min={0.1}
-                    required
-                    aria-label="Packed length in cm"
-                    value={formData.length_cm || ""}
-                    onChange={e => setFormData(prev => ({ ...prev, length_cm: parseFloat(e.target.value) || undefined }))}
-                    placeholder="L (cm)"
-                    className="bg-slate-50/50 dark:bg-slate-800/50 text-xs"
-                  />
-                  <Input
-                    type="number"
-                    step="0.1"
-                    min={0.1}
-                    required
-                    aria-label="Packed width in cm"
-                    value={formData.width_cm || ""}
-                    onChange={e => setFormData(prev => ({ ...prev, width_cm: parseFloat(e.target.value) || undefined }))}
-                    placeholder="W (cm)"
-                    className="bg-slate-50/50 dark:bg-slate-800/50 text-xs"
-                  />
-                  <Input
-                    type="number"
-                    step="0.1"
-                    min={0.1}
-                    required
-                    aria-label="Packed height in cm"
-                    value={formData.height_cm || ""}
-                    onChange={e => setFormData(prev => ({ ...prev, height_cm: parseFloat(e.target.value) || undefined }))}
-                    placeholder="H (cm)"
-                    className="bg-slate-50/50 dark:bg-slate-800/50 text-xs"
-                  />
-                  <Input
-                    type="number"
-                    step="0.01"
-                    min={0.01}
-                    required
-                    aria-label="Packed weight in kg"
-                    value={formData.weight_kg || ""}
-                    onChange={e => setFormData(prev => ({ ...prev, weight_kg: parseFloat(e.target.value) || undefined }))}
-                    placeholder="Weight (kg)"
-                    className="bg-slate-50/50 dark:bg-slate-800/50 text-xs"
-                  />
+                  <div>
+                    <Label className="text-[11px] text-slate-500 mb-1 block">Length (cm) *</Label>
+                    <Input
+                      type="number"
+                      step="0.1"
+                      min={0.1}
+                      required
+                      aria-label="Packed length in cm"
+                      value={formData.length_cm || ""}
+                      onChange={e => {
+                        setFormData(prev => ({ ...prev, length_cm: parseFloat(e.target.value) || undefined }));
+                        if (formErrors.length_cm) setFormErrors(prev => ({ ...prev, length_cm: '' }));
+                      }}
+                      placeholder="L (cm)"
+                      className={`bg-slate-50/50 dark:bg-slate-800/50 text-xs ${formErrors.length_cm ? 'border-destructive ring-1 ring-destructive' : ''}`}
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-[11px] text-slate-500 mb-1 block">Width (cm) *</Label>
+                    <Input
+                      type="number"
+                      step="0.1"
+                      min={0.1}
+                      required
+                      aria-label="Packed width in cm"
+                      value={formData.width_cm || ""}
+                      onChange={e => {
+                        setFormData(prev => ({ ...prev, width_cm: parseFloat(e.target.value) || undefined }));
+                        if (formErrors.width_cm) setFormErrors(prev => ({ ...prev, width_cm: '' }));
+                      }}
+                      placeholder="W (cm)"
+                      className={`bg-slate-50/50 dark:bg-slate-800/50 text-xs ${formErrors.width_cm ? 'border-destructive ring-1 ring-destructive' : ''}`}
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-[11px] text-slate-500 mb-1 block">Height (cm) *</Label>
+                    <Input
+                      type="number"
+                      step="0.1"
+                      min={0.1}
+                      required
+                      aria-label="Packed height in cm"
+                      value={formData.height_cm || ""}
+                      onChange={e => {
+                        setFormData(prev => ({ ...prev, height_cm: parseFloat(e.target.value) || undefined }));
+                        if (formErrors.height_cm) setFormErrors(prev => ({ ...prev, height_cm: '' }));
+                      }}
+                      placeholder="H (cm)"
+                      className={`bg-slate-50/50 dark:bg-slate-800/50 text-xs ${formErrors.height_cm ? 'border-destructive ring-1 ring-destructive' : ''}`}
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-[11px] text-slate-500 mb-1 block">Weight (kg) *</Label>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      min={0.01}
+                      required
+                      aria-label="Packed weight in kg"
+                      value={formData.weight_kg || ""}
+                      onChange={e => {
+                        setFormData(prev => ({ ...prev, weight_kg: parseFloat(e.target.value) || undefined }));
+                        if (formErrors.weight_kg) setFormErrors(prev => ({ ...prev, weight_kg: '' }));
+                      }}
+                      placeholder="Weight (kg)"
+                      className={`bg-slate-50/50 dark:bg-slate-800/50 text-xs ${formErrors.weight_kg ? 'border-destructive ring-1 ring-destructive' : ''}`}
+                    />
+                  </div>
                 </div>
-                <p className="text-[11px] text-slate-400">
-                  Enter the actual measurements of the packed product so delivery fees can be calculated.
-                </p>
+                {(formErrors.length_cm || formErrors.width_cm || formErrors.height_cm || formErrors.weight_kg) ? (
+                  <p className="text-xs text-destructive font-medium mt-1.5 flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5" /> Kindly fill in package dimensions (length, width, height) and weight in kg
+                  </p>
+                ) : (
+                  <p className="text-[11px] text-slate-400">
+                    Enter the actual measurements of the packed product so delivery fees can be calculated.
+                  </p>
+                )}
               </div>
             </div>
           )}
