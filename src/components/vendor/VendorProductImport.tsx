@@ -817,6 +817,18 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
                           {product.category && <Badge variant="outline" className="text-[10px]">{product.category}</Badge>}
                           {product.subcategory && <Badge variant="secondary" className="text-[10px]">{product.subcategory}</Badge>}
                           {product.brand && <Badge variant="secondary" className="text-[10px]">{product.brand}</Badge>}
+                          {product.condition && (
+                            <Badge
+                              variant="outline"
+                              className={`text-[10px] font-semibold ${
+                                product.condition === 'refurbished'
+                                  ? 'bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-700/60'
+                                  : 'bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-700/60'
+                              }`}
+                            >
+                              {product.condition === 'refurbished' ? 'Refurbished' : 'Brand New'}
+                            </Badge>
+                          )}
                         </div>
 
                         {/* Attribute Badges (Size, Color, Style) */}

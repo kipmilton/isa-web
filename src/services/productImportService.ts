@@ -46,9 +46,167 @@ export class ProductImportService {
     return `import_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
   }
 
-  static parseCSV(text: string): Array<Record<string, string>> {
+  static isImageUrl(val: any): boolean {
+    if (!val || typeof val !== 'string') return false;
+    const s = val.trim();
+    return /^https?:\/\//i.test(s) && (
+      /\.(webp|jpg|jpeg|png|gif|avif)(\?.*)?$/i.test(s) ||
+      /cloudinary\.com/i.test(s) ||
+      /\/images?\//i.test(s) ||
+      /\/uploads?\//i.test(s) ||
+      /\/media\//i.test(s) ||
+      /\/products?\//i.test(s)
+    );
+  }
+
+  static isStorageOrSpec(val: any): boolean {
+    if (!val || typeof val !== 'string') return false;
+    const s = val.trim();
+    return /(?:\d+\/)?\d+\s*(?:gb|tb|mb|ram|rom)/i.test(s) ||
+           /(?:disk|digital|slim|pro\s+max)/i.test(s) && !/(?:ksh|kes|\$|usd)/i.test(s);
+  }
+
+  static parsePriceNumber(val: any): number | null {
+    if (!val || typeof val !== 'string') return null;
+    const s = val.trim();
+    if (this.isStorageOrSpec(s)) return null;
+
+    const hasCurrency = /(?:ksh|kes|\$|usd|sh)\.?\s*[\d,]+/i.test(s) || /[\d,]+\s*(?:ksh|kes)/i.test(s);
+    const isPureNumberOrRange = /^[\s~–-]*[\d]{1,3}(?:,\d{3})*(?:\.\d+)?(?:\s*[-–~]\s*[\d]{1,3}(?:,\d{3})*(?:\.\d+)?)?[\s]*$/.test(s);
+
+    if (!hasCurrency && !isPureNumberOrRange) {
+      return null;
+    }
+
+    const rangeMatch = s.match(/([\d,]+(?:\.\d+)?)\s*[-–~]\s*([\d,]+(?:\.\d+)?)/);
+    if (rangeMatch) {
+      const p1 = parseFloat(rangeMatch[1].replace(/,/g, ''));
+      const p2 = parseFloat(rangeMatch[2].replace(/,/g, ''));
+      if (Number.isFinite(p1) && p1 > 0) return Math.min(p1, p2);
+    }
+
+    const m = s.match(/[\d,]+(?:\.\d+)?/);
+    if (!m) return null;
+    const num = parseFloat(m[0].replace(/,/g, ''));
+    return Number.isFinite(num) && num > 0 ? num : null;
+  }
+
+  static detectBrandFromName(name: string): string {
+    if (!name) return '';
+    const n = name.toLowerCase();
+    if (n.includes('iphone') || n.includes('ipad') || n.includes('macbook') || n.includes('apple') || n.includes('airpod')) return 'Apple';
+    if (n.includes('samsung') || n.includes('galaxy')) return 'Samsung';
+    if (n.includes('sony') || n.includes('xperia') || n.includes('playstation') || n.includes('ps5') || n.includes('ps4')) return 'Sony';
+    if (n.includes('google') || n.includes('pixel')) return 'Google';
+    if (n.includes('oneplus')) return 'OnePlus';
+    if (n.includes('xiaomi') || n.includes('redmi')) return 'Xiaomi';
+    if (n.includes('oppo')) return 'Oppo';
+    if (n.includes('vivo')) return 'Vivo';
+    if (n.includes('huawei')) return 'Huawei';
+    if (n.includes('hp')) return 'HP';
+    if (n.includes('dell')) return 'Dell';
+    if (n.includes('lenovo')) return 'Lenovo';
+    if (n.includes('asus')) return 'Asus';
+    if (n.includes('acer')) return 'Acer';
+    if (n.includes('rhode')) return 'Rhode';
+    return '';
+  }
+
+  static parseScrapedCSV(rawRows: string[][]): Array<Record<string, any>> {
+    const products: Array<Record<string, any>> = [];
+    const seen = new Set<string>();
+
+    for (let r = 0; r < rawRows.length; r++) {
+      const cells = rawRows[r];
+      if (!cells.some(Boolean)) continue;
+
+      const imgIndices: number[] = [];
+      for (let c = 0; c < cells.length; c++) {
+        if (this.isImageUrl(cells[c])) {
+          imgIndices.push(c);
+        }
+      }
+
+      if (imgIndices.length === 0) continue;
+
+      for (let i = 0; i < imgIndices.length; i++) {
+        const imgIdx = imgIndices[i];
+        const nextImgIdx = i + 1 < imgIndices.length ? imgIndices[i + 1] : cells.length;
+
+        const image = cells[imgIdx];
+        let title = '';
+        let specs = '';
+        let price: number | null = null;
+        let originalPrice: number | null = null;
+
+        for (let c = imgIdx + 1; c < nextImgIdx; c++) {
+          const val = cells[c];
+          if (!val) continue;
+
+          const parsedP = this.parsePriceNumber(val);
+
+          if (parsedP && !price) {
+            price = parsedP;
+            const rangeMatch = val.match(/([\d,]+)\s*[-–~]\s*([\d,]+)/);
+            if (rangeMatch) {
+              const p1 = parseFloat(rangeMatch[1].replace(/,/g, ''));
+              const p2 = parseFloat(rangeMatch[2].replace(/,/g, ''));
+              price = Math.min(p1, p2);
+              originalPrice = Math.max(p1, p2);
+            }
+            continue;
+          }
+
+          const lower = val.toLowerCase().trim();
+          if (['starting at', 'out of stock', 'offer applied', 'in stock', 'new', 'featured', 'sale', 'deals'].includes(lower)) {
+            continue;
+          }
+
+          if (price) {
+            // Text occurring after the price has been parsed is usually category/navigation chips
+            continue;
+          }
+
+          if (!title && val.length > 1 && !this.isStorageOrSpec(val)) {
+            title = val;
+          } else if (this.isStorageOrSpec(val) || (title && !specs && val.length > 1)) {
+            specs = specs ? `${specs}, ${val}` : val;
+          }
+        }
+
+        if (title && price) {
+          const key = `${title.toLowerCase().trim()}__${price}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            const brand = this.detectBrandFromName(title);
+            products.push({
+              name: title,
+              price: price,
+              discount_price: originalPrice && originalPrice < price ? originalPrice : null,
+              main_image: image,
+              image_url: image,
+              description: specs
+                ? `${title} (${specs}). Quality inspected renewed device. Backed by vendor warranty and prompt doorstep delivery.`
+                : `${title}. Quality inspected renewed device. Backed by vendor warranty and prompt doorstep delivery.`,
+              specifications: specs ? { "Storage / Variants": specs } : {},
+              condition: 'refurbished',
+              category: 'Electronics',
+              brand: brand,
+              stock: 10,
+              currency: 'KES'
+            });
+          }
+        }
+      }
+    }
+
+    return products;
+  }
+
+  static parseCSV(text: string): Array<Record<string, any>> {
     const lines = text.replace(/\r\n/g, '\n').trim().split('\n');
-    if (lines.length < 2) return [];
+    if (lines.length === 0) return [];
+
     const parseLine = (line: string): string[] => {
       const out: string[] = [];
       let cur = '';
@@ -63,13 +221,48 @@ export class ProductImportService {
       out.push(cur);
       return out.map(s => s.trim());
     };
-    const headers = parseLine(lines[0]);
-    return lines.slice(1).filter(l => l.trim()).map(line => {
-      const values = parseLine(line);
+
+    const rawRows = lines.filter(l => l.trim()).map(parseLine);
+    if (rawRows.length === 0) return [];
+
+    const headers = rawRows[0];
+
+    // Check if this CSV looks like an Instant Data Scraper / Simplescraper output
+    const isScrapedFormat = (() => {
+      const hasIndexedColumns = headers.some(h => /\s+\d+$/.test(h) || /src\s*\d*/i.test(h));
+      const hasTailwindHeaders = headers.some(h => /^(font-|text-|w-|flex-|object-|grid-|bg-|border-)/i.test(h));
+      const hasMultiImagesInRow = rawRows.some(row => row.filter(val => this.isImageUrl(val)).length > 1);
+      const hasStandardHeaders = headers.some(h => /^(name|title|product|price|item|sku)$/i.test(h.trim().toLowerCase()));
+
+      return (hasIndexedColumns || hasTailwindHeaders || hasMultiImagesInRow) && !hasStandardHeaders;
+    })();
+
+    if (isScrapedFormat) {
+      const scraped = this.parseScrapedCSV(rawRows);
+      if (scraped.length > 0) return scraped;
+    }
+
+    // Try standard tabular CSV mapping
+    const standardRows = rawRows.slice(1).map(values => {
       const row: Record<string, string> = {};
       headers.forEach((h, i) => { row[h] = values[i] ?? ''; });
       return row;
     });
+
+    // Check if standardRows contains valid items
+    const hasValidItems = standardRows.some(r => {
+      const vals = Object.values(r);
+      return vals.some(v => this.isImageUrl(v)) || vals.some(v => this.parsePriceNumber(v) !== null);
+    });
+
+    if (!hasValidItems) {
+      // Fallback: try smart extraction on rawRows directly in case headers were slightly different
+      const fallback = this.parseScrapedCSV(rawRows);
+      if (fallback.length > 0) return fallback;
+    }
+
+    // Filter out rows that are completely empty
+    return standardRows.filter(r => Object.values(r).some(v => String(v).trim().length > 0));
   }
 
   static mapImportFields(row: Record<string, any>): Partial<ImportedProduct> {
@@ -80,22 +273,36 @@ export class ProductImportService {
       }
       return '';
     };
+
     const num = (v: any): number | null => {
       if (v === '' || v == null) return null;
-      const n = parseFloat(String(v).replace(/[^0-9.\-]/g, ''));
-      return Number.isFinite(n) ? n : null;
+      return this.parsePriceNumber(String(v)) || parseFloat(String(v).replace(/[^0-9.\-]/g, '')) || null;
     };
+
     const int = (v: any): number | null => {
       const n = num(v);
       return n == null ? null : Math.round(n);
     };
+
     const splitList = (v: any): string[] => {
       if (Array.isArray(v)) return v.filter(Boolean).map(String);
       if (!v) return [];
       return String(v).split(/[|;,]/).map(s => s.trim()).filter(Boolean);
     };
 
-    const mainImage = find('main_image', 'image', 'image_url', 'img', 'photo', 'picture', 'thumbnail', 'src', 'img_src', 'image_src');
+    // Find main image
+    let mainImage = find('main_image', 'image', 'image_url', 'img', 'photo', 'picture', 'thumbnail', 'src', 'img_src', 'image_src');
+    if (!mainImage) {
+      // Look for any key containing src or img
+      const imgKey = Object.keys(row).find(k => /src|img|photo|picture/i.test(k) && this.isImageUrl(row[k]));
+      if (imgKey) mainImage = row[imgKey];
+      else {
+        // Look for any value in row that is an image URL
+        const imgVal = Object.values(row).find(v => this.isImageUrl(v));
+        if (imgVal) mainImage = imgVal;
+      }
+    }
+
     const galleryRaw = find('images', 'gallery', 'image_urls', 'photos');
     let gallery: string[] = [];
     if (Array.isArray(galleryRaw)) gallery = galleryRaw.filter(Boolean).map(String);
@@ -103,18 +310,46 @@ export class ProductImportService {
 
     const rawStock = int(find('stock', 'quantity', 'stock_quantity', 'qty', 'inventory'));
 
+    // Find name
+    let rawName = String(find('name', 'product_name', 'title', 'item_name', 'product', 'heading', 'model') || '');
+    if (!rawName) {
+      const nameKey = Object.keys(row).find(k => /title|name|heading|model|product|semibold/i.test(k) && String(row[k]).trim().length > 1 && !this.isImageUrl(row[k]) && !this.parsePriceNumber(row[k]));
+      if (nameKey) rawName = String(row[nameKey]);
+    }
+    const finalName = rawName || 'Unnamed Product';
+
+    // Find price
+    let rawPrice = num(find('price', 'cost', 'amount', 'unit_price', 'selling_price', 'price_text', 'kes', 'ksh'));
+    if (!rawPrice) {
+      const priceKey = Object.keys(row).find(k => /price|cost|amount/i.test(k));
+      if (priceKey) rawPrice = num(row[priceKey]);
+    }
+    if (!rawPrice) {
+      const priceVal = Object.values(row).map(v => this.parsePriceNumber(v)).find(p => p !== null);
+      if (priceVal) rawPrice = priceVal;
+    }
+
+    const detectedBrand = String(find('brand', 'manufacturer', 'make') || '') || this.detectBrandFromName(finalName);
+
+    const rawDesc = String(find('description', 'desc', 'product_description', 'details', 'long_description') || '');
+    const cleanDesc = rawDesc && rawDesc.length >= 10
+      ? rawDesc
+      : `${finalName}${detectedBrand ? ` by ${detectedBrand}` : ''}. High quality, quality inspected. Fast doorstep delivery nationwide.`;
+
+    const rawDiscount = num(find('discount_price', 'sale_price', 'discounted_price'));
+
     return {
-      name: String(find('name', 'product_name', 'title', 'item_name', 'product', 'heading', 'model') || 'Unnamed Product'),
-      description: String(find('description', 'desc', 'product_description', 'details', 'long_description') || ''),
-      price: num(find('price', 'cost', 'amount', 'unit_price', 'selling_price', 'price_text', 'kes', 'ksh')) || 0,
-      discount_price: num(find('discount_price', 'sale_price', 'discounted_price')),
+      name: finalName,
+      description: cleanDesc,
+      price: rawPrice || 0,
+      discount_price: (rawDiscount != null && rawPrice && rawDiscount < rawPrice) ? rawDiscount : null,
       currency: String(find('currency') || 'KES'),
       sku: String(find('sku', 'product_code', 'item_code') || ''),
       stock: rawStock !== null ? rawStock : 10,
-      brand: String(find('brand', 'manufacturer', 'make') || ''),
+      brand: detectedBrand,
       condition: (() => {
         const c = String(find('condition', 'product_condition', 'state') || '').toLowerCase();
-        if (c.includes('refurbish') || c.includes('renew') || c.includes('ex-uk') || c.includes('used')) return 'refurbished';
+        if (c.includes('refurbish') || c.includes('renew') || c.includes('ex-uk') || c.includes('used') || c.includes('second')) return 'refurbished';
         if (c.includes('new')) return 'brand_new';
         return c || 'brand_new';
       })(),
@@ -146,25 +381,18 @@ export class ProductImportService {
           if (typeof v === 'object') rawAttrs = { ...v };
           else { try { rawAttrs = JSON.parse(v); } catch {} }
         }
-        // Extract size, color, style, material, gender from explicit columns if present
         const size = find('size', 'sizes', 'shoe_size', 'clothing_size');
         if (size && !rawAttrs['Size']) rawAttrs['Size'] = String(size);
-
         const color = find('color', 'colors', 'colour');
         if (color && !rawAttrs['Color']) rawAttrs['Color'] = String(color);
-
         const style = find('style', 'styles', 'item_style');
         if (style && !rawAttrs['Style']) rawAttrs['Style'] = String(style);
-
         const material = find('material', 'materials', 'fabric');
         if (material && !rawAttrs['Material']) rawAttrs['Material'] = String(material);
-
         const gender = find('gender', 'target_gender', 'sex');
         if (gender && !rawAttrs['Gender']) rawAttrs['Gender'] = String(gender);
-
         const ageGroup = find('age_group', 'age');
         if (ageGroup && !rawAttrs['Age Group']) rawAttrs['Age Group'] = String(ageGroup);
-
         return rawAttrs;
       })(),
     };
@@ -172,21 +400,23 @@ export class ProductImportService {
 
   static buildInsertRow(vendorId: string, sessionId: string, source: string, row: Record<string, any>) {
     const mapped = this.mapImportFields(row);
-    const detected = detectMainCategory(mapped.category, mapped.name);
-    const finalMainCat = detected.main_category || mapped.category || null;
+    const detected = detectMainCategory(mapped.category, mapped.subcategory, mapped.name);
+    const finalMainCat = detected.mainCategory || mapped.category || null;
     const finalSubCat = mapped.subcategory || detected.subcategory || null;
+    const finalBrand = mapped.brand || this.detectBrandFromName(mapped.name || '');
+
     return {
       vendor_id: vendorId,
       session_id: sessionId,
-      name: mapped.name || 'Unnamed',
-      description: mapped.description || null,
+      name: mapped.name || 'Unnamed Product',
+      description: mapped.description || (mapped.name ? `${mapped.name}. High quality verified product.` : null),
       price: mapped.price || 0,
-      discount_price: mapped.discount_price ?? null,
+      discount_price: (mapped.discount_price != null && mapped.price && mapped.discount_price < mapped.price) ? mapped.discount_price : null,
       currency: mapped.currency || 'KES',
       sku: mapped.sku || null,
-      stock: mapped.stock || 0,
-      brand: mapped.brand || null,
-      condition: mapped.condition || 'new',
+      stock: mapped.stock != null ? mapped.stock : 10,
+      brand: finalBrand || null,
+      condition: mapped.condition || 'brand_new',
       warranty_period: mapped.warranty_period ?? null,
       warranty_unit: mapped.warranty_unit || 'months',
       weight_kg: mapped.weight_kg ?? null,
@@ -213,7 +443,25 @@ export class ProductImportService {
 
   static async importFromCSV(vendorId: string, csvText: string, sessionId: string) {
     const rows = this.parseCSV(csvText);
-    return this.bulkInsert(vendorId, sessionId, 'csv', rows);
+    if (!rows || rows.length === 0) {
+      throw new Error(
+        "No products found in this CSV. If you used Instant Data Scraper, make sure you clicked it on the product listing or catalog page (e.g. /all) and clicked 'CSV' to download."
+      );
+    }
+
+    // Filter out rows that have no name, price, or image
+    const validRows = rows.filter(r => {
+      const mapped = this.mapImportFields(r);
+      return (mapped.name && mapped.name !== 'Unnamed Product') || (mapped.price && mapped.price > 0) || mapped.main_image;
+    });
+
+    if (validRows.length === 0) {
+      throw new Error(
+        "The uploaded CSV does not appear to contain any product listings (names, prices, or images). Please check that you downloaded the product catalog."
+      );
+    }
+
+    return this.bulkInsert(vendorId, sessionId, 'csv', validRows);
   }
 
   static async importFromJSON(vendorId: string, jsonData: any[], sessionId: string) {
