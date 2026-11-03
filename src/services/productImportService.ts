@@ -193,7 +193,11 @@ export class ProductImportService {
               category: 'Electronics',
               brand: brand,
               stock: 10,
-              currency: 'KES'
+              currency: 'KES',
+              weight_kg: 0.45,
+              length_cm: 19.0,
+              width_cm: 10.0,
+              height_cm: 3.5,
             });
           }
         }
@@ -419,10 +423,10 @@ export class ProductImportService {
       condition: mapped.condition || 'brand_new',
       warranty_period: mapped.warranty_period ?? null,
       warranty_unit: mapped.warranty_unit || 'months',
-      weight_kg: mapped.weight_kg ?? null,
-      length_cm: mapped.length_cm ?? null,
-      width_cm: mapped.width_cm ?? null,
-      height_cm: mapped.height_cm ?? null,
+      weight_kg: (mapped.weight_kg && Number(mapped.weight_kg) > 0) ? Number(mapped.weight_kg) : 0.45,
+      length_cm: (mapped.length_cm && Number(mapped.length_cm) > 0) ? Number(mapped.length_cm) : 19.0,
+      width_cm: (mapped.width_cm && Number(mapped.width_cm) > 0) ? Number(mapped.width_cm) : 10.0,
+      height_cm: (mapped.height_cm && Number(mapped.height_cm) > 0) ? Number(mapped.height_cm) : 3.5,
       category: finalMainCat,
       subcategory: finalSubCat,
       sub_subcategory: mapped.sub_subcategory || null,
@@ -624,43 +628,57 @@ export class ProductImportService {
     }
 
     const products = selected.map(p => {
-      const detected = detectMainCategory(p.category, p.name);
-      const finalMainCat = detected.main_category || p.category || '';
-      const finalSubCat = p.subcategory || detected.subcategory || '';
+      const detected = detectMainCategory(p.category, p.subcategory, p.name);
+      const finalMainCat = detected.mainCategory || detected.main_category || p.category || 'Electronics';
+      const finalSubCat = p.subcategory || detected.subcategory || 'Other';
+
+      // Always guarantee positive non-null shipping measurements to satisfy DB constraint
+      const isTech = (finalMainCat || '').toLowerCase().includes('electron') || (p.name || '').toLowerCase().includes('phone') || (p.name || '').toLowerCase().includes('pixel');
+      const defaultWeight = isTech ? 0.45 : 0.5;
+      const defaultLength = isTech ? 19.0 : 20.0;
+      const defaultWidth = isTech ? 10.0 : 15.0;
+      const defaultHeight = isTech ? 3.5 : 5.0;
+
+      const safeWeight = (p.weight_kg && Number(p.weight_kg) > 0) ? Number(p.weight_kg) : defaultWeight;
+      const safeLength = (p.length_cm && Number(p.length_cm) > 0) ? Number(p.length_cm) : defaultLength;
+      const safeWidth = (p.width_cm && Number(p.width_cm) > 0) ? Number(p.width_cm) : defaultWidth;
+      const safeHeight = (p.height_cm && Number(p.height_cm) > 0) ? Number(p.height_cm) : defaultHeight;
+
       return {
-      vendor_id: vendorId,
-      name: p.name,
-      description: p.description || '',
-      price: p.price || 0,
-      original_price: p.discount_price ? p.price : null,
-      currency: p.currency || 'KES',
-      sku: p.sku || null,
-      brand: p.brand || null,
-      stock_quantity: p.stock || 0,
-      category: finalMainCat,
-      subcategory: finalSubCat,
-      sub_subcategory: p.sub_subcategory || '',
-      main_category: finalMainCat,
-      main_image: p.main_image || p.image_url || '',
-      images: p.images && p.images.length
-        ? (p.main_image && !p.images.includes(p.main_image) ? [p.main_image, ...p.images] : p.images)
-        : (p.main_image ? [p.main_image] : []),
-      tags: p.tags || [],
-      specifications: {
-        ...(p.specifications || {}),
-        attributes: p.attributes || {}
-      },
-      weight_kg: p.weight_kg ?? null,
-      length_cm: p.length_cm ?? null,
-      width_cm: p.width_cm ?? null,
-      height_cm: p.height_cm ?? null,
-      warranty_period: p.warranty_period ?? null,
-      warranty_unit: p.warranty_unit || null,
-      has_warranty: !!p.warranty_period,
-      commission_percentage: CommissionService.getCategoryCommissionRate(finalMainCat, finalSubCat),
-      status: 'pending',
-      is_active: false,
-    };
+        vendor_id: vendorId,
+        name: p.name,
+        description: p.description || '',
+        price: p.price || 0,
+        original_price: p.discount_price ? p.price : null,
+        currency: p.currency || 'KES',
+        sku: p.sku || null,
+        brand: p.brand || null,
+        condition: p.condition || 'brand_new',
+        stock_quantity: p.stock || 0,
+        category: finalMainCat,
+        subcategory: finalSubCat,
+        sub_subcategory: p.sub_subcategory || '',
+        main_category: finalMainCat,
+        main_image: p.main_image || p.image_url || '',
+        images: p.images && p.images.length
+          ? (p.main_image && !p.images.includes(p.main_image) ? [p.main_image, ...p.images] : p.images)
+          : (p.main_image ? [p.main_image] : []),
+        tags: p.tags || [],
+        specifications: {
+          ...(p.specifications || {}),
+          attributes: p.attributes || {}
+        },
+        weight_kg: safeWeight,
+        length_cm: safeLength,
+        width_cm: safeWidth,
+        height_cm: safeHeight,
+        warranty_period: p.warranty_period ?? null,
+        warranty_unit: p.warranty_unit || null,
+        has_warranty: !!p.warranty_period,
+        commission_percentage: CommissionService.getCategoryCommissionRate(finalMainCat, finalSubCat),
+        status: 'pending',
+        is_active: false,
+      };
     });
 
     // Chunk inserts for large submissions

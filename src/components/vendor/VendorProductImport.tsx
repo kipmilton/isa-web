@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import {
   Upload, FileSpreadsheet, Globe, Check, X, AlertCircle, ArrowLeft, ArrowRight,
-  ImageIcon, Loader2, Trash2, Plus, Wand2, Search, Filter, Sparkles, ExternalLink
+  ImageIcon, Loader2, Trash2, Plus, Wand2, Search, Filter, Sparkles, ExternalLink, Download
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ProductImportService, ImportedProduct } from "@/services/productImportService";
@@ -202,6 +202,24 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
     }
   };
 
+  const downloadSampleCSV = () => {
+    const csvContent =
+      `name,price,discount_price,condition,category,subcategory,brand,stock,description,main_image,weight_kg,length_cm,width_cm,height_cm\n` +
+      `"iPhone 16 Pro Max",165000,158000,brand_new,Electronics,Mobile Phones & Tablets,Apple,10,"Brand new factory sealed iPhone 16 Pro Max 256GB with 1 year Apple warranty.",https://images.unsplash.com/photo-1695048133142-1a20484d2569,0.45,19.0,10.0,3.5\n` +
+      `"Samsung Galaxy S24 Ultra",135000,,refurbished,Electronics,Mobile Phones & Tablets,Samsung,5,"Grade A+ certified renewed Galaxy S24 Ultra 512GB in pristine condition with 6-month warranty.",https://images.unsplash.com/photo-1610945415295-d9bbf067e59c,0.45,19.0,10.0,3.5\n` +
+      `"Sony WH-1000XM5 Headphones",42000,38000,brand_new,Electronics,TV, Audio & Video,Sony,15,"Premium wireless noise-canceling headphones with 30-hour battery life.",https://images.unsplash.com/photo-1505740420928-5e560c06d30e,0.5,22.0,18.0,8.0\n` +
+      `"Men's Casual Cotton Shirt",2500,1999,brand_new,Fashion,Apparel,MyPlug,25,"High quality breathable 100% cotton casual button-up shirt.",https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf,0.3,30.0,20.0,3.0\n`;
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', 'myplug_product_template.csv');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   const handleApiImport = async () => {
     if (!apiUrl.trim()) {
       toast({ title: "Error", description: "Please enter an API URL", variant: "destructive" });
@@ -365,19 +383,27 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
       const CHUNK = 50;
       for (let i = 0; i < selected.length; i += CHUNK) {
         const batch = selected.slice(i, i + CHUNK);
-        await Promise.all(batch.map(p => ProductImportService.updateImportedProduct(p.id, {
-          name: p.name, description: p.description, price: p.price,
-          discount_price: p.discount_price ?? null, currency: p.currency || 'KES',
-          sku: p.sku || null, brand: p.brand || null, condition: p.condition || 'new',
-          stock: p.stock, category: p.category, subcategory: p.subcategory,
-          sub_subcategory: p.sub_subcategory, main_image: p.main_image || p.image_url,
-          images: p.images || [], tags: p.tags || [], features: p.features || [],
-          specifications: p.specifications || {}, attributes: p.attributes || {},
-          weight_kg: p.weight_kg ?? null, length_cm: p.length_cm ?? null,
-          width_cm: p.width_cm ?? null, height_cm: p.height_cm ?? null,
-          warranty_period: p.warranty_period ?? null, warranty_unit: p.warranty_unit || null,
-          barcode: p.barcode || null,
-        })));
+        await Promise.all(batch.map(p => {
+          const isTech = (p.category || '').toLowerCase().includes('electron') || (p.name || '').toLowerCase().includes('phone');
+          const safeWeight = (p.weight_kg && Number(p.weight_kg) > 0) ? Number(p.weight_kg) : (isTech ? 0.45 : 0.5);
+          const safeLength = (p.length_cm && Number(p.length_cm) > 0) ? Number(p.length_cm) : (isTech ? 19.0 : 20.0);
+          const safeWidth = (p.width_cm && Number(p.width_cm) > 0) ? Number(p.width_cm) : (isTech ? 10.0 : 15.0);
+          const safeHeight = (p.height_cm && Number(p.height_cm) > 0) ? Number(p.height_cm) : (isTech ? 3.5 : 5.0);
+
+          return ProductImportService.updateImportedProduct(p.id, {
+            name: p.name, description: p.description, price: p.price,
+            discount_price: p.discount_price ?? null, currency: p.currency || 'KES',
+            sku: p.sku || null, brand: p.brand || null, condition: p.condition || 'brand_new',
+            stock: p.stock, category: p.category, subcategory: p.subcategory,
+            sub_subcategory: p.sub_subcategory, main_image: p.main_image || p.image_url,
+            images: p.images || [], tags: p.tags || [], features: p.features || [],
+            specifications: p.specifications || {}, attributes: p.attributes || {},
+            weight_kg: safeWeight, length_cm: safeLength,
+            width_cm: safeWidth, height_cm: safeHeight,
+            warranty_period: p.warranty_period ?? null, warranty_unit: p.warranty_unit || null,
+            barcode: p.barcode || null,
+          });
+        }));
       }
       await ProductImportService.submitSelectedProducts(vendorId, sessionId);
       toast({ title: "Submitted", description: `${selected.length} products submitted for approval.` });
@@ -408,6 +434,15 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
           <TabsContent value="csv">
             <Card>
               <CardContent className="pt-6 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-200 dark:border-slate-700">
+                  <div className="text-xs text-slate-600 dark:text-slate-300">
+                    <span className="font-semibold text-slate-900 dark:text-white">Need a spreadsheet template?</span>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">Download our pre-formatted sample with examples of Brand New, Refurbished, and Tech specs.</p>
+                  </div>
+                  <Button variant="outline" size="sm" onClick={downloadSampleCSV} className="text-xs shrink-0 self-start sm:self-auto">
+                    <Download className="w-3.5 h-3.5 mr-1.5" /> Download Sample CSV
+                  </Button>
+                </div>
                 <p className="text-sm text-muted-foreground">
                   Supported columns: <code>name, description, price, discount_price, currency, sku, stock, brand, condition, size, color, style, material, gender, category, subcategory, sub_subcategory, main_image, images, tags, features, specifications, attributes</code>.
                 </p>
