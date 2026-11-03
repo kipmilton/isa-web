@@ -146,11 +146,41 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
       setEditingImages(allImgs);
 
       // Extract existing attributes or specifications
-      const specs = viewProduct.specifications || {};
+      const specs = (typeof viewProduct.specifications === 'object' && viewProduct.specifications) ? viewProduct.specifications : {};
       const specAttrs = specs.attributes || specs;
       const detected = detectMainCategory(viewProduct.main_category || viewProduct.category, viewProduct.name);
       const initialMainCat = detected.main_category || viewProduct.main_category || viewProduct.category || "";
       const initialSubCat = viewProduct.subcategory || detected.subcategory || "";
+
+      // Prioritize vendor's chosen condition from condition, specifications, or attributes
+      const rawCondition = String(
+        viewProduct.condition ||
+        specs.condition ||
+        specs.Condition ||
+        specs['Product Condition'] ||
+        specs['product_condition'] ||
+        specAttrs?.condition ||
+        specAttrs?.Condition ||
+        specAttrs?.['Product Condition'] ||
+        ''
+      ).toLowerCase().trim();
+
+      const isElectronics = initialMainCat === 'Electronics' || viewProduct.category === 'Electronics' || viewProduct.main_category === 'Electronics';
+
+      let resolvedCondition = '';
+      if (rawCondition.includes('refurbish') || rawCondition.includes('renew') || rawCondition.includes('ex-uk') || rawCondition.includes('used') || rawCondition.includes('pre-owned') || rawCondition.includes('open-box')) {
+        resolvedCondition = 'refurbished';
+      } else if (rawCondition.includes('brand_new') || rawCondition.includes('new')) {
+        resolvedCondition = 'brand_new';
+      } else if (isElectronics) {
+        // Fallback heuristic: check name or description for refurbished markers
+        const scan = `${viewProduct.name || ''} ${viewProduct.description || ''}`.toLowerCase();
+        if (scan.includes('refurbish') || scan.includes('renewed') || scan.includes('ex-uk') || scan.includes('pre-owned') || scan.includes('grade a')) {
+          resolvedCondition = 'refurbished';
+        } else {
+          resolvedCondition = 'brand_new';
+        }
+      }
 
       setEditForm({
         name: viewProduct.name || "",
@@ -185,7 +215,7 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
         display_resolution: viewProduct.display_resolution || "",
         plug_type: viewProduct.plug_type || "",
         voltage: viewProduct.voltage || "",
-        condition: viewProduct.condition || (viewProduct.category === "Electronics" || viewProduct.main_category === "Electronics" ? "brand_new" : ""),
+        condition: resolvedCondition,
       });
 
       // Also query product_images table to get the latest ordered gallery
@@ -210,6 +240,7 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
             let sizeVal = "";
             let colorVal = "";
             let styleVal = "";
+            let condVal = "";
             attrs.forEach((a: any) => {
               const nameLower = (a.attribute_name || "").toLowerCase().trim();
               if (['size', 'sizes', 'shoe size', 'clothing size'].includes(nameLower)) {
@@ -218,6 +249,13 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
                 colorVal = a.attribute_value;
               } else if (['style', 'styles', 'fit', 'type'].includes(nameLower)) {
                 styleVal = a.attribute_value;
+              } else if (['condition', 'product condition'].includes(nameLower)) {
+                const valLower = (a.attribute_value || "").toLowerCase().trim();
+                if (valLower.includes('refurbish') || valLower.includes('renew') || valLower.includes('ex-uk') || valLower.includes('used')) {
+                  condVal = 'refurbished';
+                } else if (valLower.includes('new')) {
+                  condVal = 'brand_new';
+                }
               }
             });
 
@@ -226,6 +264,7 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
               sizes: sizeVal || prev.sizes,
               colors: colorVal || prev.colors,
               styles: styleVal || prev.styles,
+              ...(condVal ? { condition: condVal } : {}),
             }));
           }
         });
@@ -265,9 +304,18 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
         updatePayload.subcategory = detected.subcategory;
       }
     }
-    if ((product?.category === 'Electronics' || product?.main_category === 'Electronics' || detected?.main_category === 'Electronics') && !product?.condition) {
-      const curSpecs = typeof product?.specifications === 'object' && product?.specifications ? product.specifications : {};
-      updatePayload.specifications = { ...curSpecs, condition: 'brand_new' };
+    const curSpecs = typeof product?.specifications === 'object' && product?.specifications ? product.specifications : {};
+    const existingCond = String(product?.condition || curSpecs.condition || curSpecs.Condition || '').toLowerCase().trim();
+    if ((product?.category === 'Electronics' || product?.main_category === 'Electronics' || detected?.main_category === 'Electronics')) {
+      if (existingCond.includes('refurbish') || existingCond.includes('renew') || existingCond.includes('ex-uk') || existingCond.includes('used')) {
+        updatePayload.specifications = { ...curSpecs, condition: 'refurbished' };
+      } else if (existingCond.includes('new')) {
+        updatePayload.specifications = { ...curSpecs, condition: 'brand_new' };
+      } else {
+        const scan = `${product?.name || ''} ${product?.description || ''}`.toLowerCase();
+        const cond = (scan.includes('refurbish') || scan.includes('renewed') || scan.includes('ex-uk') || scan.includes('pre-owned')) ? 'refurbished' : 'brand_new';
+        updatePayload.specifications = { ...curSpecs, condition: cond };
+      }
     }
 
     let { data: updated, error } = await supabase.from('products').update(updatePayload).eq('id', id).select();
@@ -555,7 +603,6 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
         tags: tagsArray,
         main_image: mainImg,
         images: otherImgs,
-        specifications: updatedSpecs,
         return_eligible: Boolean(editForm.return_eligible),
         return_policy_guidelines: editForm.return_policy_guidelines?.trim() || null,
         return_policy_reason: editForm.return_policy_reason?.trim() || null,
@@ -575,6 +622,7 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
         voltage: editForm.voltage?.trim() || null,
         specifications: {
           ...(typeof viewProduct?.specifications === 'object' && viewProduct?.specifications ? viewProduct.specifications : {}),
+          ...updatedSpecs,
           condition: editForm.condition || (editForm.main_category === "Electronics" ? "brand_new" : null),
         },
         updated_at: new Date().toISOString()
@@ -644,6 +692,13 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
         }
         if (editForm.styles.trim()) {
           attributeRows.push({ product_id: productId, attribute_name: 'Style', attribute_value: editForm.styles.trim() });
+        }
+        if (editForm.condition) {
+          attributeRows.push({
+            product_id: productId,
+            attribute_name: 'Condition',
+            attribute_value: editForm.condition === 'refurbished' ? 'Refurbished' : 'Brand New'
+          });
         }
         if (attributeRows.length > 0) {
           const { error: insAttrErr } = await supabase.from('product_attributes').insert(attributeRows);

@@ -272,7 +272,7 @@ export class ProductImportService {
   static mapImportFields(row: Record<string, any>): Partial<ImportedProduct> {
     const find = (...keys: string[]): any => {
       for (const key of keys) {
-        const k = Object.keys(row).find(rk => rk.toLowerCase().trim() === key.toLowerCase());
+        const k = Object.keys(row).find(rk => rk.replace(/^\uFEFF/, '').toLowerCase().trim() === key.toLowerCase());
         if (k && row[k] !== undefined && row[k] !== null && row[k] !== '') return row[k];
       }
       return '';
@@ -355,7 +355,9 @@ export class ProductImportService {
         const c = String(find('condition', 'product_condition', 'state') || '').toLowerCase();
         if (c.includes('refurbish') || c.includes('renew') || c.includes('ex-uk') || c.includes('used') || c.includes('second')) return 'refurbished';
         if (c.includes('new')) return 'brand_new';
-        return c || 'brand_new';
+        const scan = `${finalName} ${cleanDesc}`.toLowerCase();
+        if (scan.includes('refurbish') || scan.includes('renewed') || scan.includes('ex-uk') || scan.includes('pre-owned') || scan.includes('grade a')) return 'refurbished';
+        return 'brand_new';
       })(),
       warranty_period: int(find('warranty_period', 'warranty')),
       warranty_unit: String(find('warranty_unit') || 'months'),
@@ -439,7 +441,7 @@ export class ProductImportService {
       attributes: mapped.attributes || {},
       barcode: mapped.barcode || null,
       validation_errors: [],
-      selected: false,
+      selected: true,
       source,
       raw_data: row,
     };
@@ -695,9 +697,17 @@ export class ProductImportService {
       const attributeRows: any[] = [];
       inserted.forEach((prod, idx) => {
         const original = selected[idx];
+        const cond = original?.condition || 'brand_new';
+        if (cond) {
+          attributeRows.push({
+            product_id: prod.id,
+            attribute_name: 'Condition',
+            attribute_value: cond === 'refurbished' ? 'Refurbished' : 'Brand New'
+          });
+        }
         if (original && original.attributes && typeof original.attributes === 'object') {
           Object.entries(original.attributes).forEach(([attrName, attrVal]) => {
-            if (attrVal !== undefined && attrVal !== null && String(attrVal).trim() !== '') {
+            if (attrVal !== undefined && attrVal !== null && String(attrVal).trim() !== '' && String(attrName).toLowerCase() !== 'condition') {
               attributeRows.push({
                 product_id: prod.id,
                 attribute_name: String(attrName).trim(),

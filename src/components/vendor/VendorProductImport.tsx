@@ -12,7 +12,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import {
   Upload, FileSpreadsheet, Globe, Check, X, AlertCircle, ArrowLeft, ArrowRight,
-  ImageIcon, Loader2, Trash2, Plus, Wand2, Search, Filter, Sparkles, ExternalLink, Download
+  ImageIcon, Loader2, Trash2, Plus, Wand2, Search, Filter, Sparkles, ExternalLink, Download,
+  CheckSquare, Square
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ProductImportService, ImportedProduct } from "@/services/productImportService";
@@ -191,9 +192,11 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
         const jsonData = XLSX.utils.sheet_to_json(sheet);
         products = await ProductImportService.importFromJSON(vendorId, jsonData, sessionId);
       }
-      setImportedProducts(products);
+      const canTake = planLimit === Infinity ? products.length : Math.max(0, remainingSlots);
+      const withSelection = products.map((p, idx) => ({ ...p, selected: idx < canTake }));
+      setImportedProducts(withSelection);
       setStep('preview');
-      toast({ title: "Imported", description: `${products.length} products loaded. Select and refine them.` });
+      toast({ title: "Imported & Selected", description: `${products.length} products loaded. All products are selected by default.` });
     } catch (error: any) {
       toast({ title: "Import failed", description: error.message, variant: "destructive" });
     } finally {
@@ -228,9 +231,11 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
     setLoading(true);
     try {
       const products = await ProductImportService.importFromAPI(vendorId, apiUrl, sessionId);
-      setImportedProducts(products);
+      const canTake = planLimit === Infinity ? products.length : Math.max(0, remainingSlots);
+      const withSelection = products.map((p, idx) => ({ ...p, selected: idx < canTake }));
+      setImportedProducts(withSelection);
       setStep('preview');
-      toast({ title: "Imported", description: `${products.length} products from API.` });
+      toast({ title: "Imported & Selected", description: `${products.length} products loaded and selected.` });
     } catch (error: any) {
       toast({ title: "Import failed", description: error.message, variant: "destructive" });
     } finally {
@@ -258,11 +263,13 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
         },
         sessionId
       );
-      setImportedProducts(products);
+      const canTake = planLimit === Infinity ? products.length : Math.max(0, remainingSlots);
+      const withSelection = products.map((p, idx) => ({ ...p, selected: idx < canTake }));
+      setImportedProducts(withSelection);
       setStep('preview');
       toast({
-        title: "Imported from WooCommerce",
-        description: `${products.length} product(s) fetched. Review and refine below.`,
+        title: "Imported & Selected",
+        description: `${products.length} product(s) fetched from WooCommerce and selected.`,
       });
     } catch (error: any) {
       toast({
@@ -661,9 +668,12 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
             <h2 className="text-xl font-bold text-foreground">Select & Filter Products</h2>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
-            <Button variant="outline" size="sm" onClick={() => selectAllVisible(visibleIds)}>Select page ({visible.length})</Button>
-            <Button variant="outline" size="sm" onClick={() => selectAllVisible(filteredIds)}>Select all filtered ({filteredProducts.length})</Button>
-            <Button variant="outline" size="sm" onClick={deselectAll}>Deselect all</Button>
+            <Button variant="outline" size="sm" onClick={() => selectAllVisible(filteredIds)}>
+              <CheckSquare className="w-4 h-4 mr-1 text-primary" /> Select all ({filteredProducts.length})
+            </Button>
+            <Button variant="outline" size="sm" onClick={deselectAll} disabled={selectedCount === 0}>
+              Deselect all
+            </Button>
             <Button variant={bulkOpen ? "default" : "secondary"} size="sm" onClick={() => setBulkOpen(o => !o)} disabled={selectedCount === 0}>
               <Wand2 className="w-4 h-4 mr-1" /> Bulk edit ({selectedCount})
             </Button>
@@ -816,6 +826,80 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
           </Card>
         )}
 
+        {/* Master Selection Toolbar */}
+        <div className="flex items-center justify-between flex-wrap gap-3 p-3.5 bg-card rounded-xl border shadow-xs">
+          <div className="flex items-center gap-3">
+            <Checkbox
+              id="master-select-all"
+              checked={filteredProducts.length > 0 && filteredProducts.every(p => p.selected)}
+              onCheckedChange={(checked) => {
+                if (checked) {
+                  selectAllVisible(filteredIds);
+                } else {
+                  // Deselect all filtered products
+                  setImportedProducts(prev => prev.map(p => filteredIds.includes(p.id) ? { ...p, selected: false } : p));
+                  filteredIds.forEach(id => ProductImportService.toggleSelection(id, false));
+                }
+              }}
+              className="w-5 h-5 data-[state=checked]:bg-primary"
+            />
+            <label htmlFor="master-select-all" className="text-sm font-bold text-foreground cursor-pointer select-none flex items-center gap-2">
+              Select All Products ({totalFiltered})
+              <Badge variant="secondary" className="text-xs font-normal">
+                {selectedCount} of {importedProducts.length} selected
+              </Badge>
+            </label>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 text-xs font-medium"
+              onClick={() => selectAllVisible(filteredIds)}
+            >
+              <CheckSquare className="w-3.5 h-3.5 mr-1.5 text-primary" />
+              Select All ({totalFiltered})
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 text-xs font-medium"
+              onClick={() => selectAllVisible(visibleIds)}
+            >
+              Select Page ({visible.length})
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 text-xs text-muted-foreground hover:text-foreground"
+              onClick={deselectAll}
+              disabled={selectedCount === 0}
+            >
+              <Square className="w-3.5 h-3.5 mr-1.5" />
+              Deselect All
+            </Button>
+            {selectedCount > 0 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 text-xs text-destructive hover:bg-destructive/10"
+                onClick={async () => {
+                  if (!confirm(`Delete ${selectedCount} selected imported product(s)?`)) return;
+                  const toDelete = importedProducts.filter(p => p.selected);
+                  for (const p of toDelete) {
+                    await ProductImportService.deleteRow(p.id);
+                  }
+                  setImportedProducts(prev => prev.filter(p => !p.selected));
+                  toast({ title: "Deleted", description: `Removed ${toDelete.length} product(s).` });
+                }}
+              >
+                <Trash2 className="w-3.5 h-3.5 mr-1" />
+                Delete Selected ({selectedCount})
+              </Button>
+            )}
+          </div>
+        </div>
+
         {/* Product Cards Grid */}
         <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
           {visible.length === 0 ? (
@@ -902,13 +986,26 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
           </div>
         )}
 
-        <div className="flex justify-end gap-2 pt-4">
+        <div className="flex justify-between items-center flex-wrap gap-2 pt-4 border-t">
           <Button variant="outline" onClick={() => { ProductImportService.deleteSession(vendorId, sessionId); onCancel(); }}>
-            Discard all
+            Discard Import
           </Button>
-          <Button onClick={() => setStep('edit')} disabled={selectedCount === 0}>
-            Refine {selectedCount} Selected <ArrowRight className="w-4 h-4 ml-1" />
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={() => setStep('edit')} disabled={selectedCount === 0}>
+              Refine Details ({selectedCount}) <ArrowRight className="w-4 h-4 ml-1" />
+            </Button>
+            <Button
+              onClick={handleSubmit}
+              disabled={selectedCount === 0 || submitting}
+              className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold"
+            >
+              {submitting ? (
+                <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Submitting...</>
+              ) : (
+                <>Submit {selectedCount} Selected for Approval</>
+              )}
+            </Button>
+          </div>
         </div>
       </div>
     );
