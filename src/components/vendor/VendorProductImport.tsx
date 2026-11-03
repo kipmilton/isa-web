@@ -530,21 +530,37 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
                           <div className="w-6 h-6 rounded-full bg-orange-100 text-orange-700 dark:bg-orange-900/60 dark:text-orange-300 font-bold text-xs flex items-center justify-center shrink-0">
                             1
                           </div>
-                          <div className="space-y-1 flex-1">
-                            <p className="text-xs font-bold text-slate-900 dark:text-white">
-                              Install Instant Data Scraper (Free Chrome Extension)
-                            </p>
+                          <div className="space-y-1.5 flex-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <p className="text-xs font-bold text-slate-900 dark:text-white">
+                                Install Web Scraper (Free Chrome Extension)
+                              </p>
+                              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300">
+                                4.7 ★ · 900,000+ users · webscraper.io
+                              </span>
+                            </div>
                             <p className="text-xs text-slate-500 leading-relaxed">
-                              Add the free extension to Google Chrome. It works automatically without any sign-up or credit card required.
+                              Add the official <strong>Web Scraper</strong> extension to Google Chrome. It extracts full product catalogs, high-res images, variations, and prices from dynamic websites in minutes.
                             </p>
-                            <a
-                              href="https://chromewebstore.google.com/detail/instant-data-scraper/ofaokhiedipichpaobibbnahnkdoiiah"
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-600 hover:text-orange-700 underline pt-0.5"
-                            >
-                              Get Instant Data Scraper on Chrome Web Store <ExternalLink className="w-3.5 h-3.5" />
-                            </a>
+                            <div className="flex items-center gap-3 pt-0.5 flex-wrap">
+                              <a
+                                href="https://chromewebstore.google.com/detail/web-scraper-free-web-sc/jnhgnonkfcipknblofcedlgihajfdhko"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-600 hover:text-orange-700 underline"
+                              >
+                                Get Web Scraper on Chrome Web Store <ExternalLink className="w-3.5 h-3.5" />
+                              </a>
+                              <span className="text-slate-300 dark:text-slate-700">|</span>
+                              <a
+                                href="https://chromewebstore.google.com/detail/instant-data-scraper/ofaokhiedipichpaobibbnahnkdoiiah"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-[11px] text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 underline"
+                              >
+                                Alternative: Instant Data Scraper
+                              </a>
+                            </div>
                           </div>
                         </div>
 
@@ -555,10 +571,10 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
                           </div>
                           <div className="space-y-1 flex-1">
                             <p className="text-xs font-bold text-slate-900 dark:text-white">
-                              Open the Website &amp; Click Scrape to CSV
+                              Open the Website &amp; Export Data as CSV
                             </p>
                             <p className="text-xs text-slate-500 leading-relaxed">
-                              Open the website's catalog page (e.g. <code className="bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded text-xs text-orange-700 dark:text-orange-300">https://shwariphones.africa/all</code>). Click the <strong>Instant Data Scraper</strong> extension icon in your browser toolbar, then click the green <strong>"CSV"</strong> button to download the product list.
+                              Open the website's catalog page (for example <code className="bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded text-xs text-orange-700 dark:text-orange-300">https://shwariphones.africa/all</code>). Open the extension, extract the product listings with prices and images, and click <strong>"Export data as CSV"</strong> (or <strong>"CSV"</strong>) to download.
                             </p>
                           </div>
                         </div>

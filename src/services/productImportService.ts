@@ -451,7 +451,7 @@ export class ProductImportService {
     const rows = this.parseCSV(csvText);
     if (!rows || rows.length === 0) {
       throw new Error(
-        "No products found in this CSV. If you used Instant Data Scraper, make sure you clicked it on the product listing or catalog page (e.g. /all) and clicked 'CSV' to download."
+        "No products found in this CSV. If you used Web Scraper or Instant Data Scraper, make sure you ran it on the product listing or catalog page (e.g. /all) and exported as CSV."
       );
     }
 
