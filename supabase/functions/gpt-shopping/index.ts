@@ -1,3 +1,4 @@
+import { securityGate } from "../_shared/security.ts";
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
@@ -365,19 +366,15 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
+  const security = await securityGate(req, createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY), 'gpt-shopping', corsHeaders);
+  if (security.response) return security.response;
 
-  const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
-  const rl = rateLimit(ip, 30, 60_000);
-  if (!rl.allowed) {
-    return new Response(JSON.stringify({ success: false, error: 'Too Many Requests. Please slow down.' }), {
-      status: 429,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Retry-After': String(Math.ceil((rl as any).retryAfter / 1000)) },
-    });
-  }
 
   try {
-    const { userId, message, userName, conversationHistory, mode, giftContext, detectedLanguage, giftProductContext, constrainToProvidedProducts }: ChatRequest = await req.json();
+    const { message, userName, conversationHistory, mode, giftContext, detectedLanguage, giftProductContext, constrainToProvidedProducts }: ChatRequest = await req.json();
 
+    const userId = security.user.id;
+    if (typeof message !== 'string' || message.length > 8000) return new Response('Invalid message',{status:400,headers:corsHeaders});
     if (!userId || !message) {
       return new Response(
         JSON.stringify({ success: false, error: 'userId and message are required' }),

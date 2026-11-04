@@ -407,8 +407,7 @@ export class LoyaltyService {
           *,
           referred:profiles!referred_id (
             first_name,
-            last_name,
-            email
+            last_name
           )
         `)
         .eq('referrer_id', userId);

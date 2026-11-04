@@ -25,6 +25,7 @@ export async function processBooking(job:any, testRoute?: { pickupLat:number; pi
     if(existing) { await update({booking_state:'booked',parcel_status:existing.status}); if(existing.little_cab_trip_id) await replayEvents(existing); return; }
     const order=check(await adminDb.from('orders').select('*').eq('id',job.order_id).single());
     const shippingQuote=check(await adminDb.from('delivery_estimates').select('*').eq('order_id',job.order_id).eq('vendor_id',job.vendor_id).order('created_at',{ascending:false}).limit(1).maybeSingle());
+    if(shippingQuote?.courier_provider==='fargo') {await update({booking_state:'blocked',last_error:'Manual Fargo booking required. Record the courier reference in admin.'});return;}
     if(shippingQuote?.courier_provider==='dhl') {await processDhlBooking(job,order,shippingQuote);return;}
     if(Deno.env.get('LITTLE_CAB_VEHICLE_TYPE')!=='TESTING') {
       const cutoff=Date.parse(Deno.env.get('LITTLE_CAB_LIVE_BOOKINGS_FROM') || '');

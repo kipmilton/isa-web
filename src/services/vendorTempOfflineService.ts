@@ -7,8 +7,8 @@ export class VendorTempOfflineService {
   static async getTempOfflineStatus(vendorId: string): Promise<boolean> {
     if (!vendorId) return false;
     try {
-      const { data, error } = await supabase
-        .from('profiles')
+      const { data, error } = await (supabase as any)
+        .from('public_vendor_profiles')
         .select('is_temp_offline, preferences')
         .eq('id', vendorId)
         .maybeSingle();
@@ -139,7 +139,7 @@ export class VendorTempOfflineService {
     try {
       const { data, error } = await supabase
         .from('products')
-        .select('id, name, is_active, temp_offline_hidden, vendor_id, profiles:vendor_id(is_temp_offline)')
+        .select('id, name, is_active, temp_offline_hidden, vendor_id, profiles:public_vendor_profiles!products_vendor_id_fkey(is_temp_offline)')
         .in('id', cartProductIds);
 
       if (error || !data) {

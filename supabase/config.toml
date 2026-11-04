@@ -138,3 +138,6 @@ verify_jwt = false
 
 [functions.capture-ip-location]
 verify_jwt = false
+
+[functions.fargo-quote]
+verify_jwt = false

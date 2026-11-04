@@ -49,7 +49,7 @@ export async function sendEmail({ to, subject, templateName, variables = {}, use
       pass,
     },
     tls: {
-      rejectUnauthorized: false // Avoid certificate mismatches on custom mail subdomains
+      rejectUnauthorized: true
     }
   });
 

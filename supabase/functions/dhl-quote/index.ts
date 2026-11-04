@@ -1,3 +1,4 @@
+import { securityGate } from "../_shared/security.ts";
 import { authenticated,corsHeaders,json } from '../_shared/littleCab/http.ts';
 import { adminDb } from '../_shared/littleCab/client.ts';
 import { postalAddress } from '../_shared/shipping/parcel.ts';
@@ -8,16 +9,20 @@ Deno.serve(async req=>{
  if(req.method!=='POST')return json({error:'Method not allowed'},405);
  try {
   const {user}=await authenticated(req);
+  const security=await securityGate(req,adminDb,'dhl-quote',corsHeaders);
+  if(security.response)return security.response;
   const body=await req.json(),destination=postalAddress(body.destination);
   if(!Array.isArray(body.items) || !body.items.length || body.items.length>50) return json({error:'Cart items required'},400);
   const ids=body.items.map((i:any)=>i.product_id);
   if(ids.some((id:any)=>typeof id!=='string' || !/^[0-9a-f-]{36}$/i.test(id)))return json({error:'Invalid cart'},400);
-  const products=await adminDb.from('products').select('id,vendor_id,price,status,is_active,weight_kg,length_cm,width_cm,height_cm').in('id',ids);
+  const products=await adminDb.from('products').select('id,vendor_id,price,status,is_active,banned,stock_quantity,weight_kg,length_cm,width_cm,height_cm').in('id',ids);
   if(products.error)throw Error('DHL_CATALOG_UNAVAILABLE');
-  const groups=new Map<string,any[]>();
+  const groups=new Map<string,any[]>(),quantities=new Map<string,number>();
   for(const item of body.items){
    const p=products.data?.find((p:any)=>p.id===item.product_id);
-   if(!p?.vendor_id || p.status!=='approved' || !p.is_active || !Number.isInteger(item.quantity) || item.quantity<1 || item.quantity>99) return json({error:'A cart product is unavailable'},400);
+   if(!p?.vendor_id || p.status!=='approved' || !p.is_active || p.banned || !Number.isInteger(item.quantity) || item.quantity<1 || item.quantity>99) return json({error:'A cart product is unavailable'},400);
+   quantities.set(p.id,(quantities.get(p.id)||0)+item.quantity);
+   if(p.stock_quantity==null || quantities.get(p.id)!>Number(p.stock_quantity))return json({error:'Not enough stock'},409);
    groups.set(p.vendor_id,[...(groups.get(p.vendor_id)||[]),{product:p,quantity:item.quantity}]);
   }
   const parcels=[];

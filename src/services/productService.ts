@@ -8,7 +8,7 @@ export class ProductService {
   private static vendorSelect(includeLogo = true) {
     return `
         *,
-        vendor:profiles!products_vendor_id_fkey(
+        vendor:public_vendor_profiles!products_vendor_id_fkey(
           first_name,
           last_name,
           company,
@@ -282,7 +282,7 @@ export class ProductService {
 
     const [profilesRes, repliesRes] = await Promise.all([
       userIds.length > 0
-        ? supabase.from('profiles').select('id, first_name, last_name, email').in('id', userIds)
+        ? (supabase as any).rpc('get_reviewer_profiles', { p_user_ids: userIds })
         : Promise.resolve({ data: [] }),
       reviewIds.length > 0
         ? (supabase as any).from('product_review_replies').select('id, review_id, vendor_id, body, is_flagged, created_at, updated_at').in('review_id', reviewIds)
@@ -313,10 +313,13 @@ export class ProductService {
       title: review.title || `${review.rating} star review`
     };
 
-    return await supabase
+    const result = await (supabase as any)
       .from('product_reviews')
-      .insert([payload])
+      .upsert([{ ...payload, source_order_id: null }], { onConflict: 'product_id,user_id' })
       .select();
+    if (result.error) throw result.error;
+    if (!result.data?.length) throw new Error('Review was not saved');
+    return result;
   }
 
   static async updateProductReview(id: string, updates: Partial<ProductReview>) {
@@ -325,11 +328,14 @@ export class ProductService {
     if (typeof updates.comment !== 'undefined') payload.comment = updates.comment;
     if (typeof updates.title !== 'undefined') payload.title = updates.title;
 
-    return await supabase
+    const result = await (supabase as any)
       .from('product_reviews')
-      .update(payload)
+      .update({ ...payload, source_order_id: null })
       .eq('id', id)
       .select();
+    if (result.error) throw result.error;
+    if (!result.data?.length) throw new Error('Review was not saved');
+    return result;
   }
 
   static async deleteProductReview(id: string, userId: string) {

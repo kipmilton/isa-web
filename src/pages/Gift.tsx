@@ -154,7 +154,7 @@ export default function GiftPage() {
   return (
     <div className="storefront gift-page min-h-screen bg-[#faf9f6] py-6 sm:py-10">
       {!started ? (
-        <IntroView username={username} imageSrc="/gifting-hero.jpg" onStart={() => setStarted(true)} />
+        <IntroView username={username} imageSrc="/gifting-hero.jpg" onStart={() => user?.id ? setStarted(true) : navigate('/auth')} />
       ) : (
         <GiftQuestionnaire user={user} onRestartIntro={() => setStarted(false)} />
       )}
@@ -311,6 +311,7 @@ function GiftQuestionnaire({ user, onRestartIntro }) {
   }
 
   const handleFetchRecommendations = async () => {
+    if (!user?.id) { navigate('/auth'); return; }
     if (submitting) return;
     const generation = ++requestGeneration.current;
     setSubmitting(true);

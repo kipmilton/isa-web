@@ -1,0 +1,7 @@
+# Customer review persistence
+
+Product review submissions upsert one customer/product review and report persistence failures. Delivered-order product ratings are projected into product_reviews for each distinct purchased product. A later order-wide rating preserves any explicit product-specific feedback. Product star averages and counts update through a database owner trigger, independent of customer product-update permissions.
+
+Delivery and handover experience ratings create one vendor_store_reviews row per order/vendor. A parcel review reaches only that parcel's vendor and does not alter product quality ratings. Public storefront feedback excludes customer IDs and order IDs. The app storefront and website product/vendor panels show the latest store feedback. Confirmed but unrated handovers remain available for later feedback. Checkout shopping-experience feedback remains separate because it is collected before delivery.
+
+The shared 20261104080000_persist_customer_reviews.sql migration backfills existing delivered-order and confirmed-handover feedback. Apply it once to the shared Supabase project before releasing these clients. Product review services and submit_order_review require that schema. Do not replay historical migrations or deploy one client's different chat implementation over the other without compatibility testing. This update prepares local source; it does not publish clients or apply production SQL.

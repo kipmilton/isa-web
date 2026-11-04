@@ -47,7 +47,7 @@ export async function initiateWebsiteCheckout(db: any, req: Request, payload: an
     return reply({ transaction_id: existing.data.id, status: 'pending', iframe_url: existing.data.redirect_url,
       redirect_url: existing.data.redirect_url, order_tracking_id: existing.data.reference_id });
   }
-  const result = await initiateCardPayment({ ...payload, method: 'pesapal' });
+  const result = await initiateCardPayment({ ...payload, amount:Number(order.total_amount),currency:order.currency,user_id:order.user_id,method: 'pesapal' });
   if (result.status === 'failed' || !result.redirect_url) return reply({ error: result.metadata?.user_message || 'Unable to open secure payment. Please try again.' }, 502);
   const inserted = await db.from('transactions').insert({ id: result.transaction_id, order_id: order.id,
     user_id: payload.user_id, amount: order.total_amount, currency: order.currency, provider: result.provider,

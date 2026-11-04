@@ -1,3 +1,4 @@
+import { securityGate } from "../_shared/security.ts";
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
 import { normalizeGiftProfile } from './recommendations.ts';
@@ -16,6 +17,8 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 serve(async req => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+  const security = await securityGate(req, createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!), 'gift-finder', corsHeaders);
+  if (security.response) return security.response;
   let profile;
   try {
     const input = await req.json();

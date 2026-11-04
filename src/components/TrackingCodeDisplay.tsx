@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Copy, Check, Package, MapPin, Clock } from 'lucide-react';
@@ -17,41 +17,29 @@ const TrackingCodeDisplay: React.FC<TrackingCodeDisplayProps> = ({
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
-    fetchTrackingCode();
-  }, [orderId]);
-
-  const fetchTrackingCode = async () => {
-    try {
-      const { data: deliveryOrder, error } = await supabase
-        .from('deliveries')
-        .select('little_cab_trip_id, status')
-        .eq('order_id', orderId as any)
-        .maybeSingle();
-
-      if (error || !deliveryOrder) {
-        setTrackingCode(null);
-        return;
-      }
-
-      // Customer only sees tracking link AFTER rider has picked up package from vendor
-      const inTransitStatuses = ['in_transit', 'out_for_delivery', 'dispatched', 'delivered'];
-      if (inTransitStatuses.includes(deliveryOrder.status?.toLowerCase())) {
-        const code = deliveryOrder.little_cab_trip_id;
-        if (code) {
-          setTrackingCode(code);
-          onTrackingCodeGenerated?.(code);
-        }
-      } else {
-        setTrackingCode(null);
-      }
-    } catch (error) {
-      console.error('Error fetching tracking code:', error);
-      setTrackingCode(null);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const callbackRef=useRef(onTrackingCodeGenerated);
+  useEffect(()=>{callbackRef.current=onTrackingCodeGenerated;},[onTrackingCodeGenerated]);
+  const lastNotified=useRef('');
+  useEffect(()=>{
+    let active=true,pending=false;
+    setTrackingCode(null);setLoading(true);
+    const load=async()=>{
+      if(pending)return;pending=true;
+      try {
+        const {data,error}=await (supabase as any).from('customer_deliveries_safe')
+          .select('courier_reference,status').eq('order_id',orderId)
+          .in('courier_provider',['dhl','fargo']).in('status',['in_transit','out_for_delivery','dispatched','delivered'])
+          .order('created_at',{ascending:true}).limit(1).maybeSingle();
+        if(error)throw error;
+        if(!active)return;
+        const reference=data?.courier_reference || null;
+        setTrackingCode(reference);
+        if(reference && lastNotified.current!==orderId+':'+reference){lastNotified.current=orderId+':'+reference;callbackRef.current?.(reference);}
+      }catch{if(active)setTrackingCode(null);}finally{pending=false;if(active)setLoading(false);}
+    };
+    void load();const timer=window.setInterval(()=>void load(),15000);
+    return()=>{active=false;window.clearInterval(timer);};
+  },[orderId]);
 
   const copyToClipboard = async () => {
     if (trackingCode) {
@@ -84,7 +72,7 @@ const TrackingCodeDisplay: React.FC<TrackingCodeDisplayProps> = ({
         <CardContent className="p-4">
           <div className="text-center text-gray-500">
             <Package className="w-8 h-8 mx-auto mb-2 text-gray-400" />
-            <p className="text-sm">Rider tracking link will appear here once the assigned rider picks up your package from the vendor.</p>
+            <p className="text-sm">Your courier tracking reference will appear here after collection.</p>
           </div>
         </CardContent>
       </Card>
@@ -96,13 +84,13 @@ const TrackingCodeDisplay: React.FC<TrackingCodeDisplayProps> = ({
       <CardHeader className="pb-3">
         <CardTitle className="text-lg flex items-center gap-2">
           <Package className="w-5 h-5 text-green-600" />
-          Delivery Tracking Code
+          Courier Tracking Reference
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="bg-white p-4 rounded-lg border-2 border-dashed border-green-300">
           <div className="text-center">
-            <p className="text-sm text-gray-600 mb-2">Your tracking code is:</p>
+            <p className="text-sm text-gray-600 mb-2">Your courier reference is:</p>
             <div className="flex items-center justify-center gap-2 mb-3">
               <code className="text-2xl font-mono font-bold text-green-700 bg-green-100 px-4 py-2 rounded">
                 {trackingCode}
@@ -128,10 +116,9 @@ const TrackingCodeDisplay: React.FC<TrackingCodeDisplayProps> = ({
             <div className="text-sm">
               <p className="font-medium text-amber-800">Important Instructions:</p>
               <ul className="text-amber-700 mt-1 space-y-1">
-                <li>• Keep this code safe and don't share it with anyone</li>
-                <li>• Only give this code to the delivery person when they arrive</li>
-                <li>• The delivery person will ask for this code to complete delivery</li>
-                <li>• This code verifies that you are the correct recipient</li>
+                <li>Use this reference on your courier's official tracking page.</li>
+                <li>This is a tracking reference, not your delivery handover code.</li>
+                <li>Use Get rider code only after checking your order on arrival.</li>
               </ul>
             </div>
           </div>

@@ -54,7 +54,7 @@ function orderHarness(linkError = null) {
         insert(value) { payload = value; calls.push({ table, payload }); return query; },
         select() { return query; },
         in() { return Promise.resolve({ data: [
-          { id: 'product-1', vendor_id: 'vendor-1', name: 'Product' },
+          { id: 'product-1', vendor_id: 'vendor-1', name: 'Product',price:100,currency:'KES',status:'approved',is_active:true,banned:false,stock_quantity:10 },
         ], error: null }); },
         single() { return Promise.resolve({ data: { id: 'order-1', ...payload }, error: null }); },
         then(resolve) { return Promise.resolve({ data: null, error: null }).then(resolve); },

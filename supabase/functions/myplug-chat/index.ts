@@ -1,3 +1,4 @@
+import { securityGate } from "../_shared/security.ts";
 /// <reference path="./types.d.ts" />
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
@@ -487,15 +488,9 @@ serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
+  const security = await securityGate(req, createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY), 'myplug-chat', corsHeaders);
+  if (security.response) return security.response;
 
-  const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
-  const rl = rateLimit(ip, 40, 60_000);
-  if (!rl.allowed) {
-    return new Response(JSON.stringify({ error: 'Too Many Requests. Please slow down.' }), {
-      status: 429,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Retry-After': String(Math.ceil((rl as any).retryAfter / 1000)) },
-    });
-  }
 
   try {
     const body = await req.json() as {
@@ -504,6 +499,12 @@ serve(async (req: Request) => {
       conversationId?: string;
       message?: string;
     };
+    body.userId = security.user.id;
+    if (typeof body.message === 'string' && body.message.length > 8000) return new Response('Message too large', {status:413,headers:corsHeaders});
+    if (body.conversationId) {
+      const owned = await createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY).from('conversations').select('id').eq('id',body.conversationId).eq('user_id',security.user.id).maybeSingle();
+      if (owned.error || !owned.data) return new Response('Conversation unavailable',{status:403,headers:corsHeaders});
+    }
     const action = body.action || 'chat';
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
 

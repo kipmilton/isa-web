@@ -1,3 +1,4 @@
+import { securityGate } from "../_shared/security.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const cors = {
@@ -28,9 +29,12 @@ Deno.serve(async req => {
 
   const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
   if (!token) return json('Please sign in again.', 401);
-  const client = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!);
+  const client = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
   const { data: { user }, error } = await client.auth.getUser(token);
   if (error || !user) return json('Please sign in again.', 401);
+
+  const security = await securityGate(req, client, 'fetch-product-image', cors);
+  if (security.response) return security.response;
 
   try {
     const body = await req.json();

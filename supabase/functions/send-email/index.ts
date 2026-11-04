@@ -1,3 +1,4 @@
+import { securityGate } from "../_shared/security.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { sendEmail } from "../lib/email.ts";
 import { supabase } from "../lib/supabaseClient.ts";
@@ -11,6 +12,9 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
+
+  const security = await securityGate(req, null, 'send-email', corsHeaders, true);
+  if (security.response) return security.response;
 
   try {
     const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');

@@ -164,7 +164,7 @@ export class DeliveryCostService {
           pickup_constituency, 
           pickup_ward,
           vendor_id,
-          profiles:vendor_id (county, constituency, ward)
+          profiles:public_vendor_profiles!products_vendor_id_fkey (county)
         `)
         .eq('id', productId)
         .single();
@@ -239,8 +239,8 @@ export class DeliveryCostService {
           if (vendorId !== 'unknown') {
             try {
               const { data: vendor } = await supabase
-                .from('profiles')
-                .select('first_name, last_name, brand_name, county, constituency, ward')
+                .from('public_vendor_profiles' as any)
+                .select('first_name, last_name, brand_name, county')
                 .eq('id', vendorId)
                 .single();
               
@@ -250,8 +250,8 @@ export class DeliveryCostService {
                   'Vendor';
                 vendorLocation = {
                   county: vendor.county || '',
-                  constituency: vendor.constituency || undefined,
-                  ward: vendor.ward || undefined
+                  constituency: undefined,
+                  ward: undefined
                 };
               }
             } catch (error) {

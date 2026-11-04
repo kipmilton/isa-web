@@ -1,6 +1,6 @@
 import CustomerHandover from '@/components/delivery/CustomerHandover';
 import { useEffect, useId, useState } from 'react';
-import { Truck, Package, RefreshCw, Phone, ExternalLink, CheckCircle2 } from 'lucide-react';
+import { Truck, Package, RefreshCw, ExternalLink, CheckCircle2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { loadCustomerShipments, type CustomerShipment } from '@/services/customerShipmentService';
 
@@ -44,7 +44,7 @@ export default function CustomerShipments({ userId }: { userId?: string }) {
       return <article key={shipment.id} className="space-y-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-[#3A2F20] dark:bg-[#1A140B]">
         <div className="flex items-center justify-between gap-3"><div className="flex items-center gap-3"><Package className="h-5 w-5 text-orange-500" /><div><h3 className="text-sm font-bold">{shipment.carrier}</h3><p className="text-xs text-muted-foreground">Order #{shipment.order_number}</p></div></div><span className={`rounded-full px-3 py-1 text-xs font-semibold ${failed ? 'bg-red-50 text-red-700' : 'bg-orange-50 text-orange-700'}`}>{(parcelStages[index]?.[1] || shipment.status || 'Awaiting rider booking').replace(/_/g, ' ')}</span></div>
         {!failed && <ol className="flex justify-between gap-1 text-center text-[10px] sm:text-xs">{parcelStages.map(([key, label], position) => <li key={key} className={`flex flex-1 flex-col items-center gap-2 ${index >= position ? 'text-emerald-600' : 'text-muted-foreground'}`}><span className={`h-2.5 w-2.5 rounded-full ${index >= position ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700'}`} />{label}</li>)}</ol>}
-        {shipment.driver_name && <div className="rounded-2xl bg-slate-50 p-3 text-sm dark:bg-[#251E14]"><p className="font-semibold">Rider: {shipment.driver_name}</p>{shipment.vehicle_reg && <p className="text-xs text-muted-foreground">{shipment.vehicle_reg}</p>}{shipment.driver_phone && <a className="mt-2 inline-flex items-center gap-2 text-teal-700 dark:text-teal-400" href={`tel:${shipment.driver_phone.replace(/[^+\d]/g, '')}`}><Phone className="h-3.5 w-3.5" />{shipment.driver_phone}</a>}</div>}
+        {shipment.driver_name && <div className="rounded-2xl bg-slate-50 p-3 text-sm dark:bg-[#251E14]"><p className="font-semibold">Rider: {shipment.driver_name}</p>{shipment.vehicle_reg && <p className="text-xs text-muted-foreground">{shipment.vehicle_reg}</p>}</div>}
         <p className="flex items-center gap-2 text-xs text-muted-foreground">{shipment.completed_at ? <><CheckCircle2 className="h-4 w-4 text-emerald-500" />Delivered {new Date(shipment.completed_at).toLocaleString()}</> : shipment.status === 'delivered' ? 'Delivery completed' : 'No confirmed delivery estimate yet.'}</p>
         {shipment.tracking_url && <a href={shipment.tracking_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full bg-orange-500 px-4 py-2 text-xs font-semibold text-white">Track delivery <ExternalLink className="h-3.5 w-3.5" /></a>}
         {shipment.carrier==='DHL' && shipment.tracking_number && <p className="text-sm font-semibold">Waybill: {shipment.tracking_number}</p>}

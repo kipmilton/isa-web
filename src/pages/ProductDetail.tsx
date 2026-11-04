@@ -1,4 +1,5 @@
 // @ts-nocheck
+import VendorStoreReviews from '@/components/VendorStoreReviews';
 import CartModal from "@/components/CartModal";
 import NameCollectionDialog from "@/components/shop/NameCollectionDialog";
 import { useState, useEffect, useRef, useMemo } from "react";
@@ -306,7 +307,7 @@ const ProductDetail = () => {
         try { console.debug('Vendor info set from product relation:', productResult.data.vendor); } catch (e) {}
        } else if (productResult.data.vendor_id) {
          const { data: vendorProfile, error: vendorError } = await supabase
-           .from('profiles')
+           .from('public_vendor_profiles' as any)
            .select('first_name, last_name, company, brand_name, logo_url, county, is_temp_offline')
            .eq('id', productResult.data.vendor_id)
            .single();
@@ -961,6 +962,7 @@ const ProductDetail = () => {
           </div>
         </div>
 
+        <VendorStoreReviews vendorId={product?.vendor_id} />
         {/* Reviews Section */}
         <div className="mt-12">
                      <Tabs defaultValue="reviews" className="w-full">

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import VendorStoreReviews from '@/components/VendorStoreReviews';
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -100,14 +101,14 @@ const ChatProductQuickView = ({ product, open, onClose, onAddToCart, onToggleLik
       // Fetch product details
       let { data: productData, error } = await supabase
         .from('products')
-        .select('*, profiles!products_vendor_id_fkey(first_name, last_name, company, brand_name, logo_url, county)')
+        .select('*, profiles:public_vendor_profiles!products_vendor_id_fkey(first_name, last_name, company, brand_name, logo_url, county)')
         .eq('id', productId)
         .single();
 
       if (error && `${error.message || ''} ${error.details || ''} ${error.hint || ''}`.includes('logo_url')) {
         ({ data: productData, error } = await supabase
           .from('products')
-          .select('*, profiles!products_vendor_id_fkey(first_name, last_name, company, brand_name, county)')
+          .select('*, profiles:public_vendor_profiles!products_vendor_id_fkey(first_name, last_name, company, brand_name, county)')
           .eq('id', productId)
           .single());
       }
@@ -409,6 +410,7 @@ const ChatProductQuickView = ({ product, open, onClose, onAddToCart, onToggleLik
               </div>
 
               {/* Vendor */}
+              <VendorStoreReviews vendorId={details.vendor_id} />
               {details.vendor_name && (
                 <div className="flex items-center gap-3 rounded-lg border bg-gray-50 p-3">
                   <Avatar className="h-10 w-10 rounded-lg border bg-white">

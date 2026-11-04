@@ -4,175 +4,51 @@ import { OrderWithDetails } from "@/types/order";
 
 export class OrderService {
   static async createOrder(userId: string, orderData: any) {
-    try {
-      // Generate order number using the same pattern as app
-      const { data: orderNumber, error: orderNumberError } = await supabase.rpc('generate_order_number');
-      const generatedOrderNumber = orderNumberError ? `OR${Date.now()}` : orderNumber;
-      
-      if (orderNumberError) {
-        console.error('Error generating order number:', orderNumberError);
-        console.warn('Using timestamp-based order number fallback');
-      }
-
-      const paymentMethod = orderData.payment_method || 'pesapal';
-      const paymentStatus = orderData.payment_status || 'pending';
-      // Paid orders go straight to the vendor for acceptance; 
-      // Failed payment attempts are marked as 'failed' so vendors never see them;
-      // Pending orders remain pending payment until completed.
-      let initialStatus = 'pending';
-      if (['paid', 'completed'].includes(paymentStatus)) {
-        initialStatus = 'awaiting_vendor_acceptance';
-      } else if (['failed', 'cancelled', 'declined'].includes(paymentStatus) || orderData.status === 'failed') {
-        initialStatus = 'failed';
-      }
-
-      // Create the order in the database
-      const { data: order, error: orderError } = await supabase
-        .from('orders')
-        .insert({
-          user_id: userId,
-          order_number: generatedOrderNumber,
-          status: initialStatus,
-          payment_status: paymentStatus,
-          total_amount: orderData.total_amount || 0,
-          subtotal: orderData.subtotal || 0,
-          delivery_fee: orderData.delivery_fee ?? 0,
-          shipping_amount: orderData.delivery_fee ?? 0,
-          currency: orderData.currency || 'KES',
-          fulfillment_method: 'delivery',
-          customer_email: orderData.customer_email,
-          customer_phone: orderData.customer_phone,
-          recipient_name: orderData.recipient_name,
-          delivery_instructions: orderData.delivery_instructions,
-          packaging_instructions: orderData.packaging_instructions,
-          shipping_address: orderData.shipping_address,
-          billing_address: orderData.billing_address,
-          payment_method: paymentMethod,
-          delivery_type: orderData.delivery_type,
-          delivery_location_address: orderData.delivery_location_address,
-          delivery_location_lat: orderData.delivery_location_lat ?? null,
-          delivery_location_lng: orderData.delivery_location_lng ?? null,
-          delivery_estimate_id: orderData.delivery_estimate_id ?? null,
-          customer_address_id: orderData.customer_address_id ?? null,
-          is_gift: orderData.is_gift || false,
-          notes: orderData.notes
-        })
-        .select()
-        .single();
-
-
-      if (orderError) {
-        console.error('Error creating order:', orderError);
-        throw orderError;
-      }
-
-      const { error: paymentError } = await supabase
-        .from('payments')
-        .insert({
-          order_id: order.id,
-          payment_method: paymentMethod,
-          amount: orderData.total_amount || 0,
-          currency: orderData.currency || 'KES',
-          status: paymentStatus,
-          transaction_id: orderData.transaction_id || null
-        });
-
-      if (paymentError) {
-        console.error('Error creating payment record:', paymentError);
-        throw paymentError;
-      }
-
-      // Link the transaction to the newly created order
-      if (orderData.transaction_id && orderData.transaction_id.trim() !== '') {
-        const { error: txLinkError } = await supabase
-          .from('transactions')
-          .update({ order_id: order.id })
-          .eq('id', orderData.transaction_id);
-        
-        if (txLinkError) {
-          console.error('Error linking transaction to order:', txLinkError);
-          // Don't throw — order was created successfully, this is non-fatal
-        }
-      }
-
-      const { error: historyError } = await supabase
-        .from('order_status_history')
-        .insert({
-          order_id: order.id,
-          status: initialStatus,
-          notes: initialStatus === 'failed' ? 'Order checkout payment failed' : 'Order created'
-        });
-
-      if (historyError) {
-        console.error('Error creating order status history:', historyError);
-      }
-
-      // Create order items from cart with product details
-      let orderItems: any[] = [];
-      if (orderData.items && orderData.items.length > 0) {
-        // Fetch product details for names, images, vendor IDs
-        const { data: products } = await supabase
-          .from('products')
-          .select('id, name, main_image, vendor_id, sku')
-          .in('id', orderData.items.map((item: any) => item.product_id));
-
-        const productMap = new Map((products || []).map((p: any) => [p.id, p]));
-
-        orderItems = orderData.items.map((item: any) => {
-          const product = productMap.get(item.product_id);
-          return {
-            order_id: order.id,
-            product_id: item.product_id,
-            product_name: product?.name || item.product_name || 'Unknown Product',
-            product_image: product?.main_image || null,
-            product_sku: product?.sku || null,
-            vendor_id: product?.vendor_id || null,
-            quantity: item.quantity,
-            unit_price: item.unit_price || 0,
-            total_price: (item.unit_price || 0) * item.quantity
-          };
-        });
-
-        const { error: itemsError } = await supabase
-          .from('order_items')
-          .insert(orderItems);
-
-        if (itemsError) {
-          throw itemsError;
-        }
-      }
-
-      const estimateIds = Array.from(new Set([orderData.delivery_estimate_id, ...(orderData.delivery_estimate_ids || [])].filter(Boolean)));
-      const { error: quoteError } = await supabase.rpc('link_order_delivery_estimates', { p_order_id: order.id, p_estimate_ids: estimateIds });
-      if (quoteError) throw new Error('Delivery details could not be saved: ' + quoteError.message);
-
-      // Payment verification triggers customer/vendor confirmation on the server.
-      // Never tell a customer that an unpaid order has been paid.
-
-      return {
-        id: order.id,
-        order_number: generatedOrderNumber,
-        user_id: userId,
-        status: initialStatus,
-        payment_status: paymentStatus,
-        ...orderData
-      };
-    } catch (error: any) {
-      console.error('Error in createOrder:', error);
-      throw error;
-    }
-  }
-
-  private static async createOrderFallback(userId: string, orderData: any, orderNumber: string) {
-    // Fallback if database order creation fails
-    console.warn('Using fallback order creation');
-    
-    return {
-      id: `order_${Date.now()}`,
-      order_number: orderNumber,
-      user_id: userId,
-      ...orderData
-    };
+    if (!Array.isArray(orderData.items) || !orderData.items.length || orderData.items.length>50) throw new Error('Cart items required');
+    if (orderData.transaction_id || (orderData.payment_status && !['pending','unpaid'].includes(orderData.payment_status))) throw new Error('Payment must be verified by the server after checkout');
+    if (orderData.currency && orderData.currency!=='KES') throw new Error('Checkout currency must be KES');
+    const {data:products,error:productError}=await supabase.from('products')
+      .select('id,name,main_image,vendor_id,sku,price,currency,status,is_active,banned,stock_quantity')
+      .in('id',orderData.items.map((item:any)=>item.product_id));
+    if(productError)throw productError;
+    const catalog=new Map((products || []).map((product:any)=>[product.id,product]));
+    const quantities=new Map<string,number>();
+    const items=orderData.items.map((item:any)=>{
+      const p:any=catalog.get(item.product_id),quantity=item.quantity;
+      if(!p?.vendor_id || p.status!=='approved' || p.is_active!==true || p.banned || (p.currency && p.currency!=='KES') || !Number.isInteger(quantity) || quantity<1 || quantity>99 || !Number.isFinite(Number(p.price)) || Number(p.price)<=0) throw new Error('A cart product changed or is unavailable. Refresh your cart.');
+      quantities.set(p.id,(quantities.get(p.id)||0)+quantity);
+      if(p.stock_quantity==null || quantities.get(p.id)!>Number(p.stock_quantity))throw new Error('A cart product no longer has enough stock.');
+      return {product_id:p.id,product_name:p.name,product_image:p.main_image || null,product_sku:p.sku || null,vendor_id:p.vendor_id,quantity,unit_price:Number(p.price),total_price:Math.round(Number(p.price)*quantity*100)/100,
+        ...(item.selected_attributes?{selected_attributes:item.selected_attributes}:{})};
+    });
+    const subtotal=Math.round(items.reduce((sum:any,item:any)=>sum+item.total_price,0)*100)/100;
+    const deliveryFee=Number(orderData.delivery_fee ?? 0);
+    if(!Number.isFinite(deliveryFee) || deliveryFee<0)throw new Error('A saved delivery quote is required');
+    const total=Math.round((subtotal+deliveryFee)*100)/100;
+    if(!Number.isFinite(Number(orderData.subtotal)) || Math.abs(Number(orderData.subtotal)-subtotal)>=0.01 || !Number.isFinite(Number(orderData.total_amount)) || Math.abs(Number(orderData.total_amount)-total)>=0.01)throw new Error('Cart prices changed. Refresh your cart before payment.');
+    const numberResult=await supabase.rpc('generate_order_number');
+    if(numberResult.error || !numberResult.data)throw numberResult.error || new Error('Could not generate order number');
+    const {data:order,error:orderError}=await supabase.from('orders').insert({
+      user_id:userId,order_number:numberResult.data,status:'pending',payment_status:'pending',payment_method:'pesapal',currency:'KES',fulfillment_method:'delivery',
+      subtotal,total_amount:total,delivery_fee:deliveryFee,shipping_amount:deliveryFee,tax_amount:0,
+      customer_email:orderData.customer_email,customer_phone:orderData.customer_phone,recipient_name:orderData.recipient_name,
+      delivery_instructions:orderData.delivery_instructions,packaging_instructions:orderData.packaging_instructions,
+      shipping_address:orderData.shipping_address,billing_address:orderData.billing_address,delivery_type:orderData.delivery_type,
+      delivery_location_address:orderData.delivery_location_address,delivery_location_lat:orderData.delivery_location_lat ?? null,delivery_location_lng:orderData.delivery_location_lng ?? null,
+      delivery_estimate_id:orderData.delivery_estimate_id ?? null,customer_address_id:orderData.customer_address_id ?? null,is_gift:orderData.is_gift ?? false,notes:orderData.notes,
+    }).select().single();
+    if(orderError)throw orderError;
+    const records=items.map((item:any)=>({...item,order_id:order.id}));
+    const inserted=await supabase.from('order_items').insert(records);
+    if(inserted.error)throw inserted.error;
+    const estimateIds=Array.from(new Set([orderData.delivery_estimate_id,...(orderData.delivery_estimate_ids || [])].filter(Boolean)));
+    const linked=await supabase.rpc('link_order_delivery_estimates',{p_order_id:order.id,p_estimate_ids:estimateIds});
+    if(linked.error)throw new Error('Delivery details could not be saved: '+linked.error.message);
+    const payment=await supabase.from('payments').insert({order_id:order.id,payment_method:'pesapal',amount:total,currency:'KES',status:'pending'});
+    if(payment.error)throw payment.error;
+    await supabase.from('order_status_history').insert({order_id:order.id,status:'pending',notes:'Order created'});
+    // Payment initiation and confirmation remain authenticated server actions.
+    return {...orderData,...order,items:records,status:'pending',payment_status:'pending',subtotal,total_amount:total,delivery_fee:deliveryFee,currency:'KES'};
   }
 
   static async getOrderById(orderId: string) {

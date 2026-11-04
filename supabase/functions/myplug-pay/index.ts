@@ -1,3 +1,4 @@
+import { securityGate } from "../_shared/security.ts";
 // deno-lint-ignore-file no-explicit-any
 import { requireConfirmedDhlQuote } from './checkoutValidation.ts';
 import { initiateWebsiteCheckout, reconcileWebsiteCheckout, authorizeWebsiteTransaction } from './websiteCheckout.ts';
@@ -346,9 +347,7 @@ async function handleInitiate(req: Request): Promise<Response> {
     }
 
     const safeOrderId = normalizeOrderId(payload.order_id);
-    if (payload.order_id && !safeOrderId) {
-      console.warn('Ignoring invalid payment order_id:', payload.order_id);
-    }
+    if (!safeOrderId) return corsResponse(JSON.stringify({error:'A valid order is required'}),{status:400});
 
     // Authorize caller and enforce order amount integrity
     const authHeader = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
@@ -358,10 +357,12 @@ async function handleInitiate(req: Request): Promise<Response> {
       authenticatedUser = authData?.user || null;
     }
 
-    if (payload.user_id && authenticatedUser && authenticatedUser.id !== payload.user_id) {
+    if (!authenticatedUser || authenticatedUser.id !== payload.user_id) {
       return corsResponse(JSON.stringify({ error: "Unauthorized: User ID mismatch" }), { status: 401 });
     }
 
+    const security = await securityGate(req, supabase, 'myplug-pay', corsHeaders);
+    if (security.response) return security.response;
     if (safeOrderId) {
       const { data: orderRow, error: orderErr } = await supabase
         .from('orders')
@@ -377,7 +378,7 @@ async function handleInitiate(req: Request): Promise<Response> {
         return corsResponse(JSON.stringify({ error: "Unauthorized: You do not own this order" }), { status: 403 });
       }
 
-      if (['paid', 'completed'].includes(orderRow.payment_status)) {
+      if (['paid', 'completed'].includes(orderRow.payment_status) || ['cancelled','refunded','vendor_rejected'].includes(orderRow.status)) {
         return corsResponse(JSON.stringify({ error: "Order has already been paid" }), { status: 409 });
       }
 
@@ -438,7 +439,7 @@ async function handleInitiate(req: Request): Promise<Response> {
         last_name: payload.last_name ?? null,
       },
     };
-    console.log('Inserting transaction payload:', JSON.stringify(insertPayload));
+    // Never log payment/customer metadata.
 
     // store transaction using the actual database schema
     const { error } = await supabase.from('transactions').insert(insertPayload as any);
@@ -460,11 +461,9 @@ async function handleStatus(_req: Request, transactionId: string): Promise<Respo
   const { data, error } = await supabase.from('transactions').select('*').eq('id', transactionId).maybeSingle();
   if (error) return corsResponse(JSON.stringify({ error: 'Lookup failed' }), { status: 500 });
   if (!data) return corsResponse(JSON.stringify({ error: 'Not found' }), { status: 404 });
+  if (!await authorizeWebsiteTransaction(supabase, _req, data.user_id)) return corsResponse(JSON.stringify({error:'Unauthorized'}),{status:401});
 
   if (data.metadata?.checkout_source === 'website') {
-    if (!await authorizeWebsiteTransaction(supabase, _req, data.user_id)) {
-      return corsResponse(JSON.stringify({ error: 'Unauthorized' }), { status: 401 });
-    }
     try {
       const remote = await getPesapalTransactionStatus(data.reference_id);
       const current = await reconcileWebsiteCheckout(supabase, data, {
@@ -493,6 +492,7 @@ async function handleStatus(_req: Request, transactionId: string): Promise<Respo
       });
     } catch (syncError) {
       console.error('Pesapal status sync failed:', syncError);
+      return corsResponse(JSON.stringify({error:'Payment verification pending. Please retry.'}),{status:503});
     }
   }
 
@@ -654,4 +654,3 @@ serve(async (req: Request) => {
 
   return corsResponse(JSON.stringify({ error: 'Method Not Allowed' }), { status: STATUS_CODE.MethodNotAllowed });
 });
-

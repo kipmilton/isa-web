@@ -1,7 +1,7 @@
 // @ts-nocheck
 import NameCollectionDialog from "@/components/shop/NameCollectionDialog";
 import "@/styles/storefront.css";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,6 +26,7 @@ import NotificationBell from "@/components/ui/notification-bell";
 import { useNavigate, Link } from "react-router-dom";
 import ProductImageFallback from "@/components/ProductImageFallback";
 import { ProductConditionBadge } from "@/utils/productCondition";
+import { alternateProductsByVendor } from "@/utils/alternateProductsByVendor";
 import { useUISound } from "@/contexts/SoundContext";
 import ShareButton from "@/components/sharing/ShareButton";
 import EnhancedWishlistModal from "@/components/wishlist/EnhancedWishlistModal";
@@ -176,19 +177,23 @@ const ShopDashboard = () => {
 
   const activeShowcase = SHOWCASE_CATEGORIES[showcaseCategoryIndex];
 
-  // Filter products for the active showcase category
-  const activeShowcaseProducts = products.filter((p: any) => {
-    const cat = (p.category || '').toLowerCase().trim();
-    const mainCat = (p.main_category || '').toLowerCase().trim();
+  // Filter products for the active showcase category & alternate vendors in round-robin order
+  const activeShowcaseProducts = useMemo(() => {
     const target = activeShowcase.name.toLowerCase().trim();
-    if (target === 'beauty & personal care') {
-      return cat === 'beauty & personal care' || cat === 'health & beauty' || cat === 'beauty' || cat.includes('beauty') || mainCat.includes('beauty');
-    }
-    if (target === 'electronics') {
-      return cat === 'electronics' || cat.includes('electronic') || mainCat === 'electronics' || mainCat.includes('electronic') || ['accessories', 'airpods', 'mac', 'iphone', 'display'].includes(cat);
-    }
-    return cat === target || cat.includes(target) || mainCat === target || mainCat.includes(target);
-  });
+    const filtered = products.filter((p: any) => {
+      const cat = (p.category || '').toLowerCase().trim();
+      const mainCat = (p.main_category || '').toLowerCase().trim();
+      if (target === 'beauty & personal care') {
+        return cat === 'beauty & personal care' || cat === 'health & beauty' || cat === 'beauty' || cat.includes('beauty') || mainCat.includes('beauty');
+      }
+      if (target === 'electronics') {
+        return cat === 'electronics' || cat.includes('electronic') || mainCat === 'electronics' || mainCat.includes('electronic') || ['accessories', 'airpods', 'mac', 'iphone', 'display'].includes(cat);
+      }
+      return cat === target || cat.includes(target) || mainCat === target || mainCat.includes(target);
+    });
+
+    return alternateProductsByVendor(filtered);
+  }, [products, activeShowcase]);
 
   const handleSelectAndScrollCategory = (categoryName: string) => {
     setSelectedCategory(categoryName);
@@ -383,11 +388,15 @@ const ShopDashboard = () => {
     }
   };
 
-  const sortedProducts = [...products].sort((a, b) => {
-    if (sortOrder === 'price-low') return Number(a.price) - Number(b.price);
-    if (sortOrder === 'price-high') return Number(b.price) - Number(a.price);
-    return (b.rating || 0) - (a.rating || 0) || (b.review_count || 0) - (a.review_count || 0) || a.name.localeCompare(b.name);
-  });
+  const sortedProducts = useMemo(() => {
+    const list = [...products];
+    if (sortOrder === 'price-low') return list.sort((a, b) => Number(a.price) - Number(b.price));
+    if (sortOrder === 'price-high') return list.sort((a, b) => Number(b.price) - Number(a.price));
+    const baseSorted = list.sort((a, b) => {
+      return (b.rating || 0) - (a.rating || 0) || (b.review_count || 0) - (a.review_count || 0) || a.name.localeCompare(b.name);
+    });
+    return alternateProductsByVendor(baseSorted);
+  }, [products, sortOrder]);
 
   const loadCart = async () => {
     if (!user?.id) return;
@@ -454,7 +463,7 @@ const ShopDashboard = () => {
 
       const [profilesRes, repliesRes] = await Promise.all([
         userIds.length > 0
-          ? supabase.from('profiles').select('id, first_name, last_name').in('id', userIds)
+          ? (supabase as any).rpc('get_reviewer_profiles', { p_user_ids: userIds })
           : Promise.resolve({ data: [] }),
         reviewIds.length > 0
           ? (supabase as any).from('product_review_replies').select('id, review_id, vendor_id, body, is_flagged, created_at, updated_at').in('review_id', reviewIds)
@@ -493,13 +502,14 @@ const ShopDashboard = () => {
     try {
       const { error } = await supabase
         .from('product_reviews')
-        .insert({
+        .upsert({
           product_id: productId,
           user_id: user.id,
           rating: reviewRating,
           comment: reviewText,
-          title: `${reviewRating} star review`
-        });
+          title: `${reviewRating} star review`,
+          source_order_id: null
+        } as any, { onConflict: 'product_id,user_id' });
 
       if (error) throw error;
 

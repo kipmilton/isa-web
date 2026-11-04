@@ -135,7 +135,7 @@ const VendorReviews = ({ vendorId }: VendorReviewsProps) => {
 
       const [profilesRes, repliesRes] = await Promise.all([
         userIds.length > 0
-          ? supabase.from('profiles').select('id, first_name, last_name').in('id', userIds)
+          ? (supabase as any).rpc('get_reviewer_profiles', { p_user_ids: userIds })
           : Promise.resolve({ data: [] as any[] }),
         reviewIds.length > 0
           ? (supabase as any).from('product_review_replies').select('id, review_id, vendor_id, body, is_flagged, created_at, updated_at').in('review_id', reviewIds)

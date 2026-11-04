@@ -12,6 +12,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
   ],
+  build: { sourcemap: false },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

@@ -6,6 +6,10 @@ export async function processDhlBooking(job:any,order:any,estimate:any) {
  const update=async(patch:any)=>checked(await adminDb.from('vendor_fulfillments').update({...patch,updated_at:new Date().toISOString()}).eq('order_id',job.order_id).eq('vendor_id',job.vendor_id).eq('attempt_id',job.attempt_id));
  let submitted=false;
  try {
+  const country=estimate.shipping_destination?.countryCode || estimate.dhl_quote?.destination?.countryCode;
+  if(country && country!=='KE') {
+   await update({booking_state:'blocked',last_error:'International DHL shipment: manual admin booking required. Do not submit an automated booking.'});return;
+  }
   if(!dhlAccessConfigured() || dhlEnvironment()!=='production' || Deno.env.get('DHL_BOOKING_ENABLED')!=='true') {
    await update({booking_state:'blocked',last_error:'DHL API activation pending. Admin follow-up required.'});return;
   }

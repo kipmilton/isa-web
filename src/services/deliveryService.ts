@@ -220,9 +220,9 @@ export const DeliveryService = {
   },
 
   async getDeliveriesForOrder(orderId: string): Promise<Delivery[]> {
-    const { data, error } = await supabase
-      .from('deliveries')
-      .select('id,order_id,vendor_id,customer_id,status,little_cab_trip_id,driver_name,driver_phone,vehicle_reg,tracking_url,pickup_lat,pickup_lng,pickup_address,dropoff_lat,dropoff_lng,dropoff_address,fee_kes,created_at,updated_at,completed_at,courier_provider,courier_reference')
+    const { data, error } = await (supabase as any)
+      .from('customer_deliveries_safe')
+      .select('id,order_id,vendor_id,customer_id,status,little_cab_trip_id,driver_name,vehicle_reg,tracking_url,pickup_lat,pickup_lng,pickup_address,dropoff_lat,dropoff_lng,dropoff_address,fee_kes,created_at,updated_at,completed_at,courier_provider,courier_reference')
       .eq('order_id', orderId)
       .order('created_at', { ascending: true });
 

@@ -1,3 +1,4 @@
+import { submitOrderReview } from '@/services/reviewService';
 import CustomerHandover from '@/components/delivery/CustomerHandover';
 import ReturnRequestPanel from '@/components/ReturnRequestPanel';
 import ReturnWindowAction from '@/components/ReturnWindowAction';
@@ -203,18 +204,11 @@ const MyOrders = () => {
     }
 
     try {
-      const { error } = await supabase
-        .from('orders')
-        .update({
-          product_rating: rating.product_rating,
-          delivery_rating: rating.delivery_rating,
-          product_review_comment: rating.product_review_comment,
-          delivery_review_comment: rating.delivery_review_comment,
-          rated_at: new Date().toISOString()
-        })
-        .eq('id', orderId);
-
-      if (error) throw error;
+      await submitOrderReview(orderId, {
+        productRating: rating.product_rating, deliveryRating: rating.delivery_rating,
+        productComment: rating.product_review_comment, deliveryComment: rating.delivery_review_comment
+      });
+      setSelectedOrder(previous => previous?.id === orderId ? { ...previous, ...rating } : previous);
 
       toast({
         title: "Rating Submitted",
@@ -456,7 +450,7 @@ const MyOrders = () => {
                 {/* Rating Section */}
                 {selectedOrder.status === 'delivered' && !(selectedOrder as any).product_rating && (
                   <div className="border-t pt-4">
-                    <h3 className="font-semibold mb-3">Rate Your Experience</h3>
+                    <h3 className="font-semibold mb-3">Rate Your Experience</h3><p className="mb-3 text-sm text-muted-foreground">Product ratings apply to the products in this order. Delivery feedback appears in each store's experience reviews.</p>
                     <div className="space-y-4">
                       <div>
                         <Label>Product Rating</Label>
