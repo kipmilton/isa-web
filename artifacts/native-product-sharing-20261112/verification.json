@@ -1,0 +1,39 @@
+{
+  "files": [
+    {
+      "path": "src/types/sharing.ts",
+      "matchesPreparedChange": true
+    },
+    {
+      "path": "src/components/ShareButton.tsx",
+      "matchesPreparedChange": true
+    },
+    {
+      "path": "src/components/ProductCard.tsx",
+      "matchesPreparedChange": true
+    },
+    {
+      "path": "src/components/ProductDetail.tsx",
+      "matchesPreparedChange": true
+    },
+    {
+      "path": "src/components/ProductDetailModal.tsx",
+      "matchesPreparedChange": true
+    },
+    {
+      "path": "src/services/nativeProductShare.ts",
+      "matchesPreparedChange": true
+    },
+    {
+      "path": "src/utils/productUrl.ts",
+      "matchesPreparedChange": true
+    },
+    {
+      "path": "scripts/test-native-product-share.mjs",
+      "matchesPreparedChange": true
+    }
+  ],
+  "typecheck": "passed",
+  "nativeShareTests": 7,
+  "nativeDeviceTest": "not run"
+}

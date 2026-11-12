@@ -12,6 +12,14 @@
       "destination": "https://cwaeldxeuqxzcohnflun.supabase.co/functions/v1/myplug-pay/webhook"
     },
     {
+      "source": "/products/:path*",
+      "destination": "/api/product-page?productPath=/products/:path*"
+    },
+    {
+      "source": "/product/:productId",
+      "destination": "/api/product-page?productPath=/product/:productId"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
@@ -55,5 +63,10 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/product-page.mjs": {
+      "includeFiles": "dist/index.html"
+    }
+  }
 }

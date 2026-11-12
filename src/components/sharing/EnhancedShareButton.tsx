@@ -1,4 +1,8 @@
 // @ts-nocheck
+import ProductShareDialog from './ProductShareDialog';
+import type { ShareProduct } from '@/utils/productShare';
+import { getProductPath } from '@/utils/productUrl';
+import { ProductService } from '@/services/productService';
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -31,7 +35,7 @@ interface EnhancedShareButtonProps {
   contentData?: any; // Additional data for generating metadata
   className?: string;
   variant?: 'default' | 'outline' | 'ghost';
-  size?: 'sm' | 'default' | 'lg';
+  size?: 'sm' | 'default' | 'lg' | 'icon';
   showText?: boolean;
 }
 
@@ -52,6 +56,7 @@ export const EnhancedShareButton: React.FC<EnhancedShareButtonProps> = ({
   const [shareUrl, setShareUrl] = useState('');
   const [shareMetadata, setShareMetadata] = useState<ShareMetadata | null>(null);
   const [copied, setCopied] = useState(false);
+  const [shareProduct, setShareProduct] = useState<ShareProduct | null>(null);
 
   const getContentIcon = () => {
     // Always use Share2 icon (three dots connected by lines)
@@ -74,11 +79,23 @@ export const EnhancedShareButton: React.FC<EnhancedShareButtonProps> = ({
   };
 
   const handleShare = async () => {
-    if (contentType === 'product' && contentId && !user) {
-      // Allow guests to share product pages directly
-      const directUrl = `${window.location.origin}/product/${contentId}`;
+    if (contentType === 'product' && contentId) {
+      setIsSharing(true);
+      let linkProduct;
+      try {
+        const result = await ProductService.getProduct(contentId);
+        if (result.error || !result.data) throw new Error('Product unavailable');
+        linkProduct = result.data;
+      } catch {
+        toast.error('Unable to load this product. Please try again.');
+        setIsSharing(false);
+        return;
+      }
+      setShareProduct(linkProduct);
+      setIsSharing(false);
+      const directUrl = `${window.location.origin}${getProductPath(linkProduct)}`;
       setShareUrl(directUrl);
-      const metadata = SocialShareService.generateProductMetadata(contentData || { id: contentId, name: contentTitle, main_image: contentImage }, directUrl);
+      const metadata = SocialShareService.generateProductMetadata(linkProduct, directUrl);
       setShareMetadata(metadata);
       setShowShareDialog(true);
       return;
@@ -220,6 +237,7 @@ export const EnhancedShareButton: React.FC<EnhancedShareButtonProps> = ({
   return (
     <>
       <Button
+        aria-label={getContentLabel()}
         onClick={(e) => {
           e.stopPropagation();
           handleShare();
@@ -234,12 +252,12 @@ export const EnhancedShareButton: React.FC<EnhancedShareButtonProps> = ({
         {isSharing && <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current" />}
       </Button>
 
-      <Dialog open={showShareDialog} onOpenChange={setShowShareDialog}>
+      {contentType === 'product' && shareProduct ? <ProductShareDialog product={shareProduct} open={showShareDialog} onOpenChange={setShowShareDialog} /> : <Dialog open={showShareDialog} onOpenChange={setShowShareDialog}>
         <DialogContent className="max-w-2xl max-h-[90vh] w-[95vw] sm:w-full flex flex-col p-0 gap-0">
           <DialogHeader className="px-4 sm:px-6 pt-4 sm:pt-6 pb-4 border-b flex-shrink-0">
             <DialogTitle className="flex items-center gap-2 text-base sm:text-lg">
               <Share2 className="h-4 w-4 sm:h-5 sm:w-5" />
-              Share {getContentLabel()}
+              {getContentLabel()}
             </DialogTitle>
             <DialogDescription className="text-xs sm:text-sm mt-1">
               Share this {contentType} with others using the link or social media platforms below.
@@ -316,7 +334,7 @@ export const EnhancedShareButton: React.FC<EnhancedShareButtonProps> = ({
             </Button>
           </div>
         </DialogContent>
-      </Dialog>
+      </Dialog>}
     </>
   );
 };

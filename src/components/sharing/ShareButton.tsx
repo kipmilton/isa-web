@@ -1,3 +1,6 @@
+import EnhancedShareButton from './EnhancedShareButton';
+import { getProductPath } from '@/utils/productUrl';
+import { ProductService } from '@/services/productService';
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -76,9 +79,18 @@ export const ShareButton: React.FC<ShareButtonProps> = ({
       return;
     }
 
-    if (contentType === 'product' && contentId && !user) {
+    if (contentType === 'product' && contentId) {
       // Allow unauthenticated guests to share product pages directly
-      const directUrl = `${window.location.origin}/product/${contentId}`;
+      let linkProduct;
+      try {
+        const result = await ProductService.getProduct(contentId);
+        if (result.error || !result.data) throw new Error('Product unavailable');
+        linkProduct = result.data;
+      } catch {
+        toast.error('Unable to load this product. Please try again.');
+        return;
+      }
+      const directUrl = `${window.location.origin}${getProductPath(linkProduct)}`;
       setShareUrl(directUrl);
       setShowShareDialog(true);
       return;
@@ -175,6 +187,8 @@ export const ShareButton: React.FC<ShareButtonProps> = ({
       window.open(url, '_blank', 'width=600,height=400');
     }
   };
+
+  if (contentType === 'product' && contentId) return <EnhancedShareButton contentType="product" contentId={contentId} contentTitle={contentTitle} contentImage={contentImage} className={className} variant={variant} size={size} showText={showText} />;
 
   return (
     <>

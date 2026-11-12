@@ -1,0 +1,34 @@
+[
+  {
+    "path": "src/types/sharing.ts",
+    "originalSha256": "095e18e21cb1c8920f07c72f444ccdaba0fca5a8241959873b3d95f3327100e3"
+  },
+  {
+    "path": "src/components/ShareButton.tsx",
+    "originalSha256": "7aa9ee138ebbe73e5db93eeafa21377f274ce8b0100a083c70676bc99b3ee3ca"
+  },
+  {
+    "path": "src/components/ProductCard.tsx",
+    "originalSha256": "3d021d1728d0e074544ede4f7a4ac1a8c98205482592479a3504c8d256ba1b10"
+  },
+  {
+    "path": "src/components/ProductDetail.tsx",
+    "originalSha256": "b3310703c14c69781ea5ba8f2c3fe6f242f8caea68cbdad8fa2ed2c5a0bc237d"
+  },
+  {
+    "path": "src/components/ProductDetailModal.tsx",
+    "originalSha256": "97422aa57a0690e90dc81b73bf7b26ccf71638db95152afe3608942fad1fa867"
+  },
+  {
+    "path": "src/services/nativeProductShare.ts",
+    "originalSha256": null
+  },
+  {
+    "path": "src/utils/productUrl.ts",
+    "originalSha256": null
+  },
+  {
+    "path": "scripts/test-native-product-share.mjs",
+    "originalSha256": null
+  }
+]

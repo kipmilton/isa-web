@@ -1,3 +1,4 @@
+import { getProductPath } from '@/utils/productUrl';
 // @ts-nocheck
 import { supabase } from '@/integrations/supabase/client';
 import { SEO_CONFIG } from './seoConfig';
@@ -63,7 +64,7 @@ export class SitemapService {
     try {
       const { data: products } = await supabase
         .from('products')
-        .select('id, updated_at')
+        .select('id, name, main_category, category, subcategory, sub_subcategory, updated_at')
         .eq('status', 'approved')
         .eq('is_active', true)
         .limit(1000);
@@ -71,7 +72,7 @@ export class SitemapService {
       if (products) {
         products.forEach(product => {
           urls.push({
-            loc: `${this.baseUrl}/product/${product.id}`,
+            loc: `${this.baseUrl}${getProductPath(product)}`,
             lastmod: product.updated_at?.split('T')[0] || new Date().toISOString().split('T')[0],
             changefreq: 'daily',
             priority: 0.7

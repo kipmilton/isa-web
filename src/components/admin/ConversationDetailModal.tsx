@@ -9,7 +9,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Copy, Download, Loader } from 'lucide-react';
 import { toast } from 'sonner';
@@ -73,6 +72,20 @@ export default function ConversationDetailModal({
     }
   }, [isOpen, conversationId]);
 
+  const loadAllMessages = async () => {
+    const rows: any[] = [];
+    const pageSize = 500;
+    for (let offset = 0; ; offset += pageSize) {
+      const { data, error } = await supabase.from('messages').select('*')
+        .eq('conversation_id', conversationId)
+        .order('created_at', { ascending: true }).order('id', { ascending: true })
+        .range(offset, offset + pageSize - 1);
+      if (error) return { data: null, error };
+      rows.push(...(data || []));
+      if (!data || data.length < pageSize) return { data: rows, error: null };
+    }
+  };
+
   const fetchConversationDetails = async () => {
     setLoading(true);
     try {
@@ -123,11 +136,7 @@ export default function ConversationDetailModal({
       if (conversationData) {
         const [profileData, { data: messagesData, error: messagesError }] = await Promise.all([
           getDisplayProfile(conversationData.user_id),
-          supabase
-            .from('messages')
-            .select('*')
-            .eq('conversation_id', conversationId)
-            .order('created_at', { ascending: true })
+          loadAllMessages()
         ]);
 
         if (messagesError) throw messagesError;
@@ -181,11 +190,7 @@ export default function ConversationDetailModal({
       const userProfile = await getDisplayProfile(conversationData.user_id);
 
       // Fetch messages
-      const { data: messagesData, error: messagesError } = await supabase
-        .from('messages')
-        .select('*')
-        .eq('conversation_id', conversationId)
-        .order('created_at', { ascending: true });
+      const { data: messagesData, error: messagesError } = await loadAllMessages();
 
       if (messagesError) throw messagesError;
       const mappedMessages: Message[] = (messagesData || []).map((msg: any) => {
@@ -260,11 +265,11 @@ export default function ConversationDetailModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
-        <DialogHeader>
+      <DialogContent className="w-[calc(100%-1rem)] max-w-5xl h-[90dvh] overflow-hidden flex flex-col">
+        <DialogHeader className="shrink-0 min-w-0">
           <DialogTitle>Conversation Details</DialogTitle>
           <DialogDescription>
-            Session ID: {conversationId}
+            {session?.user_profiles?.full_name || 'Customer conversation'} ? {messages.length} messages
           </DialogDescription>
         </DialogHeader>
 
@@ -273,8 +278,8 @@ export default function ConversationDetailModal({
             <Loader className="w-8 h-8 animate-spin" />
           </div>
         ) : (
-          <div className="flex-1 overflow-hidden flex flex-col">
-            <Tabs defaultValue="conversation" className="flex-1 overflow-hidden flex flex-col">
+          <div className="min-h-0 flex-1 overflow-hidden flex flex-col">
+            <Tabs defaultValue="conversation" className="min-h-0 flex-1 overflow-hidden flex flex-col">
               <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="conversation">Conversation</TabsTrigger>
                 <TabsTrigger value="metadata">Metadata</TabsTrigger>
@@ -282,9 +287,9 @@ export default function ConversationDetailModal({
               </TabsList>
 
               {/* Conversation Tab */}
-              <TabsContent value="conversation" className="flex-1 overflow-hidden">
-                <ScrollArea className="h-full w-full pr-4">
-                  <div className="space-y-4 pb-4">
+              <TabsContent value="conversation" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                <div className="w-full min-w-0 pr-3">
+                  <div className="space-y-4 pb-6">
                     {messages.map((msg) => (
                       <div
                         key={msg.id}
@@ -314,7 +319,7 @@ export default function ConversationDetailModal({
                           </Button>
                         </div>
 
-                        <p className="text-sm whitespace-pre-wrap">
+                        <p className="text-sm whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
                           {msg.message_text}
                         </p>
 
@@ -412,13 +417,13 @@ export default function ConversationDetailModal({
                       </div>
                     ))}
                   </div>
-                </ScrollArea>
+                </div>
               </TabsContent>
 
               {/* Metadata Tab */}
-              <TabsContent value="metadata" className="flex-1 overflow-hidden">
-                <ScrollArea className="h-full w-full pr-4">
-                  <div className="space-y-4 pb-4">
+              <TabsContent value="metadata" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                <div className="w-full min-w-0 pr-3">
+                  <div className="space-y-4 pb-6">
                     <div className="grid grid-cols-2 gap-4">
                       <div className="bg-gray-50 p-4 rounded-lg">
                         <p className="text-sm font-semibold text-gray-700">User Information</p>
@@ -487,13 +492,13 @@ export default function ConversationDetailModal({
                       </div>
                     </div>
                   </div>
-                </ScrollArea>
+                </div>
               </TabsContent>
 
               {/* Statistics Tab */}
-              <TabsContent value="statistics" className="flex-1 overflow-hidden">
-                <ScrollArea className="h-full w-full pr-4">
-                  <div className="space-y-4 pb-4">
+              <TabsContent value="statistics" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                <div className="w-full min-w-0 pr-3">
+                  <div className="space-y-4 pb-6">
                     <div className="grid grid-cols-2 gap-4">
                       <div className="bg-blue-50 border border-blue-200 p-4 rounded-lg">
                         <p className="text-sm font-semibold text-blue-900">Total Messages</p>
@@ -572,7 +577,7 @@ export default function ConversationDetailModal({
                       </div>
                     </div>
                   </div>
-                </ScrollArea>
+                </div>
               </TabsContent>
             </Tabs>
 

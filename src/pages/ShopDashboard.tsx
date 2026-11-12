@@ -1,3 +1,4 @@
+import { getProductPath } from '@/utils/productUrl';
 // @ts-nocheck
 import NameCollectionDialog from "@/components/shop/NameCollectionDialog";
 import "@/styles/storefront.css";
@@ -1393,7 +1394,7 @@ const ShopDashboard = () => {
                     return (
                       <div
                         key={prod.id}
-                        onClick={() => navigate(`/product/${prod.id}`)}
+                        onClick={() => navigate(getProductPath(prod))}
                         className="w-44 sm:w-48 shrink-0 bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer group"
                       >
                         {/* Image Container */}
@@ -1724,7 +1725,7 @@ const ShopDashboard = () => {
                         product={product}
                         className="h-full w-full object-cover object-center group-hover:opacity-90 transition-transform duration-500 cursor-pointer"
                         alt={product.name}
-                        onClick={() => navigate(`/product/${product.id}`)}
+                        onClick={() => navigate(getProductPath(product))}
                       />
                       
                       {/* Floating Discount Badge */}
@@ -1794,7 +1795,7 @@ const ShopDashboard = () => {
 
                         <h4
                           className="font-bold text-xs sm:text-sm text-slate-900 line-clamp-2 group-hover:text-orange-600 transition-colors cursor-pointer leading-snug"
-                          onClick={() => navigate(`/product/${product.id}`)}
+                          onClick={() => navigate(getProductPath(product))}
                         >
                           {product.name}
                         </h4>

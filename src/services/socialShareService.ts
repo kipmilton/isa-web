@@ -10,6 +10,7 @@ const SUPABASE_STORAGE_URL = "https://cwaeldxeuqxzcohnflun.supabase.co/storage/v
 
 export class SocialShareService {
   private static readonly BASE_URL = 'https://www.myplug.co.ke';
+  private static readonly DEFAULT_IMAGE = 'https://www.myplug.co.ke/myplug-share-banner.png';
   private static readonly DEFAULT_TITLE = 'MyPlug - Shop Through Chat Kenya';
   private static readonly DEFAULT_DESCRIPTION = "Kenya's first Shop Trough Chat App. Enjoy unlimited products with sameday door delivery";
 

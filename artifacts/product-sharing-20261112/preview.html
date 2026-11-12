@@ -1,0 +1,11 @@
+<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Product share preview</title></head><body><div id="root"></div><script type="module">
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import ProductShareDialog from '/src/components/sharing/ProductShareDialog.tsx';
+import '/src/index.css';
+const originalFetch = window.fetch.bind(window);
+window.fetch = (url, options) => originalFetch(String(url).includes('myplug-share-banner.png') ? '/myplug-share-banner.png' : url, options);
+const product = { id: 'dc2d35bd-b036-4cc1-ba9b-52b18431bdce', name: 'Apple iPhone 12 - 128 GB', price: 35000, category: 'Electronics', subcategory: 'Smartphones', description: 'A beautiful display, powerful performance and a camera ready for every moment. Discover your next favourite find on MyPlug.', main_image: '/myplug-share-banner.png' };
+createRoot(document.getElementById('root')).render(React.createElement(ProductShareDialog, { product, open: true, onOpenChange: () => {} }));
+if (new URLSearchParams(location.search).has('story')) setTimeout(() => [...document.querySelectorAll('button')].find(button => button.textContent === 'Status / Story')?.click(), 2500);
+</script></body></html>

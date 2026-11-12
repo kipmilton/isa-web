@@ -48,6 +48,9 @@ import useSEO from "@/hooks/useSEO";
 import { PAGE_SEO } from "@/utils/seo/seoConfig";
 import { generateProductSchema, generateBreadcrumbSchema } from "@/utils/seo/schemaMarkup";
 
+import { getProductPath, getProductIdFromPath } from '@/utils/productUrl';
+import { resolveProductGallery } from '@/utils/productGallery';
+
 const ProductDetail = () => {
   const [showProductCart, setShowProductCart] = useState(false);
   const [checkoutAfterNaming, setCheckoutAfterNaming] = useState(false);
@@ -55,7 +58,8 @@ const ProductDetail = () => {
   const playAddToCart = useUISound("add_to_cart");
   const playLike = useUISound("like_toggle");
   const playSubmitReview = useUISound("submit_review");
-  const { productId } = useParams<{ productId: string }>();
+  const params = useParams();
+  const productId = params.productId || getProductIdFromPath(params['*'] || '');
   const navigate = useNavigate();
   const { toast } = useToast();
   const { user } = useAuth();
@@ -91,7 +95,7 @@ const ProductDetail = () => {
   const [quantity, setQuantity] = useState(1);
 
   // Generate share metadata for this product
-  const shareMetadata = useMemo(() => product ? SocialShareService.generateProductMetadata(product, window.location.href) : undefined, [product]);
+  const shareMetadata = useMemo(() => product ? SocialShareService.generateProductMetadata(product, `${window.location.origin}${getProductPath(product)}`) : undefined, [product]);
   
   // Update page meta tags
   usePageMeta(shareMetadata);
@@ -102,7 +106,7 @@ const ProductDetail = () => {
     description: PAGE_SEO.product(product.name, product.category || 'Product', product.price).description,
     keywords: PAGE_SEO.product(product.name, product.category || 'Product', product.price).keywords,
     image: product.main_image || undefined,
-    url: `https://www.myplug.co.ke/product/${product.id}`,
+    url: `https://www.myplug.co.ke${getProductPath(product)}`,
     type: 'product',
     schema: [
       generateProductSchema({
@@ -143,6 +147,7 @@ const ProductDetail = () => {
     setProduct(null); setVendorInfo(null); setProductAttributes([]); setSimilarProducts([]);
     setCurrentImageIndex(0); setSelectedSize(null); setSelectedColor(null); setSelectedStyle(null);
     if (productId) void loadProductDetails();
+    else { setProduct(null); setLoading(false); }
     return () => { productRequest.current += 1; };
   }, [productId]);
 
@@ -288,6 +293,10 @@ const ProductDetail = () => {
       }
 
       setProduct(pData);
+      const canonicalPath = getProductPath(pData);
+      if (window.location.pathname !== canonicalPath) {
+        navigate(canonicalPath + window.location.search + window.location.hash, { replace: true });
+      }
 
             // Debug: log product fetch result to help diagnose missing vendor info
             try { console.debug('ProductService.getProduct result:', productResult.data); } catch (e) {}
@@ -297,7 +306,7 @@ const ProductDetail = () => {
         ProductService.getProductReviews(productId!),
       ]);
       if (request !== productRequest.current) return;
-      setProductImages(imagesResult as ProductImage[]);
+      setProductImages(resolveProductGallery(pData, imagesResult) as ProductImage[]);
       setProductAttributes((attributesResult as ProductAttribute[]).filter(attr =>
         isElectronicsCategory(pData.category, pData.main_category) ||
         !['condition', 'product condition'].includes((attr.attribute_name || '').toLowerCase().trim())
@@ -324,7 +333,7 @@ const ProductDetail = () => {
       // If vendor still not set, log that for debugging
       try { if (!productResult.data.vendor && !productResult.data.vendor_id) console.warn('No vendor relation found on product', productResult.data.id); } catch (e) {}
 
-      if (imagesResult.length === 0 && productResult.data.main_image) {
+      if (resolveProductGallery(pData, imagesResult).length === 0 && productResult.data.main_image) {
         setProductImages([{
           id: 'main',
           product_id: productId!,
@@ -608,8 +617,8 @@ const ProductDetail = () => {
             <div className="relative aspect-square bg-white rounded-lg overflow-hidden shadow-lg">
               <ProductImageFallback
                 product={{
-                  ...product,
-                  product_images: productImages,
+                  id: product.id,
+                  name: product.name,
                   main_image: productImages[currentImageIndex]?.image_url || product.main_image
                 }}
                 className="w-full h-full object-cover cursor-pointer"
@@ -1153,7 +1162,7 @@ const ProductDetail = () => {
                             product={similarProduct}
                             className="w-full h-full object-cover cursor-pointer"
                             alt={similarProduct.name}
-                            onClick={() => navigate(`/product/${similarProduct.id}`)}
+                            onClick={() => navigate(getProductPath(similarProduct))}
                           />
                         </div>
                         <Button
@@ -1170,7 +1179,7 @@ const ProductDetail = () => {
                       <CardContent className="p-4 space-y-3">
                         <h3 
                           className="font-semibold text-sm cursor-pointer hover:text-blue-600 line-clamp-2"
-                          onClick={() => navigate(`/product/${similarProduct.id}`)}
+                          onClick={() => navigate(getProductPath(similarProduct))}
                         >
                           {similarProduct.name}
                         </h3>
@@ -1193,7 +1202,7 @@ const ProductDetail = () => {
                           <Button
                             size="sm"
                             variant="outline"
-                            onClick={() => navigate(`/product/${similarProduct.id}`)}
+                            onClick={() => navigate(getProductPath(similarProduct))}
                           >
                             View
                           </Button>

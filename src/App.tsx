@@ -164,6 +164,9 @@ const App = () => {
                           </AuthGuard>
                         </WaitlistGuard>
                       } />
+                      <Route path="/products/*" element={
+                        <AuthGuard requireAuth={false}><ProductDetail /></AuthGuard>
+                      } />
                       <Route path="/product/:productId" element={
                         <AuthGuard requireAuth={false}>
                           <ProductDetail />

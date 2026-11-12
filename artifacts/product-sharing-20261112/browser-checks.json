@@ -1,0 +1,14 @@
+{
+  "mobileLayout": {
+    "width": 390,
+    "scrollWidth": 390,
+    "left": 8,
+    "right": 382,
+    "scrollable": true
+  },
+  "imageShare": true,
+  "priceAndLink": true,
+  "storyShare": true,
+  "imageDownload": true,
+  "captionCopy": true
+}
