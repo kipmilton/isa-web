@@ -15,7 +15,7 @@ export interface ProductConditionInfo {
  * Checks if a product belongs to the Electronics category or subcategories.
  */
 export function isElectronicsCategory(category?: string | null, mainCategory?: string | null): boolean {
-  const cat = (category || mainCategory || '').toLowerCase().trim();
+  const cat = (mainCategory || category || '').toLowerCase().trim();
   return (
     cat === 'electronics' ||
     cat.startsWith('electronic') ||
@@ -40,7 +40,7 @@ export function getProductConditionInfo(product?: {
   condition?: string | null;
   specifications?: any;
 } | null): ProductConditionInfo | null {
-  if (!product) return null;
+  if (!product || !isElectronicsCategory(product.category, product.main_category)) return null;
 
   const specCondition = product.specifications && typeof product.specifications === 'object'
     ? (product.specifications.condition || product.specifications.Condition || product.specifications['Product Condition'])

@@ -598,6 +598,7 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
         sku: editForm.sku.trim() || null,
         main_category: editForm.main_category.trim() || null,
         category: editForm.main_category.trim() || null,
+        condition: editForm.main_category === "Electronics" ? (editForm.condition || "brand_new") : null,
         subcategory: editForm.subcategory.trim() || null,
         sub_subcategory: editForm.sub_subcategory.trim() || null,
         tags: tagsArray,
@@ -623,7 +624,7 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
         specifications: {
           ...(typeof viewProduct?.specifications === 'object' && viewProduct?.specifications ? viewProduct.specifications : {}),
           ...updatedSpecs,
-          condition: editForm.condition || (editForm.main_category === "Electronics" ? "brand_new" : null),
+          condition: editForm.main_category === "Electronics" ? (editForm.condition || "brand_new") : null,
         },
         updated_at: new Date().toISOString()
       };
@@ -693,7 +694,7 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
         if (editForm.styles.trim()) {
           attributeRows.push({ product_id: productId, attribute_name: 'Style', attribute_value: editForm.styles.trim() });
         }
-        if (editForm.condition) {
+        if (editForm.main_category === "Electronics" && editForm.condition) {
           attributeRows.push({
             product_id: productId,
             attribute_name: 'Condition',
@@ -1253,8 +1254,8 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
                   </div>
                 </div>
 
-                {/* Condition Selector (Brand New vs Refurbished) */}
-                <div className="p-3.5 rounded-xl border border-orange-200 dark:border-orange-900/50 bg-orange-50/40 dark:bg-orange-950/20 space-y-2.5">
+                {/* Condition applies only to electronics. */}
+                {editForm.main_category === "Electronics" && <div className="p-3.5 rounded-xl border border-orange-200 dark:border-orange-900/50 bg-orange-50/40 dark:bg-orange-950/20 space-y-2.5">
                   <div className="flex items-center justify-between">
                     <div>
                       <Label className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
@@ -1304,7 +1305,7 @@ const AdminProductApprovals = ({ adminRole }: { adminRole?: any }) => {
                       {editForm.condition === 'refurbished' && <Check className="w-4 h-4 text-amber-600" />}
                     </button>
                   </div>
-                </div>
+                </div>}
               </div>
 
               {/* SECTION 4: Product Attributes & Variations */}

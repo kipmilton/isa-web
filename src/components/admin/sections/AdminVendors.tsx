@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -64,12 +64,15 @@ const AdminVendors = ({ adminRole }: { adminRole?: any }) => {
   const [pendingApplications, setPendingApplications] = useState<any[]>([]);
   const [approvedVendors, setApprovedVendors] = useState<any[]>([]);
   const [rejectedApplications, setRejectedApplications] = useState<any[]>([]);
+  const detailsRequest = useRef(0);
   const [selectedVendor, setSelectedVendor] = useState<any>(null);
   const [vendorApplicationData, setVendorApplicationData] = useState<VendorApplicationData | null>(null);
   const [trainingProgress, setTrainingProgress] = useState<TrainingProgress[]>([]);
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
-  const [actionType, setActionType] = useState<'approve' | 'reject' | null>(null);
+  const [actionType, setActionType] = useState<'approve' | 'reject' | 'delete' | null>(null);
   const [actionMessage, setActionMessage] = useState("");
+  const [actionPending, setActionPending] = useState(false);
+  const [deleteConfirmation, setDeleteConfirmation] = useState("");
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
@@ -151,6 +154,10 @@ const AdminVendors = ({ adminRole }: { adminRole?: any }) => {
   };
 
   const handleViewVendor = async (vendor: any) => {
+    const request = ++detailsRequest.current;
+    setVendorApplicationData(null);
+    setTrainingProgress([]);
+    setDeleteConfirmation("");
     setSelectedVendor(vendor);
     setViewDialogOpen(true);
     setActionType(null);
@@ -158,19 +165,21 @@ const AdminVendors = ({ adminRole }: { adminRole?: any }) => {
 
     try {
       // Fetch vendor application form data
-      const { data: applicationData } = await supabase
+      const { data: applicationData, error: applicationError } = await supabase
         .from('vendor_application_steps')
         .select('step_data')
         .eq('user_id', vendor.id)
         .eq('step_name', 'application_form')
-        .single();
+        .maybeSingle();
+      if (request !== detailsRequest.current) return;
+      if (applicationError) throw applicationError;
 
       if (applicationData?.step_data) {
         setVendorApplicationData(applicationData.step_data as unknown as VendorApplicationData);
       }
 
       // Fetch training progress
-      const { data: trainingData } = await supabase
+      const { data: trainingData, error: trainingError } = await supabase
         .from('user_training_progress')
         .select(`
           *,
@@ -182,55 +191,53 @@ const AdminVendors = ({ adminRole }: { adminRole?: any }) => {
         .eq('user_id', vendor.id)
         .order('created_at', { ascending: true });
 
+      if (request !== detailsRequest.current) return;
+      if (trainingError) throw trainingError;
       setTrainingProgress(trainingData || []);
     } catch (error) {
       console.error('Error fetching vendor details:', error);
+      toast({ title: 'Could not load vendor details', description: error.message, variant: 'destructive' });
     }
   };
 
-  const handleVendorAction = async (action: 'approve' | 'reject') => {
-    if (!selectedVendor) return;
-
+  const handleVendorAction = async (action: 'approve' | 'reject' | 'delete') => {
+    if (!selectedVendor || actionPending) return;
+    if (action === 'delete' && deleteConfirmation !== 'DELETE') return;
+    setActionPending(true);
     try {
-      const { error } = await supabase
-        .from('profiles')
-        .update({ 
-          status: action === 'approve' ? 'approved' : 'rejected',
-          admin_notes: actionMessage
-        })
-        .eq('id', selectedVendor.id);
-
-      if (error) throw error;
-
-      // If approving, also call the RPC function to assign vendor role
-      if (action === 'approve') {
-        const { error: roleError } = await supabase.rpc('approve_vendor_application', {
-          application_id: selectedVendor.id,
-          admin_notes: actionMessage
+      if (action === 'delete') {
+        const { data, error } = await supabase.functions.invoke('admin-delete-vendor', {
+          body: { application_id: selectedVendor.id }
         });
-        
-        if (roleError) {
-          console.error('Error assigning vendor role:', roleError);
-          // Don't throw here as the status was already updated
+        if (error) {
+          let message = error.message;
+          try { message = (await error.context?.json())?.error || message; } catch { /* Keep original error. */ }
+          throw new Error(message);
         }
+        if (!data?.success) throw new Error(data?.error || 'Account deletion did not complete');
+      } else {
+        const { data, error } = await supabase.rpc('review_vendor_application', {
+          application_id: selectedVendor.id,
+          review_action: action,
+          review_notes: actionMessage.trim() || null
+        });
+        if (error) throw error;
+        if (data !== true) throw new Error('Application update was not confirmed');
       }
-
       toast({
-        title: action === 'approve' ? 'Vendor Approved' : 'Vendor Rejected',
-        description: `Vendor application has been ${action === 'approve' ? 'approved' : 'rejected'} successfully.`,
+        title: action === 'delete' ? 'Vendor Account Deleted' : action === 'approve' ? 'Vendor Approved' : 'Vendor Rejected',
+        description: action === 'delete' ? 'The account and application have been permanently removed.' :
+          action === 'reject' ? 'The application has moved to Rejected.' : 'The vendor can now access their approved account.'
       });
-
-      fetchVendorApplications();
       setViewDialogOpen(false);
       setSelectedVendor(null);
-      setActionMessage("");
+      setActionMessage('');
+      setActionType(null);
+      await fetchVendorApplications();
     } catch (error) {
-      console.error('Error updating vendor status:', error);
-      toast({
-        title: "Error",
-        description: "Failed to update vendor status",
-        variant: "destructive"
-      });
+      toast({ title: 'Action failed', description: error.message || 'Could not update the application. Please try again.', variant: 'destructive' });
+    } finally {
+      setActionPending(false);
     }
   };
 
@@ -239,7 +246,7 @@ const AdminVendors = ({ adminRole }: { adminRole?: any }) => {
       (step: any) => step.step_name === 'application_form' && step.is_completed
     );
     const trainingCompleted = vendor.vendor_application_steps?.some(
-      (step: any) => step.step_name === 'training_completed' && step.is_completed
+      (step: any) => ['training_completed', 'training_skipped'].includes(step.step_name) && step.is_completed
     );
 
     if (applicationCompleted && trainingCompleted) return 100;
@@ -390,7 +397,7 @@ const AdminVendors = ({ adminRole }: { adminRole?: any }) => {
                   No approved vendors
                 </div>
               ) : (
-                <VendorTable vendors={approvedVendors} />
+                <VendorTable vendors={approvedVendors} showActions />
               )}
             </CardContent>
           </Card>
@@ -407,7 +414,7 @@ const AdminVendors = ({ adminRole }: { adminRole?: any }) => {
                   No rejected applications
                 </div>
               ) : (
-                <VendorTable vendors={rejectedApplications} />
+                <VendorTable vendors={rejectedApplications} showActions />
               )}
             </CardContent>
           </Card>
@@ -415,7 +422,7 @@ const AdminVendors = ({ adminRole }: { adminRole?: any }) => {
       </Tabs>
 
       {/* Enhanced Vendor Details Dialog */}
-      <Dialog open={viewDialogOpen} onOpenChange={setViewDialogOpen}>
+      <Dialog open={viewDialogOpen} onOpenChange={(open) => { if (!actionPending) setViewDialogOpen(open); }}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Vendor Application Details</DialogTitle>
@@ -700,11 +707,17 @@ const AdminVendors = ({ adminRole }: { adminRole?: any }) => {
           )}
 
           {/* Action Section for Pending Applications */}
-          {selectedVendor && selectedVendor.status === 'pending' && (
+          {selectedVendor && ['pending', 'rejected'].includes(selectedVendor.status) && (
             <div className="border-t pt-4 mt-4">
               {actionType ? (
                 <div className="space-y-4">
-                  <div>
+                  {actionType === 'delete' ? (
+                    <div className="space-y-2">
+                      <p className="text-sm text-destructive">Permanently delete {selectedVendor.email}, their application, uploaded files and login account. This cannot be undone.</p>
+                      <label htmlFor="delete-vendor-confirmation" className="text-sm font-medium">Type DELETE to confirm</label>
+                      <input id="delete-vendor-confirmation" className="flex h-10 w-full rounded-md border px-3 text-sm" value={deleteConfirmation} onChange={(e) => setDeleteConfirmation(e.target.value)} disabled={actionPending} autoComplete="off" />
+                    </div>
+                  ) : <div>
                     <label className="text-sm font-medium">
                       {actionType === 'approve' ? 'Approval' : 'Rejection'} Message:
                     </label>
@@ -714,16 +727,18 @@ const AdminVendors = ({ adminRole }: { adminRole?: any }) => {
                       placeholder={`Enter ${actionType === 'approve' ? 'approval' : 'rejection'} message...`}
                       rows={3}
                     />
-                  </div>
+                  </div>}
                   <div className="flex gap-2">
                     <Button
+                      disabled={actionPending || (actionType === 'delete' && deleteConfirmation !== 'DELETE')}
                       onClick={() => handleVendorAction(actionType)}
                       variant={actionType === 'approve' ? 'default' : 'destructive'}
                     >
-                      Confirm {actionType === 'approve' ? 'Approval' : 'Rejection'}
+                      {actionPending ? 'Processing...' : `Confirm ${actionType === 'delete' ? 'Deletion' : actionType === 'approve' ? 'Approval' : 'Rejection'}`}
                     </Button>
                     <Button
                       variant="outline"
+                      disabled={actionPending}
                       onClick={() => {
                         setActionType(null);
                         setActionMessage("");
@@ -735,7 +750,7 @@ const AdminVendors = ({ adminRole }: { adminRole?: any }) => {
                 </div>
               ) : (
                 <div className="flex gap-2">
-                  <Button
+                  {selectedVendor.status === 'pending' && <><Button
                     onClick={() => setActionType('approve')}
                     className="bg-green-600 hover:bg-green-700"
                   >
@@ -746,7 +761,8 @@ const AdminVendors = ({ adminRole }: { adminRole?: any }) => {
                     variant="destructive"
                   >
                     Reject
-                  </Button>
+                  </Button></>}
+                  <Button variant="destructive" onClick={() => { setDeleteConfirmation(''); setActionType('delete'); }}>Delete Account</Button>
                 </div>
               )}
             </div>

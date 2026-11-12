@@ -51,6 +51,11 @@ export function detectMainCategory(
   subcategoryName?: string | null,
   productName?: string | null
 ): NormalizedCategory {
+  const explicit = ['Electronics', 'Fashion', 'Beauty & Personal Care', 'Swimwear', 'Home & Living', 'Baby & Kids', 'Home & Garden', 'Sports & Outdoors', 'Books & Media', 'Toys & Games', 'Automotive', 'Food & Beverage', 'Health & Wellness', 'Furniture'].find(
+    category => category.toLowerCase() === (categoryName || '').trim().toLowerCase()
+  );
+  if (explicit && explicit !== 'Electronics') return { mainCategory: explicit, category: explicit, subcategory: subcategoryName || undefined };
+
   const combined = `${categoryName || ''} ${subcategoryName || ''} ${productName || ''}`.toLowerCase();
 
   // 1. Check Electronics

@@ -22,6 +22,7 @@ import { CategoryService, Category } from "@/services/categoryService";
 import { CATEGORY_TREE, VENDOR_CATEGORY_TREE } from "./VendorProductManagement";
 import { formatUserFriendlyError } from "@/utils/formatUserFriendlyError";
 import * as XLSX from "xlsx";
+import { isElectronicsCategory } from "@/utils/productCondition";
 
 interface VendorProductImportProps {
   vendorId: string;
@@ -212,7 +213,7 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
       `"iPhone 16 Pro Max",165000,158000,brand_new,Electronics,Mobile Phones & Tablets,Apple,10,"Brand new factory sealed iPhone 16 Pro Max 256GB with 1 year Apple warranty.",https://images.unsplash.com/photo-1695048133142-1a20484d2569,0.45,19.0,10.0,3.5\n` +
       `"Samsung Galaxy S24 Ultra",135000,,refurbished,Electronics,Mobile Phones & Tablets,Samsung,5,"Grade A+ certified renewed Galaxy S24 Ultra 512GB in pristine condition with 6-month warranty.",https://images.unsplash.com/photo-1610945415295-d9bbf067e59c,0.45,19.0,10.0,3.5\n` +
       `"Sony WH-1000XM5 Headphones",42000,38000,brand_new,Electronics,TV, Audio & Video,Sony,15,"Premium wireless noise-canceling headphones with 30-hour battery life.",https://images.unsplash.com/photo-1505740420928-5e560c06d30e,0.5,22.0,18.0,8.0\n` +
-      `"Men's Casual Cotton Shirt",2500,1999,brand_new,Fashion,Apparel,MyPlug,25,"High quality breathable 100% cotton casual button-up shirt.",https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf,0.3,30.0,20.0,3.0\n`;
+      `"Men's Casual Cotton Shirt",2500,1999,,Fashion,Apparel,MyPlug,25,"High quality breathable 100% cotton casual button-up shirt.",https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf,0.3,30.0,20.0,3.0\n`;
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -340,7 +341,11 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
     if (bulkPatch.category) patch.category = bulkPatch.category;
     if (bulkPatch.subcategory) patch.subcategory = bulkPatch.subcategory;
     if (bulkPatch.brand) patch.brand = bulkPatch.brand;
-    if (bulkPatch.condition) patch.condition = bulkPatch.condition;
+    const electronicsOnly = bulkPatch.category
+      ? isElectronicsCategory(bulkPatch.category)
+      : selected.every(p => isElectronicsCategory(p.category));
+    if (bulkPatch.condition && electronicsOnly) patch.condition = bulkPatch.condition;
+    if (bulkPatch.category && !electronicsOnly) patch.condition = null;
     if (bulkPatch.warranty_period !== '') {
       patch.warranty_period = parseInt(bulkPatch.warranty_period) || 0;
       patch.warranty_unit = bulkPatch.warranty_unit || 'months';
@@ -401,7 +406,7 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
           return ProductImportService.updateImportedProduct(p.id, {
             name: p.name, description: p.description, price: p.price,
             discount_price: p.discount_price ?? null, currency: p.currency || 'KES',
-            sku: p.sku || null, brand: p.brand || null, condition: p.condition || 'brand_new',
+            sku: p.sku || null, brand: p.brand || null, condition: isElectronicsCategory(p.category) ? (p.condition || 'brand_new') : null,
             stock: p.stock, category: p.category, subcategory: p.subcategory,
             sub_subcategory: p.sub_subcategory, main_image: p.main_image || p.image_url,
             images: p.images || [], tags: p.tags || [], features: p.features || [],
@@ -802,17 +807,16 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
                 <Label className="text-xs">Brand</Label>
                 <Input value={bulkPatch.brand} onChange={e => setBulkPatch({ ...bulkPatch, brand: e.target.value })} placeholder="e.g. Maya" className="text-xs" />
               </div>
-              <div>
+              {(bulkPatch.category ? isElectronicsCategory(bulkPatch.category) : importedProducts.some(p => p.selected) && importedProducts.filter(p => p.selected).every(p => isElectronicsCategory(p.category))) && <div>
                 <Label className="text-xs">Condition</Label>
                 <Select value={bulkPatch.condition} onValueChange={v => setBulkPatch({ ...bulkPatch, condition: v })}>
                   <SelectTrigger className="text-xs"><SelectValue placeholder="No change" /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="new">New</SelectItem>
+                    <SelectItem value="brand_new">Brand New</SelectItem>
                     <SelectItem value="refurbished">Refurbished</SelectItem>
-                    <SelectItem value="used">Used</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
+              </div>}
               <div>
                 <Label className="text-xs">Stock</Label>
                 <Input type="number" value={bulkPatch.stock} onChange={e => setBulkPatch({ ...bulkPatch, stock: e.target.value })} placeholder="No change" className="text-xs" />
@@ -928,7 +932,7 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
               const errors = ProductImportService.validate(product);
               const incomplete = errors.length > 0;
               const attrs = product.attributes || {};
-              const displayAttrs = Object.entries(attrs).filter(([_, v]) => v).slice(0, 3);
+              const displayAttrs = Object.entries(attrs).filter(([key, value]) => value && (isElectronicsCategory(product.category) || !['condition', 'product condition'].includes(key.toLowerCase().trim()))).slice(0, 3);
 
               return (
                 <Card key={product.id}
@@ -953,7 +957,7 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
                           {product.category && <Badge variant="outline" className="text-[10px]">{product.category}</Badge>}
                           {product.subcategory && <Badge variant="secondary" className="text-[10px]">{product.subcategory}</Badge>}
                           {product.brand && <Badge variant="secondary" className="text-[10px]">{product.brand}</Badge>}
-                          {product.condition && (
+                          {isElectronicsCategory(product.category) && product.condition && (
                             <Badge
                               variant="outline"
                               className={`text-[10px] font-semibold ${
@@ -1227,7 +1231,7 @@ const EditProductCard = ({
             <Label className="text-xs">Brand</Label>
             <Input value={product.brand || ''} onChange={(e) => patch({ brand: e.target.value })} onBlur={(e) => blur({ brand: e.target.value })} />
           </div>
-          <div>
+          {isElectronicsCategory(product.category) && <div>
             <Label className="text-xs">Condition</Label>
             <Select value={product.condition || 'brand_new'} onValueChange={v => { patch({ condition: v }); blur({ condition: v }); }}>
               <SelectTrigger><SelectValue /></SelectTrigger>
@@ -1236,14 +1240,14 @@ const EditProductCard = ({
                 <SelectItem value="refurbished">Refurbished</SelectItem>
               </SelectContent>
             </Select>
-          </div>
+          </div>}
         </div>
 
         {/* Categories */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <Label className="text-xs">Main category *</Label>
-            <Select value={product.category || ''} onValueChange={v => { patch({ category: v, subcategory: '', sub_subcategory: '' }); blur({ category: v, subcategory: '', sub_subcategory: '' }); }}>
+            <Select value={product.category || ''} onValueChange={v => { const change = { category: v, subcategory: '', sub_subcategory: '', condition: isElectronicsCategory(v) ? product.condition : null }; patch(change); blur(change); }}>
               <SelectTrigger className={!product.category ? 'border-destructive' : ''}><SelectValue placeholder="Select" /></SelectTrigger>
               <SelectContent>
                 {mainCategories.map(c => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}

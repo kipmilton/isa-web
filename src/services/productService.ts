@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { isElectronicsCategory } from "@/utils/productCondition";
 import { supabase } from "@/integrations/supabase/client";
 import { Product, ProductAttribute, ProductImage, ProductReview } from "@/types/product";
 const sanitizeFilterTerm = (val: string) => (val || '').replace(/[(),"'\\]/g, '').trim();
@@ -64,7 +65,10 @@ export class ProductService {
 
   static async createProduct(product: Omit<Product, 'id'>) {
     const payload: any = { ...product };
-    if (payload.condition) {
+    if ((payload.category || payload.main_category) && !isElectronicsCategory(payload.category, payload.main_category)) {
+      payload.condition = null;
+    }
+    if ('condition' in payload) {
       payload.specifications = {
         ...(typeof payload.specifications === 'object' && payload.specifications ? payload.specifications : {}),
         condition: payload.condition,
@@ -97,7 +101,10 @@ export class ProductService {
 
   static async updateProduct(id: string, updates: Partial<Product>, vendorId?: string) {
     const payload: any = { ...updates };
-    if (payload.condition) {
+    if ((payload.category || payload.main_category) && !isElectronicsCategory(payload.category, payload.main_category)) {
+      payload.condition = null;
+    }
+    if (payload.condition || ('condition' in payload && payload.specifications)) {
       payload.specifications = {
         ...(typeof payload.specifications === 'object' && payload.specifications ? payload.specifications : {}),
         condition: payload.condition,

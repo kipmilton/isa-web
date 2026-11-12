@@ -16,6 +16,7 @@ const VendorOnboarding = () => {
   const [trainingProgress, setTrainingProgress] = useState(0);
   const [userId, setUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   const navigate = useNavigate();
 
@@ -24,6 +25,8 @@ const VendorOnboarding = () => {
   }, []);
 
   const checkUserAndProgress = async () => {
+    setLoading(true);
+    setLoadError(false);
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
@@ -32,6 +35,12 @@ const VendorOnboarding = () => {
       }
 
       setUserId(user.id);
+      const { data: profile, error: profileError } = await supabase.from('profiles').select('status').eq('id', user.id).single();
+      if (profileError) throw profileError;
+      if (['approved', 'rejected'].includes(profile.status)) {
+        navigate(profile.status === 'approved' ? '/vendor-dashboard' : '/vendor-rejection', { replace: true });
+        return;
+      }
 
       // Check application progress - use a more robust query
       const { data: applicationSteps, error: applicationError } = await supabase
@@ -41,7 +50,7 @@ const VendorOnboarding = () => {
         .eq('step_name', 'application_form');
 
       if (applicationError) {
-        console.error('Error checking application progress:', applicationError);
+        throw applicationError;
       } else if (applicationSteps && applicationSteps.length > 0) {
         const applicationStep = applicationSteps[0];
         if (applicationStep.is_completed) {
@@ -55,19 +64,21 @@ const VendorOnboarding = () => {
         .from('vendor_application_steps')
         .select('*')
         .eq('user_id', user.id)
-        .eq('step_name', 'training_completed');
+        .in('step_name', ['training_completed', 'training_skipped']);
 
       if (trainingError) {
-        console.error('Error checking training progress:', trainingError);
+        throw trainingError;
       } else if (trainingSteps && trainingSteps.length > 0) {
-        const trainingStep = trainingSteps[0];
-        if (trainingStep.is_completed) {
+        const trainingStep = trainingSteps.find(step => step.is_completed);
+        if (trainingStep?.is_completed) {
           setTrainingCompleted(true);
+          navigate('/vendor-status', { replace: true });
         }
       }
 
     } catch (error) {
       console.error('Error checking user progress:', error);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -83,6 +94,8 @@ const VendorOnboarding = () => {
     // Redirect to status page after training completion
     navigate('/vendor-status');
   };
+
+  if (loadError) return <div role="alert" className="p-8 text-center space-y-4"><p>Could not load your onboarding progress.</p><button onClick={checkUserAndProgress} className="underline">Try again</button></div>;
 
   if (loading) {
     return (

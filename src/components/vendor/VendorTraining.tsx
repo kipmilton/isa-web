@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import DOMPurify from "dompurify";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { DialogClose, Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -114,7 +114,7 @@ const VendorTraining = ({ userId, onComplete, onProgressChange }: VendorTraining
           module_id: moduleId,
           is_completed: true,
           completed_at: new Date().toISOString()
-        });
+        }, { onConflict: 'user_id,module_id' });
 
       if (error) throw error;
 
@@ -250,19 +250,20 @@ const VendorTraining = ({ userId, onComplete, onProgressChange }: VendorTraining
               You can access all training materials anytime from the <strong>Vendor Guide</strong> section in your dashboard.
             </p>
             <div className="flex gap-3 justify-end pt-4 border-t">
-              <Button variant="outline">Go Back to Training</Button>
+              <DialogClose asChild><Button variant="outline">Go Back to Training</Button></DialogClose>
               <Button
                 onClick={async () => {
                   setLoading(true);
                   try {
-                    await supabase
+                    const { error } = await supabase
                       .from('vendor_application_steps')
                       .upsert({
                         user_id: userId,
                         step_name: 'training_skipped',
                         is_completed: true,
                         completed_at: new Date().toISOString()
-                      });
+                      }, { onConflict: 'user_id,step_name' });
+                    if (error) throw error;
 
                     toast({
                       title: "Training Skipped",
@@ -485,14 +486,15 @@ const VendorTraining = ({ userId, onComplete, onProgressChange }: VendorTraining
                 
                 setLoading(true);
                 try {
-                  await supabase
+                  const { error } = await supabase
                     .from('vendor_application_steps')
                     .upsert({
                       user_id: userId,
                       step_name: 'training_completed',
                       is_completed: true,
                       completed_at: new Date().toISOString()
-                    });
+                    }, { onConflict: 'user_id,step_name' });
+                  if (error) throw error;
 
                   triggerConfetti({
                     duration: 5000,

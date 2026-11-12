@@ -622,7 +622,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
       category: product.category || "",
       subcategory: product.subcategory || "",
       sub_subcategory: product.sub_subcategory || "",
-      condition: (product.condition as any) || (product.category === 'Electronics' ? 'brand_new' : ""),
+      condition: product.category === 'Electronics' ? ((product.condition as any) || 'brand_new') : "",
       brand: product.brand || "",
       brand_level: (product.brand_level as any) || "entry",
       stock_quantity: product.stock_quantity || 0,
@@ -964,7 +964,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
         sku: generatedSku,
         category: mainCategory,
         main_category: mainCategory,
-        condition: mainCategory === 'Electronics' ? (formData.condition || 'brand_new') : (formData.condition || null),
+        condition: mainCategory === 'Electronics' ? formData.condition : null,
         subcategory: subCategory || null,
         sub_subcategory: subSubCategory || null,
         tags: formData.tags || [],
@@ -1319,7 +1319,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                       setMainCategory(value);
                       setSubCategory("");
                       setSubSubCategory("");
-                      setFormData(prev => ({ ...prev, category: value, subcategory: "" }));
+                      setFormData(prev => ({ ...prev, category: value, subcategory: "", condition: value === 'Electronics' ? prev.condition : "" }));
                       if (value !== 'Electronics') {
                         setExtraFields({});
                       }

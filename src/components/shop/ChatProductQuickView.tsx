@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Heart, ShoppingCart, Star, ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
-import { ProductConditionBadge } from "@/utils/productCondition";
+import { ProductConditionBadge, isElectronicsCategory } from "@/utils/productCondition";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -137,7 +137,10 @@ const ChatProductQuickView = ({ product, open, onClose, onAddToCart, onToggleLik
 
       const attributes: Record<string, string> = {};
       attributesData?.forEach(attr => {
-        attributes[attr.attribute_name] = attr.attribute_value;
+        if (isElectronicsCategory(productData.category, productData.main_category) ||
+            !['condition', 'product condition'].includes((attr.attribute_name || '').toLowerCase().trim())) {
+          attributes[attr.attribute_name] = attr.attribute_value;
+        }
       });
 
       const vendor = productData.profiles as any;

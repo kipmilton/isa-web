@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -85,6 +85,10 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: Props) 
   const { toast } = useToast();
   const { triggerConfetti } = useConfetti();
 
+  const [draftReady, setDraftReady] = useState(false);
+  const [prefillError, setPrefillError] = useState<string | null>(null);
+  const draftSave = useRef<Promise<unknown>>(Promise.resolve());
+  const submitting = useRef(false);
   const [page, setPage] = useState<1 | 2>(1);
   const [formData, setFormData] = useState<OnboardingFormData>(emptyForm);
   const [loading, setLoading] = useState(false);
@@ -104,7 +108,7 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: Props) 
       if (hasLocal) setShowRestore(true);
       try {
         const { data: { user } } = await supabase.auth.getUser();
-        const [{ data: profile }, { data: draftRow }] = await Promise.all([
+        const [{ data: profile, error: profileError }, { data: draftRow, error: draftError }] = await Promise.all([
           supabase
             .from("profiles")
             .select("email, phone_number, brand_name, company, county, business_type, logo_url")
@@ -114,6 +118,9 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: Props) 
             .select("step_data, updated_at")
             .eq("user_id", userId).eq("step_name", "draft").maybeSingle(),
         ]);
+
+        if (profileError) throw profileError;
+        if (draftError) throw draftError;
 
         // If no local cache, hydrate from server draft (cross-device continuity)
         if (!hasLocal && draftRow?.step_data) {
@@ -147,33 +154,34 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: Props) 
           email: !!profile.email, phone: !!profile.phone_number,
           brandName: !!profile.brand_name, county: !!profile.county,
         });
-      } catch (e) { console.warn("Prefill failed", e); }
+      } catch (e) { console.warn("Prefill failed", e); setPrefillError("Could not load your saved application. Please reload to try again."); }
+      finally { setDraftReady(true); }
     })();
   }, [userId]);
 
   // Debounced autosave — writes to local cache + server draft after typing settles.
   useEffect(() => {
     const hasContent = formData.businessName || formData.brandName || formData.email || formData.phone;
-    if (!hasContent) return;
+    if (!hasContent || !draftReady || prefillError || showRestore || loading || submitting.current) return;
+    setLastSavedAt(null);
     const t = setTimeout(() => {
-      // Local cache (includes files via IndexedDB)
-      saveFormCache(userId, { ...formData, currentStep: page }).catch(() => {});
-
       // Server draft (text fields only — files remain local until submit)
       const { logo, documents, ...rest } = formData;
       const { idCard, businessCert, pinCert, ...docText } = (documents || {}) as any;
-      supabase.from("vendor_application_steps").upsert({
-        user_id: userId,
-        step_name: "draft",
-        step_data: { ...rest, documents: docText, currentStep: page },
-        is_completed: false,
-      }, { onConflict: "user_id,step_name" }).then(({ error }) => {
-        if (!error) setLastSavedAt(new Date().toISOString());
-        else console.warn("Draft save failed", error);
-      });
+      draftSave.current = draftSave.current.then(async () => {
+        const localSaved = await saveFormCache(userId, { ...formData, currentStep: page });
+        const { error } = await supabase.from("vendor_application_steps").upsert({
+          user_id: userId,
+          step_name: "draft",
+          step_data: { ...rest, documents: docText, currentStep: page },
+          is_completed: false,
+        }, { onConflict: "user_id,step_name" });
+        if (!error && localSaved) setLastSavedAt(new Date().toISOString());
+        else console.warn("Draft save failed", error || "Local draft could not be saved");
+      }).catch(error => console.warn("Draft save failed", error));
     }, 1500);
     return () => clearTimeout(t);
-  }, [formData, page, userId]);
+  }, [formData, page, userId, draftReady, prefillError, showRestore, loading]);
 
 
   // ------------------------------------------------------------------ Progress
@@ -234,7 +242,7 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: Props) 
   const page1Valid =
     formData.accountType && formData.businessName && formData.brandName &&
     formData.email && formData.phone && formData.location.county &&
-    formData.businessType && formData.description;
+    formData.businessType && (formData.businessType !== "other" || formData.otherBusinessType.trim()) && formData.description;
 
   const page2Valid =
     !!formData.documents.idCard && !fileErrors.idCard &&
@@ -256,39 +264,47 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: Props) 
     try {
       const { required } = await needsAcceptance(userId, "vendor_agreement");
       if (required) { setSignOpen(true); return; }
-    } catch (e) { console.warn("Agreement check failed", e); }
+    } catch (e) {
+      toast({ title: "Could not verify vendor agreement", description: "Please try again before submitting.", variant: "destructive" });
+      return;
+    }
     finally { setCheckingAgreement(false); }
     submit();
   };
 
   // ------------------------------------------------------------------ Submit
   const submit = async () => {
+    if (submitting.current) return;
+    if (!page1Valid || !page2Valid) {
+      toast({ title: "Complete all required fields", variant: "destructive" });
+      return;
+    }
     if (captchaRequired && !captchaToken) {
       toast({ title: "Verification required", description: "Please complete the captcha.", variant: "destructive" });
       return;
     }
 
+    submitting.current = true;
     setLoading(true);
     try {
+      await draftSave.current;
+      await saveFormCache(userId, { ...formData, currentStep: page });
       let logoUrl: string | null = null;
       const docUrls: Record<string, string> = {};
-      const warnings: string[] = [];
 
       if (formData.logo) {
         try { logoUrl = await uploadFile(formData.logo, `vendor-logos/${userId}/logo-${Date.now()}`); }
-        catch { warnings.push("Logo"); }
+        catch { throw new Error("Logo upload failed. Your application has not been submitted; please retry."); }
       }
       if (formData.documents.idCard)
         try { docUrls.idCard = await uploadFile(formData.documents.idCard, `vendor-documents/${userId}/id-card`); }
-        catch { warnings.push("ID"); }
-      if (formData.accountType === "corporate") {
-        if (formData.documents.businessCert)
-          try { docUrls.businessCert = await uploadFile(formData.documents.businessCert, `vendor-documents/${userId}/business-cert`); }
-          catch { warnings.push("Business cert"); }
-        if (formData.documents.pinCert)
-          try { docUrls.pinCert = await uploadFile(formData.documents.pinCert, `vendor-documents/${userId}/pin-cert`); }
-          catch { warnings.push("PIN cert"); }
-      }
+        catch { throw new Error("ID upload failed. Your application has not been submitted; please retry."); }
+      if (formData.documents.businessCert)
+        try { docUrls.businessCert = await uploadFile(formData.documents.businessCert, `vendor-documents/${userId}/business-cert`); }
+        catch { throw new Error("Business cert upload failed. Your application has not been submitted; please retry."); }
+      if (formData.documents.pinCert)
+        try { docUrls.pinCert = await uploadFile(formData.documents.pinCert, `vendor-documents/${userId}/pin-cert`); }
+        catch { throw new Error("PIN cert upload failed. Your application has not been submitted; please retry."); }
 
       const profileUpdate: Record<string, any> = {
         company: formData.businessName,
@@ -305,7 +321,7 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: Props) 
       };
       if (logoUrl) profileUpdate.logo_url = logoUrl;
 
-      const { error: pErr } = await supabase.from("profiles").update(profileUpdate).eq("id", userId);
+      const { error: pErr } = await supabase.from("profiles").update(profileUpdate).eq("id", userId).select("id").single();
       if (pErr) throw pErr;
 
       const { error: sErr } = await supabase.from("vendor_application_steps").upsert({
@@ -338,18 +354,19 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: Props) 
         .delete().eq("user_id", userId).eq("step_name", "draft");
       toast({
         title: "Application submitted 🎉",
-        description: warnings.length
-          ? `Submitted. Please re-upload: ${warnings.join(", ")}.`
-          : "Our team will review it shortly.",
+        description: "Our team will review it shortly.",
       });
       onComplete();
     } catch (e: any) {
       console.error(e);
       toast({ title: "Submission failed", description: e?.message || "Please try again.", variant: "destructive" });
-    } finally { setLoading(false); }
+    } finally { submitting.current = false; setLoading(false); }
   };
 
   // ------------------------------------------------------------------ Render
+
+  if (prefillError) return <div role="alert" className="p-8 text-center space-y-4"><p>{prefillError}</p><Button onClick={() => window.location.reload()}>Reload application</Button></div>;
+  if (!draftReady) return <div role="status" className="p-8 text-center">Loading your application...</div>;
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -550,6 +567,11 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: Props) 
                     </SelectContent>
                   </Select>
                 </Field>
+                {formData.heardAboutUs === "other" && (
+                  <Field label="Where did you hear about us?">
+                    <Input value={formData.otherHeardAboutUs} onChange={e => update({ otherHeardAboutUs: e.target.value })} />
+                  </Field>
+                )}
               </Section>
             </div>
           )}
@@ -633,7 +655,7 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: Props) 
           <div className="mt-8 flex flex-col-reverse gap-3 border-t border-gray-100 pt-6 sm:flex-row sm:items-center sm:justify-between">
             <Button variant="ghost"
               onClick={() => setPage(1)}
-              disabled={page === 1}
+              disabled={page === 1 || loading || checkingAgreement}
               className="text-gray-600 hover:text-gray-900">
               <ArrowLeft className="mr-1.5 h-4 w-4" /> Back
             </Button>
@@ -649,7 +671,7 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: Props) 
             ) : (
               <Button
                 onClick={handleSubmitClick}
-                disabled={!page2Valid || loading || checkingAgreement}
+                disabled={!page1Valid || !page2Valid || loading || checkingAgreement}
                 className="h-11 gap-2 bg-orange-500 px-6 font-semibold text-white hover:bg-orange-600"
               >
                 {loading || checkingAgreement
@@ -672,7 +694,7 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: Props) 
 
 
       <p className="mt-4 text-center text-xs text-gray-400">
-        Your progress is saved automatically. You can leave and come back anytime.
+        Your draft saves automatically. Uploaded documents stay on this device until you submit.
       </p>
     </div>
   );

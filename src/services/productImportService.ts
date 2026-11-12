@@ -1,3 +1,4 @@
+import { isElectronicsCategory } from "@/utils/productCondition";
 import { detectMainCategory } from "@/utils/categoryDetection";
 // @ts-nocheck
 import { supabase } from "@/integrations/supabase/client";
@@ -16,7 +17,7 @@ export interface ImportedProduct {
   sku?: string;
   stock: number;
   brand?: string;
-  condition?: string;
+  condition?: string | null;
   warranty_period?: number | null;
   warranty_unit?: string;
   weight_kg?: number | null;
@@ -422,7 +423,7 @@ export class ProductImportService {
       sku: mapped.sku || null,
       stock: mapped.stock != null ? mapped.stock : 10,
       brand: finalBrand || null,
-      condition: mapped.condition || 'brand_new',
+      condition: isElectronicsCategory(finalMainCat) ? (mapped.condition || 'brand_new') : null,
       warranty_period: mapped.warranty_period ?? null,
       warranty_unit: mapped.warranty_unit || 'months',
       weight_kg: (mapped.weight_kg && Number(mapped.weight_kg) > 0) ? Number(mapped.weight_kg) : 0.45,
@@ -631,7 +632,7 @@ export class ProductImportService {
 
     const products = selected.map(p => {
       const detected = detectMainCategory(p.category, p.subcategory, p.name);
-      const finalMainCat = detected.mainCategory || detected.main_category || p.category || 'Electronics';
+      const finalMainCat = p.category || detected.mainCategory;
       const finalSubCat = p.subcategory || detected.subcategory || 'Other';
 
       // Always guarantee positive non-null shipping measurements to satisfy DB constraint
@@ -667,7 +668,7 @@ export class ProductImportService {
         tags: p.tags || [],
         specifications: {
           ...(p.specifications || {}),
-          condition: p.condition || 'brand_new',
+          condition: isElectronicsCategory(finalMainCat) ? (p.condition || 'brand_new') : null,
           attributes: p.attributes || {}
         },
         weight_kg: safeWeight,
@@ -698,7 +699,7 @@ export class ProductImportService {
       inserted.forEach((prod, idx) => {
         const original = selected[idx];
         const cond = original?.condition || 'brand_new';
-        if (cond) {
+        if (isElectronicsCategory(prod.category, prod.main_category) && cond) {
           attributeRows.push({
             product_id: prod.id,
             attribute_name: 'Condition',

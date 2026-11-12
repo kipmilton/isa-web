@@ -34,7 +34,7 @@ import { Product, ProductAttribute, ProductImage, ProductReview } from "@/types/
 import { ProductService } from "@/services/productService";
 import { OrderService } from "@/services/orderService";
 import ProductDeliveryEstimate from "@/components/ProductDeliveryEstimate";
-import { ProductConditionBadge } from "@/utils/productCondition";
+import { ProductConditionBadge, isElectronicsCategory } from "@/utils/productCondition";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -298,7 +298,10 @@ const ProductDetail = () => {
       ]);
       if (request !== productRequest.current) return;
       setProductImages(imagesResult as ProductImage[]);
-      setProductAttributes(attributesResult as ProductAttribute[]);
+      setProductAttributes((attributesResult as ProductAttribute[]).filter(attr =>
+        isElectronicsCategory(pData.category, pData.main_category) ||
+        !['condition', 'product condition'].includes((attr.attribute_name || '').toLowerCase().trim())
+      ));
       setProductReviews(reviewsResult as ProductReview[]);
 
        // Get vendor information from the product data
