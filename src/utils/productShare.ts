@@ -18,7 +18,7 @@ export interface ShareProduct {
 export function productShareDetails(product: ShareProduct) {
   const url = buildOfficialUrl(getProductPath(product));
   const description = (product.description || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-  const summary = description.length > 320 ? `${description.slice(0, 317)}…` : description;
+  const summary = description.length > 180 ? `${description.slice(0, 177)}...` : description;
   const price = typeof product.price === 'number' && Number.isFinite(product.price)
     ? new Intl.NumberFormat('en-KE', { style: 'currency', currency: /^[A-Z]{3}$/.test(product.currency || '') ? product.currency : 'KES', currencyDisplay: 'code', maximumFractionDigits: 0 }).format(product.price)
     : '';
@@ -55,10 +55,10 @@ export async function createProductStory(product: ShareProduct, photo: File): Pr
     const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = 1920;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Story preparation unavailable');
-    ctx.fillStyle = '#f6f4ef'; ctx.fillRect(0, 0, 1080, 1920);
-    ctx.fillStyle = '#163c30'; ctx.fillRect(0, 0, 1080, 210);
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 66px sans-serif'; ctx.fillText('MyPlug', 72, 126);
-    ctx.font = '26px sans-serif'; ctx.fillText('FINDS WORTH SHARING', 600, 118);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 1080, 1920);
+    ctx.fillStyle = '#f97316'; ctx.fillRect(0, 0, 1080, 210);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 30px sans-serif'; ctx.fillText('MyPlug - Shop Through Chat', 48, 126);
+    ctx.font = '26px sans-serif'; ctx.textAlign = 'right'; ctx.fillText('Shop on myplug.co.ke', 1032, 126); ctx.textAlign = 'left';
     ctx.fillStyle = '#fff'; ctx.fillRect(56, 260, 968, 968);
     const scale = Math.min(880 / bitmap.width, 880 / bitmap.height);
     const width = bitmap.width * scale, height = bitmap.height * scale;
@@ -68,17 +68,17 @@ export async function createProductStory(product: ShareProduct, photo: File): Pr
       for (let i = 0; i < words.length; i++) {
         const next = `${line} ${words[i]}`.trim();
         if (ctx.measureText(next).width > 920 && line) {
-          if (++lines === maxLines) { ctx.fillText(`${line.slice(0, -1)}…`, 80, y); return; }
-          ctx.fillText(line, 80, y); y += lineHeight; line = words[i];
+          if (++lines === maxLines) { ctx.fillText(`${line.slice(0, -3)}...`, 80, y, 920); return; }
+          ctx.fillText(line, 80, y, 920); y += lineHeight; line = words[i];
         } else line = next;
       }
-      if (line) ctx.fillText(line, 80, y);
+      if (line) ctx.fillText(line, 80, y, 920);
     };
-    ctx.fillStyle = '#163c30'; ctx.font = 'bold 54px sans-serif'; wrap(product.name, 1320, 2, 66);
-    ctx.font = 'bold 44px sans-serif'; ctx.fillText(details.price, 80, 1480);
+    ctx.fillStyle = '#292524'; ctx.font = 'bold 54px sans-serif'; wrap(product.name, 1320, 2, 66);
+    ctx.fillStyle = '#ea580c'; ctx.font = 'bold 44px sans-serif'; ctx.fillText(details.price, 80, 1480, 920);
     ctx.fillStyle = '#53645b'; ctx.font = '30px sans-serif'; wrap(details.summary, 1550, 3, 42);
-    ctx.fillStyle = '#163c30'; ctx.fillRect(56, 1740, 968, 120);
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 34px sans-serif'; ctx.fillText('Love it? Shop on myplug.co.ke', 95, 1814);
+    ctx.fillStyle = '#f97316'; ctx.fillRect(56, 1740, 968, 120);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 34px sans-serif'; ctx.fillText('Click the link below to order', 95, 1814);
     const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error('Story preparation failed')), 'image/jpeg', 0.92));
     return new File([blob], `${details.filename}-story.jpg`, { type: 'image/jpeg' });
   } finally { bitmap.close(); }
