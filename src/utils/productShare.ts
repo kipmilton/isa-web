@@ -78,7 +78,10 @@ export async function createProductStory(product: ShareProduct, photo: File): Pr
     ctx.fillStyle = '#ea580c'; ctx.font = 'bold 44px sans-serif'; ctx.fillText(details.price, 80, 1480, 920);
     ctx.fillStyle = '#53645b'; ctx.font = '30px sans-serif'; wrap(details.summary, 1550, 3, 42);
     ctx.fillStyle = '#f97316'; ctx.fillRect(56, 1740, 968, 120);
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 34px sans-serif'; ctx.fillText('Click the link below to order', 95, 1814);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+    ctx.font = 'bold 36px sans-serif'; ctx.fillText('Download MyPlug', 540, 1788, 880);
+    ctx.font = '28px sans-serif'; ctx.fillText('on the App Store or Google Play', 540, 1830, 880);
+    ctx.textAlign = 'left';
     const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error('Story preparation failed')), 'image/jpeg', 0.92));
     return new File([blob], `${details.filename}-story.jpg`, { type: 'image/jpeg' });
   } finally { bitmap.close(); }
@@ -93,6 +96,7 @@ export function saveShareImage(file: File) {
 
 export function getProductSharePayload(product: ShareProduct, file?: File): ShareData {
   const details = productShareDetails(product);
-  // Include the URL in the caption so targets that ignore the separate URL still receive it.
-  return { title: product.name, text: details.caption, ...(file ? { files: [file] } : {}) };
+  // Product details are on the image. Offer the product link as its editable caption.
+  // Receiving apps decide whether to prefill their caption field.
+  return { title: product.name, text: file ? details.url : details.caption, ...(file ? { files: [file] } : {}) };
 }

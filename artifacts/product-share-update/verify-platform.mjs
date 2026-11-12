@@ -1,10 +1,10 @@
-﻿import ts from 'typescript';
+import ts from 'typescript';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 const file = new File(['jpeg-bytes'], 'product-story.jpg', { type: 'image/jpeg' });
 const product = { name: 'Test item' };
-const caption = 'Test item\nKES 2,450\nDetails\nhttps://www.myplug.co.ke/products/test';
+const caption = 'https://www.myplug.co.ke/products/test';
 const utility = { getProductSharePayload: (p, file) => ({ title: p.name, text: caption, files: [file] }), saveShareImage() {} };
 function compile(sourcePath, dependencies, globals = {}) {
   const exports = {};
@@ -61,4 +61,4 @@ failShare = false;
 await native.downloadProductShareImage(file);
 assert.ok(nativeCalls[2].files[0]);
 assert.equal(nativeCalls[2].text, undefined, 'Only explicit download uses an image without caption');
-console.log('Passed platform checks: synchronous browser sharing, prepared native JPEG + caption/link, missing/unsupported/rejected attachment never falls back to text, explicit image-only download, cache retention.');
+console.log('Passed platform checks: synchronous browser sharing, prepared native JPEG + product-link caption, missing/unsupported/rejected attachment never falls back to text, explicit image-only download, cache retention.');

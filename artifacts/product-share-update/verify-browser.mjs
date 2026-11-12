@@ -72,7 +72,9 @@ try {
   assert.equal(calls[0].files[0].type, 'image/jpeg');
   assert.ok(calls[0].files[0].size > 0);
   assert.ok(calls[0].text.includes('preview-product'));
-  assert.ok(calls[0].text.includes('2,450'));
+  assert.equal(calls[0].text, await evaluate('window.copiedText'));
+  assert.ok(/^https:\/\/www\.myplug\.co\.ke\/products\//.test(calls[0].text));
+  assert.ok(!calls[0].text.includes('\\n'), 'Image caption contains only the product link');
   await evaluate('window.rejectClipboard = true');
   await click('Share to Status');
   await waitFor('window.shareCalls.length === 2');
@@ -93,7 +95,7 @@ try {
   await pause(150);
   assertLayout(await measure());
   await screenshot('desktop-post-status');
-  console.log('Passed browser checks: mobile/desktop layout, hidden caption, fixed actions on small screens, status JPEG + caption + link, clipboard-denied image sharing, no text-only fallback.');
+  console.log('Passed browser checks: mobile/desktop layout, hidden caption, fixed actions on small screens, status JPEG + product-link caption, clipboard-denied image sharing, no text-only fallback.');
 } finally {
   if (socket?.readyState === WebSocket.OPEN) socket.close();
   browser.kill();

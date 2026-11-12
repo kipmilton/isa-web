@@ -1,4 +1,4 @@
-﻿import ts from 'typescript';
+import ts from 'typescript';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
@@ -22,8 +22,9 @@ assert.ok(details.caption.includes(details.url));
 assert.ok(details.caption.includes(details.price));
 const file = await exports.createProductStory(product, new File(['photo'], 'photo.jpg'));
 assert.equal(file.type, 'image/jpeg');
-for (const label of ['MyPlug - Shop Through Chat', 'Shop on myplug.co.ke', 'Click the link below to order', product.name, details.price]) assert.ok(drawn.some(([text]) => text === label), label);
+for (const label of ['MyPlug - Shop Through Chat', 'Shop on myplug.co.ke', 'Download MyPlug', 'on the App Store or Google Play', product.name, details.price]) assert.ok(drawn.some(([text]) => text === label), label);
 const payload = exports.getProductSharePayload(product, file);
-assert.equal(payload.text, details.caption);
+assert.equal(payload.text, details.url, 'Image caption is only the product link');
+assert.equal(exports.getProductSharePayload(product).text, details.caption, 'Text-only sharing keeps the product details');
 assert.equal(payload.files[0], file);
-console.log('Passed: caption includes price, description and canonical link; truncation; story branding and order prompt; image + text payload.');
+console.log('Passed: caption includes price, description and canonical link; truncation; story branding and app download prompt; image + link caption; full text-only caption.');

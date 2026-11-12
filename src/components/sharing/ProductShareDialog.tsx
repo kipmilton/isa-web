@@ -68,11 +68,11 @@ export default function ProductShareDialog({ product, open, onOpenChange }: Prop
     if (!attachment || busy.current) return;
     busy.current = true; setSharing(true);
     // Start sharing immediately while the click is active. Clipboard failure must not block the image.
-    const captionCopied = copy(details.caption, 'Caption', false);
+    const linkCopied = copy(details.url, 'Link', false);
     try {
       const result = shareStoryAttachment(product, attachment);
       await result;
-      if (await captionCopied) toast.info(target === 'instagram' ? 'Caption copied. Paste it in Instagram and add a link sticker.' : 'Caption copied if WhatsApp asks you to paste it.');
+      if (await linkCopied) toast.info(target === 'instagram' ? 'Product link copied. Add it with an Instagram link sticker.' : 'Product link copied. Paste it if WhatsApp leaves the caption empty.');
     } catch (error) {
       const value = error as { name?: string; message?: string };
       if (value.name !== 'AbortError' && !/cancel|dismiss/i.test(value.message || '')) {
