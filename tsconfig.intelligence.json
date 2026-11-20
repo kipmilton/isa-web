@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.app.json",
+  "include": [
+    "src/vite-env.d.ts",
+    "src/services/analyticsService.ts",
+    "src/services/monitoring.ts",
+    "src/services/recommendationService.ts",
+    "src/services/customerIntelligenceService.ts",
+    "src/components/TrackedProduct.tsx",
+    "src/components/AnalyticsPrivacySettings.tsx",
+    "src/components/AnalyticsConsent.tsx",
+    "src/components/RecommendationRail.tsx",
+    "src/components/admin/sections/AdminAnalytics.tsx"
+  ]
+}

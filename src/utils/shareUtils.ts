@@ -1,3 +1,4 @@
+import { analytics } from "@/services/analyticsService";
 import { SocialShareService } from '@/services/socialShareService';
 
 export const generateShareUrl = (baseUrl: string, contentType: string, contentId: string): string => {
@@ -26,15 +27,5 @@ export const generateConversationShareUrl = (conversationId: string): string => 
 };
 
 export const trackShareEvent = (contentType: string, contentId: string, platform: string) => {
-  // Track share events for analytics
-  if (typeof window !== 'undefined' && (window as any).gtag) {
-    (window as any).gtag('event', 'share', {
-      content_type: contentType,
-      item_id: contentId,
-      method: platform
-    });
-  }
-  
-  // You can also send to your analytics service here
-  console.log(`Share tracked: ${contentType} - ${contentId} - ${platform}`);
+  analytics.trackShare(contentId, platform, contentType);
 };

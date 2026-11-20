@@ -1,3 +1,4 @@
+import { analytics } from "@/services/analyticsService";
 import { useEffect, useRef, useState } from 'react';
 import { Check, Download, ImageIcon, Instagram, Link2, Loader2, MessageCircle } from 'lucide-react';
 import { toast } from 'sonner';
@@ -56,6 +57,7 @@ export default function ProductShareDialog({ product, open, onOpenChange }: Prop
     try {
       await navigator.clipboard.writeText(value);
       setCopied(label);
+      if (notify) analytics.trackShare(product.id, 'copy_link');
       if (notify) toast.success(`${label} copied`);
       return true;
     } catch {
@@ -72,6 +74,7 @@ export default function ProductShareDialog({ product, open, onOpenChange }: Prop
     try {
       const result = shareStoryAttachment(product, attachment);
       await result;
+      analytics.trackShare(product.id, target);
       if (await linkCopied) toast.info(target === 'instagram' ? 'Product link copied. Add it with an Instagram link sticker.' : 'Product link copied. Paste it if WhatsApp leaves the caption empty.');
     } catch (error) {
       const value = error as { name?: string; message?: string };
@@ -115,7 +118,7 @@ export default function ProductShareDialog({ product, open, onOpenChange }: Prop
       </div>
       <div className="shrink-0 space-y-3 border-t border-stone-100 bg-white px-5 pb-5 pt-4">
         <div className="grid grid-cols-2 gap-2">
-          {mode === 'link' ? <Button asChild className="h-11 gap-2 rounded-xl bg-orange-500 text-white hover:bg-orange-600"><a href={`https://wa.me/?text=${encodeURIComponent(details.caption)}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={17} />WhatsApp link</a></Button> : <Button className="h-11 gap-2 rounded-xl bg-orange-500 text-white hover:bg-orange-600" disabled={!attachment || sharing} onClick={() => void shareStory('status')}>{preparing ? <Loader2 size={17} className="animate-spin" /> : <MessageCircle size={17} />}{preparing ? 'Preparing...' : 'Share to Status'}</Button>}
+          {mode === 'link' ? <Button asChild className="h-11 gap-2 rounded-xl bg-orange-500 text-white hover:bg-orange-600"><a onClick={() => analytics.trackShare(product.id, 'whatsapp_link')} href={`https://wa.me/?text=${encodeURIComponent(details.caption)}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={17} />WhatsApp link</a></Button> : <Button className="h-11 gap-2 rounded-xl bg-orange-500 text-white hover:bg-orange-600" disabled={!attachment || sharing} onClick={() => void shareStory('status')}>{preparing ? <Loader2 size={17} className="animate-spin" /> : <MessageCircle size={17} />}{preparing ? 'Preparing...' : 'Share to Status'}</Button>}
           <Button variant="outline" className="h-11 gap-2 rounded-xl border-stone-200" disabled={!attachment || sharing} onClick={() => void shareStory('instagram')}><Instagram size={17} />Instagram</Button>
           <Button variant="outline" className="h-11 gap-2 rounded-xl border-stone-200 text-stone-600" disabled={!selectedFile || sharing} onClick={() => void download()}><Download size={16} />Download image</Button>
           <Button variant="outline" className="h-11 gap-2 rounded-xl border-stone-200 text-stone-600" onClick={() => void copy(details.url, 'Link')}>{copied === 'Link' ? <Check size={16} /> : <Link2 size={16} />}Copy link</Button>

@@ -58,6 +58,7 @@ const GROUPS: Group[] = [
     title: "Overview",
     items: [
       { id: "home", label: "Dashboard", icon: Home },
+      { id: "analytics", label: "Customer Intelligence", icon: BarChart3 },
       { id: "team_performance", label: "Team Performance", icon: TrendingUp },
       { id: "employees", label: "Employees", icon: Users2 },
     ],

@@ -1,4 +1,6 @@
 // @ts-nocheck
+import { setAnalyticsConsent } from "@/services/analyticsService";
+import AnalyticsPrivacySettings from '@/components/AnalyticsPrivacySettings';
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
@@ -23,13 +25,6 @@ export const ConsentManager = () => {
       consent_given: false,
       consent_date: new Date().toISOString(),
       description: "Receive promotional emails, special offers, and product recommendations",
-    },
-    {
-      consent_type: "analytics",
-      consent_given: false,
-      consent_date: new Date().toISOString(),
-      description:
-        "Allow us to analyze your usage patterns to improve MyPlug's features and performance",
     },
     {
       consent_type: "data_processing",
@@ -91,6 +86,13 @@ export const ConsentManager = () => {
   };
 
   const handleConsentChange = async (consentType: string, value: boolean) => {
+    if (consentType === 'analytics') {
+      // Withdrawal is immediate, including offline. The shared service serializes account writes.
+      setAnalyticsConsent(value, true);
+      setConsents(prev => prev.map(c => c.consent_type === consentType ? { ...c, consent_given: value, consent_date: new Date().toISOString() } : c));
+      toast({ title: 'Analytics choice updated', description: 'Applies here immediately and syncs to your account when connected.' });
+      return;
+    }
     // Can't uncheck required consents
     if (["terms_and_conditions", "privacy_policy", "data_processing"].includes(consentType)) {
       if (!value) {
@@ -182,6 +184,7 @@ export const ConsentManager = () => {
         <CardTitle>Privacy & Consent Preferences</CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
+        <AnalyticsPrivacySettings />
         <Alert>
           <AlertDescription>
             Manage your privacy preferences and data collection consents. Some consents are required
@@ -190,7 +193,7 @@ export const ConsentManager = () => {
         </Alert>
 
         <div className="space-y-4">
-          {consents.map((consent) => (
+          {consents.filter(consent => consent.consent_type !== 'analytics').map((consent) => (
             <div key={consent.consent_type} className="flex items-start justify-between p-4 border rounded-lg">
               <div className="flex-1">
                 <Label className="text-base font-semibold text-gray-900 capitalize cursor-pointer">

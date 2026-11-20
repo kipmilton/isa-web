@@ -31,3 +31,8 @@ artifacts/backend-release-20261016/
 *.njsproj
 *.sln
 *.sw?
+
+# Local analytics build/rehearsal evidence and companion-app backups
+/artifacts/myplug-analytics/
+/artifacts/customer-intelligence/
+/.audit-output/

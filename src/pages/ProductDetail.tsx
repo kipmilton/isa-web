@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { analytics } from "@/services/analyticsService";
 import VendorStoreReviews from '@/components/VendorStoreReviews';
 import CartModal from "@/components/CartModal";
 import NameCollectionDialog from "@/components/shop/NameCollectionDialog";
@@ -293,6 +294,7 @@ const ProductDetail = () => {
       }
 
       setProduct(pData);
+      analytics.trackProductView(pData.id);
       const canonicalPath = getProductPath(pData);
       if (window.location.pathname !== canonicalPath) {
         navigate(canonicalPath + window.location.search + window.location.hash, { replace: true });
@@ -1162,7 +1164,7 @@ const ProductDetail = () => {
                             product={similarProduct}
                             className="w-full h-full object-cover cursor-pointer"
                             alt={similarProduct.name}
-                            onClick={() => navigate(getProductPath(similarProduct))}
+                            onClick={() => { analytics.trackProductClick(similarProduct.id); navigate(getProductPath(similarProduct)); }}
                           />
                         </div>
                         <Button
@@ -1179,7 +1181,7 @@ const ProductDetail = () => {
                       <CardContent className="p-4 space-y-3">
                         <h3 
                           className="font-semibold text-sm cursor-pointer hover:text-blue-600 line-clamp-2"
-                          onClick={() => navigate(getProductPath(similarProduct))}
+                          onClick={() => { analytics.trackProductClick(similarProduct.id); navigate(getProductPath(similarProduct)); }}
                         >
                           {similarProduct.name}
                         </h3>
@@ -1202,7 +1204,7 @@ const ProductDetail = () => {
                           <Button
                             size="sm"
                             variant="outline"
-                            onClick={() => navigate(getProductPath(similarProduct))}
+                            onClick={() => { analytics.trackProductClick(similarProduct.id); navigate(getProductPath(similarProduct)); }}
                           >
                             View
                           </Button>

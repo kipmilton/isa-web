@@ -1,5 +1,8 @@
-import { getProductPath } from '@/utils/productUrl';
 // @ts-nocheck
+import TrackedProduct from "@/components/TrackedProduct";
+import RecommendationRail from "@/components/RecommendationRail";
+import { analytics } from "@/services/analyticsService";
+import { getProductPath } from '@/utils/productUrl';
 import NameCollectionDialog from "@/components/shop/NameCollectionDialog";
 import "@/styles/storefront.css";
 import { useState, useEffect, useRef, useMemo } from "react";
@@ -109,6 +112,7 @@ const ShopDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [showCart, setShowCart] = useState(false);
   const [showLikedItems, setShowLikedItems] = useState(false);
+  useEffect(() => { if (showCart) analytics.trackNavigation("/shop/cart"); else if (showLikedItems) analytics.trackNavigation("/shop/wishlist"); }, [showCart, showLikedItems]);
   const [showFilters, setShowFilters] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
@@ -318,7 +322,7 @@ const ShopDashboard = () => {
   });
 
   useEffect(() => {
-    const timer = window.setTimeout(() => { void loadProducts(); }, 250);
+    const timer = window.setTimeout(() => { void loadProducts(); }, 900);
     return () => { window.clearTimeout(timer); productGeneration.current += 1; };
   }, [selectedCategory, searchQuery, priceRange]);
 
@@ -381,7 +385,12 @@ const ShopDashboard = () => {
       })
     );
     
-    if (generation === productGeneration.current) setProducts(productsWithRatings);
+    if (generation === productGeneration.current) {
+      setProducts(productsWithRatings);
+      if (searchQuery.trim()) analytics.trackSearch(searchQuery, effectiveCategory, data.length);
+      else if (selectedCategory !== 'All') analytics.trackSearch('', selectedCategory, data.length);
+      if (priceRange[0] > 0 || priceRange[1] < 1000000) analytics.trackFilterApplied(effectiveCategory, data.length);
+    }
     } catch {
       if (generation === productGeneration.current) setProductError(true);
     } finally {
@@ -1201,6 +1210,7 @@ const ShopDashboard = () => {
           )}
         </div>
       </header>
+      <RecommendationRail onSelect={product => navigate(getProductPath(product))} />
       
       <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-6 sm:py-8">
         {/* Account Setup Banner for Google Users */}
@@ -1394,7 +1404,7 @@ const ShopDashboard = () => {
                     return (
                       <div
                         key={prod.id}
-                        onClick={() => navigate(getProductPath(prod))}
+                        onClick={() => { analytics.trackProductClick(prod.id); navigate(getProductPath(prod)); }}
                         className="w-44 sm:w-48 shrink-0 bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer group"
                       >
                         {/* Image Container */}
@@ -1716,7 +1726,7 @@ const ShopDashboard = () => {
                   : null;
 
                 return (
-                  <Card
+                  <TrackedProduct key={product.id} id={product.id}><Card
                     key={product.id}
                     className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm hover:shadow-sm hover:-translate-y-1 transition-all duration-300"
                   >
@@ -1725,7 +1735,7 @@ const ShopDashboard = () => {
                         product={product}
                         className="h-full w-full object-cover object-center group-hover:opacity-90 transition-transform duration-500 cursor-pointer"
                         alt={product.name}
-                        onClick={() => navigate(getProductPath(product))}
+                        onClick={() => { analytics.trackProductClick(product.id); navigate(getProductPath(product)); }}
                       />
                       
                       {/* Floating Discount Badge */}
@@ -1795,7 +1805,7 @@ const ShopDashboard = () => {
 
                         <h4
                           className="font-bold text-xs sm:text-sm text-slate-900 line-clamp-2 group-hover:text-orange-600 transition-colors cursor-pointer leading-snug"
-                          onClick={() => navigate(getProductPath(product))}
+                          onClick={() => { analytics.trackProductClick(product.id); navigate(getProductPath(product)); }}
                         >
                           {product.name}
                         </h4>
@@ -1826,7 +1836,7 @@ const ShopDashboard = () => {
                         </Button>
                       </div>
                     </CardContent>
-                  </Card>
+                  </Card></TrackedProduct>
                 );
               })}
             </div>

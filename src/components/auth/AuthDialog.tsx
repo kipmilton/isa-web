@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { analytics } from "@/services/analyticsService";
 import { useState, useRef, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -346,6 +347,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
           return;
         }
 
+        analytics.trackRegistration('email');
         // persist the signup metadata for the verification callback page
         try {
           localStorage.setItem('signup_email', normalizedSignUpEmail);

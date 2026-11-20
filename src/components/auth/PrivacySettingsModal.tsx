@@ -1,4 +1,5 @@
 // @ts-nocheck
+import AnalyticsPrivacySettings from '@/components/AnalyticsPrivacySettings';
 import { useState, useEffect } from "react";
 import {
   Dialog,
@@ -235,7 +236,7 @@ export const PrivacySettingsModal = ({
             <TabsTrigger value="view">My Data</TabsTrigger>
             <TabsTrigger value="edit">Edit</TabsTrigger>
             <TabsTrigger value="export">Export</TabsTrigger>
-            <TabsTrigger value="consent">Consent</TabsTrigger>
+            <TabsTrigger value="consent">Privacy</TabsTrigger>
           </TabsList>
 
           <TabsContent value="view" className="space-y-4">
@@ -588,6 +589,7 @@ export const PrivacySettingsModal = ({
           </TabsContent>
 
           <TabsContent value="consent" className="space-y-4">
+            <AnalyticsPrivacySettings />
             <Alert>
               <AlertCircle className="h-4 w-4" />
               <AlertDescription>
@@ -608,25 +610,6 @@ export const PrivacySettingsModal = ({
                       </Label>
                       <p className="text-sm text-gray-600 mt-1">
                         Receive promotional emails, special offers, and product recommendations
-                      </p>
-                    </div>
-                    <div className="ml-4">
-                      <input
-                        type="checkbox"
-                        defaultChecked={false}
-                        disabled
-                        className="w-5 h-5 cursor-not-allowed"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex items-start justify-between p-4 border rounded-lg">
-                    <div className="flex-1">
-                      <Label className="text-base font-semibold text-gray-900">
-                        Analytics & Performance
-                      </Label>
-                      <p className="text-sm text-gray-600 mt-1">
-                        Allow us to analyze usage patterns to improve MyPlug's features
                       </p>
                     </div>
                     <div className="ml-4">
@@ -662,8 +645,8 @@ export const PrivacySettingsModal = ({
 
                 <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg text-sm text-blue-800">
                   <p>
-                    <strong>Note:</strong> To manage detailed consent preferences, please use the
-                    ConsentManager component in your settings or contact our privacy team at
+                    Use the analytics and personalization switch above to change collection on this device.
+                    For other privacy requests, contact our privacy team at
                     privacy@myplug.co.ke
                   </p>
                 </div>

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { analytics } from "@/services/analyticsService";
 import { clearConfirmedCheckoutCart } from "@/lib/checkoutCartSnapshot";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -47,6 +48,7 @@ export default function PaymentSuccess() {
               if (data.order_id && auth.session?.user.id) await clearConfirmedCheckoutCart(data.order_id, auth.session.user.id);
             } catch { /* Payment remains confirmed even if the cart needs a refresh. */ }
             if (!active) return;
+            if (data.order_id) analytics.trackPurchaseCompleted(data.order_id);
             setStatus("success");
             setMessage("Payment confirmed. Your order is ready to view.");
             toast({ title: "Payment successful", description: "Thanks — your order is confirmed." });

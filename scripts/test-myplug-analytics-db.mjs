@@ -1,0 +1,45 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { PGlite } from '@electric-sql/pglite';
+test('PostgreSQL analytics migration, RLS, aggregates, validation, paid purchases and retention', async () => {
+ const db = new PGlite();
+ try {
+  await db.exec(`CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
+   CREATE SCHEMA auth; CREATE TABLE auth.users(id uuid PRIMARY KEY);
+   CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+   GRANT USAGE ON SCHEMA auth TO anon,authenticated;
+   CREATE FUNCTION public.get_effective_admin_role(uuid) RETURNS text LANGUAGE sql AS $$ SELECT nullif(current_setting('test.admin_role',true),'') $$;
+   CREATE TABLE public.orders(id uuid PRIMARY KEY,user_id uuid,payment_status text);`);
+  await db.exec(readFileSync('supabase/migrations/20261114090000_myplug_analytics.sql','utf8'));
+  const event = { event_id: randomUUID(), session_id: randomUUID(), platform: 'ios', event_name: 'search', occurred_at: new Date().toISOString(), properties: { search_term: 'shoes', result_count: 0, results_found: false, search_category: 'Fashion' } };
+  await db.exec('SET ROLE anon');
+  await db.query('SELECT public.ingest_myplug_analytics($1::jsonb)', [JSON.stringify([event,event])]);
+  await assert.rejects(db.query('SELECT * FROM public.myplug_analytics_events'), /permission denied/);
+  await db.exec('RESET ROLE');
+  assert.equal((await db.query('SELECT count(*)::int n FROM public.myplug_analytics_events')).rows[0].n,1);
+  await db.exec('SET ROLE authenticated');
+  assert.equal((await db.query('SELECT count(*)::int n FROM public.myplug_analytics_events')).rows[0].n,0);
+  await assert.rejects(db.query("SELECT public.admin_myplug_analytics(now()-interval '1 day',now()+interval '1 minute')"),/access denied/);
+  await db.exec('RESET ROLE');
+  const uid=randomUUID(), order=randomUUID();
+  await db.query('INSERT INTO auth.users VALUES($1)',[uid]); await db.query("INSERT INTO public.orders VALUES($1,$2,'completed')",[order,uid]);
+  await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)",[uid]);
+  await db.exec("SELECT set_config('test.admin_role','cto',false); SET ROLE authenticated;");
+  const report=(await db.query("SELECT public.admin_myplug_analytics(now()-interval '1 day',now()+interval '1 minute') report")).rows[0].report;
+  assert.equal(report.events.search,1); assert.equal(report.dau,1); assert.equal(report.rankings.find(r=>r.section==='zero_results').label,'shoes');
+  const purchase={...event,event_id:randomUUID(),event_name:'purchase',properties:{transaction_id:order}};
+  await db.query('SELECT public.ingest_myplug_analytics($1::jsonb)',[JSON.stringify([purchase,{...purchase,event_id:randomUUID()}])]);
+  await db.exec('RESET ROLE');
+  assert.equal((await db.query("SELECT count(*)::int n FROM public.myplug_analytics_events WHERE event_name='purchase'")).rows[0].n,1);
+  const malicious={...event,event_id:randomUUID(),properties:{message:'private conversation'}};
+  await db.query('SELECT public.ingest_myplug_analytics($1::jsonb)',[JSON.stringify([malicious])]);
+  assert.equal((await db.query('SELECT count(*)::int n FROM public.myplug_analytics_events')).rows[0].n,2);
+  const sensitive={...event,event_id:randomUUID(),properties:{search_term:'user@example.com'}};
+  await db.query('SELECT public.ingest_myplug_analytics($1::jsonb)',[JSON.stringify([sensitive])]);
+  assert.equal((await db.query('SELECT properties FROM public.myplug_analytics_events WHERE event_id=$1',[sensitive.event_id])).rows[0].properties.search_term,'[redacted]');
+  await db.exec("UPDATE public.myplug_analytics_events SET received_at=now()-interval '91 days'; SELECT public.purge_myplug_analytics();");
+  assert.equal((await db.query('SELECT count(*)::int n FROM public.myplug_analytics_events')).rows[0].n,0);
+ } finally { await db.close(); }
+});

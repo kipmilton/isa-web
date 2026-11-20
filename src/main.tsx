@@ -1,3 +1,6 @@
+import './services/monitoring';
+import { ErrorBoundary } from '@sentry/react';
+import { initializeAnalytics } from './services/analyticsService';
 import { createRoot } from 'react-dom/client'
 import App from './App.tsx'
 import './index.css'
@@ -14,10 +17,11 @@ window.visualViewport?.addEventListener("resize", updateViewportHeight);
 window.visualViewport?.addEventListener("scroll", updateViewportHeight);
 window.addEventListener("resize", updateViewportHeight);
 
+initializeAnalytics();
 createRoot(document.getElementById("root")!).render(
-  <BrowserRouter>
+  <ErrorBoundary><BrowserRouter>
     <AuthModalProvider>
       <App />
     </AuthModalProvider>
-  </BrowserRouter>
+  </BrowserRouter></ErrorBoundary>
 );

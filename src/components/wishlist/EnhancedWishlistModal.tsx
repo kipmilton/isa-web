@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { analytics } from "@/services/analyticsService";
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -181,6 +182,8 @@ const EnhancedWishlistModal = ({ open, onOpenChange, userId, onAddToCart }: Enha
         .eq('id', itemId);
 
       if (error) throw error;
+      const removed = wishlistItems.find(item => item.id === itemId);
+      if (removed) analytics.trackWishlistRemoved(removed.product_id);
 
       toast({
         title: "Removed from wishlist",

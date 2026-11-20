@@ -34,7 +34,8 @@ import Shipping from "./pages/Shipping";
 import Profile from "./pages/Profile";
 import CustomerPremium from "./components/customer/CustomerPremium";
 import VendorSubscription from "./components/vendor/VendorSubscription";
-import { Analytics } from "@vercel/analytics/react";
+import AnalyticsConsent from "@/components/AnalyticsConsent";
+import { analytics, initializeAnalytics } from "@/services/analyticsService";
 import VendorOnboarding from "./pages/VendorOnboarding";
 import VendorOrderDetailPage from "./pages/VendorOrderDetail";
 import SharedContentPage from "./pages/SharedContent";
@@ -60,12 +61,12 @@ const queryClient = new QueryClient();
 const GATracker = () => {
   const location = useLocation();
   useEffect(() => {
-    if (typeof window !== "undefined" && (window as any).gtag) {
-      (window as any).gtag("config", "G-T2X6NTDCL6", {
-        page_path: location.pathname + location.search,
-      });
-    }
-  }, [location.pathname, location.search]);
+    initializeAnalytics();
+    analytics.trackPageView(location.pathname);
+    const onConsent = () => analytics.trackPageView(location.pathname);
+    window.addEventListener('myplug:analytics-consent', onConsent);
+    return () => window.removeEventListener('myplug:analytics-consent', onConsent);
+  }, [location.pathname]);
   return null;
 };
 
@@ -250,7 +251,7 @@ const App = () => {
           </SoundProvider>
         </ConfettiProvider>
       </VendorProvider>
-      <Analytics />
+      <AnalyticsConsent />
     </QueryClientProvider>
   );
 };

@@ -90,12 +90,13 @@
     <!-- End Google Tag Manager -->
     
     <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-T2X6NTDCL6"></script>
+    <!-- The analytics service loads the existing GA4 stream only after consent resolution. -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);} 
       gtag('js', new Date());
-      gtag('config', 'G-T2X6NTDCL6');
+      gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+      gtag('config', 'G-T2X6NTDCL6', { send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false });
     </script>
     
     <!-- Organization Schema -->

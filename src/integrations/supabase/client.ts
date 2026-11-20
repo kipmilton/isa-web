@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { createBrowserClient } from '@supabase/ssr';
+import { monitoredFetch } from '@/services/monitoredFetch';
 import type { Database } from './types';
 
 const SUPABASE_URL = "https://cwaeldxeuqxzcohnflun.supabase.co";
@@ -69,34 +70,16 @@ const writeCookie = (name: string, value: string, options?: Partial<typeof cooki
   }
 };
 
-// create a wrapper around fetch that always requests JSON.
-// PostgREST will return 406 when the Accept header doesn't include
-// application/json (default browsers/SSR often send text/html).  The
-// wrapper handles both string URLs *and* Request objects.
+// Normalize HeadersInit without losing Supabase's apikey/Authorization headers.
+// Spreading a Headers instance into an object drops its entries.
 const jsonFetch: typeof fetch = async (input, init) => {
-  // If the caller passed a Request object we need to clone it and
-  // inject/override the header on the copy.  `fetch(request, init)`
-  // uses the headers from the Request first and then merges `init`,
-  // so modifying `init` alone isn't sufficient.
-  if (input instanceof Request) {
-    const headers = new Headers(input.headers);
-    headers.set('Accept', 'application/json');
-    const req = new Request(input, { headers });
-    return fetch(req, init);
-  }
-
-  const updated: RequestInit = {
-    ...init,
-    headers: {
-      ...(init?.headers as Record<string, any> || {}),
-      Accept: 'application/json'
-    }
-  };
-  return fetch(input, updated);
+  const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+  if (!headers.has('Accept')) headers.set('Accept', 'application/json');
+  return fetch(input, { ...init, headers });
 };
 
 export const supabase = createBrowserClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-  fetch: jsonFetch,
+  global: { fetch: monitoredFetch(jsonFetch) },
   cookies: {
     get(name) {
       try {

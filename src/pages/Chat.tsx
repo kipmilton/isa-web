@@ -1,4 +1,8 @@
 // @ts-nocheck
+import TrackedProduct from "@/components/TrackedProduct";
+import { registerAssistantRecommendations } from "@/services/recommendationService";
+import { monitorOperation } from "@/services/monitoring";
+import { analytics } from "@/services/analyticsService";
 import NameCollectionDialog from "@/components/shop/NameCollectionDialog";
 import { withTimeout } from "@/lib/withTimeout";
 import "@/styles/storefront.css";
@@ -458,9 +462,9 @@ const Chat = () => {
         setCurrentConversationId(conversationId);
         setChatHistory(prev => [conversation, ...prev]);
       }
-      const { data, error } = await withTimeout(supabase.functions.invoke('myplug-chat', {
+      const { data, error } = await monitorOperation('assistant-search', () => withTimeout(supabase.functions.invoke('myplug-chat', {
         body: { action: 'chat', message: text, userId: user.id, conversationId },
-      }));
+      })));
       if (generation !== conversationGeneration.current) return;
       if (error || !data?.response) throw error || new Error('Empty response');
       const seen = new Set<string>();
@@ -469,6 +473,8 @@ const Chat = () => {
         seen.add(product.id);
         return true;
       });
+      analytics.trackChatSearch(products.length);
+      void registerAssistantRecommendations(products.map(p => p.id)).catch(() => {});
       setMessages(prev => [...prev.filter(message => message.id !== typingId), {
         id: Date.now(), type: 'isa', content: data.response, timestamp: new Date(), products,
       }]);
@@ -546,6 +552,7 @@ const Chat = () => {
   );
 
   const handleRequestAddToCart = async (product: ChatProduct) => {
+    analytics.trackRecommendationClick(product.id);
     if (!user?.id) {
       navigate('/auth');
       return;
@@ -595,6 +602,7 @@ const Chat = () => {
   };
 
   const handleRequestAddToWishlist = async (product: ChatProduct) => {
+    analytics.trackRecommendationClick(product.id);
     if (!user?.id) {
       navigate('/auth');
       return;
@@ -940,16 +948,18 @@ const Chat = () => {
                           {message.products && message.products.length > 0 && (
                             <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5 w-full">
                               {message.products.map((product) => (
-                                <ChatProductCard
+                                <TrackedProduct key={product.id} id={product.id} recommendation><ChatProductCard
                                   key={product.id}
                                   product={product}
                                   onAddToCart={handleRequestAddToCart}
                                   onToggleLike={handleRequestAddToWishlist}
                                   onViewDetails={(p) => {
+                                    analytics.trackRecommendationClick(p.id);
+                                    analytics.trackProductView(p.id);
                                     setSelectedProduct(p);
                                     setShowProductQuickView(true);
                                   }}
-                                />
+                                /></TrackedProduct>
                               ))}
                             </div>
                           )}

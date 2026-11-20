@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Eye, X, ChevronDown } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminSidebar } from "./AdminSidebar";
+import AdminAnalytics from "./sections/AdminAnalytics";
 import AdminHome from "./sections/AdminHome";
 import AdminUsers from "./sections/AdminUsers";
 import AdminVendors from "./sections/AdminVendors";
@@ -135,6 +136,8 @@ const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminD
         return <AdminOrders />;
       case "products":
         return <AdminProducts />;
+      case "analytics":
+        return <AdminAnalytics />;
       case "sku_search":
         return <AdminSKUSearch />;
       case "conversations":

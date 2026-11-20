@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { analytics } from "@/services/analyticsService";
 import { supabase } from "@/integrations/supabase/client";
 import { OrderWithDetails } from "@/types/order";
 
@@ -47,6 +48,7 @@ export class OrderService {
     const payment=await supabase.from('payments').insert({order_id:order.id,payment_method:'pesapal',amount:total,currency:'KES',status:'pending'});
     if(payment.error)throw payment.error;
     await supabase.from('order_status_history').insert({order_id:order.id,status:'pending',notes:'Order created'});
+    analytics.trackCheckoutStarted(order.id);
     // Payment initiation and confirmation remain authenticated server actions.
     return {...orderData,...order,items:records,status:'pending',payment_status:'pending',subtotal,total_amount:total,delivery_fee:deliveryFee,currency:'KES'};
   }
@@ -296,6 +298,7 @@ export class OrderService {
       if (updateError) {
         throw new Error(updateError.message);
       }
+      analytics.trackAddToCart(item.product_id, quantityToAdd);
       return;
     }
 
@@ -315,25 +318,33 @@ export class OrderService {
     if (insertError) {
       throw new Error(insertError.message);
     }
+    analytics.trackAddToCart(item.product_id, quantityToAdd);
   }
 
   static async removeFromCart(cartItemId: string) {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('user_cart_items')
       .update({ removed_at: new Date().toISOString() })
-      .eq('id', cartItemId);
+      .eq('id', cartItemId).select('product_id,quantity').maybeSingle();
     if (error) {
       throw new Error(error.message);
     }
+    if (data) analytics.trackRemoveFromCart(data.product_id, data.quantity);
   }
 
   static async updateCartItem(cartItemId: string, quantity: number) {
+    let previous: { product_id: string; quantity: number } | null = null;
+    try { const result = await supabase.from("user_cart_items").select("product_id,quantity").eq("id", cartItemId).maybeSingle(); previous = result.data; } catch { /* Optional telemetry must not block the cart update. */ }
     const { error } = await supabase
       .from('user_cart_items')
       .update({ quantity })
       .eq('id', cartItemId);
     if (error) {
       throw new Error(error.message);
+    }
+    if (previous && quantity !== previous.quantity) {
+      if (quantity > previous.quantity) analytics.trackAddToCart(previous.product_id, quantity - previous.quantity);
+      else analytics.trackRemoveFromCart(previous.product_id, previous.quantity - quantity);
     }
   }
 
@@ -427,6 +438,7 @@ export class OrderService {
     if (error) {
       throw new Error(error.message);
     }
+    analytics.trackWishlistAdded(item.product_id);
   }
 
   static async removeFromWishlist(userId: string, productId: string) {
@@ -438,5 +450,6 @@ export class OrderService {
     if (error) {
       throw new Error(error.message);
     }
+    analytics.trackWishlistRemoved(productId);
   }
 }
