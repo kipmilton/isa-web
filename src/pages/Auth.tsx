@@ -344,9 +344,35 @@ export default function Auth() {
         console.warn('LocalStorage warning:', e);
       }
 
-      toast.success("Account created! Please enter the confirmation code sent to your email.");
+      // Customers go straight into shopping without email confirmation when Confirm Email is OFF.
+      if (userType === 'customer' && signUpResult.session?.user) {
+        await supabase.from('profiles').upsert({
+          id: signUpResult.session.user.id,
+          email: cleanEmail,
+          user_type: 'customer',
+          first_name: firstName.trim(),
+          last_name: lastName.trim(),
+          phone_number: formattedPhone || null,
+          location: county || '',
+          status: 'approved',
+          account_setup_completed: true,
+        }, { onConflict: 'id' });
+        toast.success("Welcome to MyPlug! Your account is ready.");
+        navigate('/shop', { replace: true });
+        return;
+      }
+
+      if (userType === 'vendor' && signUpResult.session?.user) {
+        void supabase.auth.signInWithOtp({ email: cleanEmail }).catch(() => {});
+      }
+
+      toast.success(
+        userType === 'vendor'
+          ? "Account created! Verify your email now or tap Verify later."
+          : "Account created! Please enter the confirmation code sent to your email."
+      );
       navigate(`/verify?email=${encodeURIComponent(cleanEmail)}`, {
-        state: { email: cleanEmail }
+        state: { email: cleanEmail, userType, optional: userType === 'vendor' && Boolean(signUpResult.session) }
       });
     } catch (err: any) {
       console.error("Sign up error:", err);

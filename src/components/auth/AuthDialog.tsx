@@ -358,15 +358,42 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
           console.warn('Could not save to localStorage:', e);
         }
 
-        setSignupEmailSent(true);
-        toast.success('Account created! Check your inbox for a confirmation link.');
+        // Customers go straight into the app without email confirmation when Confirm Email is OFF.
+        if (userType === 'customer' && signUpResult.session?.user) {
+          await supabase.from('profiles').upsert({
+            id: signUpResult.session.user.id,
+            email: normalizedSignUpEmail,
+            user_type: 'customer',
+            first_name: customerData.firstName?.trim() || '',
+            last_name: customerData.lastName?.trim() || '',
+            phone_number: customerData.phoneNumber?.trim() || null,
+            location: customerData.location || '',
+            status: 'approved',
+            account_setup_completed: true,
+          }, { onConflict: 'id' });
+          toast.success('Welcome to MyPlug! Your account is ready.');
+          setTimeout(() => {
+            onOpenChange(false);
+            navigate('/shop');
+          }, 300);
+          return;
+        }
 
-        // immediately close dialog and navigate – the delay is just to give the
-        // toast a moment to show and to avoid jarring UI shifts.  reduce it to
-        // 0.5s so the flow feels snappier.
+        // Vendors get optional OTP verification ("Verify now" or "Verify later").
+        if (userType === 'vendor' && signUpResult.session?.user) {
+          void supabase.auth.signInWithOtp({ email: normalizedSignUpEmail }).catch(() => {});
+        }
+
+        setSignupEmailSent(true);
+        toast.success(
+          userType === 'vendor'
+            ? 'Account created! Verify your email now or tap Verify later.'
+            : 'Account created! Check your inbox for a confirmation link.'
+        );
+
         setTimeout(() => {
           onOpenChange(false);
-          navigate('/verify', { state: { email: normalizedSignUpEmail, userType } });
+          navigate('/verify', { state: { email: normalizedSignUpEmail, userType, optional: userType === 'vendor' && Boolean(signUpResult.session) } });
         }, 500);
       } else {
         // Sign in flow with Turnstile and rate limiting
@@ -603,12 +630,29 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
           console.warn('Could not save to localStorage:', e);
         }
 
+        if (userType === 'customer' && signUpResult.session?.user) {
+          toast.success('Welcome to MyPlug! Your account is ready.');
+          setTimeout(() => {
+            onOpenChange(false);
+            navigate('/shop');
+          }, 300);
+          return;
+        }
+
+        if (userType === 'vendor' && signUpResult.session?.user) {
+          void supabase.auth.signInWithOtp({ email: normalizedSignUpEmail }).catch(() => {});
+        }
+
         setSignupEmailSent(true);
-        toast.success('Account created! Check your inbox for a confirmation link.');
+        toast.success(
+          userType === 'vendor'
+            ? 'Account created! Verify your email now or tap Verify later.'
+            : 'Account created! Check your inbox for a confirmation link.'
+        );
         
         setTimeout(() => {
           onOpenChange(false);
-          navigate('/verify', { state: { email: normalizedSignUpEmail, userType } });
+          navigate('/verify', { state: { email: normalizedSignUpEmail, userType, optional: userType === 'vendor' && Boolean(signUpResult.session) } });
         }, 500);
       } else {
         const { data: authData, error: authError } = await supabase.auth.signInWithPassword({

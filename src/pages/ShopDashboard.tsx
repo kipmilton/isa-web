@@ -25,7 +25,6 @@ import { PromotionService, Promotion, DEFAULT_PROMOTIONS } from "@/services/prom
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import CartModal from "@/components/CartModal";
-import AccountSetupModal from "@/components/AccountSetupModal";
 import NotificationBell from "@/components/ui/notification-bell";
 import { useNavigate, Link } from "react-router-dom";
 import ProductImageFallback from "@/components/ProductImageFallback";
@@ -131,7 +130,6 @@ const ShopDashboard = () => {
   const [reviewRating, setReviewRating] = useState(5);
   const [productReviews, setProductReviews] = useState<any[]>([]);
   const { toast } = useToast();
-  const [showAccountSetup, setShowAccountSetup] = useState(false);
   const [userProfile, setUserProfile] = useState<any>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [selectedCurrency, setSelectedCurrency] = useState<string>('KES');
@@ -270,31 +268,6 @@ const ShopDashboard = () => {
         
         if (!error && profile) {
           setUserProfile(profile);
-          // Show account setup modal if user hasn't completed setup
-          // Check if user is a customer and hasn't completed account setup
-          if (profile.user_type === 'customer' && !profile.account_setup_completed) {
-            // Double-check if they actually have all required data
-            const hasCompleteData = profile.first_name && 
-              profile.last_name && 
-              profile.phone_number && 
-              profile.date_of_birth && 
-              profile.gender && 
-              profile.location;
-            
-            if (!hasCompleteData) {
-              setShowAccountSetup(true);
-            } else {
-              // They have all data but account_setup_completed is false, update it
-              const { error: updateError } = await supabase
-                .from('profiles')
-                .update({ account_setup_completed: true })
-                .eq('id', user.id);
-              
-              if (!updateError) {
-                setUserProfile({ ...profile, account_setup_completed: true });
-              }
-            }
-          }
         }
       }
     };
@@ -745,8 +718,10 @@ const ShopDashboard = () => {
   };
 
   const isGuest = !user;
-  const profileName = userProfile?.id === user?.id ? userProfile?.first_name : '';
-  const rawName = String(profileName || user?.user_metadata?.first_name || user?.user_metadata?.full_name?.split(' ')[0] || '').trim();
+  const profileName = userProfile?.id === user?.id ? (userProfile?.first_name || userProfile?.name?.split(' ')[0]) : '';
+  const metaName = user?.user_metadata?.first_name || user?.user_metadata?.full_name?.split(' ')[0] || user?.user_metadata?.name?.split(' ')[0] || '';
+  const emailHandle = user?.email ? user.email.split('@')[0] : '';
+  const rawName = String(profileName || metaName || emailHandle || '').trim();
   const firstName = rawName ? rawName.charAt(0).toLocaleUpperCase() + rawName.slice(1) : '';
   const greeting = greetingHour < 12 ? 'Good morning' : greetingHour < 17 ? 'Good afternoon' : 'Good evening';
   const avatarUrl = (userProfile?.id === user?.id && userProfile?.avatar_url) || user?.user_metadata?.avatar_url;
@@ -1213,32 +1188,6 @@ const ShopDashboard = () => {
       <RecommendationRail onSelect={product => navigate(getProductPath(product))} />
       
       <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-6 sm:py-8">
-        {/* Account Setup Banner for Google Users */}
-        {userProfile && userProfile.user_type === 'customer' && !(userProfile as any).account_setup_completed && (
-          <div className="mb-6 bg-gradient-to-r from-orange-50 to-yellow-50 border border-orange-200 rounded-lg p-3 sm:p-4">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
-              <div className="flex items-start gap-3 flex-1 min-w-0">
-                <div className="w-10 h-10 bg-orange-100 rounded-full flex items-center justify-center flex-shrink-0">
-                  <UserCheck className="w-5 h-5 text-orange-600" />
-                </div>
-                <div className="min-w-0">
-                  <h3 className="font-semibold text-orange-800 text-sm sm:text-base">Complete Your Profile Setup</h3>
-                  <p className="text-xs sm:text-sm text-orange-700">
-                    Help us provide more accurate and personalized product recommendations
-                  </p>
-                </div>
-              </div>
-              <Button
-                onClick={() => setShowAccountSetup(true)}
-                className="bg-orange-500 hover:bg-orange-600 text-white flex-shrink-0 w-full sm:w-auto"
-                size="sm"
-              >
-                Complete Setup
-              </Button>
-            </div>
-          </div>
-        )}
-
         {/* Subscription Banner */}
         {currentSubscription && (
           <div className="mb-6 bg-gradient-to-r from-purple-50 to-pink-50 border border-purple-200 rounded-lg p-3 sm:p-4">
@@ -1969,13 +1918,6 @@ const ShopDashboard = () => {
         <NameCollectionDialog key={pendingCartProduct.id} userId={user.id} product={pendingCartProduct} type="cart"
           onClose={() => setPendingCartProduct(null)} onSaved={loadCart} />
       )}
-
-      {/* Account Setup Modal */}
-      <AccountSetupModal
-        open={showAccountSetup}
-        onOpenChange={setShowAccountSetup}
-        user={user}
-      />
 
       {/* Compact share and support dock */}
       <div

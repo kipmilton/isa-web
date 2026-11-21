@@ -1,3 +1,11 @@
+export async function loadOrderPromo(db: any, promoCode?: string | null) {
+  const code = String(promoCode || '').trim().toUpperCase();
+  if (!code) return null;
+  const { data, error } = await db.from('promo_codes').select('*').eq('code', code).maybeSingle();
+  if (error) throw Error('Unable to verify promo code');
+  return data || null;
+}
+
 // All courier choices use the same trusted catalog/quote verification.
 export async function requireConfirmedDhlQuote(db:any,orderId:string) {
  const [order,items,quotes]=await Promise.all([
@@ -6,11 +14,14 @@ export async function requireConfirmedDhlQuote(db:any,orderId:string) {
   db.from('delivery_estimates').select('*').eq('order_id',orderId),
  ]);
  if(order.error || items.error || quotes.error || !order.data)throw Error('Unable to verify checkout');
- const products=await db.from('products').select('id,price,currency,status,is_active,banned,stock_quantity,vendor_id').in('id',(items.data || []).map((i:any)=>i.product_id));
+ const [products, promo] = await Promise.all([
+  db.from('products').select('id,price,currency,status,is_active,banned,stock_quantity,vendor_id').in('id',(items.data || []).map((i:any)=>i.product_id)),
+  loadOrderPromo(db, order.data.promo_code),
+ ]);
  if(products.error)throw Error('Unable to verify cart products');
- validateCheckout(order.data,items.data || [],products.data || [],quotes.data || []);
+ validateCheckout(order.data,items.data || [],products.data || [],quotes.data || [], promo);
 }
-export function validateCheckout(order: any, items: any[], products: any[], estimates: any[]) {
+export function validateCheckout(order: any, items: any[], products: any[], estimates: any[], promo?: any) {
   if (!items.length || String(order.currency || '').toUpperCase() !== 'KES') throw new Error('Invalid order');
   const catalog = new Map(products.map(product => [product.id, product]));
   const vendors = new Set<string>();
@@ -29,8 +40,30 @@ export function validateCheckout(order: any, items: any[], products: any[], esti
     subtotal += Number(product.price) * item.quantity;
     vendors.add(product.vendor_id);
   }
+  subtotal = Math.round(subtotal * 100) / 100;
+  const orderPromoCode = String(order.promo_code || '').trim().toUpperCase();
+  let expectedDiscount = 0;
+  if (orderPromoCode) {
+    const now = Date.now();
+    const starts = promo?.starts_at ? Date.parse(promo.starts_at) : NaN;
+    const expires = promo?.expires_at ? Date.parse(promo.expires_at) : NaN;
+    if (!promo || String(promo.code || '').toUpperCase() !== orderPromoCode || promo.is_active !== true ||
+      !Number.isFinite(starts) || !Number.isFinite(expires) || now < starts || now > expires ||
+      !Number.isFinite(Number(promo.discount_percent)) || Number(promo.discount_percent) <= 0 || Number(promo.discount_percent) > 50) {
+      throw new Error('Promo code is invalid or has expired. Refresh your cart before payment.');
+    }
+    expectedDiscount = Math.round(subtotal * (Number(promo.discount_percent) / 100) * 100) / 100;
+    if (promo.max_discount_kes != null && Number.isFinite(Number(promo.max_discount_kes)) && expectedDiscount > Number(promo.max_discount_kes)) {
+      expectedDiscount = Math.round(Number(promo.max_discount_kes) * 100) / 100;
+    }
+    expectedDiscount = Math.max(0, Math.min(expectedDiscount, Math.max(0, Math.round((subtotal - 1) * 100) / 100)));
+  }
+  if (!sameAmount(order.discount_amount ?? 0, expectedDiscount)) {
+    throw new Error('Order discount does not match active promo code');
+  }
   if (order.fulfillment_method === 'pickup') {
-    if (!sameAmount(order.subtotal, subtotal) || !sameAmount(order.delivery_fee, 0) || !sameAmount(order.total_amount, subtotal)) throw new Error('Pickup total does not match current products');
+    const expectedPickupTotal = Math.round((subtotal - expectedDiscount) * 100) / 100;
+    if (!sameAmount(order.subtotal, subtotal) || !sameAmount(order.delivery_fee, 0) || !sameAmount(order.total_amount, expectedPickupTotal)) throw new Error('Pickup total does not match current products');
     return;
   }
   const postalOnly=estimates.length>0 && estimates.every(q=>['dhl','fargo'].includes(q.courier_provider));
@@ -69,6 +102,7 @@ export function validateCheckout(order: any, items: any[], products: any[], esti
     quoted.add(quote.vendor_id);
     delivery += Number(quote.fee_kes);
   }
+  const expectedDeliveryTotal = Math.round((subtotal - expectedDiscount + delivery) * 100) / 100;
   if (quoted.size !== vendors.size || !sameAmount(order.subtotal, subtotal) ||
-    !sameAmount(order.delivery_fee, delivery) || !sameAmount(order.total_amount, subtotal + delivery)) throw new Error('Order total does not match current products and saved delivery quotes');
+    !sameAmount(order.delivery_fee, delivery) || !sameAmount(order.total_amount, expectedDeliveryTotal)) throw new Error('Order total does not match current products and saved delivery quotes');
 }

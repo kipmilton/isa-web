@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Loader2, Package, Plane, AlertCircle, MapPin, Truck, Globe, ChevronRight } from 'lucide-react';
 import { KENYA_REST_OF_COUNTRY, SUPPORTED_INTERNATIONAL_COUNTRIES } from '@/data/dhlLocations';
 
@@ -103,6 +103,10 @@ export default function DhlDestinationForm({zone,onBack,onQuoteRequest,initialNa
  const [county,setCounty]=useState(''),[town,setTown]=useState(''),[street,setStreet]=useState('');
  const [country,setCountry]=useState('US'),[city,setCity]=useState(''),[state,setState]=useState(''),[postal,setPostal]=useState('');
  const [name,setName]=useState(initialName),[phone,setPhone]=useState(initialPhone);
+ useEffect(()=>{
+  if(initialName)setName(prev=>prev||initialName);
+  if(initialPhone)setPhone(prev=>prev||initialPhone);
+ },[initialName,initialPhone]);
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
  const countyData=KENYA_REST_OF_COUNTRY.find(c=>c.county===county),townData=countyData?.towns.find(t=>`${t.name}|${t.postalCode}`===town);
  const international=zone==='international';

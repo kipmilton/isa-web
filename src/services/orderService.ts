@@ -26,7 +26,8 @@ export class OrderService {
     const deliveryFee=Number(orderData.delivery_fee ?? 0);
     if(!Number.isFinite(deliveryFee) || deliveryFee<0)throw new Error('A saved delivery quote is required');
     const total=Math.round((subtotal+deliveryFee)*100)/100;
-    if(!Number.isFinite(Number(orderData.subtotal)) || Math.abs(Number(orderData.subtotal)-subtotal)>=0.01 || !Number.isFinite(Number(orderData.total_amount)) || Math.abs(Number(orderData.total_amount)-total)>=0.01)throw new Error('Cart prices changed. Refresh your cart before payment.');
+    if(!Number.isFinite(Number(orderData.subtotal)) || Math.abs(Number(orderData.subtotal)-subtotal)>=0.01)throw new Error('Cart prices changed. Refresh your cart before payment.');
+    if(!orderData.promo_code && (!Number.isFinite(Number(orderData.total_amount)) || Math.abs(Number(orderData.total_amount)-total)>=0.01))throw new Error('Cart prices changed. Refresh your cart before payment.');
     const numberResult=await supabase.rpc('generate_order_number');
     if(numberResult.error || !numberResult.data)throw numberResult.error || new Error('Could not generate order number');
     const {data:order,error:orderError}=await supabase.from('orders').insert({
@@ -45,12 +46,26 @@ export class OrderService {
     const estimateIds=Array.from(new Set([orderData.delivery_estimate_id,...(orderData.delivery_estimate_ids || [])].filter(Boolean)));
     const linked=await supabase.rpc('link_order_delivery_estimates',{p_order_id:order.id,p_estimate_ids:estimateIds});
     if(linked.error)throw new Error('Delivery details could not be saved: '+linked.error.message);
-    const payment=await supabase.from('payments').insert({order_id:order.id,payment_method:'pesapal',amount:total,currency:'KES',status:'pending'});
+    let finalTotal=total;
+    let discountAmount=0;
+    let appliedPromoCode:string|null=null;
+    const rawPromo=typeof orderData.promo_code==='string'?orderData.promo_code.trim():'';
+    if(rawPromo){
+      const {data:promoResult,error:promoError}=await supabase.rpc('apply_promo_code_to_order',{p_order_id:order.id,p_code:rawPromo});
+      if(promoError)throw new Error(promoError.message || 'Promo code could not be applied');
+      finalTotal=Number(promoResult.total_amount);
+      discountAmount=Number(promoResult.discount_amount || 0);
+      appliedPromoCode=promoResult.promo_code || rawPromo.toUpperCase();
+      order.total_amount=finalTotal;
+      order.discount_amount=discountAmount;
+      order.promo_code=appliedPromoCode;
+    }
+    const payment=await supabase.from('payments').insert({order_id:order.id,payment_method:'pesapal',amount:finalTotal,currency:'KES',status:'pending'});
     if(payment.error)throw payment.error;
     await supabase.from('order_status_history').insert({order_id:order.id,status:'pending',notes:'Order created'});
     analytics.trackCheckoutStarted(order.id);
     // Payment initiation and confirmation remain authenticated server actions.
-    return {...orderData,...order,items:records,status:'pending',payment_status:'pending',subtotal,total_amount:total,delivery_fee:deliveryFee,currency:'KES'};
+    return {...orderData,...order,items:records,status:'pending',payment_status:'pending',subtotal,discount_amount:discountAmount,promo_code:appliedPromoCode,total_amount:finalTotal,delivery_fee:deliveryFee,currency:'KES'};
   }
 
   static async getOrderById(orderId: string) {

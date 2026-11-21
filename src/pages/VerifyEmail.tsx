@@ -394,6 +394,20 @@ const VerifyEmail = () => {
                 </Button>
               )}
 
+              {(location.state as any)?.optional && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="w-full text-sm text-gray-500 hover:text-gray-800"
+                  onClick={() => {
+                    const role = (location.state as any)?.userType || localStorage.getItem('signup_user_type');
+                    navigate(role === 'vendor' ? '/vendor-onboarding' : '/shop', { replace: true });
+                  }}
+                >
+                  Verify later
+                </Button>
+              )}
+
             </form>
           )}
 

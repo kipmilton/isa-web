@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Loader2, Truck, AlertCircle, ArrowLeft, MapPin, CheckCircle2 } from 'lucide-react';
 import { KENYA_COUNTIES, getFargoOptionsForCounty, calculateFargoFee, FargoBranch } from '@/data/fargoTariffs';
 import { FargoDeliveryService } from '@/services/fargoDeliveryService';
@@ -33,6 +33,10 @@ export default function FargoDestinationForm({
   const [streetAddress, setStreetAddress] = useState('');
   const [recipientName, setRecipientName] = useState(initialName);
   const [recipientPhone, setRecipientPhone] = useState(initialPhone);
+  useEffect(() => {
+    if (initialName) setRecipientName((prev) => prev || initialName);
+    if (initialPhone) setRecipientPhone((prev) => prev || initialPhone);
+  }, [initialName, initialPhone]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 

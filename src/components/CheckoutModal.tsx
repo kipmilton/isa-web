@@ -29,10 +29,14 @@ import {
   Sparkles,
   Home,
   Briefcase,
-  Gift
+  Gift,
+  Mail,
+  User
 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { OrderService } from "@/services/orderService";
+import { PromoCodeService } from "@/services/promoCodeService";
 import { VendorTempOfflineService } from "@/services/vendorTempOfflineService";
 import { DeliveryService, determineCourierPartner, CarrierDetails } from "@/services/deliveryService";
 import { AddressService, addressToPickedLocation } from "@/services/addressService";
@@ -131,7 +135,8 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const [locating, setLocating] = useState(false);
   const [customInstructions, setCustomInstructions] = useState("");
   const [recipientName, setRecipientName] = useState(accountRecipientName(user));
-  const [recipientPhone,setRecipientPhone]=useState('');
+  const [recipientPhone, setRecipientPhone] = useState(user?.phone_number || "");
+  const [customerEmail, setCustomerEmail] = useState(user?.email || "");
   const [packagingInstructions, setPackagingInstructions] = useState("");
   const [isGift, setIsGift] = useState(false);
   const [activeNotes, setActiveNotes] = useState<string[]>([]);
@@ -154,7 +159,67 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const subtotal = cartItems.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   const totalItemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
   const deliveryFee = selectedLocation?.fee ?? 0;
-  const grandTotal = subtotal + deliveryFee;
+
+  const [promoInput, setPromoInput] = useState("");
+  const [appliedPromo, setAppliedPromo] = useState<{ code: string; discountPercent: number; discountAmount: number } | null>(null);
+  const [promoError, setPromoError] = useState<string | null>(null);
+  const [applyingPromo, setApplyingPromo] = useState(false);
+
+  const discountAmount = appliedPromo?.discountAmount ?? 0;
+  const grandTotal = Math.round((Math.max(0, subtotal - discountAmount) + deliveryFee) * 100) / 100;
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setPromoInput(PromoCodeService.getRememberedPromoCode());
+    setAppliedPromo(null);
+    setPromoError(null);
+    setRecipientName((prev) => prev || accountRecipientName(user));
+    setRecipientPhone((prev) => prev || user?.phone_number || "");
+    setCustomerEmail((prev) => prev || user?.email || "");
+
+    if (!user?.id) return;
+    let active = true;
+    void supabase
+      .from("profiles")
+      .select("first_name, last_name, phone_number, email")
+      .eq("id", user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!active || !data) return;
+        const fullName = [data.first_name, data.last_name].filter(Boolean).join(" ").trim();
+        if (fullName) setRecipientName((prev) => prev || fullName);
+        if (data.phone_number) setRecipientPhone((prev) => prev || String(data.phone_number).trim());
+        if (data.email) setCustomerEmail((prev) => prev || String(data.email).trim());
+      });
+    return () => { active = false; };
+  }, [isOpen, cartSignature, user?.id, user?.email, user?.phone_number]);
+
+  const handleApplyPromo = async () => {
+    setPromoError(null);
+    setApplyingPromo(true);
+    try {
+      const result = await PromoCodeService.validatePromoCode(promoInput, subtotal);
+      if (result.valid && result.code && result.discount_amount != null) {
+        setAppliedPromo({
+          code: result.code,
+          discountPercent: result.discount_percent ?? 5,
+          discountAmount: result.discount_amount,
+        });
+        setPromoInput(result.code);
+      } else {
+        setAppliedPromo(null);
+        setPromoError(result.message);
+      }
+    } finally {
+      setApplyingPromo(false);
+    }
+  };
+
+  const handleRemovePromo = () => {
+    setAppliedPromo(null);
+    setPromoError(null);
+    setPromoInput("");
+  };
 
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat("en-KE", {
@@ -521,6 +586,31 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
     try {
       if (!estimateIds.length || !Number.isFinite(selectedLocation.fee) || selectedLocation.fee < 0) throw new Error('Request a saved delivery quote before payment.');
+      const cleanRecipientName = validateRecipientName(recipientName);
+      const effectivePhone = (recipientPhone || selectedLocation.destination?.phone || user.phone_number || "").trim();
+      const trimmedEmail = customerEmail.trim();
+      const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail);
+      const effectiveEmail = emailValid ? trimmedEmail : (user.email || "");
+
+      if (user?.id) {
+        const profileUpdates: Record<string, string> = {};
+        if (effectivePhone && effectivePhone !== String(user.phone_number || "").trim()) {
+          profileUpdates.phone_number = effectivePhone;
+        }
+        if (emailValid && trimmedEmail.toLowerCase() !== String(user.email || "").toLowerCase()) {
+          profileUpdates.email = trimmedEmail;
+          void supabase.auth.updateUser({ email: trimmedEmail }).catch(() => {});
+        }
+        if (!user.first_name && cleanRecipientName) {
+          const parts = cleanRecipientName.trim().split(/\s+/);
+          profileUpdates.first_name = parts[0];
+          if (parts.length > 1) profileUpdates.last_name = parts.slice(1).join(" ");
+        }
+        if (Object.keys(profileUpdates).length > 0) {
+          void supabase.from("profiles").update(profileUpdates).eq("id", user.id);
+        }
+      }
+
       const order = await OrderService.createOrder(user.id, {
         items: cartItems.map((item) => ({
           product_id: item.product_id,
@@ -532,10 +622,10 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
         delivery_fee: selectedLocation.fee,
         shipping_address: shippingAddress,
         billing_address: shippingAddress,
-        customer_email: user.email || "",
-        customer_phone: selectedLocation.destination ? recipientPhone || user.phone_number || "" : user.phone_number || "",
+        customer_email: effectiveEmail,
+        customer_phone: effectivePhone,
         notes: fullNotes,
-        recipient_name: validateRecipientName(recipientName),
+        recipient_name: cleanRecipientName,
         delivery_instructions: fullNotes,
         packaging_instructions: packagingInstructions.trim(),
         payment_method: "pesapal",
@@ -546,12 +636,13 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
         delivery_estimate_id: estimateIds[0] || null,
         delivery_estimate_ids: estimateIds,
         is_gift: isGift,
+        promo_code: appliedPromo?.code || undefined,
       });
 
       if (order?.id) {
         rememberCheckoutCart(order.id, user.id, cartItems);
         setOrderId(order.id);
-        setOrderTotal(grandTotal);
+        setOrderTotal(Number(order.total_amount ?? grandTotal));
         setOrderNumber(order.order_number || `ORD-${order.id.slice(0, 8).toUpperCase()}`);
         setShowPesaPal(true);
       } else {
@@ -625,7 +716,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
           {step === "location" && (
             <LocationStep
               initialName={recipientName || accountRecipientName(user)}
-              initialPhone={user?.phone_number || ""}
+              initialPhone={recipientPhone || user?.phone_number || ""}
               deliveryZone={deliveryZone}
               setDeliveryZone={changeDeliveryZone}
               countrywideSpeed={countrywideSpeed}
@@ -674,6 +765,10 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
             <InstructionsStep
               recipientName={recipientName}
               setRecipientName={setRecipientName}
+              recipientPhone={recipientPhone}
+              setRecipientPhone={setRecipientPhone}
+              customerEmail={customerEmail}
+              setCustomerEmail={setCustomerEmail}
               packagingInstructions={packagingInstructions}
               setPackagingInstructions={setPackagingInstructions}
               instructions={customInstructions}
@@ -692,6 +787,15 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
               subtotal={subtotal}
               itemCount={totalItemCount}
               deliveryFee={deliveryFee}
+              discountAmount={discountAmount}
+              appliedPromoCode={appliedPromo?.code ?? null}
+              appliedDiscountPercent={appliedPromo?.discountPercent ?? null}
+              promoInput={promoInput}
+              promoError={promoError}
+              applyingPromo={applyingPromo}
+              onPromoInputChange={setPromoInput}
+              onApplyPromo={handleApplyPromo}
+              onRemovePromo={handleRemovePromo}
               carrier={selectedLocation?.carrier}
               total={orderTotal ?? grandTotal}
               paying={paying}
@@ -736,8 +840,8 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
           currency="KES"
           orderId={orderId || undefined}
           description={`MyPlug Order #${orderNumber || ""}`}
-          email={user.email}
-          phoneNumber={user.phone_number}
+          email={customerEmail.trim() || user.email}
+          phoneNumber={recipientPhone.trim() || user.phone_number}
           firstName={user.first_name || user.user_metadata?.first_name || "Customer"}
           lastName={user.last_name || user.user_metadata?.last_name || ""}
           onSuccess={handlePaymentSuccess}
@@ -1130,7 +1234,7 @@ function ConfirmStep({
 }
 
 function InstructionsStep({
-  recipientName, setRecipientName, packagingInstructions, setPackagingInstructions,
+  recipientName, setRecipientName, recipientPhone = "", setRecipientPhone, customerEmail = "", setCustomerEmail, packagingInstructions, setPackagingInstructions,
   isGift,
   setIsGift,
   instructions,
@@ -1141,6 +1245,10 @@ function InstructionsStep({
 }: {
   recipientName: string;
   setRecipientName: (value: string) => void;
+  recipientPhone?: string;
+  setRecipientPhone?: (value: string) => void;
+  customerEmail?: string;
+  setCustomerEmail?: (value: string) => void;
   packagingInstructions: string;
   setPackagingInstructions: (value: string) => void;
   isGift: boolean;
@@ -1155,11 +1263,8 @@ function InstructionsStep({
     <div className="space-y-5">
       <div>
         <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">Delivery instructions</h3>
-        <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">Help the rider find you faster. (Optional)</p>
+        <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">Add optional rider notes and confirm your contact details.</p>
       </div>
-
-      {/* Gift option */}
-      <RecipientNameInput value={recipientName} onChange={setRecipientName} />
 
       <label className="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 cursor-pointer hover:border-orange-500 transition-colors">
         <div className="flex items-center gap-3">
@@ -1216,6 +1321,67 @@ function InstructionsStep({
 
       <PackagingInstructionsInput value={packagingInstructions} onChange={setPackagingInstructions} />
 
+      {/* Contact Details at bottom */}
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/30 p-4 space-y-3">
+        <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          Recipient &amp; Contact Details
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Recipient Name
+            </label>
+            <div className="flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 focus-within:border-[#FF6A00] transition-colors">
+              <User className="h-4 w-4 text-slate-400 shrink-0" />
+              <input
+                type="text"
+                autoComplete="name"
+                maxLength={120}
+                value={recipientName}
+                onChange={(e) => setRecipientName(e.target.value)}
+                placeholder="Full name"
+                className="w-full bg-transparent text-sm focus:outline-none text-slate-900 dark:text-white placeholder:text-slate-400"
+              />
+              <Edit2 className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Phone Number
+            </label>
+            <div className="flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 focus-within:border-[#FF6A00] transition-colors">
+              <Smartphone className="h-4 w-4 text-slate-400 shrink-0" />
+              <input
+                type="tel"
+                autoComplete="tel"
+                value={recipientPhone}
+                onChange={(e) => setRecipientPhone?.(e.target.value)}
+                placeholder="+254 7..."
+                className="w-full bg-transparent text-sm focus:outline-none text-slate-900 dark:text-white placeholder:text-slate-400"
+              />
+              <Edit2 className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+            </div>
+          </div>
+        </div>
+        <div className="space-y-1.5">
+          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Email Address
+          </label>
+          <div className="flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 focus-within:border-[#FF6A00] transition-colors">
+            <Mail className="h-4 w-4 text-slate-400 shrink-0" />
+            <input
+              type="email"
+              autoComplete="email"
+              value={customerEmail}
+              onChange={(e) => setCustomerEmail?.(e.target.value)}
+              placeholder="you@example.com"
+              className="w-full bg-transparent text-sm focus:outline-none text-slate-900 dark:text-white placeholder:text-slate-400"
+            />
+            <Edit2 className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+          </div>
+        </div>
+      </div>
+
       <button
         type="button"
         onClick={onNext}
@@ -1231,6 +1397,15 @@ function PaymentStep({
   subtotal,
   itemCount,
   deliveryFee,
+  discountAmount = 0,
+  appliedPromoCode = null,
+  appliedDiscountPercent = null,
+  promoInput = "",
+  promoError = null,
+  applyingPromo = false,
+  onPromoInputChange,
+  onApplyPromo,
+  onRemovePromo,
   carrier,
   total,
   paying,
@@ -1240,6 +1415,15 @@ function PaymentStep({
   subtotal: number;
   itemCount: number;
   deliveryFee: number;
+  discountAmount?: number;
+  appliedPromoCode?: string | null;
+  appliedDiscountPercent?: number | null;
+  promoInput?: string;
+  promoError?: string | null;
+  applyingPromo?: boolean;
+  onPromoInputChange?: (val: string) => void;
+  onApplyPromo?: () => void;
+  onRemovePromo?: () => void;
   carrier?: CarrierDetails;
   total: number;
   paying: boolean;
@@ -1253,11 +1437,59 @@ function PaymentStep({
         <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">Review your final order and checkout securely via Pesapal.</p>
       </div>
 
+      {/* Promo Code Input */}
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/60 p-3.5 space-y-2">
+        <label className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          Promo code
+        </label>
+        {appliedPromoCode ? (
+          <div className="flex items-center justify-between rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 px-3 py-2 text-sm">
+            <span className="font-semibold text-emerald-700 dark:text-emerald-300">
+              {appliedPromoCode} ({appliedDiscountPercent}% off)
+            </span>
+            <button
+              type="button"
+              disabled={paying}
+              onClick={onRemovePromo}
+              className="text-xs font-semibold text-slate-500 hover:text-red-600 disabled:opacity-50"
+            >
+              Remove
+            </button>
+          </div>
+        ) : (
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={promoInput}
+              disabled={paying || applyingPromo}
+              onChange={(e) => onPromoInputChange?.(e.target.value.toUpperCase())}
+              placeholder="Enter promo code (e.g. MYPLUG5)"
+              className="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-[#FF6A00]"
+            />
+            <button
+              type="button"
+              disabled={paying || applyingPromo || !promoInput.trim()}
+              onClick={onApplyPromo}
+              className="rounded-lg bg-[#FF6A00] px-4 py-2 text-sm font-semibold text-white hover:bg-[#e85f00] disabled:opacity-50"
+            >
+              {applyingPromo ? "..." : "Apply"}
+            </button>
+          </div>
+        )}
+        {promoError && <p className="text-xs text-red-600 dark:text-red-400">{promoError}</p>}
+      </div>
+
       <div className="space-y-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 p-4 text-sm">
         <div className="flex justify-between text-slate-600 dark:text-slate-400">
           <span>Subtotal ({itemCount} item{itemCount > 1 ? 's' : ''})</span>
           <span className="text-slate-900 dark:text-white font-medium">{formatPrice(subtotal)}</span>
         </div>
+        {discountAmount > 0 && (
+          <div className="flex justify-between text-emerald-600 dark:text-emerald-400 font-medium">
+            <span>Promo discount ({appliedPromoCode})</span>
+            <span>-{formatPrice(discountAmount)}</span>
+          </div>
+        )}
         <div className="flex justify-between text-slate-600 dark:text-slate-400 items-center">
           <span className="flex items-center gap-1.5">
             Delivery Fee
@@ -1277,24 +1509,6 @@ function PaymentStep({
 
       {!paying ? (
         <div className="space-y-4">
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3 bg-white dark:bg-slate-800/60">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold text-slate-900 dark:text-white">Pesapal Secure Gateway</span>
-              <ShieldCheck className="h-4 w-4 text-[#0F6E56] dark:text-emerald-400" />
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <span className="flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300">
-                <Smartphone className="h-4 w-4 text-emerald-600" /> M-Pesa / Airtel Money
-              </span>
-              <span className="flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300">
-                <CreditCard className="h-4 w-4 text-blue-600" /> Visa / Mastercard
-              </span>
-            </div>
-            <p className="text-[11px] text-slate-500">
-              Safe & encrypted transaction. Your payment will be verified directly via Pesapal.
-            </p>
-          </div>
-
           <button
             type="button"
             onClick={onPay}

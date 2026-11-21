@@ -1,4 +1,4 @@
-import { validateCheckout } from './checkoutValidation.ts';
+import { loadOrderPromo, validateCheckout } from './checkoutValidation.ts';
 import { initiateCardPayment } from './providers/pesapal.ts';
 import { settleVerifiedOrder } from '../_shared/littleCab/settlement.ts';
 import { matchesPesapalAmount } from '../_shared/littleCab/paymentAmount.ts';
@@ -28,12 +28,13 @@ export async function initiateWebsiteCheckout(db: any, req: Request, payload: an
   try {
     const items = await db.from('order_items').select('*').eq('order_id', order.id);
     if (items.error) throw items.error;
-    const [products, quotes] = await Promise.all([
+    const [products, quotes, promo] = await Promise.all([
       db.from('products').select('id,price,currency,status,is_active,banned,stock_quantity,vendor_id').in('id', (items.data || []).map((item: any) => item.product_id)),
       db.from('delivery_estimates').select('*').eq('order_id', order.id),
+      loadOrderPromo(db, order.promo_code),
     ]);
     if (products.error || quotes.error) throw products.error || quotes.error;
-    validateCheckout(order, items.data || [], products.data || [], quotes.data || []);
+    validateCheckout(order, items.data || [], products.data || [], quotes.data || [], promo);
   } catch (error: any) { return reply({ error: error.message || 'Please refresh your cart before payment.' }, 409); }
   let callback: string;
   try {

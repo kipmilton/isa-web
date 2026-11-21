@@ -27,6 +27,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { PromotionService, Promotion, CreatePromotionData } from "@/services/promotionService";
 import { supabase } from "@/integrations/supabase/client";
+import LaunchPromoPanel from "./LaunchPromoPanel";
 
 interface AdminPromotionsProps {
   user?: any;
@@ -336,6 +337,9 @@ const AdminPromotions = ({ user }: AdminPromotionsProps) => {
           Create Promotion
         </Button>
       </div>
+
+      {/* Launch Campaign Links & Promo Code */}
+      <LaunchPromoPanel />
 
       {/* Promotions List */}
       {loading ? (

@@ -34,7 +34,6 @@ import Shipping from "./pages/Shipping";
 import Profile from "./pages/Profile";
 import CustomerPremium from "./components/customer/CustomerPremium";
 import VendorSubscription from "./components/vendor/VendorSubscription";
-import AnalyticsConsent from "@/components/AnalyticsConsent";
 import { analytics, initializeAnalytics } from "@/services/analyticsService";
 import VendorOnboarding from "./pages/VendorOnboarding";
 import VendorOrderDetailPage from "./pages/VendorOrderDetail";
@@ -55,6 +54,7 @@ import Signup from "./pages/Signup";
 import Auth from "./pages/Auth";
 import WaitlistGuard from "./components/auth/WaitlistGuard";
 import CustomerPreviewNav from "./components/auth/CustomerPreviewNav";
+import PromoLanding from "./pages/PromoLanding";
 
 const queryClient = new QueryClient();
 
@@ -233,6 +233,7 @@ const App = () => {
                         </WaitlistGuard>
                       } />
                       <Route path="/shared/:shareCode" element={<SharedContentPage />} />
+                      <Route path="/promo/:campaign" element={<PromoLanding />} />
                       <Route path="/payment/callback" element={<PaymentSuccess />} />
                       <Route path="/payment/success" element={<PaymentSuccess />} />
                       <Route path="/payment/failed" element={<PaymentFailed />} />
@@ -251,7 +252,6 @@ const App = () => {
           </SoundProvider>
         </ConfettiProvider>
       </VendorProvider>
-      <AnalyticsConsent />
     </QueryClientProvider>
   );
 };
