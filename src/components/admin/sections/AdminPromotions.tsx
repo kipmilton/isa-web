@@ -12,12 +12,7 @@ import {
   Plus, 
   Edit, 
   Trash2, 
-  Eye, 
-  EyeOff, 
   Sparkles,
-  ShoppingBag,
-  Store,
-  Search,
   Check,
   Image as ImageIcon,
   Tag,
@@ -25,8 +20,7 @@ import {
   ArrowRight
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { PromotionService, Promotion, CreatePromotionData } from "@/services/promotionService";
-import { supabase } from "@/integrations/supabase/client";
+import { PromotionService, Promotion, CreatePromotionData, PROMOTION_CATEGORIES } from "@/services/promotionService";
 import LaunchPromoPanel from "./LaunchPromoPanel";
 
 interface AdminPromotionsProps {
@@ -42,13 +36,6 @@ const AdminPromotions = ({ user }: AdminPromotionsProps) => {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [selectedPromo, setSelectedPromo] = useState<Promotion | null>(null);
 
-  // Vendor & Product Picker State
-  const [vendors, setVendors] = useState<any[]>([]);
-  const [selectedVendorFilter, setSelectedVendorFilter] = useState<string>("all");
-  const [vendorProducts, setVendorProducts] = useState<any[]>([]);
-  const [productSearch, setProductSearch] = useState<string>("");
-  const [loadingProducts, setLoadingProducts] = useState(false);
-
   const { toast } = useToast();
 
   const [formData, setFormData] = useState<CreatePromotionData>({
@@ -58,6 +45,7 @@ const AdminPromotions = ({ user }: AdminPromotionsProps) => {
     button_text: 'Shop now',
     images: ['', '', ''],
     product_ids: [],
+    category: '',
     vendor_id: null,
     is_active: true,
     sort_order: 0
@@ -65,7 +53,6 @@ const AdminPromotions = ({ user }: AdminPromotionsProps) => {
 
   useEffect(() => {
     loadPromotions();
-    loadVendors();
   }, []);
 
   const loadPromotions = async () => {
@@ -85,33 +72,6 @@ const AdminPromotions = ({ user }: AdminPromotionsProps) => {
     }
   };
 
-  const loadVendors = async () => {
-    try {
-      const vList = await PromotionService.getVendors();
-      setVendors(vList);
-    } catch (e) {
-      console.error("Error loading vendors:", e);
-    }
-  };
-
-  const loadProducts = async (vendorId: string) => {
-    try {
-      setLoadingProducts(true);
-      const prods = await PromotionService.getProductsByVendor(vendorId);
-      setVendorProducts(prods);
-    } catch (e) {
-      console.error("Error loading vendor products:", e);
-    } finally {
-      setLoadingProducts(false);
-    }
-  };
-
-  useEffect(() => {
-    if (showCreateDialog || showEditDialog) {
-      loadProducts(selectedVendorFilter);
-    }
-  }, [selectedVendorFilter, showCreateDialog, showEditDialog]);
-
   const resetForm = () => {
     setFormData({
       title: '',
@@ -120,12 +80,11 @@ const AdminPromotions = ({ user }: AdminPromotionsProps) => {
       button_text: 'Shop now',
       images: ['', '', ''],
       product_ids: [],
+      category: '',
       vendor_id: null,
       is_active: true,
       sort_order: 0
     });
-    setSelectedVendorFilter("all");
-    setProductSearch("");
   };
 
   const handleOpenCreate = () => {
@@ -147,29 +106,13 @@ const AdminPromotions = ({ user }: AdminPromotionsProps) => {
       badge_text: promo.badge_text || 'Weekend deal',
       button_text: promo.button_text || 'Shop now',
       images: paddedImages,
-      product_ids: promo.product_ids || [],
-      vendor_id: promo.vendor_id || null,
+      product_ids: [],
+      category: promo.category || '',
+      vendor_id: null,
       is_active: promo.is_active !== false,
       sort_order: promo.sort_order || 0
     });
-    setSelectedVendorFilter(promo.vendor_id || "all");
-    setProductSearch("");
     setShowEditDialog(true);
-  };
-
-  const handleToggleProductSelection = (productId: string) => {
-    const current = formData.product_ids || [];
-    if (current.includes(productId)) {
-      setFormData({
-        ...formData,
-        product_ids: current.filter(id => id !== productId)
-      });
-    } else {
-      setFormData({
-        ...formData,
-        product_ids: [...current, productId]
-      });
-    }
   };
 
   const handleImageChange = (index: number, val: string) => {
@@ -183,6 +126,15 @@ const AdminPromotions = ({ user }: AdminPromotionsProps) => {
       toast({
         title: "Missing Fields",
         description: "Please enter both title and description.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (!formData.category) {
+      toast({
+        title: "Category Required",
+        description: "Please select the category this promotion targets.",
         variant: "destructive"
       });
       return;
@@ -203,12 +155,14 @@ const AdminPromotions = ({ user }: AdminPromotionsProps) => {
       await PromotionService.createPromotion({
         ...formData,
         images: cleanImages,
-        vendor_id: selectedVendorFilter !== "all" ? selectedVendorFilter : null
+        category: formData.category,
+        product_ids: [],
+        vendor_id: null
       });
 
       toast({
         title: "Promotion Created",
-        description: "New promotion banner created successfully."
+        description: `New ${formData.category} promotion banner created successfully.`
       });
       setShowCreateDialog(false);
       resetForm();
@@ -229,7 +183,16 @@ const AdminPromotions = ({ user }: AdminPromotionsProps) => {
     if (!formData.title || !formData.description) {
       toast({
         title: "Missing Fields",
-        description: "Please enter title and description.",
+        description: "Please enter both title and description.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (!formData.category) {
+      toast({
+        title: "Category Required",
+        description: "Please select the category this promotion targets.",
         variant: "destructive"
       });
       return;
@@ -242,7 +205,9 @@ const AdminPromotions = ({ user }: AdminPromotionsProps) => {
       await PromotionService.updatePromotion(selectedPromo.id, {
         ...formData,
         images: cleanImages.length > 0 ? cleanImages : selectedPromo.images,
-        vendor_id: selectedVendorFilter !== "all" ? selectedVendorFilter : null
+        category: formData.category,
+        product_ids: [],
+        vendor_id: null
       });
 
       toast({
@@ -305,15 +270,6 @@ const AdminPromotions = ({ user }: AdminPromotionsProps) => {
     }
   };
 
-  const filteredProducts = vendorProducts.filter(p => {
-    if (!productSearch) return true;
-    const q = productSearch.toLowerCase();
-    return (
-      (p.name && p.name.toLowerCase().includes(q)) ||
-      (p.category && p.category.toLowerCase().includes(q))
-    );
-  });
-
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -326,7 +282,7 @@ const AdminPromotions = ({ user }: AdminPromotionsProps) => {
             <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Promotions & Deal Banners</h1>
           </div>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Create hero banners displayed on the customer dashboard, add alternating product images, and attach curated products for the "Shop now" action.
+            Create hero banners displayed on the customer dashboard, add alternating product images, and choose the product category to promote.
           </p>
         </div>
         <Button 
@@ -355,7 +311,7 @@ const AdminPromotions = ({ user }: AdminPromotionsProps) => {
           </div>
           <h3 className="text-lg font-semibold text-slate-900 dark:text-white">No promotions yet</h3>
           <p className="text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto mt-1 mb-4">
-            Create your first deal banner with 3 alternating photos and attached products for shoppers.
+            Create your first deal banner with 3 alternating photos and pick the category to promote.
           </p>
           <Button onClick={handleOpenCreate} className="bg-orange-500 hover:bg-orange-600 text-white rounded-xl">
             <Plus className="w-4 h-4 mr-2" /> Add Promotion
@@ -365,7 +321,6 @@ const AdminPromotions = ({ user }: AdminPromotionsProps) => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {promotions.map((promo) => {
             const images = Array.isArray(promo.images) ? promo.images : [];
-            const attachedCount = Array.isArray(promo.product_ids) ? promo.product_ids.length : 0;
 
             return (
               <Card key={promo.id} className="overflow-hidden border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-sm hover:shadow-md transition-shadow">
@@ -417,8 +372,12 @@ const AdminPromotions = ({ user }: AdminPromotionsProps) => {
                       </span>
                       <span>•</span>
                       <span className="flex items-center gap-1">
-                        <ShoppingBag className="w-3.5 h-3.5 text-emerald-500" />
-                        {attachedCount} Attached Product{attachedCount !== 1 ? 's' : ''}
+                        <Tag className={`w-3.5 h-3.5 ${promo.category ? 'text-emerald-500' : 'text-amber-500'}`} />
+                        {promo.category ? (
+                          <span className="font-semibold text-slate-700 dark:text-slate-200">{promo.category}</span>
+                        ) : (
+                          <span className="text-amber-600 dark:text-amber-400">No category selected</span>
+                        )}
                       </span>
                     </div>
                   </div>
@@ -472,7 +431,7 @@ const AdminPromotions = ({ user }: AdminPromotionsProps) => {
               {showCreateDialog ? "Create New Promotion Banner" : "Edit Promotion Banner"}
             </DialogTitle>
             <DialogDescription>
-              Configure the banner text, 3 alternating images, and select products from vendors.
+              Configure the banner text, 3 alternating images, and select the category to promote.
             </DialogDescription>
           </DialogHeader>
 
@@ -556,91 +515,44 @@ const AdminPromotions = ({ user }: AdminPromotionsProps) => {
               </div>
             </div>
 
-            {/* Vendor Filter & Product Selection */}
+            {/* Category to Promote */}
             <div className="space-y-2.5 p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200/70 dark:border-slate-700">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <ShoppingBag className="w-4 h-4 text-emerald-500" />
+                  <Tag className="w-4 h-4 text-emerald-500" />
                   <Label className="text-xs font-semibold">
-                    Attach Products for "Shop Now" Action
+                    Category to Promote *
                   </Label>
+                </div>
+                {formData.category && (
                   <Badge variant="secondary" className="text-[11px] bg-orange-100 dark:bg-orange-950/50 text-orange-700 dark:text-orange-300 font-bold">
-                    {(formData.product_ids || []).length} Selected
+                    {formData.category}
                   </Badge>
-                </div>
-
-                {/* Vendor filter dropdown */}
-                <div className="flex items-center gap-2">
-                  <Store className="w-3.5 h-3.5 text-slate-400" />
-                  <select
-                    value={selectedVendorFilter}
-                    onChange={(e) => setSelectedVendorFilter(e.target.value)}
-                    className="text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 focus:outline-none"
-                  >
-                    <option value="all">All Vendors</option>
-                    {vendors.map((v) => (
-                      <option key={v.id} value={v.id}>
-                        {v.store_name || `${v.first_name || ''} ${v.last_name || ''}`.trim() || v.email}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {/* Product search */}
-              <div className="relative">
-                <Search className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-slate-400" />
-                <Input
-                  value={productSearch}
-                  onChange={(e) => setProductSearch(e.target.value)}
-                  placeholder="Search products by name or category..."
-                  className="pl-8 text-xs rounded-lg h-8 bg-white dark:bg-slate-900"
-                />
-              </div>
-
-              {/* Products list selection */}
-              <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1 divide-y divide-slate-100 dark:divide-slate-700/50">
-                {loadingProducts ? (
-                  <p className="text-xs text-slate-400 py-4 text-center">Loading products...</p>
-                ) : filteredProducts.length === 0 ? (
-                  <p className="text-xs text-slate-400 py-4 text-center">No products found for this vendor.</p>
-                ) : (
-                  filteredProducts.map((prod) => {
-                    const isSelected = (formData.product_ids || []).includes(prod.id);
-                    const pImg = prod.image_url || (Array.isArray(prod.images) ? prod.images[0] : null);
-
-                    return (
-                      <div
-                        key={prod.id}
-                        onClick={() => handleToggleProductSelection(prod.id)}
-                        className={`flex items-center justify-between p-2 rounded-lg cursor-pointer transition-colors ${
-                          isSelected 
-                            ? 'bg-orange-50/80 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800' 
-                            : 'hover:bg-slate-100 dark:hover:bg-slate-700/50'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <div className={`w-4 h-4 rounded border flex items-center justify-center ${isSelected ? 'bg-orange-500 border-orange-500 text-white' : 'border-slate-300'}`}>
-                            {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
-                          </div>
-                          {pImg ? (
-                            <img src={pImg} alt="" className="w-8 h-8 rounded object-cover border" />
-                          ) : (
-                            <div className="w-8 h-8 rounded bg-slate-200 dark:bg-slate-700" />
-                          )}
-                          <div>
-                            <p className="text-xs font-semibold line-clamp-1">{prod.name}</p>
-                            <p className="text-[10px] text-slate-400">{prod.category || 'General'} • KSh {Number(prod.price || 0).toLocaleString()}</p>
-                          </div>
-                        </div>
-
-                        <span className="text-[11px] font-bold text-orange-600 dark:text-orange-400">
-                          KSh {Number(prod.price || 0).toLocaleString()}
-                        </span>
-                      </div>
-                    );
-                  })
                 )}
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                When customers tap "{formData.button_text || 'Shop now'}", they will see all active products in this category.
+              </p>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
+                {PROMOTION_CATEGORIES.map((categoryName) => {
+                  const isSelected = formData.category === categoryName;
+                  return (
+                    <button
+                      key={categoryName}
+                      type="button"
+                      onClick={() => setFormData({ ...formData, category: categoryName })}
+                      className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border text-left text-xs font-semibold transition-all ${
+                        isSelected
+                          ? 'bg-orange-500 text-white border-orange-500 shadow-sm'
+                          : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-orange-300 hover:bg-orange-50/50 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      <span className="truncate">{categoryName}</span>
+                      {isSelected && <Check className="w-3.5 h-3.5 shrink-0 stroke-[3]" />}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 

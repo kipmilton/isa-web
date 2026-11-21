@@ -1,5 +1,14 @@
 import { supabase } from "@/integrations/supabase/client";
 
+export const PROMOTION_CATEGORIES = [
+  "Fashion",
+  "Electronics",
+  "Beauty & Personal Care",
+  "Swimwear",
+  "Home & Living",
+  "Baby & Kids",
+] as const;
+
 export interface Promotion {
   id: string;
   title: string;
@@ -8,7 +17,7 @@ export interface Promotion {
   button_text?: string;
   images: string[];
   product_ids?: string[];
-  category?: string;
+  category?: string | null;
   vendor_id?: string | null;
   is_active: boolean;
   sort_order: number;
@@ -23,7 +32,7 @@ export interface CreatePromotionData {
   button_text?: string;
   images: string[];
   product_ids?: string[];
-  category?: string;
+  category?: string | null;
   vendor_id?: string | null;
   is_active?: boolean;
   sort_order?: number;
@@ -91,6 +100,7 @@ export const PromotionService = {
         button_text: item.button_text || "Shop now",
         images: Array.isArray(item.images) && item.images.length > 0 ? item.images : DEFAULT_PROMOTIONS[0].images,
         product_ids: Array.isArray(item.product_ids) ? item.product_ids : [],
+        category: item.category || null,
         vendor_id: item.vendor_id || null,
         is_active: item.is_active !== false,
         sort_order: item.sort_order || 0,
@@ -153,6 +163,7 @@ export const PromotionService = {
           button_text: promo.button_text || "Shop now",
           images: promo.images || [],
           product_ids: promo.product_ids || [],
+          category: promo.category || null,
           vendor_id: promo.vendor_id || null,
           is_active: promo.is_active ?? true,
           sort_order: promo.sort_order || 0,
