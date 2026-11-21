@@ -2,8 +2,27 @@ import { isElectronicsCategory } from "@/utils/productCondition";
 import { detectMainCategory } from "@/utils/categoryDetection";
 // @ts-nocheck
 import { supabase } from "@/integrations/supabase/client";
+import JSZip from "jszip";
+import * as XLSX from "xlsx";
 import { ImageUploadService } from "./imageUploadService";
 import { CommissionService } from "./commissionService";
+
+export interface ZipImportProgress {
+  stage: 'extracting' | 'parsing' | 'uploading_images' | 'saving';
+  message: string;
+  percent: number;
+}
+
+export interface ZipImportResult {
+  products: ImportedProduct[];
+  summary: {
+    spreadsheetsParsed: number;
+    imagesUploaded: number;
+    imagesFailed: number;
+    missingImageRefs: number;
+    mode: 'spreadsheet' | 'images_only';
+  };
+}
 
 export interface ImportedProduct {
   id: string;
@@ -209,25 +228,53 @@ export class ProductImportService {
   }
 
   static parseCSV(text: string): Array<Record<string, any>> {
-    const lines = text.replace(/\r\n/g, '\n').trim().split('\n');
-    if (lines.length === 0) return [];
+    const clean = text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    if (!clean.trim()) return [];
 
-    const parseLine = (line: string): string[] => {
-      const out: string[] = [];
-      let cur = '';
-      let inQ = false;
-      for (let i = 0; i < line.length; i++) {
-        const c = line[i];
-        if (c === '"' && line[i + 1] === '"') { cur += '"'; i++; continue; }
-        if (c === '"') { inQ = !inQ; continue; }
-        if (c === ',' && !inQ) { out.push(cur); cur = ''; continue; }
-        cur += c;
+    // RFC 4180-compliant parser that preserves newlines inside quoted fields
+    const rawRows: string[][] = [];
+    let currentRow: string[] = [];
+    let cur = '';
+    let inQ = false;
+
+    for (let i = 0; i < clean.length; i++) {
+      const c = clean[i];
+      if (inQ) {
+        if (c === '"') {
+          if (clean[i + 1] === '"') {
+            cur += '"';
+            i++;
+          } else {
+            inQ = false;
+          }
+        } else {
+          cur += c;
+        }
+      } else {
+        if (c === '"') {
+          inQ = true;
+        } else if (c === ',') {
+          currentRow.push(cur.trim());
+          cur = '';
+        } else if (c === '\n') {
+          currentRow.push(cur.trim());
+          cur = '';
+          if (currentRow.some(cell => cell.length > 0)) {
+            rawRows.push(currentRow);
+          }
+          currentRow = [];
+        } else {
+          cur += c;
+        }
       }
-      out.push(cur);
-      return out.map(s => s.trim());
-    };
+    }
+    if (cur.length > 0 || currentRow.length > 0) {
+      currentRow.push(cur.trim());
+      if (currentRow.some(cell => cell.length > 0)) {
+        rawRows.push(currentRow);
+      }
+    }
 
-    const rawRows = lines.filter(l => l.trim()).map(parseLine);
     if (rawRows.length === 0) return [];
 
     const headers = rawRows[0];
@@ -448,6 +495,76 @@ export class ProductImportService {
     };
   }
 
+  private static readonly MAX_ZIP_SIZE_BYTES = 100 * 1024 * 1024; // 100MB
+  private static readonly MAX_ZIP_IMAGES = 500;
+
+  private static isIgnoredZipPath(path: string): boolean {
+    const normalized = path.replace(/\\/g, '/');
+    if (normalized.endsWith('/')) return true;
+    const segments = normalized.split('/').filter(Boolean);
+    if (segments.length === 0) return true;
+    return segments.some(seg =>
+      seg === '__MACOSX' ||
+      seg === '.DS_Store' ||
+      seg.toLowerCase() === 'thumbs.db' ||
+      seg.startsWith('.')
+    );
+  }
+
+  private static getImageMimeType(filename: string): string | null {
+    const lower = filename.toLowerCase();
+    if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+    if (lower.endsWith('.png')) return 'image/png';
+    if (lower.endsWith('.webp')) return 'image/webp';
+    return null;
+  }
+
+  private static normalizeZipPath(path: string): string {
+    return path
+      .replace(/\\/g, '/')
+      .replace(/^(\.\/)+/, '')
+      .replace(/^\/+/, '')
+      .replace(/\/+/g, '/')
+      .trim()
+      .toLowerCase();
+  }
+
+  private static productNameFromFilename(filename: string): string {
+    const base = filename.replace(/\.[^/.]+$/, '');
+    const cleaned = base.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!cleaned) return 'Unnamed Product';
+    return cleaned
+      .split(' ')
+      .map(w => (w.length > 0 && w === w.toLowerCase() ? w[0].toUpperCase() + w.slice(1) : w))
+      .join(' ');
+  }
+
+  static parseExcelBuffer(buffer: ArrayBuffer): Array<Record<string, any>> {
+    const workbook = XLSX.read(buffer, { type: 'array' });
+    for (const sheetName of workbook.SheetNames) {
+      const sheet = workbook.Sheets[sheetName];
+      if (!sheet) continue;
+      const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' }) as Array<Record<string, any>>;
+      if (rows.length > 0) return rows;
+    }
+    return [];
+  }
+
+  static async importFromExcel(vendorId: string, buffer: ArrayBuffer, sessionId: string) {
+    const rows = this.parseExcelBuffer(buffer);
+    if (!rows || rows.length === 0) {
+      throw new Error("No products found in this Excel file. Please check that the first sheet contains product rows.");
+    }
+    const validRows = rows.filter(r => {
+      const mapped = this.mapImportFields(r);
+      return (mapped.name && mapped.name !== 'Unnamed Product') || (mapped.price && mapped.price > 0) || mapped.main_image;
+    });
+    if (validRows.length === 0) {
+      throw new Error("The uploaded Excel file does not appear to contain any product listings (names, prices, or images).");
+    }
+    return this.bulkInsert(vendorId, sessionId, 'excel', validRows);
+  }
+
   static async importFromCSV(vendorId: string, csvText: string, sessionId: string) {
     const rows = this.parseCSV(csvText);
     if (!rows || rows.length === 0) {
@@ -473,6 +590,379 @@ export class ProductImportService {
 
   static async importFromJSON(vendorId: string, jsonData: any[], sessionId: string) {
     return this.bulkInsert(vendorId, sessionId, 'api', jsonData);
+  }
+
+  static async importFromZip(
+    vendorId: string,
+    file: File,
+    sessionId: string,
+    onProgress?: (progress: ZipImportProgress) => void
+  ): Promise<ZipImportResult> {
+    if (file.size === 0) {
+      throw new Error("The selected ZIP file is empty.");
+    }
+    if (file.size > this.MAX_ZIP_SIZE_BYTES) {
+      throw new Error("ZIP file is too large. Maximum supported size is 100MB.");
+    }
+
+    onProgress?.({ stage: 'extracting', message: 'Extracting ZIP archive...', percent: 10 });
+
+    let zip: JSZip;
+    try {
+      zip = await JSZip.loadAsync(file);
+    } catch {
+      throw new Error("Could not open this ZIP file. Please verify it is a valid .zip archive.");
+    }
+
+    const spreadsheetEntries: Array<{ path: string; ext: string; entry: JSZip.JSZipObject }> = [];
+    const imageEntries: Array<{ path: string; basename: string; mimeType: string; entry: JSZip.JSZipObject }> = [];
+
+    zip.forEach((relativePath, entry) => {
+      if (entry.dir || this.isIgnoredZipPath(relativePath)) return;
+      const lower = relativePath.toLowerCase();
+      if (lower.endsWith('.csv')) {
+        spreadsheetEntries.push({ path: relativePath, ext: 'csv', entry });
+      } else if (lower.endsWith('.xlsx') || lower.endsWith('.xls')) {
+        spreadsheetEntries.push({ path: relativePath, ext: 'excel', entry });
+      } else {
+        const mimeType = this.getImageMimeType(relativePath);
+        if (mimeType) {
+          const basename = relativePath.replace(/\\/g, '/').split('/').pop() || relativePath;
+          imageEntries.push({ path: relativePath, basename, mimeType, entry });
+        }
+      }
+    });
+
+    if (spreadsheetEntries.length === 0 && imageEntries.length === 0) {
+      throw new Error(
+        "This ZIP file does not contain any CSV/Excel spreadsheets or supported product images (JPG, PNG, WEBP)."
+      );
+    }
+
+    // Helper to upload a list of image entries with bounded concurrency
+    const uploadEntries = async (
+      entries: Array<{ path: string; basename: string; mimeType: string; entry: JSZip.JSZipObject }>,
+      startPercent: number,
+      endPercent: number
+    ) => {
+      const uploadedUrls = new Map<string, string>();
+      let imagesUploaded = 0;
+      let imagesFailed = 0;
+      if (entries.length === 0) return { uploadedUrls, imagesUploaded, imagesFailed };
+
+      const CONCURRENCY = 4;
+      let completed = 0;
+      let cursor = 0;
+
+      const worker = async () => {
+        while (cursor < entries.length) {
+          const idx = cursor++;
+          const item = entries[idx];
+          try {
+            const blob = await item.entry.async('blob');
+            const imgFile = new File([blob], item.basename, { type: item.mimeType });
+            const url = await this.uploadImage(imgFile);
+            uploadedUrls.set(item.path, url);
+            imagesUploaded++;
+          } catch (err) {
+            console.warn(`ZIP image upload failed for ${item.path}:`, err);
+            imagesFailed++;
+          } finally {
+            completed++;
+            const ratio = completed / entries.length;
+            const percent = Math.round(startPercent + ratio * (endPercent - startPercent));
+            onProgress?.({
+              stage: 'uploading_images',
+              message: `Uploading product images (${completed}/${entries.length})...`,
+              percent,
+            });
+          }
+        }
+      };
+
+      await Promise.all(Array.from({ length: Math.min(CONCURRENCY, entries.length) }, () => worker()));
+      return { uploadedUrls, imagesUploaded, imagesFailed };
+    };
+
+    // Case 1: Images-only ZIP (no CSV/Excel spreadsheets found)
+    if (spreadsheetEntries.length === 0) {
+      if (imageEntries.length > this.MAX_ZIP_IMAGES) {
+        throw new Error(`Too many images in ZIP (${imageEntries.length}). Maximum supported per ZIP is ${this.MAX_ZIP_IMAGES}.`);
+      }
+
+      onProgress?.({
+        stage: 'uploading_images',
+        message: `Uploading ${imageEntries.length} product image(s)...`,
+        percent: 20,
+      });
+
+      const { uploadedUrls, imagesUploaded, imagesFailed } = await uploadEntries(imageEntries, 20, 85);
+
+      const draftRows = imageEntries
+        .filter(item => uploadedUrls.has(item.path))
+        .map(item => {
+          const url = uploadedUrls.get(item.path)!;
+          return {
+            name: this.productNameFromFilename(item.basename),
+            main_image: url,
+            image_url: url,
+            price: 0,
+            stock: 10,
+          };
+        });
+
+      if (draftRows.length === 0) {
+        throw new Error("Could not upload any images from this ZIP file. Ensure images are valid JPG, PNG, or WEBP files under 10MB.");
+      }
+
+      onProgress?.({ stage: 'saving', message: 'Saving imported products...', percent: 92 });
+      const products = await this.bulkInsert(vendorId, sessionId, 'zip', draftRows);
+      onProgress?.({ stage: 'saving', message: 'Done!', percent: 100 });
+
+      return {
+        products,
+        summary: {
+          spreadsheetsParsed: 0,
+          imagesUploaded,
+          imagesFailed,
+          missingImageRefs: 0,
+          mode: 'images_only',
+        },
+      };
+    }
+
+    // Case 2: One or more CSV/Excel spreadsheets (+ optional local images)
+    // Deduplicate sibling exports that share the same folder & filename stem
+    // (e.g. catalog/items.xlsx and catalog/items.csv) — prefer Excel over CSV.
+    const dedupedSpreadsheetsMap = new Map<string, (typeof spreadsheetEntries)[number]>();
+    for (const sp of spreadsheetEntries) {
+      const stemKey = this.normalizeZipPath(sp.path).replace(/\.(csv|xlsx|xls)$/i, '');
+      const existing = dedupedSpreadsheetsMap.get(stemKey);
+      if (!existing || (existing.ext === 'csv' && sp.ext === 'excel')) {
+        dedupedSpreadsheetsMap.set(stemKey, sp);
+      }
+    }
+    const spreadsheetsToParse = Array.from(dedupedSpreadsheetsMap.values());
+
+    onProgress?.({
+      stage: 'parsing',
+      message: `Reading ${spreadsheetsToParse.length} spreadsheet file(s)...`,
+      percent: 22,
+    });
+
+    const allRows: Array<Record<string, any>> = [];
+    for (const sp of spreadsheetsToParse) {
+      if (sp.ext === 'csv') {
+        const text = await sp.entry.async('string');
+        allRows.push(...this.parseCSV(text));
+      } else {
+        const buf = await sp.entry.async('arraybuffer');
+        allRows.push(...this.parseExcelBuffer(buf));
+      }
+    }
+
+    const validRows = allRows.filter(r => {
+      const mapped = this.mapImportFields(r);
+      return (mapped.name && mapped.name !== 'Unnamed Product') || (mapped.price && mapped.price > 0) || mapped.main_image;
+    });
+
+    if (validRows.length === 0) {
+      throw new Error(
+        "The spreadsheet(s) inside this ZIP do not appear to contain any product listings (names, prices, or images)."
+      );
+    }
+
+    // Build flexible lookup table for images in the ZIP
+    const allNormalizedPaths = [...spreadsheetEntries.map(s => s.path), ...imageEntries.map(i => i.path)]
+      .map(p => this.normalizeZipPath(p));
+    const topFolders = new Set(allNormalizedPaths.map(p => (p.includes('/') ? p.split('/')[0] : '')));
+    const sharedRootPrefix = topFolders.size === 1 && !topFolders.has('') ? `${Array.from(topFolders)[0]}/` : '';
+
+    type ImageEntry = (typeof imageEntries)[number];
+    const imageByPath = new Map<string, ImageEntry>();
+    const imageByBasename = new Map<string, ImageEntry>();
+    const imageByStem = new Map<string, ImageEntry>();
+
+    for (const img of imageEntries) {
+      const norm = this.normalizeZipPath(img.path);
+      imageByPath.set(norm, img);
+      if (sharedRootPrefix && norm.startsWith(sharedRootPrefix)) {
+        imageByPath.set(norm.slice(sharedRootPrefix.length), img);
+      }
+      const lowerBase = img.basename.toLowerCase();
+      if (!imageByBasename.has(lowerBase)) imageByBasename.set(lowerBase, img);
+      const stem = lowerBase.replace(/\.[^/.]+$/, '');
+      if (stem && !imageByStem.has(stem)) imageByStem.set(stem, img);
+    }
+
+    const resolveZipImage = (ref: string): ImageEntry | null => {
+      if (!ref || /^https?:\/\//i.test(ref.trim())) return null;
+      const norm = this.normalizeZipPath(ref);
+      if (!norm) return null;
+      if (imageByPath.has(norm)) return imageByPath.get(norm)!;
+      const base = norm.split('/').pop() || norm;
+      if (imageByBasename.has(base)) return imageByBasename.get(base)!;
+      const stem = base.replace(/\.[^/.]+$/, '');
+      if (stem && imageByStem.has(stem)) return imageByStem.get(stem)!;
+      return null;
+    };
+
+    const findKey = (row: Record<string, any>, ...keys: string[]): string | undefined => {
+      for (const key of keys) {
+        const k = Object.keys(row).find(rk => rk.replace(/^\uFEFF/, '').toLowerCase().trim() === key.toLowerCase());
+        if (k && row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== '') return k;
+      }
+      return undefined;
+    };
+
+    const MAIN_IMG_KEYS = ['main_image', 'image', 'image_url', 'img', 'photo', 'picture', 'thumbnail', 'src', 'img_src', 'image_src'];
+    const GALLERY_KEYS = ['images', 'gallery', 'image_urls', 'photos'];
+    const SKU_KEYS = ['sku', 'product_code', 'item_code'];
+
+    // Collect only the ZIP image entries actually referenced by rows (or matched by SKU)
+    const referencedMap = new Map<string, ImageEntry>();
+    for (const row of validRows) {
+      const mainKey = findKey(row, ...MAIN_IMG_KEYS);
+      if (mainKey) {
+        const match = resolveZipImage(String(row[mainKey]));
+        if (match) referencedMap.set(match.path, match);
+      } else {
+        // Optional auto-match by SKU if no main image is specified
+        const skuKey = findKey(row, ...SKU_KEYS);
+        if (skuKey) {
+          const match = resolveZipImage(String(row[skuKey]));
+          if (match) referencedMap.set(match.path, match);
+        }
+      }
+
+      const galleryKey = findKey(row, ...GALLERY_KEYS);
+      if (galleryKey) {
+        const raw = row[galleryKey];
+        const parts = Array.isArray(raw)
+          ? raw.map(String)
+          : String(raw).split(/[|;,]/).map(s => s.trim()).filter(Boolean);
+        for (const part of parts) {
+          const match = resolveZipImage(part);
+          if (match) referencedMap.set(match.path, match);
+        }
+      }
+    }
+
+    const toUpload = Array.from(referencedMap.values());
+    if (toUpload.length > this.MAX_ZIP_IMAGES) {
+      throw new Error(`Too many referenced images in ZIP (${toUpload.length}). Maximum supported per ZIP is ${this.MAX_ZIP_IMAGES}.`);
+    }
+
+    let imagesUploaded = 0;
+    let imagesFailed = 0;
+    let uploadedUrls = new Map<string, string>();
+
+    if (toUpload.length > 0) {
+      onProgress?.({
+        stage: 'uploading_images',
+        message: `Uploading ${toUpload.length} matched product image(s)...`,
+        percent: 30,
+      });
+      const res = await uploadEntries(toUpload, 30, 85);
+      uploadedUrls = res.uploadedUrls;
+      imagesUploaded = res.imagesUploaded;
+      imagesFailed = res.imagesFailed;
+    }
+
+    // Rewrite rows with uploaded Supabase URLs
+    let missingImageRefs = 0;
+    const resolvedRows = validRows.map(origRow => {
+      const row = { ...origRow };
+      const mainKey = findKey(row, ...MAIN_IMG_KEYS);
+      if (mainKey) {
+        const rawVal = String(row[mainKey]).trim();
+        if (rawVal && !/^https?:\/\//i.test(rawVal)) {
+          const match = resolveZipImage(rawVal);
+          if (match && uploadedUrls.has(match.path)) {
+            row[mainKey] = uploadedUrls.get(match.path);
+          } else {
+            row[mainKey] = '';
+            missingImageRefs++;
+          }
+        }
+      } else {
+        const skuKey = findKey(row, ...SKU_KEYS);
+        if (skuKey) {
+          const match = resolveZipImage(String(row[skuKey]));
+          if (match && uploadedUrls.has(match.path)) {
+            row.main_image = uploadedUrls.get(match.path);
+          }
+        }
+      }
+
+      const galleryKey = findKey(row, ...GALLERY_KEYS);
+      if (galleryKey) {
+        const raw = row[galleryKey];
+        const parts = (Array.isArray(raw)
+          ? raw.map(String)
+          : String(raw).split(/[|;,]/).map(s => s.trim()).filter(Boolean)
+        ).filter(part => !/^\d+$/.test(part));
+        const resolvedGallery: string[] = [];
+        for (const part of parts) {
+          if (/^https?:\/\//i.test(part)) {
+            resolvedGallery.push(part);
+          } else {
+            const match = resolveZipImage(part);
+            if (match && uploadedUrls.has(match.path)) {
+              resolvedGallery.push(uploadedUrls.get(match.path)!);
+            } else {
+              missingImageRefs++;
+            }
+          }
+        }
+        row[galleryKey] = resolvedGallery;
+      }
+
+      return row;
+    });
+
+    onProgress?.({ stage: 'saving', message: 'Saving imported products...', percent: 92 });
+    const products = await this.bulkInsert(vendorId, sessionId, 'zip', resolvedRows);
+    onProgress?.({ stage: 'saving', message: 'Done!', percent: 100 });
+
+    return {
+      products,
+      summary: {
+        spreadsheetsParsed: spreadsheetsToParse.length,
+        imagesUploaded,
+        imagesFailed,
+        missingImageRefs,
+        mode: 'spreadsheet',
+      },
+    };
+  }
+
+  static async generateSampleZipBlob(): Promise<Blob> {
+    const zip = new JSZip();
+    const csvContent =
+      `name,price,discount_price,condition,category,subcategory,brand,stock,description,main_image,images,weight_kg,length_cm,width_cm,height_cm\n` +
+      `"iPhone 16 Pro Max",165000,158000,brand_new,Electronics,Mobile Phones & Tablets,Apple,10,"Brand new factory sealed iPhone 16 Pro Max 256GB with 1 year Apple warranty.",images/iphone-16-pro.png,"images/iphone-16-pro.png",0.45,19.0,10.0,3.5\n` +
+      `"Men's Casual Cotton Shirt",2500,1999,,Fashion,Apparel,MyPlug,25,"High quality breathable 100% cotton casual button-up shirt.",https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf,"",0.3,30.0,20.0,3.0\n`;
+
+    zip.file('products.csv', csvContent);
+    zip.file(
+      'README.txt',
+      [
+        'MyPlug ZIP Product Import Guide',
+        '================================',
+        '1. Put your .csv or .xlsx spreadsheet in the ZIP (e.g. products.csv).',
+        '2. Put your product photos in an images/ folder (JPG, PNG, or WEBP).',
+        '3. In the main_image or images column, reference local files like "images/iphone-16-pro.png" or just "iphone-16-pro.png" (or use https:// URLs).',
+        '4. You can also upload a ZIP containing only product images to create draft listings automatically.',
+      ].join('\n')
+    );
+
+    // Add a tiny valid sample PNG placeholder inside images/
+    const samplePngBase64 =
+      'iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mP8z8BQz0AEYBxVSF+FABJADveWkH6oAAAAAElFTkSuQmCC';
+    zip.file('images/iphone-16-pro.png', samplePngBase64, { base64: true });
+
+    return zip.generateAsync({ type: 'blob' });
   }
 
   /** Chunked insert to avoid payload limits and UI freezes. */

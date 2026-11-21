@@ -11,17 +11,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import {
-  Upload, FileSpreadsheet, Globe, Check, X, AlertCircle, ArrowLeft, ArrowRight,
+  Upload, FileSpreadsheet, FileArchive, Globe, Check, X, AlertCircle, ArrowLeft, ArrowRight,
   ImageIcon, Loader2, Trash2, Plus, Wand2, Search, Filter, Sparkles, ExternalLink, Download,
   CheckSquare, Square
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { ProductImportService, ImportedProduct } from "@/services/productImportService";
+import { ProductImportService, ImportedProduct, ZipImportProgress } from "@/services/productImportService";
 import { VendorPlanService } from "@/services/vendorPlanService";
 import { CategoryService, Category } from "@/services/categoryService";
 import { CATEGORY_TREE, VENDOR_CATEGORY_TREE } from "./VendorProductManagement";
 import { formatUserFriendlyError } from "@/utils/formatUserFriendlyError";
-import * as XLSX from "xlsx";
 import { isElectronicsCategory } from "@/utils/productCondition";
 
 interface VendorProductImportProps {
@@ -34,7 +33,8 @@ const PAGE_SIZE = 24;
 
 const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductImportProps) => {
   const [step, setStep] = useState<'import' | 'preview' | 'edit'>('import');
-  const [importMethod, setImportMethod] = useState<'csv' | 'excel' | 'api'>('csv');
+  const [importMethod, setImportMethod] = useState<'spreadsheet' | 'zip' | 'api'>('spreadsheet');
+  const [zipProgress, setZipProgress] = useState<ZipImportProgress | null>(null);
   const [apiUrl, setApiUrl] = useState('');
   const [productSource, setProductSource] = useState<'normal_website' | 'woocommerce' | ''>('');
   const [wooStoreUrl, setWooStoreUrl] = useState('');
@@ -182,28 +182,60 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
     const file = e.target.files?.[0];
     if (!file) return;
     setLoading(true);
+    setZipProgress(null);
     try {
+      const lowerName = file.name.toLowerCase();
       let products: any[] = [];
-      if (importMethod === 'csv') {
+      let toastDescription = '';
+
+      if (lowerName.endsWith('.zip') || importMethod === 'zip') {
+        const result = await ProductImportService.importFromZip(vendorId, file, sessionId, setZipProgress);
+        products = result.products;
+        const { summary } = result;
+        const parts: string[] = [`${products.length} product(s) loaded from ZIP`];
+        if (summary.imagesUploaded > 0) parts.push(`${summary.imagesUploaded} image(s) uploaded`);
+        if (summary.mode === 'images_only') parts.push('created from image filenames — add prices & details in Preview/Edit');
+        if (summary.missingImageRefs > 0) parts.push(`${summary.missingImageRefs} image reference(s) not found in archive`);
+        if (summary.imagesFailed > 0) parts.push(`${summary.imagesFailed} image(s) failed to upload`);
+        toastDescription = `${parts.join(' · ')}.`;
+      } else if (lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls')) {
+        const buffer = await file.arrayBuffer();
+        products = await ProductImportService.importFromExcel(vendorId, buffer, sessionId);
+        toastDescription = `${products.length} products loaded from Excel. All products are selected by default.`;
+      } else {
         const text = await file.text();
         products = await ProductImportService.importFromCSV(vendorId, text, sessionId);
-      } else {
-        const buffer = await file.arrayBuffer();
-        const workbook = XLSX.read(buffer, { type: 'array' });
-        const sheet = workbook.Sheets[workbook.SheetNames[0]];
-        const jsonData = XLSX.utils.sheet_to_json(sheet);
-        products = await ProductImportService.importFromJSON(vendorId, jsonData, sessionId);
+        toastDescription = `${products.length} products loaded from CSV. All products are selected by default.`;
       }
+
       const canTake = planLimit === Infinity ? products.length : Math.max(0, remainingSlots);
       const withSelection = products.map((p, idx) => ({ ...p, selected: idx < canTake }));
       setImportedProducts(withSelection);
       setStep('preview');
-      toast({ title: "Imported & Selected", description: `${products.length} products loaded. All products are selected by default.` });
+      toast({ title: "Imported & Selected", description: toastDescription });
     } catch (error: any) {
       toast({ title: "Import failed", description: formatUserFriendlyError(error), variant: "destructive" });
     } finally {
       setLoading(false);
+      setZipProgress(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
+      e.target.value = '';
+    }
+  };
+
+  const downloadSampleZip = async () => {
+    try {
+      const blob = await ProductImportService.generateSampleZipBlob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', 'myplug_product_import_template.zip');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (error: any) {
+      toast({ title: "Could not generate sample ZIP", description: formatUserFriendlyError(error), variant: "destructive" });
     }
   };
 
@@ -439,40 +471,66 @@ const VendorProductImport = ({ vendorId, onComplete, onCancel }: VendorProductIm
 
         <Tabs value={importMethod} onValueChange={(v: any) => setImportMethod(v)}>
           <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="csv"><Upload className="w-4 h-4 mr-2" /> CSV</TabsTrigger>
-            <TabsTrigger value="excel"><FileSpreadsheet className="w-4 h-4 mr-2" /> Excel</TabsTrigger>
+            <TabsTrigger value="spreadsheet"><FileSpreadsheet className="w-4 h-4 mr-2" /> Excel / CSV</TabsTrigger>
+            <TabsTrigger value="zip"><FileArchive className="w-4 h-4 mr-2" /> ZIP File</TabsTrigger>
             <TabsTrigger value="api"><Globe className="w-4 h-4 mr-2" /> Website / Store</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="csv">
+          <TabsContent value="spreadsheet">
             <Card>
               <CardContent className="pt-6 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-200 dark:border-slate-700">
                   <div className="text-xs text-slate-600 dark:text-slate-300">
                     <span className="font-semibold text-slate-900 dark:text-white">Need a spreadsheet template?</span>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">Download our pre-formatted sample with examples of Brand New, Refurbished, and Tech specs.</p>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">Download our pre-formatted sample with examples of Brand New, Refurbished, and Tech specs (opens in Excel or Google Sheets).</p>
                   </div>
                   <Button variant="outline" size="sm" onClick={downloadSampleCSV} className="text-xs shrink-0 self-start sm:self-auto">
                     <Download className="w-3.5 h-3.5 mr-1.5" /> Download Sample CSV
                   </Button>
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  Supported columns: <code>name, description, price, discount_price, currency, sku, stock, brand, condition, size, color, style, material, gender, category, subcategory, sub_subcategory, main_image, images, tags, features, specifications, attributes</code>.
+                  Upload an Excel (<code>.xlsx</code>, <code>.xls</code>) or CSV (<code>.csv</code>) file. Supported columns: <code>name, description, price, discount_price, currency, sku, stock, brand, condition, size, color, style, material, gender, category, subcategory, sub_subcategory, main_image, images, tags, features, specifications, attributes</code>.
                 </p>
-                <input ref={fileInputRef} type="file" accept=".csv" onChange={handleFileUpload}
-                  className="block w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:bg-primary file:text-primary-foreground hover:file:bg-primary/90" />
-                {loading && <div className="flex items-center gap-2 text-muted-foreground"><Loader2 className="w-4 h-4 animate-spin" /> Processing...</div>}
+                <input ref={fileInputRef} type="file" accept=".csv,.xlsx,.xls" onChange={handleFileUpload} disabled={loading}
+                  className="block w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:bg-primary file:text-primary-foreground hover:file:bg-primary/90 disabled:opacity-50" />
+                {loading && <div className="flex items-center gap-2 text-muted-foreground"><Loader2 className="w-4 h-4 animate-spin" /> Processing spreadsheet...</div>}
               </CardContent>
             </Card>
           </TabsContent>
 
-          <TabsContent value="excel">
+          <TabsContent value="zip">
             <Card>
               <CardContent className="pt-6 space-y-4">
-                <p className="text-sm text-muted-foreground">Upload an Excel (.xlsx) file with the same columns as CSV including sizes, colors, and styles.</p>
-                <input type="file" accept=".xlsx,.xls" onChange={handleFileUpload}
-                  className="block w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:bg-primary file:text-primary-foreground hover:file:bg-primary/90" />
-                {loading && <div className="flex items-center gap-2 text-muted-foreground"><Loader2 className="w-4 h-4 animate-spin" /> Processing...</div>}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-200 dark:border-slate-700">
+                  <div className="text-xs text-slate-600 dark:text-slate-300">
+                    <span className="font-semibold text-slate-900 dark:text-white">Need a ZIP bundle template?</span>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">Includes a sample <code>products.csv</code>, an <code>images/</code> folder, and a quick README.</p>
+                  </div>
+                  <Button variant="outline" size="sm" onClick={downloadSampleZip} className="text-xs shrink-0 self-start sm:self-auto">
+                    <Download className="w-3.5 h-3.5 mr-1.5" /> Download Sample ZIP
+                  </Button>
+                </div>
+                <div className="text-sm text-muted-foreground space-y-1.5">
+                  <p>Upload a <code>.zip</code> archive (up to 100MB) containing any of the following:</p>
+                  <ul className="list-disc pl-5 text-xs space-y-1">
+                    <li><strong>Spreadsheet + Local Images:</strong> One or more <code>.csv</code> / <code>.xlsx</code> files plus product photos (<code>JPG</code>, <code>PNG</code>, <code>WEBP</code>). Reference local filenames like <code>images/shoe.jpg</code> or <code>shoe.jpg</code> in <code>main_image</code> / <code>images</code>, or name photos after each product&apos;s <code>sku</code>.</li>
+                    <li><strong>Images-Only ZIP:</strong> A folder of product photos to automatically generate draft listings from filenames.</li>
+                  </ul>
+                </div>
+                <input type="file" accept=".zip,application/zip,application/x-zip-compressed" onChange={handleFileUpload} disabled={loading}
+                  className="block w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:bg-primary file:text-primary-foreground hover:file:bg-primary/90 disabled:opacity-50" />
+                {loading && (
+                  <div className="space-y-2 pt-1">
+                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span className="flex items-center gap-2">
+                        <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                        {zipProgress?.message || 'Processing ZIP archive...'}
+                      </span>
+                      {zipProgress && <span className="font-medium">{zipProgress.percent}%</span>}
+                    </div>
+                    {zipProgress && <Progress value={zipProgress.percent} className="h-2" />}
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>

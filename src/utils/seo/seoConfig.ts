@@ -3,8 +3,8 @@ export const SEO_CONFIG = {
   siteName: 'MyPlug',
   siteUrl: 'https://www.myplug.co.ke',
   tagline: 'Shop Through Chat Kenya',
-  defaultTitle: 'MyPlug Kenya — Shop Through Chat | Online Marketplace & Same-Day Delivery',
-  defaultDescription: "Kenya's premier Shop Through Chat marketplace. Shop electronics, fashion, swimwear, beauty, and home goods with secure M-Pesa payments and fast same-day delivery.",
+  defaultTitle: 'MyPlug Kenya — Shop Through Chat | Order with us now & Get same-Day Delivery',
+  defaultDescription: "Shop through chat on MyPlug — one of the best online shops in Kenya for gifting, gift ideas, shopping ideas, electronics, fashion, swimwear, beauty, and home essentials. Order with M-Pesa and get fast same-day delivery.",
   defaultImage: 'https://www.myplug.co.ke/myplug-logo.png',
   locale: 'en_KE',
   twitterHandle: '@myplug_tech',
@@ -32,10 +32,18 @@ export const SEO_CONFIG = {
     'Ask MyPlug',
     'shop through chat',
     'shop through chat Kenya',
-    'buy online Kenya',
+    'best online shops in Kenya',
+    'best online store Nairobi',
+    'where to buy online in Kenya',
+    'gifting Kenya',
+    'gift ideas Kenya',
+    'where to get gift ideas Nairobi',
+    'send gifts Kenya',
+    'shopping ideas Kenya',
+    'where to get shopping ideas',
+    'personal shopping assistant Kenya',
     'online shopping Nairobi',
     'M-Pesa online shopping',
-    'Kenya online marketplace',
     'conversational shopping Kenya',
     'same-day delivery Nairobi',
     'verified vendors Kenya'
@@ -43,9 +51,10 @@ export const SEO_CONFIG = {
   
   // Location keywords
   locationKeywords: [
-    'online shopping Nairobi',
-    'Mombasa online vendors',
-    'Kisumu marketplace',
+    'best online shops Nairobi',
+    'gift delivery Nairobi',
+    'Mombasa online shops',
+    'Kisumu online shopping',
     'buy online Eldoret',
     'Nakuru online shopping',
     'Kenya online shopping'
@@ -55,24 +64,24 @@ export const SEO_CONFIG = {
 // Page-specific SEO configurations
 export const PAGE_SEO = {
   home: {
-    title: 'MyPlug Kenya — Shop Through Chat | Online Marketplace & Same-Day Delivery',
-    description: "Kenya's premier Shop Through Chat marketplace. Shop electronics, fashion, swimwear, beauty, and home goods with secure M-Pesa payments and fast same-day delivery in Nairobi & nationwide.",
-    keywords: 'MyPlug, shop through chat, online shopping Kenya, M-Pesa shopping, Nairobi marketplace, buy online Kenya, Ask MyPlug, same day delivery Nairobi'
+    title: 'MyPlug Kenya — Shop Through Chat | Order with us now & Get same-Day Delivery',
+    description: "Shop through chat on MyPlug — one of the best online shops in Kenya for gifting, gift ideas, shopping ideas, electronics, fashion, swimwear, beauty, and home essentials. Order with M-Pesa and get fast same-day delivery in Nairobi & nationwide.",
+    keywords: 'MyPlug, shop through chat, best online shops in Kenya, where to buy online Kenya, gifting Kenya, gift ideas Kenya, shopping ideas Kenya, M-Pesa shopping, Ask MyPlug, same day delivery Nairobi'
   },
   shop: {
-    title: 'Online Shopping in Kenya | Browse & Buy Through Chat — MyPlug',
-    description: 'Explore thousands of products across electronics, fashion, swimwear, beauty, and home decor from verified Kenyan sellers. Instant chat orders and fast delivery.',
-    keywords: 'shop online Kenya, electronics Kenya, fashion Nairobi, swimwear Kenya, home appliances Kenya, verified sellers Nairobi, buy online Kenya'
+    title: 'Best Online Shop in Kenya | Where to Buy Products & Gifts — MyPlug',
+    description: 'Find where to buy electronics, fashion, swimwear, beauty, home decor, and gifts in Kenya from verified local sellers. Get shopping ideas, order through chat, and enjoy same-day delivery.',
+    keywords: 'best online shops in Kenya, where to buy online Kenya, shopping ideas Kenya, electronics Kenya, fashion Nairobi, swimwear Kenya, home decor Kenya, gift shop Kenya, verified sellers Nairobi'
   },
   chat: {
-    title: 'Ask MyPlug — Your Personal Chat Shopping Assistant | Shop in Kenya',
-    description: "Can't find what you need? Ask MyPlug. Chat directly to discover products, compare vendor prices, and complete your purchase instantly in Kenya.",
-    keywords: 'Ask MyPlug, chat shopping, personal shopper Kenya, order via chat, find products Nairobi, conversational shopping'
+    title: 'Ask MyPlug — Shop Through Chat, Gift Ideas & Shopping Ideas in Kenya',
+    description: "Looking for gift ideas, shopping ideas, or where to buy a specific product in Kenya? Ask MyPlug in chat to get instant tailored recommendations from verified vendors and order with same-day delivery.",
+    keywords: 'Ask MyPlug, shop through chat, gift ideas Kenya, shopping ideas Kenya, where to get gift ideas, where to get shopping ideas, personal shopper Kenya, order via chat, conversational shopping'
   },
   gift: {
-    title: 'Send Gifts Online in Kenya | Gift Delivery via Chat — MyPlug',
-    description: 'Send thoughtful gifts, flowers, gift boxes, and surprises to loved ones across Kenya with MyPlug. Easy ordering through chat with reliable nationwide delivery.',
-    keywords: 'gift delivery Kenya, send gifts Nairobi, online gifting Kenya, surprise gift Nairobi, flowers delivery Kenya, MyPlug gifts'
+    title: 'Gifting & Gift Ideas in Kenya | Send Gifts Online with Same-Day Delivery — MyPlug',
+    description: 'Looking for where to get gift ideas or send gifts in Kenya? Discover curated birthday, anniversary, romantic, and corporate gifts on MyPlug. Order through chat for same-day gift delivery in Nairobi & nationwide.',
+    keywords: 'gifting Kenya, gift ideas Kenya, where to get gift ideas Nairobi, gift delivery Kenya, send gifts Nairobi, birthday gift ideas Kenya, anniversary gifts Nairobi, surprise gift delivery Kenya, corporate gifts Kenya, MyPlug gifts'
   },
   vendors: {
     title: 'Sell on MyPlug Kenya | Join Our Vendor Marketplace',
@@ -95,14 +104,14 @@ export const PAGE_SEO = {
     keywords: 'MyPlug privacy policy, data protection Kenya, user privacy, secure shopping, terms of use'
   },
   product: (name: string, category: string, price: number) => ({
-    title: `${name} — KSh ${price.toLocaleString()} | Buy on MyPlug Kenya`,
-    description: `Buy ${name} at the best price on MyPlug Kenya. Shop ${category} through chat with secure M-Pesa payment and same-day delivery in Nairobi.`,
-    keywords: `${name}, buy ${name} Kenya, ${category} Nairobi, shop ${category} online, MyPlug ${category}`
+    title: `${name} — KSh ${price.toLocaleString()} | Order on MyPlug Kenya`,
+    description: `Where to buy ${name} in Kenya? Order ${name} on MyPlug at KSh ${price.toLocaleString()}. Shop ${category} through chat with secure M-Pesa payment and same-day delivery in Nairobi & nationwide.`,
+    keywords: `${name}, where to buy ${name} in Kenya, buy ${name} Nairobi, ${category} Kenya, best online shop for ${category} Kenya, ${name} gift idea Kenya, MyPlug ${category}`
   }),
   category: (categoryName: string, productCount?: number) => ({
-    title: `${categoryName} — Buy Online in Kenya | MyPlug Marketplace`,
-    description: `Shop the best deals on ${categoryName} in Kenya. Connect with verified vendors, pay with M-Pesa, and enjoy fast same-day delivery. ${productCount ? `Explore ${productCount}+ items now.` : 'Explore top products now.'}`,
-    keywords: `${categoryName} Kenya, buy ${categoryName} Nairobi, ${categoryName} online shop, ${categoryName} prices Kenya, MyPlug ${categoryName}`
+    title: `${categoryName} in Kenya — Where to Buy Online | MyPlug`,
+    description: `Looking for where to buy ${categoryName} in Kenya? Shop verified vendors on MyPlug, get shopping and gift ideas through chat, pay with M-Pesa, and enjoy fast same-day delivery. ${productCount ? `Explore ${productCount}+ items now.` : 'Explore top products now.'}`,
+    keywords: `${categoryName} Kenya, where to buy ${categoryName} in Kenya, best online shop for ${categoryName} Nairobi, ${categoryName} gift ideas Kenya, ${categoryName} prices Kenya, MyPlug ${categoryName}`
   }),
   vendor: (vendorName: string) => ({
     title: `${vendorName} Store | Shop Verified on MyPlug Kenya`,
@@ -129,6 +138,14 @@ export const FAQ_DATA = {
     {
       question: 'How fast is delivery in Nairobi and across Kenya?',
       answer: 'Same-day delivery is available in Nairobi for orders placed before 2 PM. Nationwide delivery across Kenya typically takes 1-3 business days depending on your county.'
+    },
+    {
+      question: 'Where can I get gift ideas and send gifts online in Kenya?',
+      answer: 'MyPlug makes gifting in Kenya effortless. Chat with Ask MyPlug, share the occasion and budget, and get instant curated gift ideas—from electronics and fashion to home decor, beauty sets, and surprises—with same-day gift delivery in Nairobi and nationwide.'
+    },
+    {
+      question: 'Where can I get shopping ideas or find where to buy products in Kenya?',
+      answer: 'Ask MyPlug in chat or browse our catalog to find verified Kenyan sellers across electronics, fashion, swimwear, beauty, home decor, and unique gifts. Get tailored shopping ideas and order securely with M-Pesa for fast doorstep delivery.'
     },
     {
       question: 'How do I become a vendor on MyPlug?',
