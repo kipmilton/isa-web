@@ -629,7 +629,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
         delivery_instructions: fullNotes,
         packaging_instructions: packagingInstructions.trim(),
         payment_method: "pesapal",
-        delivery_type: selectedLocation.carrier?.isCountrywide ? "countrywide_courier" : "delivery",
+        delivery_type: "delivery",
         delivery_location_lat: selectedLocation.latitude,
         delivery_location_lng: selectedLocation.longitude,
         delivery_location_address: selectedLocation.label,

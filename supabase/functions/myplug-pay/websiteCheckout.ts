@@ -42,7 +42,10 @@ export async function initiateWebsiteCheckout(db: any, req: Request, payload: an
   } catch { return reply({ error: 'Invalid checkout return URL' }, 400); }
   const existing = await db.from('transactions').select('*').eq('order_id', order.id).eq('user_id', payload.user_id)
     .eq('status', 'pending').order('created_at', { ascending: false }).limit(1).maybeSingle();
-  if (existing.error) return reply({ error: 'Could not check existing payment' }, 503);
+  if (existing.error) {
+    console.error('websiteCheckout existing tx check failed:', existing.error.message || existing.error);
+    return reply({ error: 'Could not check existing payment' }, 503);
+  }
   if (existing.data?.metadata?.checkout_source === 'website' && existing.data.redirect_url &&
       Number(existing.data.amount) === Number(order.total_amount) && existing.data.currency === order.currency) {
     return reply({ transaction_id: existing.data.id, status: 'pending', iframe_url: existing.data.redirect_url,
@@ -54,7 +57,10 @@ export async function initiateWebsiteCheckout(db: any, req: Request, payload: an
     user_id: payload.user_id, amount: order.total_amount, currency: order.currency, provider: result.provider,
     status: result.status, reference_id: result.reference_id, redirect_url: result.redirect_url,
     metadata: { ...result.metadata, checkout_source: 'website', customer_return_url: callback, order_id: order.id } });
-  if (inserted.error) return reply({ error: 'Could not record payment. Please try again.' }, 503);
+  if (inserted.error) {
+    console.error('websiteCheckout transaction insert failed:', inserted.error.message || inserted.error);
+    return reply({ error: 'Could not record payment. Please try again.' }, 503);
+  }
   return reply({ ...result, iframe_url: result.redirect_url, order_tracking_id: result.reference_id });
 }
 

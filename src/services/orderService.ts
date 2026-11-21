@@ -35,7 +35,7 @@ export class OrderService {
       subtotal,total_amount:total,delivery_fee:deliveryFee,shipping_amount:deliveryFee,tax_amount:0,
       customer_email:orderData.customer_email,customer_phone:orderData.customer_phone,recipient_name:orderData.recipient_name,
       delivery_instructions:orderData.delivery_instructions,packaging_instructions:orderData.packaging_instructions,
-      shipping_address:orderData.shipping_address,billing_address:orderData.billing_address,delivery_type:orderData.delivery_type,
+      shipping_address:orderData.shipping_address,billing_address:orderData.billing_address,delivery_type:orderData.delivery_type==='pickup'?'pickup':'delivery',
       delivery_location_address:orderData.delivery_location_address,delivery_location_lat:orderData.delivery_location_lat ?? null,delivery_location_lng:orderData.delivery_location_lng ?? null,
       delivery_estimate_id:orderData.delivery_estimate_id ?? null,customer_address_id:orderData.customer_address_id ?? null,is_gift:orderData.is_gift ?? false,notes:orderData.notes,
     }).select().single();

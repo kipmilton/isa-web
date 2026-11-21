@@ -15,7 +15,10 @@ export async function securityGate(req: Request, db: any, scope: string, headers
   if (error || !data?.user) return deny('Sign in required', 401);
   const quota = await db.rpc('consume_security_budget', { p_scope: scope, p_subject: data.user.id });
   // Missing/unavailable rate-limit infrastructure fails closed.
-  if (quota.error) return deny('Temporarily unavailable', 503);
+  if (quota.error) {
+    console.error('securityGate budget RPC failed:', quota.error.message || quota.error);
+    return deny('Temporarily unavailable', 503);
+  }
   if (quota.data !== true) return deny('Too many requests', 429);
   return { user: data.user, response: null };
 }
