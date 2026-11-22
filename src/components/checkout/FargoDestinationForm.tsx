@@ -70,15 +70,6 @@ export default function FargoDestinationForm({
     e.preventDefault();
     if (busy || !selectedBranch) return;
 
-    if (!recipientName.trim()) {
-      setError('Please provide recipient name.');
-      return;
-    }
-    if (!recipientPhone.trim()) {
-      setError('Please provide phone number.');
-      return;
-    }
-
     setBusy(true);
     setError('');
 
@@ -95,11 +86,7 @@ export default function FargoDestinationForm({
 
       onQuoteConfirmed({
         total: quote.totalFee,
-        destination: {
-          ...quote.destination,
-          name: recipientName.trim(),
-          phone: recipientPhone.trim(),
-        },
+        destination: quote.destination,
         carrier: {
           partner: 'fargo',
           name: `Fargo Courier (${selectedBranch.name})`,
@@ -216,33 +203,6 @@ export default function FargoDestinationForm({
           placeholder="e.g. Near Posta, Kenyatta Avenue / Gate 2"
           maxLength={200}
         />
-      </div>
-
-      {/* Recipient Details */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div className="space-y-1 text-sm">
-          <label className="font-medium text-foreground">Recipient Name</label>
-          <input
-            required
-            className={fieldClass}
-            value={recipientName}
-            onChange={(e) => setRecipientName(e.target.value)}
-            placeholder="Full name"
-            maxLength={100}
-          />
-        </div>
-        <div className="space-y-1 text-sm">
-          <label className="font-medium text-foreground">Phone Number</label>
-          <input
-            required
-            type="tel"
-            className={fieldClass}
-            value={recipientPhone}
-            onChange={(e) => setRecipientPhone(e.target.value)}
-            placeholder="+254 7..."
-            maxLength={25}
-          />
-        </div>
       </div>
 
       {error && (

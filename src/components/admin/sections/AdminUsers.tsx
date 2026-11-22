@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Search, Filter, UserCheck, UserX, Mail, Phone, MapPin, Calendar } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Search, Filter, UserCheck, UserX, Mail, Phone, MapPin, Calendar, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
@@ -17,6 +18,8 @@ const AdminUsers = () => {
   const [usersByCounty, setUsersByCounty] = useState<any[]>([]);
   const [selectedUser, setSelectedUser] = useState<any>(null);
   const [userDetailsOpen, setUserDetailsOpen] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [deletingUser, setDeletingUser] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [countyFilter, setCountyFilter] = useState("all");
@@ -129,6 +132,37 @@ const AdminUsers = () => {
         description: "Failed to update user status",
         variant: "destructive"
       });
+    }
+  };
+
+  const handleDeleteUser = async () => {
+    if (!selectedUser?.id || deletingUser) return;
+    try {
+      setDeletingUser(true);
+      const { error } = await supabase.rpc('admin_delete_customer', {
+        p_user_id: selectedUser.id
+      });
+      if (error) throw error;
+
+      toast({
+        title: "Customer Deleted",
+        description: `${selectedUser.email || selectedUser.first_name || 'Customer'} has been permanently deleted.`
+      });
+
+      setConfirmDeleteOpen(false);
+      setUserDetailsOpen(false);
+      setSelectedUser(null);
+      fetchUsers();
+      fetchUsersByCounty();
+    } catch (error: any) {
+      console.error('Error deleting user:', error);
+      toast({
+        title: "Delete Failed",
+        description: error?.message || "Failed to delete customer account. If they have protected order records, remove or unlink those first.",
+        variant: "destructive"
+      });
+    } finally {
+      setDeletingUser(false);
     }
   };
 
@@ -401,38 +435,77 @@ const AdminUsers = () => {
                 </div>
               </div>
 
-              <div className="flex gap-2 justify-end">
+              <div className="flex flex-wrap gap-2 justify-between items-center">
                 <Button
-                  variant="outline"
-                  onClick={() => setUserDetailsOpen(false)}
+                  variant="destructive"
+                  onClick={() => setConfirmDeleteOpen(true)}
                 >
-                  Close
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Delete User
                 </Button>
-                {selectedUser.status === 'approved' ? (
+                <div className="flex gap-2">
                   <Button
-                    variant="secondary"
-                    onClick={() => {
-                      handleUserStatusChange(selectedUser.id, 'suspended');
-                      setUserDetailsOpen(false);
-                    }}
+                    variant="outline"
+                    onClick={() => setUserDetailsOpen(false)}
                   >
-                    Suspend User
+                    Close
                   </Button>
-                ) : (
-                  <Button
-                    onClick={() => {
-                      handleUserStatusChange(selectedUser.id, 'approved');
-                      setUserDetailsOpen(false);
-                    }}
-                  >
-                    Approve User
-                  </Button>
-                )}
+                  {selectedUser.status === 'approved' ? (
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        handleUserStatusChange(selectedUser.id, 'suspended');
+                        setUserDetailsOpen(false);
+                      }}
+                    >
+                      Suspend User
+                    </Button>
+                  ) : (
+                    <Button
+                      onClick={() => {
+                        handleUserStatusChange(selectedUser.id, 'approved');
+                        setUserDetailsOpen(false);
+                      }}
+                    >
+                      Approve User
+                    </Button>
+                  )}
+                </div>
               </div>
             </div>
           )}
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={confirmDeleteOpen} onOpenChange={setConfirmDeleteOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete customer permanently?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete{" "}
+              <span className="font-medium text-foreground">
+                {selectedUser?.first_name || selectedUser?.last_name
+                  ? `${selectedUser?.first_name || ''} ${selectedUser?.last_name || ''}`.trim()
+                  : selectedUser?.email || 'this customer'}
+              </span>
+              {selectedUser?.email ? ` (${selectedUser.email})` : ''} from authentication and their profile. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deletingUser}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                void handleDeleteUser();
+              }}
+              disabled={deletingUser}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deletingUser ? "Deleting..." : "Confirm Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

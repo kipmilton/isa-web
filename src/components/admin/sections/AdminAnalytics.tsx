@@ -1,11 +1,43 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getCustomerIntelligence, type PlatformFilter } from '@/services/customerIntelligenceService';
 
-type Customer = { user_id: string; name: string; events: number; sessions: number; searches: number; purchases: number; platforms: string[]; last_seen: string };
+type DeviceInfo = {
+  id?: string;
+  platform?: string | null;
+  device_type?: string | null;
+  device_model?: string | null;
+  os_name?: string | null;
+  os_version?: string | null;
+  browser_name?: string | null;
+  browser_version?: string | null;
+  app_version?: string | null;
+  screen_resolution?: string | null;
+  timezone?: string | null;
+  language?: string | null;
+  first_seen_at?: string | null;
+  last_seen_at?: string | null;
+};
+type Customer = {
+  user_id: string; name: string; email?: string | null; phone_number?: string | null;
+  events: number; sessions: number; searches: number; purchases: number; platforms: string[]; last_seen: string;
+  latest_device?: DeviceInfo | null; devices?: DeviceInfo[];
+};
+const formatDeviceSummary = (d?: DeviceInfo | null) => {
+  if (!d) return 'No device metadata yet';
+  const device = [d.device_model, d.device_type ? `(${d.device_type})` : ''].filter(Boolean).join(' ');
+  const os = [d.os_name, d.os_version].filter(Boolean).join(' ');
+  const browser = [d.browser_name, d.browser_version].filter(Boolean).join(' ');
+  return [
+    device && `Device: ${device}`,
+    os && `OS: ${os}`,
+    browser && `Browser: ${browser}`,
+    d.app_version && `App: ${d.app_version}`,
+  ].filter(Boolean).join(' · ') || 'No device metadata yet';
+};
 type Timeline = { event_id: string; occurred_at: string; platform: string; event_name: string; product_name: string | null; properties: Record<string, string | number | boolean | null> };
 type Report = {
   events: Record<string, number>; active_users: number; sessions: number; dau: number; wau: number; mau: number;
-  customer_count: number; customers: Customer[]; timeline: Timeline[]; timeline_count: number;
+  customer_count: number; opted_out_users?: number; customers: Customer[]; timeline: Timeline[]; timeline_count: number;
   products: { product_id: string; name: string; views: number; clicks: number; impressions: number; wishlist_adds: number; wishlist_removes: number; cart_adds: number; cart_removes: number; purchased_orders: number }[];
   searches: { term: string; searches: number; zero_results: number }[];
   interests: { user_id: string; category: string; score: number; signals: number }[];
@@ -38,7 +70,7 @@ export default function AdminAnalytics() {
   const counts = report?.events || {};
   const cards = report ? [
     ['Daily active users', report.dau], ['Weekly active users', report.wau], ['Monthly active users', report.mau],
-    ['Active users in range', report.active_users], ['Sessions', report.sessions], ['Customer accounts', report.customer_count],
+    ['Active users in range', report.active_users], ['Sessions', report.sessions], ['Customer accounts', report.customer_count], ['Analytics opted out', report.opted_out_users ?? 0],
     ['Searches', (counts.search || 0) + (counts.chat_search || 0)], ['Product views', counts.view_item || 0],
     ['Wishlist additions', counts.add_to_wishlist || 0], ['Wishlist removals', counts.remove_from_wishlist || 0],
     ['Cart additions', counts.add_to_cart || 0], ['Cart removals', counts.remove_from_cart || 0],
@@ -63,13 +95,68 @@ export default function AdminAnalytics() {
     </div>
     {loading && <p role="status">Loading customer intelligence…</p>}{error && <p role="alert" className="text-red-700">{error}</p>}
     {report && <>
-      {customer && <p className="break-all text-sm">Customer: {report.customers.find(c => c.user_id === customer)?.name || customer} · {customer}</p>}
+      {(() => {
+        const activeCustomer = customer ? report.customers.find(c => c.user_id === customer) : null;
+        if (!customer) return null;
+        const latest = activeCustomer?.latest_device;
+        return (
+          <div className="rounded-lg border bg-white p-4 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-base font-semibold">{activeCustomer?.name || customer}</p>
+                <p className="break-all text-xs text-slate-500">
+                  ID: {customer}
+                  {activeCustomer?.email ? ` · ${activeCustomer.email}` : ''}
+                  {activeCustomer?.phone_number ? ` · ${activeCustomer.phone_number}` : ''}
+                </p>
+              </div>
+              {activeCustomer && (
+                <p className="text-xs text-slate-600">
+                  {activeCustomer.events} events · {activeCustomer.sessions} sessions · {activeCustomer.purchases} purchases · Platforms: {activeCustomer.platforms.join(', ')}
+                </p>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-2 pt-2 text-xs sm:grid-cols-4 lg:grid-cols-6 border-t">
+              <div><span className="text-slate-500 block">Phone / Device</span><span className="font-medium">{latest?.device_model || '—'}{latest?.device_type ? ` (${latest.device_type})` : ''}</span></div>
+              <div><span className="text-slate-500 block">Machine OS</span><span className="font-medium">{[latest?.os_name, latest?.os_version].filter(Boolean).join(' ') || '—'}</span></div>
+              <div><span className="text-slate-500 block">Browser Type</span><span className="font-medium">{[latest?.browser_name, latest?.browser_version].filter(Boolean).join(' ') || '—'}</span></div>
+              <div><span className="text-slate-500 block">App Version</span><span className="font-medium">{latest?.app_version || '—'}</span></div>
+              <div><span className="text-slate-500 block">Screen</span><span className="font-medium">{latest?.screen_resolution || '—'}</span></div>
+              <div><span className="text-slate-500 block">Timezone / Lang</span><span className="font-medium">{[latest?.timezone, latest?.language].filter(Boolean).join(' · ') || '—'}</span></div>
+            </div>
+          </div>
+        );
+      })()}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{cards.map(([label, value]) => <div key={label} className="rounded-lg border bg-white p-4"><p className="text-sm text-slate-600">{label}</p><p className="text-2xl font-semibold">{value}</p></div>)}</div>
       {!customer && <div className="rounded-lg border p-4">{heading('Customer profiles')}
-        <label className="text-sm">Find on this page <input value={customerSearch} onChange={e => setCustomerSearch(e.target.value)} className="mb-3 ml-2 rounded border p-2" placeholder="Name or customer ID" /></label>
-        {report.customers.filter(c => `${c.name} ${c.user_id}`.toLowerCase().includes(customerSearch.toLowerCase())).map(c => <button key={c.user_id} onClick={() => changeCustomer(c.user_id)} className="flex w-full flex-wrap justify-between gap-2 border-b py-3 text-left text-sm"><span className="break-all font-medium">{c.name || c.user_id}</span><span>{c.events} events · {c.sessions} sessions · {c.platforms.join(', ')} · {new Date(c.last_seen).toLocaleString()}</span></button>)}
+        <label className="text-sm">Find on this page <input value={customerSearch} onChange={e => setCustomerSearch(e.target.value)} className="mb-3 ml-2 rounded border p-2" placeholder="Name, ID, device, OS, browser" /></label>
+        {report.customers.filter(c => `${c.name} ${c.user_id} ${c.email || ''} ${c.phone_number || ''} ${c.latest_device?.device_model || ''} ${c.latest_device?.os_name || ''} ${c.latest_device?.browser_name || ''}`.toLowerCase().includes(customerSearch.toLowerCase())).map(c => <button key={c.user_id} onClick={() => changeCustomer(c.user_id)} className="flex w-full flex-col gap-1 border-b py-3 text-left text-sm hover:bg-slate-50 px-2 rounded"><div className="flex w-full flex-wrap justify-between gap-2"><span className="break-all font-medium">{c.name || c.user_id}{c.email ? ` (${c.email})` : ''}</span><span>{c.events} events · {c.sessions} sessions · {c.platforms.join(', ')} · {new Date(c.last_seen).toLocaleString()}</span></div><div className="text-xs text-slate-600">{formatDeviceSummary(c.latest_device)}</div></button>)}
         <div className="mt-3 flex gap-3"><button disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 50))}>Previous</button><span>{report.customer_count ? offset + 1 : 0}–{Math.min(offset + 50, report.customer_count)} of {report.customer_count}</span><button disabled={offset + 50 >= report.customer_count} onClick={() => setOffset(offset + 50)}>Next</button></div>
       </div>}
+      {customer && (() => {
+        const activeCustomer = report.customers.find(c => c.user_id === customer);
+        const devices = activeCustomer?.devices || [];
+        return (
+          <div className="rounded-lg border p-4">
+            {heading('Recorded devices & logins')}
+            <DataTable
+              columns={['Platform', 'Device / Phone', 'Type', 'Machine OS', 'Browser', 'App Version', 'Screen', 'Timezone', 'First seen', 'Last seen']}
+              rows={devices.map(d => [
+                d.platform || '—',
+                d.device_model || '—',
+                d.device_type || '—',
+                [d.os_name, d.os_version].filter(Boolean).join(' ') || '—',
+                [d.browser_name, d.browser_version].filter(Boolean).join(' ') || '—',
+                d.app_version || '—',
+                d.screen_resolution || '—',
+                [d.timezone, d.language].filter(Boolean).join(' · ') || '—',
+                d.first_seen_at ? new Date(d.first_seen_at).toLocaleString() : '—',
+                d.last_seen_at ? new Date(d.last_seen_at).toLocaleString() : '—',
+              ])}
+            />
+          </div>
+        );
+      })()}
       <div className="rounded-lg border p-4">{heading('Search intelligence')}<DataTable columns={['Catalog term', 'Searches', 'Zero results']} rows={report.searches.map(s => [s.term || 'Category browsing', s.searches, s.zero_results])} />
         <p className="mt-2 text-xs text-slate-500">Assistant message text is excluded. Repeated catalog searches are counted as separate searches.</p>
       </div>

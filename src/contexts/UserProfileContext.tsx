@@ -18,6 +18,12 @@ interface UserProfileContextType {
 
 const UserProfileContext = createContext<UserProfileContextType | undefined>(undefined);
 
+const VALID_USER_TYPES = new Set(['customer', 'vendor', 'admin', 'delivery']);
+const sanitizeUserType = (value: unknown): UserProfile['user_type'] => {
+  const normalized = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  return (VALID_USER_TYPES.has(normalized) ? normalized : 'customer') as UserProfile['user_type'];
+};
+
 export const UserProfileProvider = ({ children }: { children: ReactNode }) => {
   const { user, loading: authLoading } = useAuth();
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -65,7 +71,7 @@ export const UserProfileProvider = ({ children }: { children: ReactNode }) => {
           const parts = fullName ? fullName.split(' ') : [];
           const firstName = md.first_name || parts[0] || user.email?.split('@')[0] || 'User';
           const lastName = md.last_name || (parts.length > 1 ? parts.slice(1).join(' ') : '');
-          const userType = md.user_type || 'customer';
+          const userType: 'customer' | 'vendor' = md.user_type === 'vendor' ? 'vendor' : 'customer';
 
           const fallbackProfile: UserProfile = {
             id: user.id,
@@ -93,6 +99,10 @@ export const UserProfileProvider = ({ children }: { children: ReactNode }) => {
           } catch {
             data = fallbackProfile;
           }
+        }
+
+        if (data) {
+          data = { ...data, user_type: sanitizeUserType(data.user_type) };
         }
 
         if (!active) return;

@@ -82,6 +82,92 @@ const syncNativeConsent = () => {
   if (native) nativeReady = nativeReady.then(() => native!.setEnabled({ enabled: canSendOptionalTelemetry() })).catch(() => {});
   window.dispatchEvent(new Event('myplug:analytics-ready'));
 };
+let appVersion = '';
+let highEntropyDevice: { model?: string; osVersion?: string; browserVersion?: string } = {};
+export function setAnalyticsAppVersion(version: string) { appVersion = version; }
+function collectDeviceContext(): Record<string, string> {
+  try {
+    const nav = typeof navigator !== 'undefined' ? (navigator as unknown as { userAgent?: string; language?: string; userAgentData?: { platform?: string; mobile?: boolean; brands?: { brand: string; version: string }[]; getHighEntropyValues?: (hints: string[]) => Promise<Record<string, unknown>> } }) : undefined;
+    const ua = nav?.userAgent || '';
+    const uad = nav?.userAgentData;
+    let os_name = '', os_version = '', browser_name = '', browser_version = '', device_type = 'desktop', device_model = '';
+
+    if (/android/i.test(ua) || uad?.platform === 'Android' || platform === 'android') {
+      os_name = 'Android';
+      os_version = highEntropyDevice.osVersion || (ua.match(/Android\s+([\d.]+)/i)?.[1] || '');
+      device_type = /tablet|ipad/i.test(ua) || (/android/i.test(ua) && !/mobile/i.test(ua)) ? 'tablet' : 'mobile';
+      const uaModel = ua.match(/Android[^;]*;\s*(?:[^;]*;\s*)?([^;)]+?)\s+Build\//i)?.[1]?.trim() || '';
+      device_model = highEntropyDevice.model || uaModel || 'Android Device';
+    } else if (/iPhone|iPad|iPod/i.test(ua) || platform === 'ios') {
+      os_name = 'iOS';
+      os_version = (ua.match(/OS\s+([\d_]+)/i)?.[1] || '').replace(/_/g, '.');
+      device_type = /iPad/i.test(ua) ? 'tablet' : 'mobile';
+      device_model = /iPad/i.test(ua) ? 'iPad' : /iPod/i.test(ua) ? 'iPod' : 'iPhone';
+    } else if (/Windows/i.test(ua) || uad?.platform === 'Windows') {
+      os_name = 'Windows';
+      os_version = highEntropyDevice.osVersion || (ua.match(/Windows NT\s+([\d.]+)/i)?.[1] || '');
+      device_model = 'Windows PC';
+    } else if (/Macintosh|Mac OS X/i.test(ua) || uad?.platform === 'macOS') {
+      os_name = 'macOS';
+      os_version = (ua.match(/Mac OS X\s+([\d_]+)/i)?.[1] || '').replace(/_/g, '.');
+      device_model = 'Mac';
+    } else if (/CrOS/i.test(ua) || uad?.platform === 'Chrome OS') {
+      os_name = 'ChromeOS';
+      device_model = 'Chromebook';
+    } else if (/Linux/i.test(ua) || uad?.platform === 'Linux') {
+      os_name = 'Linux';
+      device_model = 'Linux PC';
+    }
+    if (uad?.mobile && device_type === 'desktop') device_type = 'mobile';
+
+    if (platform === 'android' || /; wv\)/i.test(ua)) {
+      browser_name = 'Android WebView';
+      browser_version = highEntropyDevice.browserVersion || (ua.match(/Chrome\/([\d.]+)/i)?.[1] || '');
+    } else if (platform === 'ios') {
+      browser_name = 'iOS WebView';
+      browser_version = ua.match(/Version\/([\d.]+)/i)?.[1] || '';
+    } else if (/EdgA?\/([\d.]+)/i.test(ua)) {
+      browser_name = 'Edge';
+      browser_version = ua.match(/EdgA?\/([\d.]+)/i)?.[1] || '';
+    } else if (/SamsungBrowser\/([\d.]+)/i.test(ua)) {
+      browser_name = 'Samsung Internet';
+      browser_version = ua.match(/SamsungBrowser\/([\d.]+)/i)?.[1] || '';
+    } else if (/OPR\/([\d.]+)/i.test(ua)) {
+      browser_name = 'Opera';
+      browser_version = ua.match(/OPR\/([\d.]+)/i)?.[1] || '';
+    } else if (/Firefox\/([\d.]+)/i.test(ua)) {
+      browser_name = 'Firefox';
+      browser_version = ua.match(/Firefox\/([\d.]+)/i)?.[1] || '';
+    } else if (/Chrome\/([\d.]+)/i.test(ua) && !/Edg|OPR/i.test(ua)) {
+      browser_name = 'Chrome';
+      browser_version = highEntropyDevice.browserVersion || (ua.match(/Chrome\/([\d.]+)/i)?.[1] || '');
+    } else if (/Safari\/([\d.]+)/i.test(ua) && !/Chrome|Chromium/i.test(ua)) {
+      browser_name = 'Safari';
+      browser_version = ua.match(/Version\/([\d.]+)/i)?.[1] || '';
+    }
+
+    const scr = typeof window !== 'undefined' && (window as unknown as { screen?: { width?: number; height?: number } }).screen;
+    const screen_resolution = scr?.width && scr?.height ? `${scr.width}x${scr.height}` : '';
+    let timezone = '';
+    try { timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { /* ignore */ }
+    const language = nav?.language || '';
+
+    const out: Record<string, string> = { platform };
+    if (device_type) out.device_type = device_type;
+    if (device_model) out.device_model = device_model;
+    if (os_name) out.os_name = os_name;
+    if (os_version) out.os_version = os_version;
+    if (browser_name) out.browser_name = browser_name;
+    if (browser_version) out.browser_version = browser_version;
+    if (appVersion || platform === 'web') out.app_version = appVersion || 'web';
+    if (screen_resolution) out.screen_resolution = screen_resolution;
+    if (timezone) out.timezone = timezone;
+    if (language) out.language = language;
+    return out;
+  } catch {
+    return { platform };
+  }
+}
 export function configureNativeAnalytics(adapter: NativeAdapter, devicePlatform: string) { native = adapter; platform = devicePlatform; nativeReady = adapter.setEnabled({ enabled: false }).catch(() => {}); }
 export function setAnalyticsConsent(granted: boolean, persistAccount = false) {
   const wasGranted = hasAnalyticsConsent();
@@ -135,6 +221,7 @@ export async function flushAnalytics() {
     const { data, error } = await analyticsRpc('ingest_myplug_activity', {
       p_events: batch.map(({ owner: _owner, forwarded: _forwarded, ...event }) => event),
       p_installation: identity.id, p_secret: identity.secret, p_consented: true,
+      p_device: collectDeviceContext(),
     });
     if (!error && revision === identityRevision && consent === consentRevision && hasAnalyticsConsent()) {
       const ack = data as { accepted?: string[]; rejected?: string[]; duplicates?: string[] } | null;
@@ -235,6 +322,16 @@ export const analytics = {
 export function initializeAnalytics() {
   if (started) return; started = true;
   identityReady = false;
+  try {
+    const uad = (navigator as unknown as { userAgentData?: { getHighEntropyValues?: (h: string[]) => Promise<Record<string, unknown>> } })?.userAgentData;
+    uad?.getHighEntropyValues?.(['model', 'platformVersion', 'uaFullVersion']).then(v => {
+      highEntropyDevice = {
+        model: typeof v.model === 'string' && v.model ? v.model : undefined,
+        osVersion: typeof v.platformVersion === 'string' && v.platformVersion ? v.platformVersion : undefined,
+        browserVersion: typeof v.uaFullVersion === 'string' && v.uaFullVersion ? v.uaFullVersion : undefined,
+      };
+    }).catch(() => {});
+  } catch { /* ignore */ }
   try { const saved = JSON.parse(storage(key) || '[]'); if (Array.isArray(saved) && hasAnalyticsConsent()) queue = saved.slice(-200); } catch { queue = []; }
   queue.forEach(event => restored.add(event.event_id));
   // Do not write an affirmative preference or create a consent record just because the default is on.

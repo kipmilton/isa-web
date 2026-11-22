@@ -288,7 +288,7 @@ export class OrderService {
 
     const { data: existingItem, error: existingError } = await supabase
       .from('user_cart_items')
-      .select('id, quantity')
+      .select('id, quantity, removed_at')
       .eq('user_id', userId)
       .eq('product_id', item.product_id)
       .maybeSingle();
@@ -298,10 +298,13 @@ export class OrderService {
     }
 
     if (existingItem) {
+      const nextQuantity = existingItem.removed_at
+        ? quantityToAdd
+        : (existingItem.quantity || 0) + quantityToAdd;
       const { error: updateError } = await supabase
         .from('user_cart_items')
         .update({
-          quantity: (existingItem.quantity || 0) + quantityToAdd,
+          quantity: nextQuantity,
           removed_at: null,
           added_at: new Date().toISOString(),
           product_name: item.product_name,

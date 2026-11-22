@@ -130,7 +130,6 @@ export default function DhlDestinationForm({zone,onBack,onQuoteRequest,initialNa
    <label className="block space-y-1 text-sm"><span>Town / centre</span><select required disabled={!county} className={field} value={town} onChange={e=>setTown(e.target.value)}><option value="">Choose town</option>{countyData?.towns.map(t=><option key={`${t.name}|${t.postalCode}`} value={`${t.name}|${t.postalCode}`}>{t.name} ({t.postalCode})</option>)}</select></label>
   </>}
   <label className="block space-y-1 text-sm"><span>Street, building or delivery landmark</span><input className={field} required minLength={3} maxLength={300} value={street} onChange={e=>setStreet(e.target.value)} placeholder="Building, street and apartment"/></label>
-  {<><label className="block space-y-1 text-sm"><span>Recipient name</span><input required className={field} maxLength={120} value={name} onChange={e=>setName(e.target.value)}/></label><label className="block space-y-1 text-sm"><span>Phone number with country code</span><input required type="tel" className={field} minLength={7} maxLength={30} value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+254…"/></label></>}
   {error&&(
    <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3 text-xs sm:text-sm text-red-700 dark:border-red-900/40 dark:bg-red-950/20 dark:text-red-400">
     <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-red-600 dark:text-red-400" />

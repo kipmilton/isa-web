@@ -84,6 +84,7 @@ const Profile = () => {
           const md = user.user_metadata || {};
           const fullName = (md.full_name || md.name || '').trim();
           const parts = fullName ? fullName.split(' ') : [];
+          const safeUserType = md.user_type === 'vendor' ? 'vendor' : 'customer';
           profileData = {
             id: user.id,
             email: user.email || '',
@@ -93,8 +94,15 @@ const Profile = () => {
             gender: md.gender || '',
             location: '',
             county: '',
-            user_type: md.user_type || 'customer',
-            status: 'approved'
+            user_type: safeUserType,
+            status: safeUserType === 'vendor' ? 'pending' : 'approved'
+          };
+        } else if (profileData) {
+          const allowedRoles = new Set(['customer', 'vendor', 'admin', 'delivery']);
+          const normalizedRole = typeof profileData.user_type === 'string' ? profileData.user_type.trim().toLowerCase() : '';
+          profileData = {
+            ...profileData,
+            user_type: allowedRoles.has(normalizedRole) ? normalizedRole : 'customer',
           };
         }
 

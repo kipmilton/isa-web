@@ -528,7 +528,9 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
     const quote=await getDhlCheckoutQuote(destination,cartItems.map(item=>({product_id:item.product_id,quantity:item.quantity})));
     if(request!==quoteRequestRef.current)throw Error('Delivery options changed. Try again.');
     if(quote){
-      setRecipientName(validateRecipientName(name));setRecipientPhone(phone);setEstimateIds(quote.ids);
+      if (name?.trim()) setRecipientName(validateRecipientName(name));
+      if (phone?.trim()) setRecipientPhone(phone.trim());
+      setEstimateIds(quote.ids);
       let eta = destination.countryCode === 'KE' ? '1–2 business days' : '3–5 business days';
       if (quote.estimatedDelivery) {
         try {
@@ -777,7 +779,17 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
               setIsGift={setIsGift}
               activeNotes={activeNotes}
               toggleNote={toggleNote}
-              onNext={() => setStep("payment")}
+              onNext={() => {
+                if (!recipientName.trim()) {
+                  toast({ title: "Recipient name required", description: "Please enter the recipient's name.", variant: "destructive" });
+                  return;
+                }
+                if (!recipientPhone.trim()) {
+                  toast({ title: "Phone number required", description: "Please enter a phone number for delivery updates.", variant: "destructive" });
+                  return;
+                }
+                setStep("payment");
+              }}
             />
           )}
 

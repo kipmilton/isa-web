@@ -197,16 +197,16 @@ export const COUNTY_NEAREST_HUBS: Record<string, { branchName: string; note: str
   ]
 };
 
-// All 47 Kenya counties
+// All 47 Kenya counties ranked by population (most populated downwards, KNBS)
 export const KENYA_COUNTIES: string[] = [
-  'Mombasa', 'Kwale', 'Kilifi', 'Tana River', 'Lamu', 'Taita-Taveta',
-  'Garissa', 'Wajir', 'Mandera', 'Marsabit', 'Isiolo', 'Meru',
-  'Tharaka-Nithi', 'Embu', 'Kitui', 'Machakos', 'Makueni', 'Nyandarua',
-  'Nyeri', 'Kirinyaga', "Murang'a", 'Kiambu', 'Turkana', 'West Pokot',
-  'Samburu', 'Trans-Nzoia', 'Uasin Gishu', 'Elgeyo-Marakwet', 'Nandi',
-  'Baringo', 'Laikipia', 'Nakuru', 'Narok', 'Kajiado', 'Kericho',
-  'Bomet', 'Kakamega', 'Vihiga', 'Bungoma', 'Busia', 'Siaya',
-  'Kisumu', 'Homa Bay', 'Migori', 'Kisii', 'Nyamira', 'Nairobi'
+  'Nairobi', 'Kiambu', 'Nakuru', 'Kakamega', 'Bungoma', 'Meru',
+  'Kilifi', 'Machakos', 'Kisii', 'Mombasa', 'Uasin Gishu', 'Narok',
+  'Kisumu', 'Kitui', 'Homa Bay', 'Kajiado', 'Migori', "Murang'a",
+  'Siaya', 'Trans-Nzoia', 'Makueni', 'Turkana', 'Kericho', 'Busia',
+  'Nandi', 'Bomet', 'Mandera', 'Kwale', 'Garissa', 'Wajir',
+  'Nyeri', 'Baringo', 'Nyandarua', 'West Pokot', 'Kirinyaga', 'Embu',
+  'Nyamira', 'Vihiga', 'Laikipia', 'Marsabit', 'Elgeyo-Marakwet',
+  'Tharaka-Nithi', 'Taita-Taveta', 'Tana River', 'Samburu', 'Isiolo', 'Lamu'
 ];
 
 /**
