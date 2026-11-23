@@ -37,7 +37,24 @@ export function injectProductPreview(html, product, path) {
   html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(title)}</title>`);
   html = html.replace(/<link\b[^>]*rel=["']canonical["'][^>]*>/gi, '');
   const meta = Object.entries(tags).map(([name, value]) => `<meta ${name.startsWith('og:') || name.startsWith('product:') ? 'property' : 'name'}="${name}" content="${escapeHtml(value)}" />`).join('\n');
-  return html.replace('</head>', `${meta}\n<link rel="canonical" href="${escapeHtml(url.href)}" />\n</head>`);
+  const productLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: text(product.name),
+    description: text(product.description).slice(0, 500) || `Buy ${text(product.name)} on MyPlug Kenya with fast same-day delivery.`,
+    image: [image],
+    url: url.href,
+    offers: {
+      '@type': 'Offer',
+      url: url.href,
+      priceCurrency: product.currency || 'KES',
+      price: Number.isFinite(Number(product.price)) ? Number(product.price) : 0,
+      availability: 'https://schema.org/InStock',
+      seller: { '@type': 'Organization', name: 'MyPlug Kenya', url: SITE },
+    },
+  };
+  const safeLdJson = JSON.stringify(productLd).replace(/</g, '\\u003c');
+  return html.replace('</head>', `${meta}\n<link rel="canonical" href="${escapeHtml(url.href)}" />\n<script type="application/ld+json">${safeLdJson}</script>\n</head>`);
 }
 
 export function createProductPageHandler({ readTemplate, fetchProduct }) {

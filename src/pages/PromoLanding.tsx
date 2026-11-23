@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { PromoCodeService } from '@/services/promoCodeService';
+import SEOHead from '@/components/seo/SEOHead';
+import { PAGE_SEO } from '@/utils/seo/seoConfig';
 import './PromoLanding.css';
 
 const APP_STORE_URL = 'https://apps.apple.com/us/app/myplug-shop-through-chat/id6762205728';
@@ -110,9 +112,31 @@ export default function PromoLanding() {
   };
 
   const isTicket = variant === 'ticket';
+  const promoSeo = PAGE_SEO.promo(promoCode, discountPercent);
+  const promoSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'Offer',
+    name: `MyPlug ${discountPercent}% Off Shopping Voucher (${promoCode})`,
+    description: promoSeo.description,
+    url: `https://www.myplug.co.ke/promo/${variant}`,
+    priceCurrency: 'KES',
+    availability: 'https://schema.org/InStock',
+    seller: {
+      '@type': 'Organization',
+      name: 'MyPlug',
+      url: 'https://www.myplug.co.ke',
+    },
+  };
 
   return (
     <div className="mp-promo-root">
+      <SEOHead
+        title={promoSeo.title}
+        description={promoSeo.description}
+        keywords={promoSeo.keywords}
+        url={`https://www.myplug.co.ke/promo/${variant}`}
+        schema={promoSchema}
+      />
       <div className="shell">
         <header className="topbar">
           <button

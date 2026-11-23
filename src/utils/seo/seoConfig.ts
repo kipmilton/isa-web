@@ -41,6 +41,13 @@ export const SEO_CONFIG = {
     'send gifts Kenya',
     'shopping ideas Kenya',
     'where to get shopping ideas',
+    'shopping vouchers Kenya',
+    'online shopping vouchers Nairobi',
+    'MyPlug promo code',
+    'MyPlug discount code',
+    'MyPlug voucher',
+    'promo codes Kenya',
+    'MYPLUG5',
     'personal shopping assistant Kenya',
     'online shopping Nairobi',
     'M-Pesa online shopping',
@@ -83,6 +90,11 @@ export const PAGE_SEO = {
     description: 'Looking for where to get gift ideas or send gifts in Kenya? Discover curated birthday, anniversary, romantic, and corporate gifts on MyPlug. Order through chat for same-day gift delivery in Nairobi & nationwide.',
     keywords: 'gifting Kenya, gift ideas Kenya, where to get gift ideas Nairobi, gift delivery Kenya, send gifts Nairobi, birthday gift ideas Kenya, anniversary gifts Nairobi, surprise gift delivery Kenya, corporate gifts Kenya, MyPlug gifts'
   },
+  promo: (code: string = 'MYPLUG5', discountPercent: number = 5) => ({
+    title: `MyPlug Promo Code ${code} — ${discountPercent}% Off Shopping Voucher in Kenya | MyPlug`,
+    description: `Claim your MyPlug shopping voucher and promo code (${code}) for ${discountPercent}% off orders in Kenya. Shop electronics, fashion, gifts, beauty, and home essentials through chat with same-day delivery in Nairobi & nationwide.`,
+    keywords: `MyPlug promo code, ${code}, MyPlug voucher, MyPlug discount code, shopping vouchers Kenya, online shopping vouchers Nairobi, promo codes Kenya, discount codes Kenya, MyPlug deals, ${discountPercent}% off MyPlug, shopping offers Nairobi`
+  }),
   vendors: {
     title: 'Sell on MyPlug Kenya | Join Our Vendor Marketplace',
     description: 'Reach thousands of shoppers across Kenya by joining MyPlug. Zero hassle setup, direct chat sales, automated payouts, and fast customer fulfillment.',
@@ -146,6 +158,10 @@ export const FAQ_DATA = {
     {
       question: 'Where can I get shopping ideas or find where to buy products in Kenya?',
       answer: 'Ask MyPlug in chat or browse our catalog to find verified Kenyan sellers across electronics, fashion, swimwear, beauty, home decor, and unique gifts. Get tailored shopping ideas and order securely with M-Pesa for fast doorstep delivery.'
+    },
+    {
+      question: 'Does MyPlug have promo codes, discount codes, or shopping vouchers in Kenya?',
+      answer: 'Yes! Visit www.myplug.co.ke/promo/launch to claim active MyPlug promo codes and shopping vouchers (such as MYPLUG5 for 5% off orders) and apply them at checkout for instant savings across Kenya.'
     },
     {
       question: 'How do I become a vendor on MyPlug?',

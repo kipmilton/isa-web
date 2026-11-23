@@ -4,10 +4,15 @@
 # Standard Web Crawlers
 User-agent: Googlebot
 Allow: /
-Allow: /shop/
-Allow: /vendors/
+Allow: /shop
+Allow: /products/
+Allow: /product/
+Allow: /vendors
 Allow: /chat
 Allow: /gift
+Allow: /auth
+Allow: /signup
+Allow: /promo/
 Allow: /help-center
 Disallow: /admin/
 Disallow: /vendor-dashboard/
@@ -15,7 +20,6 @@ Disallow: /delivery-dashboard/
 Disallow: /profile/
 Disallow: /my-orders/
 Disallow: /checkout/
-Disallow: /auth/
 
 User-agent: Bingbot
 Allow: /
@@ -112,7 +116,6 @@ Disallow: /delivery-dashboard/
 Disallow: /profile/
 Disallow: /my-orders/
 Disallow: /checkout/
-Disallow: /auth/
 Disallow: /vendor-status/
 Disallow: /vendor-onboarding/
 Disallow: /vendor-rejection/
@@ -123,4 +126,4 @@ Disallow: /premium/
 Disallow: /shipping/
 
 # Sitemap
-Sitemap: https://myplug.co.ke/sitemap.xml
+Sitemap: https://www.myplug.co.ke/sitemap.xml
