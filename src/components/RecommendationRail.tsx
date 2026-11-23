@@ -42,7 +42,7 @@ export default function RecommendationRail({ onSelect }: { onSelect: (product: R
     <div className="mb-3 flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">Recommended for you</h2><button type="button" disabled={loading} onClick={() => void load()} className="rounded border px-3 py-1 text-sm">{loading ? 'Refreshing…' : 'Refresh'}</button></div>
     {error && <p role="status" className="text-sm">Recommendations are temporarily unavailable.</p>}
     {!error && !loading && !result?.items.length && <p className="text-sm">No eligible products are available right now.</p>}
-    <div className="flex gap-3 overflow-x-auto pb-2">{result?.items.map(({ product, source }, index) =>
+    <div className="flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">{result?.items.map(({ product, source }, index) =>
       <TrackedProduct key={`${result.session_id || result.generated_at}:${product.id}`} id={product.id} recommendationId={result.session_id} source={source} position={index + 1}>
         <button type="button" className="w-40 overflow-hidden rounded-lg border p-2 text-left" onClick={() => {
           analytics.trackRecommendationClick(product.id, result.session_id || undefined, source); onSelect(product);

@@ -55,6 +55,7 @@ import Auth from "./pages/Auth";
 import WaitlistGuard from "./components/auth/WaitlistGuard";
 import CustomerPreviewNav from "./components/auth/CustomerPreviewNav";
 import PromoLanding from "./pages/PromoLanding";
+import MobileAppPrompt from "./components/MobileAppPrompt";
 
 const queryClient = new QueryClient();
 
@@ -85,6 +86,7 @@ const App = () => {
                 <PolicyModalProvider>
                   <LegalConsentGate />
                   <CustomerPreviewNav />
+                  <MobileAppPrompt />
                   <Routes>
                       <Route path="/" element={<Index />} />
                       <Route path="/vendors" element={<Vendors />} />

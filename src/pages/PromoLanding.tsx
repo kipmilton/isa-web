@@ -121,7 +121,7 @@ export default function PromoLanding() {
             aria-label="MyPlug — back to start"
             onClick={() => setStep('welcome')}
           >
-            <img className="brand-logo-image" src="/myplug-logo.png" alt="" aria-hidden="true" />
+            <img className="brand-logo-image" src="/favicon.png" alt="" aria-hidden="true" />
             <span className="brand-wordmark">
               <strong>MyPlug</strong>
               <small>Shop Through Chat...</small>
@@ -148,7 +148,9 @@ export default function PromoLanding() {
                     </h1>
                   ) : (
                     <h1 id="welcome-title" className="headline">
-                      We&rsquo;re <span>live!</span>
+                      We&rsquo;re
+                      <br />
+                      <span>live!</span>
                     </h1>
                   )}
                   <p className="description">
@@ -186,7 +188,7 @@ export default function PromoLanding() {
 
                 {isTicket ? (
                   <div className="ticket-area" aria-label="Illustration of a parking ticket stamped void">
-                    <span className="doodle-star" aria-hidden="true">✳</span>
+                    <img className="doodle-star promo-cart-icon" src="/favicon.png" alt="" aria-hidden="true" />
                     <span className="doodle-loop" aria-hidden="true" />
                     <div className="ticket" aria-hidden="true">
                       <span className="ticket-tape" />
@@ -225,12 +227,14 @@ export default function PromoLanding() {
                         <span className="launch-live">
                           <span className="live-dot" /> WE ARE OPEN
                         </span>
-                        <span className="launch-asterisk">✳</span>
+                        <span className="launch-asterisk">
+                          <img src="/favicon.png" alt="" />
+                        </span>
                       </div>
                       <div className="launch-statement">
-                        Good things
+                        The new way of
                         <br />
-                        start <em>here.</em>
+                        shopping is <em>here.</em>
                       </div>
                       <div className="launch-chat-stack">
                         <div className="launch-bubble launch-bubble-first">
@@ -245,8 +249,8 @@ export default function PromoLanding() {
                         <span>MYPLUG / 001</span>
                       </div>
                     </div>
-                    <span className="launch-star-one" aria-hidden="true">✳</span>
-                    <span className="launch-star-two" aria-hidden="true">✳</span>
+                    <img className="launch-star-one promo-cart-icon" src="/favicon.png" alt="" aria-hidden="true" />
+                    <img className="launch-star-two promo-cart-icon" src="/favicon.png" alt="" aria-hidden="true" />
                   </div>
                 )}
               </div>
@@ -279,7 +283,9 @@ export default function PromoLanding() {
                   </div>
                   <div className="offer-art" aria-hidden="true">
                     <span className="percent-mark">%</span>
-                    <span className="offer-spark">✳</span>
+                    <span className="offer-spark">
+                      <img src="/favicon.png" alt="" />
+                    </span>
                   </div>
                 </div>
 
