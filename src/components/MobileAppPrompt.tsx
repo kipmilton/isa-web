@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { X, Sparkles, Truck, MessageCircle, ExternalLink } from "lucide-react";
+import { X, Sparkles, Truck, ExternalLink } from "lucide-react";
 
 const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.myplugshopke.app";
 const APP_STORE_URL = "https://apps.apple.com/us/app/myplug-shop-through-chat/id6762205728";
@@ -118,7 +118,7 @@ export default function MobileAppPrompt() {
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [isExcludedRoute]);
+  }, [isExcludedRoute, location.pathname]);
 
   const handleDismiss = () => {
     setVisible(false);
@@ -133,7 +133,6 @@ export default function MobileAppPrompt() {
 
   const storeUrl = platform === "ios" ? APP_STORE_URL : PLAY_STORE_URL;
   const storeLabel = platform === "ios" ? "Get it on the App Store" : "Get it on Google Play";
-  const platformBadge = platform === "ios" ? "iOS App" : "Android App";
 
   return (
     <div
@@ -165,14 +164,14 @@ export default function MobileAppPrompt() {
           <X className="h-4 w-4" />
         </button>
 
-        {/* Header with App Icon */}
+        {/* Header with Favicon Logo */}
         <div className="flex items-center gap-3.5 pr-7">
           <div className="relative shrink-0">
-            <div className="h-14 w-14 rounded-2xl overflow-hidden shadow-md ring-2 ring-orange-500/20 bg-orange-500 flex items-center justify-center">
+            <div className="h-14 w-14 rounded-2xl overflow-hidden shadow-sm ring-1 ring-slate-200/80 dark:ring-slate-700 bg-orange-50/70 dark:bg-slate-800 p-2 flex items-center justify-center">
               <img
-                src="/myplug-icon.png"
+                src="/favicon.png"
                 alt="MyPlug App"
-                className="h-full w-full object-cover"
+                className="h-full w-full object-contain"
               />
             </div>
             <span className="absolute -bottom-1 -right-1 rounded-full bg-emerald-500 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white shadow-sm">
@@ -181,13 +180,9 @@ export default function MobileAppPrompt() {
           </div>
 
           <div className="min-w-0">
-            <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 dark:bg-orange-950/60 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-orange-600 dark:text-orange-400">
-              <Sparkles className="h-2.5 w-2.5" />
-              {platformBadge}
-            </span>
             <h2
               id="myplug-app-prompt-title"
-              className="mt-1 text-base font-extrabold tracking-tight text-slate-900 dark:text-white leading-snug"
+              className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white leading-snug"
             >
               MyPlug is better on our mobile app
             </h2>
@@ -196,14 +191,14 @@ export default function MobileAppPrompt() {
 
         {/* Description */}
         <p className="mt-2.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-          Get a faster, smoother experience when you shop through chat, track your deliveries live, and unlock exclusive deals.
+          Get a faster and smoother shopping experience plus live delivery tracking when you shop from our MyPlug app.
         </p>
 
         {/* Compact feature highlights */}
         <div className="mt-3.5 grid grid-cols-2 gap-2">
           <div className="flex items-center gap-2 rounded-xl bg-slate-50 dark:bg-slate-800/70 px-3 py-2 text-[11px] font-semibold text-slate-700 dark:text-slate-200">
-            <MessageCircle className="h-3.5 w-3.5 text-orange-500 shrink-0" />
-            <span>Faster Chat Orders</span>
+            <Sparkles className="h-3.5 w-3.5 text-orange-500 shrink-0" />
+            <span>Better Experience</span>
           </div>
           <div className="flex items-center gap-2 rounded-xl bg-slate-50 dark:bg-slate-800/70 px-3 py-2 text-[11px] font-semibold text-slate-700 dark:text-slate-200">
             <Truck className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
