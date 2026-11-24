@@ -4,7 +4,7 @@ import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { TurnstileComponent } from "@/components/ui/turnstile";
 import { loginRateLimiter } from "@/lib/rateLimiter";
-import { setPreviousLocation } from "@/lib/navigationHistory";
+import { setPreviousLocation, clearPreviousLocation } from "@/lib/navigationHistory";
 import { getActiveAdminRoleForUser } from "@/lib/adminAccess";
 import { toast } from "sonner";
 import { X, ArrowLeft, Eye, EyeOff, Loader2 } from "lucide-react";
@@ -94,14 +94,13 @@ const FloatingAuthModal: React.FC<FloatingAuthModalProps> = ({
     setIsLoading(true);
     try {
       const nextPath = getCurrentReturnPath();
-      if (window.location.pathname && !window.location.pathname.startsWith("/auth") && !window.location.pathname.startsWith("/signup")) {
-        setPreviousLocation(window.location.pathname, window.location.search, window.location.hash);
-      }
-
       const isMobileBrowser = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
       // Mobile browsers handle full-page OAuth redirects more smoothly than popups
       if (isMobileBrowser) {
+        if (window.location.pathname && !window.location.pathname.startsWith("/auth") && !window.location.pathname.startsWith("/signup")) {
+          setPreviousLocation(window.location.pathname, window.location.search, window.location.hash);
+        }
         const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`;
         const { error } = await supabase.auth.signInWithOAuth({
           provider,
@@ -113,6 +112,9 @@ const FloatingAuthModal: React.FC<FloatingAuthModalProps> = ({
         }
         return;
       }
+
+      // Desktop popup: clear any stale saved redirect so AuthGuard never bounces the main tab away
+      clearPreviousLocation();
 
       // Desktop: open centered OAuth popup window so the user stays on /chat, /gift, or /shop
       const popupRedirectTo = `${window.location.origin}/auth/callback?popup=1&next=${encodeURIComponent(nextPath)}`;
@@ -175,6 +177,7 @@ const FloatingAuthModal: React.FC<FloatingAuthModalProps> = ({
           return;
         }
 
+        clearPreviousLocation();
         window.dispatchEvent(new Event("myplug:profile-updated"));
         const redirected = await routeNonCustomerIfNeeded(activeUser);
         setIsLoading(false);

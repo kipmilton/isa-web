@@ -138,12 +138,9 @@ const AuthGuard = ({
             }
           }
 
-          // All checks passed! Try to restore previous location if available
-          const previousLocation = getPreviousLocation();
-          if (previousLocation && previousLocation.pathname !== window.location.pathname) {
-            clearPreviousLocation();
-            navigate(previousLocation.pathname + previousLocation.search + previousLocation.hash, { replace: true });
-          }
+          // Clear any stale saved location so signing in inline on /chat, /gift, or /shop
+          // never hijacks the user away from the page they are already using.
+          clearPreviousLocation();
 
           setLoading(false);
           setAuthCheckComplete(true);
