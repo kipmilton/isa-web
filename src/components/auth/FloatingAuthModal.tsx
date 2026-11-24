@@ -97,15 +97,131 @@ const FloatingAuthModal: React.FC<FloatingAuthModalProps> = ({
       if (window.location.pathname && !window.location.pathname.startsWith("/auth") && !window.location.pathname.startsWith("/signup")) {
         setPreviousLocation(window.location.pathname, window.location.search, window.location.hash);
       }
-      const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`;
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider,
-        options: { redirectTo },
-      });
-      if (error) {
-        toast.error(error.message);
-        setIsLoading(false);
+
+      const isMobileBrowser = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+      // Mobile browsers handle full-page OAuth redirects more smoothly than popups
+      if (isMobileBrowser) {
+        const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`;
+        const { error } = await supabase.auth.signInWithOAuth({
+          provider,
+          options: { redirectTo },
+        });
+        if (error) {
+          toast.error(error.message);
+          setIsLoading(false);
+        }
+        return;
       }
+
+      // Desktop: open centered OAuth popup window so the user stays on /chat, /gift, or /shop
+      const popupRedirectTo = `${window.location.origin}/auth/callback?popup=1&next=${encodeURIComponent(nextPath)}`;
+      const width = 500;
+      const height = 640;
+      const left = Math.max(0, Math.round(window.screenX + (window.outerWidth - width) / 2));
+      const top = Math.max(0, Math.round(window.screenY + (window.outerHeight - height) / 2));
+
+      // Open the popup synchronously inside the click handler so browsers don't block it
+      const popup = window.open(
+        "about:blank",
+        "myplug-oauth-popup",
+        `width=${width},height=${height},left=${left},top=${top},popup=yes,resizable=yes,scrollbars=yes`
+      );
+
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: {
+          redirectTo: popupRedirectTo,
+          skipBrowserRedirect: true,
+        },
+      });
+
+      if (error || !data?.url) {
+        try { popup?.close(); } catch {}
+        toast.error(error?.message || "Could not start sign-in. Please try again.");
+        setIsLoading(false);
+        return;
+      }
+
+      // If browser blocked the popup, fall back to normal full-page redirect
+      if (!popup || popup.closed) {
+        window.location.href = data.url;
+        return;
+      }
+
+      popup.location.href = data.url;
+
+      let settled = false;
+      const cleanup = () => {
+        window.removeEventListener("message", onMessage);
+        authSub.subscription.unsubscribe();
+        window.clearInterval(closedPoll);
+      };
+
+      const finishOAuthLogin = async (signedInUser?: User | null) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        try { if (!popup.closed) popup.close(); } catch {}
+
+        let activeUser = signedInUser;
+        if (!activeUser) {
+          const { data: sessionData } = await supabase.auth.getSession();
+          activeUser = sessionData?.session?.user || null;
+        }
+
+        if (!activeUser) {
+          setIsLoading(false);
+          return;
+        }
+
+        window.dispatchEvent(new Event("myplug:profile-updated"));
+        const redirected = await routeNonCustomerIfNeeded(activeUser);
+        setIsLoading(false);
+        if (redirected) return;
+
+        toast.success("Signed in! You're all set.");
+        onSuccess(activeUser);
+      };
+
+      const onMessage = (event: MessageEvent) => {
+        if (event.origin !== window.location.origin) return;
+        if (event.data?.type === "myplug-oauth-success") {
+          void finishOAuthLogin();
+        } else if (event.data?.type === "myplug-oauth-error") {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          toast.error(event.data?.message || "Sign-in failed. Please try again.");
+          setIsLoading(false);
+        }
+      };
+
+      window.addEventListener("message", onMessage);
+
+      // Backup listener: Supabase syncs the new session via localStorage even if window.opener is severed
+      const { data: authSub } = supabase.auth.onAuthStateChange((event, session) => {
+        if ((event === "SIGNED_IN" || event === "TOKEN_REFRESHED") && session?.user) {
+          void finishOAuthLogin(session.user);
+        }
+      });
+
+      const closedPoll = window.setInterval(() => {
+        if (popup.closed && !settled) {
+          // Give session storage sync a brief beat before treating it as cancelled
+          window.setTimeout(async () => {
+            if (settled) return;
+            const { data: sessionData } = await supabase.auth.getSession();
+            if (sessionData?.session?.user) {
+              void finishOAuthLogin(sessionData.session.user);
+            } else {
+              settled = true;
+              cleanup();
+              setIsLoading(false);
+            }
+          }, 400);
+        }
+      }, 500);
     } catch {
       toast.error(`${provider === "google" ? "Google" : "Apple"} sign-in failed. Please try again.`);
       setIsLoading(false);

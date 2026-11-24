@@ -161,6 +161,21 @@ const AuthCallback = () => {
 
         if (isCancelled) return;
 
+        // If opened inside an OAuth popup window, notify the main tab and close silently
+        if (callbackParams.get('popup') === '1' && window.opener) {
+          clearPreviousLocation();
+          try {
+            window.opener.postMessage(
+              { type: 'myplug-oauth-success', userId: activeUser.id },
+              window.location.origin
+            );
+          } catch {
+            // ignore cross-window postMessage error
+          }
+          window.close();
+          return;
+        }
+
         // 5. Direct user to their respective destination
         // URLSearchParams already decodes next; do not decode it twice.
         const prev = getPreviousLocation();
@@ -215,6 +230,17 @@ const AuthCallback = () => {
       } catch (error) {
         if (isCancelled) return;
         console.error('Auth callback exception:', error);
+        const callbackParams = new URLSearchParams(location.search);
+        if (callbackParams.get('popup') === '1' && window.opener) {
+          try {
+            window.opener.postMessage(
+              { type: 'myplug-oauth-error', message: (error as any)?.message || 'Authentication error occurred' },
+              window.location.origin
+            );
+          } catch {}
+          window.close();
+          return;
+        }
         toast.error('Authentication error occurred');
         navigate('/auth', { replace: true });
       }
