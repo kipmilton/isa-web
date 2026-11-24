@@ -37,6 +37,7 @@ const FloatingAuthModal: React.FC<FloatingAuthModalProps> = ({
   const [password, setPassword] = useState("");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
@@ -50,6 +51,7 @@ const FloatingAuthModal: React.FC<FloatingAuthModalProps> = ({
     if (isOpen) {
       setStep("email");
       setPassword("");
+      setPhoneNumber("");
       setShowPassword(false);
       setIsLoading(false);
       const { blocked } = loginRateLimiter.isBlocked();
@@ -219,6 +221,19 @@ const FloatingAuthModal: React.FC<FloatingAuthModalProps> = ({
       toast.error("Please enter your first and last name.");
       return;
     }
+    const rawDigits = phoneNumber.trim().replace(/\D/g, "");
+    if (rawDigits.length < 9) {
+      toast.error("Please enter a valid phone number.");
+      return;
+    }
+    const formattedPhone = phoneNumber.trim().startsWith("+")
+      ? `+${rawDigits}`
+      : rawDigits.startsWith("254")
+      ? `+${rawDigits}`
+      : rawDigits.startsWith("0")
+      ? `+254${rawDigits.slice(1)}`
+      : `+254${rawDigits}`;
+
     if (password.length < 8) {
       toast.error("Password must be at least 8 characters long.");
       return;
@@ -243,7 +258,7 @@ const FloatingAuthModal: React.FC<FloatingAuthModalProps> = ({
             signup_data: JSON.stringify({
               firstName: firstName.trim(),
               lastName: lastName.trim(),
-              phoneNumber: "",
+              phoneNumber: formattedPhone,
               brandName: "",
               county: "",
             }),
@@ -277,6 +292,7 @@ const FloatingAuthModal: React.FC<FloatingAuthModalProps> = ({
             user_type: "customer",
             first_name: firstName.trim(),
             last_name: lastName.trim(),
+            phone_number: formattedPhone,
             status: "approved",
             account_setup_completed: true,
           },
@@ -544,6 +560,16 @@ const FloatingAuthModal: React.FC<FloatingAuthModalProps> = ({
                 className="h-11 w-full rounded-full border border-slate-200 bg-white px-4 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:border-slate-900"
               />
             </div>
+
+            <input
+              type="tel"
+              value={phoneNumber}
+              onChange={(e) => setPhoneNumber(e.target.value)}
+              placeholder="Phone number (e.g. 0712 345 678)"
+              autoComplete="tel"
+              required
+              className="h-11 w-full rounded-full border border-slate-200 bg-white px-4 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:border-slate-900"
+            />
 
             <div className="relative">
               <input

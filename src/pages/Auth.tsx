@@ -255,11 +255,6 @@ export default function Auth() {
       return;
     }
 
-    if (password !== confirmPassword) {
-      toast.error("Passwords do not match.");
-      return;
-    }
-
     const cleanPhone = phoneNumber.trim().replace(/\D/g, '');
     if (cleanPhone && cleanPhone.length > 0 && cleanPhone.length < 8) {
       toast.error("Please enter a valid phone number.");
@@ -777,8 +772,8 @@ export default function Auth() {
                     </div>
                   )}
 
-                  {/* Phone with Country Code & County */}
-                  <div className="grid grid-cols-2 gap-2">
+                  {/* Phone with Country Code & County (County hidden for vendors; collected during onboarding) */}
+                  <div className={userType === 'vendor' ? 'grid grid-cols-1 gap-2' : 'grid grid-cols-2 gap-2'}>
                     <div className="space-y-0.5">
                       <Label htmlFor="phoneNumber" className="text-[11px] font-medium text-slate-700">Phone Number</Label>
                       <div className="flex rounded-lg border border-slate-200 focus-within:border-orange-500 focus-within:ring-1 focus-within:ring-orange-500/20 overflow-hidden bg-white h-9">
@@ -804,70 +799,48 @@ export default function Auth() {
                         />
                       </div>
                     </div>
-                    <div className="space-y-0.5">
-                      <LocationSelect 
-                        onLocationChange={(selectedCounty) => setCounty(selectedCounty)} 
-                      />
-                    </div>
+                    {userType !== 'vendor' && (
+                      <div className="space-y-0.5">
+                        <LocationSelect 
+                          onLocationChange={(selectedCounty) => setCounty(selectedCounty)} 
+                        />
+                      </div>
+                    )}
                   </div>
 
-                  {/* Password & Confirm Password */}
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="space-y-0.5">
-                      <div className="flex items-center justify-between">
-                        <Label htmlFor="signup-password" className="text-[11px] font-medium text-slate-700">Password</Label>
-                        {password && (
-                          <span className={`text-[10px] font-bold ${getPasswordStrengthInfo(password)?.color}`}>
-                            {getPasswordStrengthInfo(password)?.label}
-                          </span>
-                        )}
-                      </div>
-                      <div className="relative">
-                        <Input
-                          id="signup-password"
-                          type={showPassword ? "text" : "password"}
-                          required
-                          placeholder="8+ characters"
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          className="h-9 pr-8 rounded-lg border-slate-200 text-xs"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowPassword(!showPassword)}
-                          className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                        >
-                          {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                        </button>
-                      </div>
+                  {/* Password */}
+                  <div className="space-y-0.5">
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor="signup-password" className="text-[11px] font-medium text-slate-700">Password</Label>
                       {password && (
-                        <div className="h-1 w-full bg-slate-100 rounded-full overflow-hidden mt-1">
-                          <div className={`h-full ${getPasswordStrengthInfo(password)?.bg} transition-all duration-300 ${getPasswordStrengthInfo(password)?.width}`} />
-                        </div>
+                        <span className={`text-[10px] font-bold ${getPasswordStrengthInfo(password)?.color}`}>
+                          {getPasswordStrengthInfo(password)?.label}
+                        </span>
                       )}
                     </div>
-
-                    <div className="space-y-0.5">
-                      <Label htmlFor="confirmPassword" className="text-[11px] font-medium text-slate-700">Confirm Password</Label>
-                      <div className="relative">
-                        <Input
-                          id="confirmPassword"
-                          type={showConfirmPassword ? "text" : "password"}
-                          required
-                          placeholder="Re-enter"
-                          value={confirmPassword}
-                          onChange={(e) => setConfirmPassword(e.target.value)}
-                          className="h-9 pr-8 rounded-lg border-slate-200 text-xs"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                          className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                        >
-                          {showConfirmPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                        </button>
-                      </div>
+                    <div className="relative">
+                      <Input
+                        id="signup-password"
+                        type={showPassword ? "text" : "password"}
+                        required
+                        placeholder="Create a password (8+ characters)"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className="h-9 pr-8 rounded-lg border-slate-200 text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                      >
+                        {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                      </button>
                     </div>
+                    {password && (
+                      <div className="h-1 w-full bg-slate-100 rounded-full overflow-hidden mt-1">
+                        <div className={`h-full ${getPasswordStrengthInfo(password)?.bg} transition-all duration-300 ${getPasswordStrengthInfo(password)?.width}`} />
+                      </div>
+                    )}
                   </div>
 
                   <Button
