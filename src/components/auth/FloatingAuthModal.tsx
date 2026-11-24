@@ -4,6 +4,7 @@ import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { TurnstileComponent } from "@/components/ui/turnstile";
 import { loginRateLimiter } from "@/lib/rateLimiter";
+import { setPreviousLocation } from "@/lib/navigationHistory";
 import { getActiveAdminRoleForUser } from "@/lib/adminAccess";
 import { toast } from "sonner";
 import { X, ArrowLeft, Eye, EyeOff, Loader2 } from "lucide-react";
@@ -93,6 +94,9 @@ const FloatingAuthModal: React.FC<FloatingAuthModalProps> = ({
     setIsLoading(true);
     try {
       const nextPath = getCurrentReturnPath();
+      if (window.location.pathname && !window.location.pathname.startsWith("/auth") && !window.location.pathname.startsWith("/signup")) {
+        setPreviousLocation(window.location.pathname, window.location.search, window.location.hash);
+      }
       const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`;
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
