@@ -893,7 +893,7 @@ const Chat = () => {
 
                   {/* Claude-style Centered Input Box */}
                   <div className="w-full">
-                    <div className="bg-card border border-border/80 hover:border-orange-300 focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-500/20 rounded-3xl p-4 md:p-5 shadow-sm md:shadow transition-all text-left">
+                    <div className="bg-white dark:bg-card border border-slate-200/90 dark:border-border hover:border-orange-300 focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-500/15 rounded-2xl px-4 pt-3.5 pb-3 shadow-[0_8px_30px_rgba(15,23,42,0.06)] transition-all text-left">
                       <textarea
                         value={currentMessage}
                         onChange={(e) => setCurrentMessage(e.target.value)}
@@ -904,23 +904,46 @@ const Chat = () => {
                           }
                         }}
                         placeholder="How can I help you today? Describe what you're looking for..."
-                        rows={3}
-                        className="w-full resize-none bg-transparent border-0 focus:outline-none focus:ring-0 text-sm md:text-base text-foreground placeholder:text-muted-foreground/70"
+                        rows={2}
+                        className="w-full resize-none bg-transparent border-0 focus:outline-none focus:ring-0 text-sm md:text-[15px] leading-relaxed text-foreground placeholder:text-slate-400"
                       />
-                      <div className="flex items-center justify-end pt-3 border-t border-border/40 mt-1">
+                      <div className="flex items-center justify-between pt-2.5 mt-2 border-t border-slate-200 dark:border-border">
+                        <span className="text-[11px] text-slate-400 select-none">
+                          Press Enter to send &middot; Same-day delivery across Kenya
+                        </span>
                         <Button
                           type="button"
                           onClick={() => handleSendMessage()}
                           disabled={isSending || !currentMessage.trim()}
                           aria-label="Send message"
-                          className="rounded-2xl bg-orange-500 hover:bg-orange-600 text-white h-9 w-9 md:h-10 md:w-10 flex items-center justify-center shadow-sm disabled:opacity-40"
+                          className="rounded-xl bg-orange-500 hover:bg-orange-600 text-white h-9 w-9 flex items-center justify-center shadow-sm disabled:opacity-40 transition-all"
                           size="icon"
                         >
                           <Send className="h-4 w-4" />
                         </Button>
                       </div>
                     </div>
-                    <p className="text-[11px] md:text-xs text-muted-foreground text-center mt-3">
+
+                    {/* Quick starter suggestions */}
+                    <div className="flex flex-wrap items-center justify-center gap-2 mt-4">
+                      {[
+                        "iPhones in stock",
+                        "Birthday gift ideas",
+                        "Trending sneakers",
+                        "Skincare under KSh 5,000",
+                      ].map((prompt) => (
+                        <button
+                          key={prompt}
+                          type="button"
+                          onClick={() => void handleSendMessage(prompt)}
+                          className="rounded-full border border-slate-200/90 dark:border-border bg-white/80 dark:bg-card px-3.5 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:border-orange-300 hover:bg-orange-50/70 hover:text-orange-700 transition-colors"
+                        >
+                          {prompt}
+                        </button>
+                      ))}
+                    </div>
+
+                    <p className="text-[11px] md:text-xs text-muted-foreground text-center mt-4">
                       MyPlug can make mistakes, kindly review products before checkout
                     </p>
                   </div>
