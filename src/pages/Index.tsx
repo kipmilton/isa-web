@@ -184,12 +184,7 @@ const Index = () => {
   };
 
   const handleTryFree = () => {
-    if (user) {
-      navigate('/chat');
-    } else {
-      setPreviousLocation('/chat');
-      navigate('/auth', { state: { from: '/chat' } });
-    }
+    navigate('/chat');
   };
 
   const handleSignIn = () => {
@@ -233,21 +228,11 @@ const Index = () => {
   };
 
   const handleTryMyPlug = () => {
-    if (user) {
-      navigate('/chat');
-    } else {
-      setPreviousLocation('/chat');
-      navigate('/auth', { state: { from: '/chat' } });
-    }
+    navigate('/chat');
   };
 
   const handleGiftSomeone = () => {
-    if (user) {
-      navigate('/gift');
-    } else {
-      setPreviousLocation('/gift');
-      navigate('/auth', { state: { from: '/gift' } });
-    }
+    navigate('/gift');
   };
 
   const handleOpenHelp = () => {

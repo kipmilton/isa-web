@@ -100,14 +100,14 @@ const App = () => {
 
                       <Route path="/chat" element={
                         <WaitlistGuard>
-                          <AuthGuard requireAuth={true} allowedUserTypes={['customer']}>
+                          <AuthGuard requireAuth={false} allowedUserTypes={['customer']}>
                             <Chat />
                           </AuthGuard>
                         </WaitlistGuard>
                       } />
                       <Route path="/gift" element={
                         <WaitlistGuard>
-                          <AuthGuard requireAuth={true} allowedUserTypes={['customer']}>
+                          <AuthGuard requireAuth={false} allowedUserTypes={['customer']}>
                             <Gift />
                           </AuthGuard>
                         </WaitlistGuard>

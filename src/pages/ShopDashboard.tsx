@@ -23,6 +23,7 @@ import { OrderService } from "@/services/orderService";
 import { SubscriptionService } from "@/services/subscriptionService";
 import { PromotionService, Promotion, DEFAULT_PROMOTIONS } from "@/services/promotionService";
 import { useToast } from "@/hooks/use-toast";
+import { useAuthModal } from "@/contexts/AuthModalContext";
 import { supabase } from "@/integrations/supabase/client";
 import CartModal from "@/components/CartModal";
 import NotificationBell from "@/components/ui/notification-bell";
@@ -103,6 +104,7 @@ const ShopDashboard = () => {
   const playOpenReviews = useUISound("open_reviews");
   const playSubmitReview = useUISound("submit_review");
   const [user, setUser] = useState<any>(null);
+  const { openAuthModal } = useAuthModal();
   const [greetingHour, setGreetingHour] = useState(() => new Date().getHours());
   useEffect(() => {
     const timer = window.setInterval(() => setGreetingHour(new Date().getHours()), 60_000);
@@ -524,7 +526,16 @@ const ShopDashboard = () => {
 
   const handleAddToCart = async (product: any) => {
     if (!user?.id) {
-      navigate('/auth');
+      openAuthModal({
+        context: "shop",
+        onSuccess: (signedInUser) => {
+          setUser(signedInUser);
+          setPendingCartProduct(product);
+          setCartNameMode("new");
+          setSelectedExistingCartName("");
+          setNewCartName("");
+        },
+      });
       return;
     }
     try {
@@ -608,7 +619,16 @@ const ShopDashboard = () => {
 
   const handleToggleLike = async (product: any) => {
     if (!user?.id) {
-      navigate('/auth');
+      openAuthModal({
+        context: "shop",
+        onSuccess: (signedInUser) => {
+          setUser(signedInUser);
+          setPendingWishlistProduct(product);
+          setWishlistGroupMode("new");
+          setSelectedExistingWishlistGroup("");
+          setNewWishlistGroupName("");
+        },
+      });
       return;
     }
     const alreadyLiked = likedItems.some((item: any) => item.product_id === product.id);
@@ -894,10 +914,12 @@ const ShopDashboard = () => {
                   </DropdownMenuContent>
                 </DropdownMenu>
               ) : (
-                <div className="flex items-center gap-3">
-                  <Button onClick={() => navigate('/auth')} className="px-4 py-2 bg-orange-500 text-white rounded">Sign In</Button>
-                  <button onClick={() => navigate('/auth')} className="text-sm text-orange-600 hover:text-orange-700">Register</button>
-                </div>
+                <Button
+                  onClick={() => openAuthModal({ context: "shop", onSuccess: (u) => setUser(u) })}
+                  className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-full"
+                >
+                  Sign In
+                </Button>
               )}
             </nav>
 
@@ -908,7 +930,7 @@ const ShopDashboard = () => {
               <Button 
                 variant="ghost" 
                 size="icon" 
-                onClick={() => user ? setShowCart(true) : navigate('/auth')}
+                onClick={() => user ? setShowCart(true) : openAuthModal({ context: "shop", onSuccess: (u) => { setUser(u); setShowCart(true); } })}
                 className="shop-nav-icon relative h-9 w-9 shrink-0 text-slate-600 hover:bg-slate-100"
                 aria-label="Open cart"
               >
@@ -923,7 +945,7 @@ const ShopDashboard = () => {
               <Button 
                 variant="ghost" 
                 size="icon" 
-                onClick={() => user ? setShowLikedItems(true) : navigate('/auth')}
+                onClick={() => user ? setShowLikedItems(true) : openAuthModal({ context: "shop", onSuccess: (u) => { setUser(u); setShowLikedItems(true); } })}
                 className="shop-nav-icon relative h-9 w-9 shrink-0 text-slate-600 hover:bg-slate-100"
                 aria-label="Open wishlist"
               >
@@ -1098,27 +1120,15 @@ const ShopDashboard = () => {
                     </button>
                   </>
                 ) : (
-                  <>
-                    <button
-                      onClick={() => { navigate('/auth'); setMobileMenuOpen(false); }}
-                      className="flex items-center space-x-3 px-4 py-3 text-gray-700 hover:bg-gray-50 rounded-lg transition-colors w-full"
-                    >
-                      <div className="w-8 h-8 bg-orange-100 rounded-lg flex items-center justify-center">
-                        <User className="w-4 h-4 text-orange-600" />
-                      </div>
-                      <span className="font-medium">Sign In</span>
-                    </button>
-
-                    <button
-                      onClick={() => { navigate('/auth'); setMobileMenuOpen(false); }}
-                      className="flex items-center space-x-3 px-4 py-3 text-gray-700 hover:bg-gray-50 rounded-lg transition-colors w-full"
-                    >
-                      <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center">
-                        <UserCheck className="w-4 h-4 text-gray-600" />
-                      </div>
-                      <span className="font-medium">Register</span>
-                    </button>
-                  </>
+                  <button
+                    onClick={() => { setMobileMenuOpen(false); openAuthModal({ context: "shop", onSuccess: (u) => setUser(u) }); }}
+                    className="flex items-center space-x-3 px-4 py-3 text-gray-700 hover:bg-gray-50 rounded-lg transition-colors w-full"
+                  >
+                    <div className="w-8 h-8 bg-orange-100 rounded-lg flex items-center justify-center">
+                      <User className="w-4 h-4 text-orange-600" />
+                    </div>
+                    <span className="font-medium">Sign In</span>
+                  </button>
                 )}
 
                 <button

@@ -9,6 +9,7 @@ import "@/styles/storefront.css";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserProfile } from "@/contexts/UserProfileContext";
+import { useAuthModal } from "@/contexts/AuthModalContext";
 import { Send, Plus, History, ShoppingBag, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -61,7 +62,33 @@ interface ConversationMessage {
   content: string;
 }
 
-// Helper function to render message content with clickable links
+// Helper function to render inline **bold** markdown inside plain text segments
+const renderFormattedText = (text: string, keyPrefix: string): React.ReactNode[] => {
+  const boldRegex = /\*\*([^*]+)\*\*/g;
+  const nodes: React.ReactNode[] = [];
+  let lastIdx = 0;
+  let m: RegExpExecArray | null;
+
+  while ((m = boldRegex.exec(text)) !== null) {
+    if (m.index > lastIdx) {
+      nodes.push(text.slice(lastIdx, m.index));
+    }
+    nodes.push(
+      <strong key={`${keyPrefix}-b-${m.index}`} className="font-semibold text-foreground">
+        {m[1]}
+      </strong>
+    );
+    lastIdx = m.index + m[0].length;
+  }
+
+  if (lastIdx < text.length) {
+    nodes.push(text.slice(lastIdx));
+  }
+
+  return nodes.length > 0 ? nodes : [text];
+};
+
+// Helper function to render message content with clickable links and **bold** formatting
 const renderMessageContent = (content: string, onCartClick?: () => void) => {
   // Match markdown-style links: [text](url) or **[text](url)**
   const linkRegex = /\*?\*?\[([^\]]+)\]\(([^)]+)\)\*?\*?/g;
@@ -70,9 +97,9 @@ const renderMessageContent = (content: string, onCartClick?: () => void) => {
   let match;
 
   while ((match = linkRegex.exec(content)) !== null) {
-    // Add text before the link
+    // Add text before the link (with **bold** support)
     if (match.index > lastIndex) {
-      parts.push(content.slice(lastIndex, match.index));
+      parts.push(...renderFormattedText(content.slice(lastIndex, match.index), `pre-${match.index}`));
     }
     
     // Add the clickable link
@@ -114,9 +141,9 @@ const renderMessageContent = (content: string, onCartClick?: () => void) => {
     lastIndex = match.index + match[0].length;
   }
   
-  // Add remaining text
+  // Add remaining text (with **bold** support)
   if (lastIndex < content.length) {
-    parts.push(content.slice(lastIndex));
+    parts.push(...renderFormattedText(content.slice(lastIndex), `tail-${lastIndex}`));
   }
   
   return parts.length > 0 ? parts : content;
@@ -213,6 +240,7 @@ const getDynamicGreeting = (firstName: string) => {
 const Chat = () => {
   const { user, loading } = useAuth();
   const { profile } = useUserProfile();
+  const { openAuthModal } = useAuthModal();
 
   const userFirstName = useMemo(() => {
     const raw =
@@ -442,9 +470,19 @@ const Chat = () => {
     }
   };
 
-  const handleSendMessage = async (retryText?: string) => {
+  const handleSendMessage = async (retryText?: string, overrideUser?: any) => {
     const text = (typeof retryText === 'string' ? retryText : currentMessage).trim();
-    if (!text || !user || sendingRef.current) return;
+    if (!text || sendingRef.current) return;
+    const activeUser = overrideUser || user;
+    if (!activeUser?.id) {
+      openAuthModal({
+        context: 'chat',
+        onSuccess: (signedInUser) => {
+          void handleSendMessage(text, signedInUser);
+        },
+      });
+      return;
+    }
     sendingRef.current = true;
     setIsSending(true);
     const generation = conversationGeneration.current;
@@ -455,7 +493,7 @@ const Chat = () => {
     try {
       let conversationId = currentConversationId;
       if (!conversationId) {
-        const conversation = await ConversationService.newConversation(user.id);
+        const conversation = await ConversationService.newConversation(activeUser.id);
         if (!conversation?.id) throw new Error('Could not create conversation');
         conversationId = conversation.id;
         if (generation !== conversationGeneration.current) return;
@@ -463,7 +501,7 @@ const Chat = () => {
         setChatHistory(prev => [conversation, ...prev]);
       }
       const { data, error } = await monitorOperation('assistant-search', () => withTimeout(supabase.functions.invoke('myplug-chat', {
-        body: { action: 'chat', message: text, userId: user.id, conversationId },
+        body: { action: 'chat', message: text, userId: activeUser.id, conversationId },
       })));
       if (generation !== conversationGeneration.current) return;
       if (error || !data?.response) throw error || new Error('Empty response');
@@ -554,7 +592,7 @@ const Chat = () => {
   const handleRequestAddToCart = async (product: ChatProduct) => {
     analytics.trackRecommendationClick(product.id);
     if (!user?.id) {
-      navigate('/auth');
+      openAuthModal({ context: 'chat' });
       return;
     }
 
@@ -604,7 +642,7 @@ const Chat = () => {
   const handleRequestAddToWishlist = async (product: ChatProduct) => {
     analytics.trackRecommendationClick(product.id);
     if (!user?.id) {
-      navigate('/auth');
+      openAuthModal({ context: 'chat' });
       return;
     }
 
@@ -669,20 +707,6 @@ const Chat = () => {
     return <div className="min-h-screen flex items-center justify-center text-xl">Plugging...</div>;
   }
 
-  if (!user) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center text-xl gap-6">
-        <div>You must be signed in to Ask MyPlug.</div>
-        <Button
-          className="bg-orange-500 hover:bg-orange-600 text-white px-8 py-3 rounded-full text-lg shadow-lg"
-          onClick={() => navigate('/auth')}
-        >
-          Sign In
-        </Button>
-      </div>
-    );
-  }
-
   return (
     <SidebarProvider className="storefront chat-page">
       <div className="min-h-[var(--app-height,100dvh)] flex w-full bg-background overflow-hidden">
@@ -720,7 +744,21 @@ const Chat = () => {
               </div>
               
               <div className="space-y-1 pt-1 w-full">
-                {isLoadingConversations ? (
+                {!user ? (
+                  <div className="text-center py-6 px-3 space-y-2.5">
+                    <p className="text-muted-foreground text-xs leading-relaxed">
+                      Sign in to save your conversations and checkout faster.
+                    </p>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => openAuthModal({ context: 'chat' })}
+                      className="rounded-full text-xs h-8 px-4 border-orange-200 text-orange-600 hover:bg-orange-50"
+                    >
+                      Log in or sign up
+                    </Button>
+                  </div>
+                ) : isLoadingConversations ? (
                   <div className="text-center py-6 text-muted-foreground text-xs">Loading conversations...</div>
                 ) : chatHistory.length === 0 ? (
                   <div className="text-center py-6 text-muted-foreground text-xs">No conversations yet</div>

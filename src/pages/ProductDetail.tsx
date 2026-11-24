@@ -45,6 +45,7 @@ import EnhancedShareButton from "@/components/sharing/EnhancedShareButton";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { SocialShareService } from "@/services/socialShareService";
 import { useUserProfile } from "@/contexts/UserProfileContext";
+import { useAuthModal } from "@/contexts/AuthModalContext";
 import useSEO from "@/hooks/useSEO";
 import { PAGE_SEO } from "@/utils/seo/seoConfig";
 import { generateProductSchema, generateBreadcrumbSchema } from "@/utils/seo/schemaMarkup";
@@ -65,6 +66,7 @@ const ProductDetail = () => {
   const { toast } = useToast();
   const { user } = useAuth();
   const { profile } = useUserProfile();
+  const { openAuthModal } = useAuthModal();
   const productRequest = useRef(0);
   const interactionRequest = useRef(0);
   
@@ -380,10 +382,11 @@ const ProductDetail = () => {
 
   const handleAddToCart = async () => {
     if (!user) {
-      toast({
-        title: "Please sign in",
-        description: "You need to sign in to add items to cart",
-        variant: "destructive"
+      openAuthModal({
+        context: "shop",
+        onSuccess: () => {
+          if (product) setCollectionItem({ product, type: 'cart', quantity });
+        },
       });
       return;
     }
@@ -394,12 +397,17 @@ const ProductDetail = () => {
 
   const handleBuyNow = async () => {
     if (!user) {
-      toast({
-        title: "Please sign in",
-        description: "You need to sign in to proceed to checkout",
-        variant: "destructive"
+      openAuthModal({
+        context: "shop",
+        onSuccess: () => {
+          if (!product) return;
+          if (isInCart) setShowProductCart(true);
+          else {
+            setCheckoutAfterNaming(true);
+            setCollectionItem({ product, type: 'cart', quantity });
+          }
+        },
       });
-      navigate('/auth');
       return;
     }
     if (!product) return;
@@ -412,10 +420,11 @@ const ProductDetail = () => {
 
   const handleToggleLike = async () => {
     if (!user) {
-      toast({
-        title: "Please sign in",
-        description: "You need to sign in to like products",
-        variant: "destructive"
+      openAuthModal({
+        context: "shop",
+        onSuccess: () => {
+          if (product) setCollectionItem({ product, type: 'wishlist', quantity: 1 });
+        },
       });
       return;
     }
@@ -442,10 +451,11 @@ const ProductDetail = () => {
 
   const handleSimilarProductLike = async (similarProduct: Product) => {
     if (!user) {
-      toast({
-        title: "Please sign in",
-        description: "You need to sign in to like products",
-        variant: "destructive"
+      openAuthModal({
+        context: "shop",
+        onSuccess: () => {
+          setCollectionItem({ product: similarProduct, type: 'wishlist', quantity: 1 });
+        },
       });
       return;
     }
@@ -476,10 +486,11 @@ const ProductDetail = () => {
 
   const handleSimilarProductAddToCart = async (similarProduct: Product) => {
     if (!user) {
-      toast({
-        title: "Please sign in",
-        description: "You need to sign in to add items to cart",
-        variant: "destructive"
+      openAuthModal({
+        context: "shop",
+        onSuccess: () => {
+          setCollectionItem({ product: similarProduct, type: 'cart', quantity: 1 });
+        },
       });
       return;
     }

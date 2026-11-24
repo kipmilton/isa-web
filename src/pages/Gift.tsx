@@ -2,6 +2,7 @@
 import { withTimeout } from "@/lib/withTimeout";
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
+import { useAuthModal } from "@/contexts/AuthModalContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -116,6 +117,7 @@ interface GiftChatMessage {
 
 export default function GiftPage() {
   const { user } = useAuth();
+  const { openAuthModal } = useAuthModal();
   const navigate = useNavigate();
   const [started, setStarted] = useState(false);
   const username = (user?.name?.split?.(' ')?.[0]) || (user?.first_name) || (user?.email?.split?.('@')?.[0]) || "Friend";
@@ -154,7 +156,7 @@ export default function GiftPage() {
   return (
     <div className="storefront gift-page min-h-screen bg-[#faf9f6] py-6 sm:py-10">
       {!started ? (
-        <IntroView username={username} imageSrc="/gifting-hero.jpg" onStart={() => user?.id ? setStarted(true) : navigate('/auth')} />
+        <IntroView username={username} imageSrc="/gifting-hero.jpg" onStart={() => user?.id ? setStarted(true) : openAuthModal({ context: 'gift', onSuccess: () => setStarted(true) })} />
       ) : (
         <GiftQuestionnaire user={user} onRestartIntro={() => setStarted(false)} />
       )}
@@ -231,6 +233,7 @@ function IntroView({ username, imageSrc, onStart }) {
 function GiftQuestionnaire({ user, onRestartIntro }) {
   const navigate = useNavigate();
   const [collectionItem, setCollectionItem] = useState<{ product: any; type: "cart" | "wishlist" } | null>(null);
+  const { openAuthModal } = useAuthModal();
   const [savingCart, setSavingCart] = useState(false);
   const playAddToCart = useUISound("add_to_cart");
   const playLike = useUISound("like_toggle");
@@ -311,7 +314,7 @@ function GiftQuestionnaire({ user, onRestartIntro }) {
   }
 
   const handleFetchRecommendations = async () => {
-    if (!user?.id) { navigate('/auth'); return; }
+    if (!user?.id) { openAuthModal({ context: 'gift' }); return; }
     if (submitting) return;
     const generation = ++requestGeneration.current;
     setSubmitting(true);
@@ -395,11 +398,11 @@ function GiftQuestionnaire({ user, onRestartIntro }) {
   useEffect(() => { void refreshGiftCollections().catch(() => toast.error('Could not load your saved items.')); }, [user?.id]);
 
   const handleAddToCart = (product: any) => {
-    if (!user?.id) { navigate('/auth'); return; }
+    if (!user?.id) { openAuthModal({ context: 'gift' }); return; }
     setCollectionItem({ product, type: 'cart' });
   };
   const handleToggleLike = async (productId: string) => {
-    if (!user?.id) { navigate('/auth'); return; }
+    if (!user?.id) { openAuthModal({ context: 'gift' }); return; }
     try {
       if (likedItems.has(productId)) {
         await OrderService.removeFromWishlist(user.id, productId);
