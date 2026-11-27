@@ -35,6 +35,8 @@ import {
   Banknote,
   Sparkles,
   Percent,
+  Mail,
+  PhoneCall,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -103,6 +105,8 @@ const GROUPS: Group[] = [
   {
     title: "Support",
     items: [
+      { id: "customer-contacts", label: "Customer Contacts", icon: PhoneCall },
+      { id: "vendor-contacts", label: "Vendor Contacts", icon: Mail },
       { id: "customer-support", label: "Customer Support", icon: MessageCircle },
       { id: "tickets", label: "Support Tickets", icon: Ticket },
       { id: "conversations", label: "AI Conversations", icon: MessageSquareText },

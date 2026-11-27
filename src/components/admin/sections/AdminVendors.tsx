@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { ContactInquiryService } from "@/services/contactInquiryService";
 import { 
   Building, 
   User, 
@@ -60,10 +61,17 @@ interface TrainingProgress {
   };
 }
 
-const AdminVendors = ({ adminRole }: { adminRole?: any }) => {
+const AdminVendors = ({
+  adminRole,
+  onOpenVendorContacts,
+}: {
+  adminRole?: any;
+  onOpenVendorContacts?: () => void;
+}) => {
   const [pendingApplications, setPendingApplications] = useState<any[]>([]);
   const [approvedVendors, setApprovedVendors] = useState<any[]>([]);
   const [rejectedApplications, setRejectedApplications] = useState<any[]>([]);
+  const [newVendorContactsCount, setNewVendorContactsCount] = useState<number>(0);
   const detailsRequest = useRef(0);
   const [selectedVendor, setSelectedVendor] = useState<any>(null);
   const [vendorApplicationData, setVendorApplicationData] = useState<VendorApplicationData | null>(null);
@@ -78,6 +86,7 @@ const AdminVendors = ({ adminRole }: { adminRole?: any }) => {
 
   useEffect(() => {
     fetchVendorApplications();
+    ContactInquiryService.getNewCount("vendor").then(setNewVendorContactsCount);
   }, []);
 
   const fetchVendorApplications = async () => {
@@ -348,9 +357,28 @@ const AdminVendors = ({ adminRole }: { adminRole?: any }) => {
 
   return (
     <div className="space-y-6">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900">Vendor Management</h1>
-        <p className="text-gray-600 mt-2">Review and manage vendor applications with comprehensive onboarding data</p>
+      <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900">Vendor Management</h1>
+          <p className="text-gray-600 mt-2">Review and manage vendor applications with comprehensive onboarding data</p>
+        </div>
+
+        {onOpenVendorContacts && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onOpenVendorContacts}
+            className="self-start sm:self-auto border-orange-200 bg-orange-50/60 hover:bg-orange-100/70 text-orange-800 gap-2"
+          >
+            <Mail className="w-4 h-4 text-orange-600" />
+            <span>Vendor Contacts</span>
+            {newVendorContactsCount > 0 && (
+              <Badge className="bg-orange-600 text-white hover:bg-orange-600 px-1.5 py-0 text-xs">
+                {newVendorContactsCount}
+              </Badge>
+            )}
+          </Button>
+        )}
       </div>
 
       <Tabs defaultValue="pending" className="space-y-6">

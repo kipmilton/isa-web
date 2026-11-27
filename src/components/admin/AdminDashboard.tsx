@@ -19,6 +19,7 @@ import AdminRoles from "./sections/AdminRoles";
 import AdminTraining from "./sections/AdminTraining";
 import AdminNotifications from "./sections/AdminNotifications";
 import AdminCustomerSupport from "./sections/AdminCustomerSupport";
+import AdminContactInquiries from "./sections/AdminContactInquiries";
 import AdminTrendingPosts from "./sections/AdminTrendingPosts";
 import AdminSounds from "./sections/AdminSounds";
 import AdminTickets from "./sections/AdminTickets";
@@ -131,7 +132,12 @@ const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminD
       case "users":
         return <AdminUsers />;
       case "vendors":
-        return <AdminVendors adminRole={adminRole} />;
+        return (
+          <AdminVendors
+            adminRole={adminRole}
+            onOpenVendorContacts={() => setActiveSection("vendor-contacts")}
+          />
+        );
       case "orders":
         return <AdminOrders />;
       case "products":
@@ -166,6 +172,10 @@ const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminD
         return <AdminNotifications />;
       case "customer-support":
         return <AdminCustomerSupport />;
+      case "customer-contacts":
+        return <AdminContactInquiries type="customer" />;
+      case "vendor-contacts":
+        return <AdminContactInquiries type="vendor" />;
       case "trending-posts":
         return <AdminTrendingPosts />;
       case "promotions":

@@ -48,6 +48,8 @@ export const ROLE_SECTIONS: Record<string, string[]> = {
     'orders',
     'returns',
     'vendors',
+    'vendor-contacts',
+    'customer-contacts',
     'users',
     'waitlist',
     'settings',
@@ -55,6 +57,7 @@ export const ROLE_SECTIONS: Record<string, string[]> = {
   vendor_manager: [
     'vendor_manager',
     'vendors',
+    'vendor-contacts',
     'product_approvals',
     'products',
     'sku_search',
@@ -74,6 +77,7 @@ export const ROLE_SECTIONS: Record<string, string[]> = {
     'style-quiz',
     'waitlist',
     'customer-support',
+    'customer-contacts',
     'settings',
   ],
 };

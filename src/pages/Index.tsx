@@ -22,6 +22,8 @@ import UserReviews from "@/components/homepage/UserReviews";
 import GetTheAppSection from "@/components/homepage/GetTheAppSection";
 import HeroSection from "@/components/homepage/HeroSection";
 import TrendingSection from "@/components/homepage/TrendingSection";
+import VendorOnboardingSection from "@/components/homepage/VendorOnboardingSection";
+import ContactSection from "@/components/homepage/ContactSection";
 import safeSessionStorage from "@/lib/safeSessionStorage";
 import safeStorage from "@/lib/safeStorage";
 import { setPreviousLocation } from "@/lib/navigationHistory";
@@ -38,6 +40,7 @@ const Index = () => {
   const [showTryFreeDialog, setShowTryFreeDialog] = useState(false);
   const [showDeliverySignup, setShowDeliverySignup] = useState(false);
   const vendorsRef = useRef<HTMLElement>(null);
+  const contactRef = useRef<HTMLElement>(null);
   // Terms handled via global policy modal
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [trendingPosts, setTrendingPosts] = useState<TrendingPost[]>([]);
@@ -242,6 +245,10 @@ const Index = () => {
     vendorsRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const scrollToContact = () => {
+    contactRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
   // SEO for homepage
   useSEO({
     title: PAGE_SEO.home.title,
@@ -312,6 +319,13 @@ const Index = () => {
               className="text-[15px] font-semibold text-[#24324a] transition-colors hover:text-[#ff7600] bg-transparent border-none p-0 m-0 cursor-pointer"
             >
               Help
+            </button>
+
+            <button
+              onClick={scrollToContact}
+              className="text-[15px] font-semibold text-[#24324a] transition-colors hover:text-[#ff7600] bg-transparent border-none p-0 m-0 cursor-pointer"
+            >
+              Contact Us
             </button>
 
             <button
@@ -411,6 +425,12 @@ const Index = () => {
                 className="py-2.5 text-left font-semibold text-gray-800 hover:text-[#ff7600] border-b border-gray-100 bg-transparent w-full cursor-pointer"
               >
                 Help Center
+              </button>
+              <button
+                onClick={() => { setMobileMenuOpen(false); scrollToContact(); }}
+                className="py-2.5 text-left font-semibold text-gray-800 hover:text-[#ff7600] border-b border-gray-100 bg-transparent w-full cursor-pointer"
+              >
+                Contact Us
               </button>
               <div className="pt-3 flex flex-col gap-2">
                 <button
@@ -551,28 +571,14 @@ const Index = () => {
       {/* What People Say About MyPlug - Now with user reviews */}
       <UserReviews />
 
-      {/* Soft Brand Mention */}
-      <section ref={vendorsRef} className="bg-gray-50 py-12">
-        <div className="container mx-auto px-4 text-center">
-          <h3 className="text-2xl font-semibold text-gray-800 mb-4">
-            Trusted by select African Brands
-          </h3>
-          <p className="text-gray-600 mb-6 max-w-2xl mx-auto">
-            We're working with a curated group of ethical, sustainable and local vendors to bring you the best products at the best prices.
-          </p>
-          <div className="space-y-3">
-            <div>
-              <Button 
-                onClick={handleVendorSignUp}
-                variant="outline" 
-                className="border-gray-400 text-gray-600 hover:bg-gray-100 hover-scale"
-              >
-                Want to become a vendor? Apply here
-              </Button>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* Vendor Onboarding Section */}
+      <VendorOnboardingSection
+        sectionRef={vendorsRef}
+        onApply={handleVendorSignUp}
+      />
+
+      {/* Customer Contact Section */}
+      <ContactSection sectionRef={contactRef} />
 
                   {/* Footer */}
       <footer className="bg-gray-50 text-gray-800 py-12 border-t">
