@@ -15,6 +15,7 @@ import Index from "./pages/Index";
 import { PolicyModalProvider } from '@/contexts/PolicyModalContext';
 import LegalConsentGate from '@/components/legal/LegalConsentGate';
 import Vendors from "./pages/Vendors";
+import VendorSignup from "./pages/VendorSignup";
 import Chat from "./pages/Chat";
 import Gift from "./pages/Gift";
 import Admin from "./pages/Admin";
@@ -89,7 +90,8 @@ const App = () => {
                   <MobileAppPrompt />
                   <Routes>
                       <Route path="/" element={<Index />} />
-                      <Route path="/vendors" element={<Vendors />} />
+                      <Route path="/vendors" element={<VendorSignup />} />
+                      <Route path="/vendor-signup" element={<VendorSignup />} />
                       <Route path="/vendor" element={
                         <>
                           <AuthGuard requireAuth={true} allowedUserTypes={['vendor']} allowedVendorStatuses={['approved']}>

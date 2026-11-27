@@ -192,13 +192,11 @@ const Index = () => {
   };
 
   const handleVendorSignUp = () => {
-    setPreviousLocation('/vendor-dashboard');
-    navigate('/auth', { state: { from: '/vendor-dashboard' } });
+    navigate('/vendor-signup');
   };
 
   const handleVendorSignIn = () => {
-    setPreviousLocation('/vendor-dashboard');
-    navigate('/auth', { state: { from: '/vendor-dashboard' } });
+    navigate('/vendor-signup');
   };
 
   const handleDeliverySignup = () => {
@@ -437,6 +435,7 @@ const Index = () => {
         onShopThroughChat={handleTryMyPlug}
         onGiftSomeone={handleGiftSomeone}
         onBrowseProducts={handleShopOnWeb}
+        onSellOnMyPlug={() => navigate('/vendor-signup')}
       />
 
       {/* Get The App Section */}

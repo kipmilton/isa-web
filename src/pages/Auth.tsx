@@ -76,6 +76,17 @@ export default function Auth() {
   const [isBlocked, setIsBlocked] = useState(false);
   const [blockTimeRemaining, setBlockTimeRemaining] = useState("");
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== "undefined" ? window.matchMedia("(min-width: 1024px)").matches : true
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    setIsDesktop(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
 
   const { setIsVendor, setVendorStatus } = useVendor();
 
@@ -699,37 +710,6 @@ export default function Auth() {
                   </button>
                 </div>
 
-                {/* Account Type Selector Tabs */}
-                <div className="mb-3">
-                  <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
-                    <button
-                      type="button"
-                      onClick={() => setUserType('customer')}
-                      className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-semibold transition-all ${
-                        userType === 'customer' 
-                          ? 'bg-orange-600 text-white shadow' 
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      <ShoppingBag className="w-3.5 h-3.5" />
-                      Customer
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setUserType('vendor')}
-                      className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-semibold transition-all ${
-                        userType === 'vendor' 
-                          ? 'bg-orange-600 text-white shadow' 
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      <Store className="w-3.5 h-3.5" />
-                      Vendor
-                    </button>
-                  </div>
-                </div>
-
                 <form onSubmit={handleSignUp} className="space-y-2">
                   {/* Name Fields */}
                   <div className="grid grid-cols-2 gap-2">
@@ -757,23 +737,8 @@ export default function Auth() {
                     </div>
                   </div>
 
-                  {/* Brand Name (If Vendor) */}
-                  {userType === 'vendor' && (
-                    <div className="space-y-0.5">
-                      <Label htmlFor="brandName" className="text-[11px] font-medium text-slate-700">Brand Name</Label>
-                      <Input
-                        id="brandName"
-                        required
-                        placeholder="e.g., Nairobi Style Hub"
-                        value={brandName}
-                        onChange={(e) => setBrandName(e.target.value)}
-                        className="h-9 rounded-lg border-slate-200 text-xs"
-                      />
-                    </div>
-                  )}
-
-                  {/* Phone with Country Code & County (County hidden for vendors; collected during onboarding) */}
-                  <div className={userType === 'vendor' ? 'grid grid-cols-1 gap-2' : 'grid grid-cols-2 gap-2'}>
+                  {/* Phone with Country Code & County */}
+                  <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-0.5">
                       <Label htmlFor="phoneNumber" className="text-[11px] font-medium text-slate-700">Phone Number</Label>
                       <div className="flex rounded-lg border border-slate-200 focus-within:border-orange-500 focus-within:ring-1 focus-within:ring-orange-500/20 overflow-hidden bg-white h-9">
@@ -869,6 +834,12 @@ export default function Auth() {
                   >
                     Sign In
                   </button>
+                  <div className="mt-1 text-[11px] text-slate-400">
+                    Want to sell on MyPlug?{" "}
+                    <Link to="/vendor-signup" className="font-semibold text-slate-600 hover:text-orange-600 underline">
+                      Register as a vendor
+                    </Link>
+                  </div>
                 </div>
               </div>
             )}
@@ -945,31 +916,33 @@ export default function Auth() {
 
         </div>
 
-        {/* ================= RIGHT SIDE: CLEAN WHITE BACKGROUND WITH VIBRANT ORANGE SHADOW ================= */}
-        <div className="lg:col-span-6 xl:col-span-6 bg-white border-l border-slate-100 p-4 sm:p-6 lg:p-8 flex items-center justify-center relative overflow-hidden">
+        {/* ================= RIGHT SIDE: CLEAN WHITE BACKGROUND WITH VIBRANT ORANGE SHADOW (Desktop Only) ================= */}
+        <div className="hidden lg:flex lg:col-span-6 xl:col-span-6 bg-white border-l border-slate-100 p-4 sm:p-6 lg:p-8 items-center justify-center relative overflow-hidden">
           
           {/* Soft Orange Glow Behind Video */}
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-orange-500/20 rounded-full blur-3xl pointer-events-none" />
 
-          {/* Video Frame with Orange Border & Orange Shadow */}
-          <div className="w-full max-w-lg rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(249,115,22,0.35)] border-2 border-orange-500/80 ring-8 ring-orange-500/10 relative bg-orange-500 transition-shadow duration-300 hover:shadow-[0_25px_60px_rgba(249,115,22,0.45)]">
-            <video
-              ref={videoRef}
-              autoPlay
-              loop
-              muted
-              playsInline
-              className="w-full aspect-[4/3] sm:aspect-video object-cover rounded-xl relative z-10"
-              poster="/auth-video-placeholder.png"
-            >
-              <source src="/yes_proceed.mp4" type="video/mp4" />
-              <img 
-                src="/auth-video-placeholder.png" 
-                alt="MyPlug - Shop Through Chat" 
-                className="w-full aspect-[4/3] sm:aspect-video object-cover rounded-xl"
-              />
-            </video>
-          </div>
+          {/* Video Frame with Orange Border & Orange Shadow (mounted on desktop only so mobile never downloads/plays video) */}
+          {isDesktop && (
+            <div className="w-full max-w-lg rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(249,115,22,0.35)] border-2 border-orange-500/80 ring-8 ring-orange-500/10 relative bg-orange-500 transition-shadow duration-300 hover:shadow-[0_25px_60px_rgba(249,115,22,0.45)]">
+              <video
+                ref={videoRef}
+                autoPlay
+                loop
+                muted
+                playsInline
+                className="w-full aspect-[4/3] sm:aspect-video object-cover rounded-xl relative z-10"
+                poster="/auth-video-placeholder.png"
+              >
+                <source src="/yes_proceed.mp4" type="video/mp4" />
+                <img 
+                  src="/auth-video-placeholder.png" 
+                  alt="MyPlug - Shop Through Chat" 
+                  className="w-full aspect-[4/3] sm:aspect-video object-cover rounded-xl"
+                />
+              </video>
+            </div>
+          )}
 
         </div>
 

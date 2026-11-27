@@ -18,7 +18,15 @@ interface HeroSectionProps {
   onShopThroughChat?: () => void;
   onGiftSomeone?: () => void;
   onBrowseProducts?: () => void;
+  onSellOnMyPlug?: () => void;
 }
+
+const QUICK_PROMPTS = [
+  "Dresses",
+  "Sneakers",
+  "Phones",
+  "Gift under KSh 2,000",
+];
 
 const demoProducts = [
   {
@@ -45,20 +53,43 @@ export default function HeroSection({
   onShopThroughChat,
   onGiftSomeone,
   onBrowseProducts,
+  onSellOnMyPlug,
 }: HeroSectionProps) {
   const navigate = useNavigate();
+  const [heroQuery, setHeroQuery] = useState("");
   const [chatInput, setChatInput] = useState("");
   const [isFadingOut, setIsFadingOut] = useState(false);
+
+  const handleHeroSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = heroQuery.trim();
+    if (trimmed) {
+      navigate(`/chat?q=${encodeURIComponent(trimmed)}`);
+    } else if (onShopThroughChat) {
+      onShopThroughChat();
+    } else {
+      navigate("/chat");
+    }
+  };
+
+  const handleQuickPromptClick = (prompt: string) => {
+    navigate(`/chat?q=${encodeURIComponent(prompt)}`);
+  };
+
+  const handleSellAction = () => {
+    if (onSellOnMyPlug) onSellOnMyPlug();
+    else navigate("/vendors");
+  };
 
   const triggerAuthTransition = (promptText?: string) => {
     if (isFadingOut) return;
     setIsFadingOut(true);
     setTimeout(() => {
       const target = promptText
-        ? `/auth?prompt=${encodeURIComponent(promptText)}`
-        : "/auth";
+        ? `/chat?q=${encodeURIComponent(promptText)}`
+        : "/chat";
       navigate(target);
-    }, 320);
+    }, 260);
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -95,7 +126,7 @@ export default function HeroSection({
 
   return (
     <section
-      className={`relative overflow-x-clip bg-[#fffaf3] py-4 sm:py-6 lg:py-5 flex items-center min-h-[calc(100vh-68px)] transition-all duration-300 ease-out ${
+      className={`relative overflow-x-clip bg-[#fffaf3] flex flex-col justify-between min-h-[calc(100vh-68px)] transition-all duration-300 ease-out ${
         isFadingOut ? "opacity-0 scale-[0.985] pointer-events-none" : "opacity-100 scale-100"
       }`}
     >
@@ -109,8 +140,9 @@ export default function HeroSection({
         aria-hidden="true"
       />
 
-      <div className="relative z-10 mx-auto max-w-[1780px] w-full px-4 sm:px-8 lg:px-12 2xl:px-16">
-        <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-[1fr_1.16fr] xl:grid-cols-[1.1fr_1.2fr] 2xl:grid-cols-[1.15fr_1.25fr] lg:gap-8 xl:gap-12 2xl:gap-16">
+      <div className="relative z-10 flex-1 flex items-center py-6 sm:py-8 lg:py-6">
+        <div className="mx-auto max-w-[1780px] w-full px-4 sm:px-8 lg:px-12 2xl:px-16">
+          <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[1.05fr_1.1fr] xl:grid-cols-[1.1fr_1.15fr] 2xl:grid-cols-[1.15fr_1.2fr] lg:gap-8 xl:gap-12 2xl:gap-16">
           
           {/* ========================================= */}
           {/* LEFT COLUMN: Hero Copy & All 3 Buttons     */}
@@ -177,36 +209,12 @@ export default function HeroSection({
                 />
               </button>
             </div>
-
-            {/* 4 Benefits Row */}
-            <div className="mt-5 grid max-w-[520px] grid-cols-2 gap-y-2.5 sm:grid-cols-4 sm:gap-1.5">
-              <BenefitItem
-                icon={<Sparkles size={17} className="fill-[#ffae00]" />}
-                title="Personalized"
-                subtitle="recommendations"
-              />
-              <BenefitItem
-                icon={<ShieldCheck size={17} />}
-                title="Secure &"
-                subtitle="trusted"
-              />
-              <BenefitItem
-                icon={<Truck size={17} />}
-                title="Kenyan-friendly"
-                subtitle="shopping"
-              />
-              <BenefitItem
-                icon={<Heart size={17} />}
-                title="Save time"
-                subtitle=""
-              />
-            </div>
           </div>
 
           {/* ======================================================== */}
-          {/* RIGHT COLUMN: Chat Mockup & 4 Photo Cards on Far Right   */}
+          {/* RIGHT COLUMN: Chat Mockup & 4 Photo Cards (Desktop only) */}
           {/* ======================================================== */}
-          <div className="flex items-center justify-center lg:justify-end gap-2.5 sm:gap-3.5 xl:gap-5">
+          <div className="hidden lg:flex items-center justify-end gap-2.5 sm:gap-3.5 xl:gap-5">
             
             {/* 1. CHAT WINDOW MOCKUP */}
             <div className="w-full max-w-[310px] sm:max-w-[340px] xl:max-w-[365px] shrink-0 overflow-hidden rounded-[22px] border border-gray-200/90 bg-white shadow-[0_16px_45px_-12px_rgba(30,41,59,0.11)]">
@@ -339,8 +347,8 @@ export default function HeroSection({
               </form>
             </div>
 
-            {/* 2. THE 4 FEATURED POLAROID CARDS (FAR RIGHT CLUSTER) */}
-            <div className="hidden sm:flex flex-col items-center justify-center w-[135px] md:w-[155px] xl:w-[175px] shrink-0 space-y-1.5 relative">
+            {/* 2. THE 3 FEATURED POLAROID CARDS (FAR RIGHT CLUSTER) */}
+            <div className="hidden sm:flex flex-col items-center justify-between w-[140px] md:w-[160px] xl:w-[180px] shrink-0 space-y-4 relative">
               
               {/* Doodles: Top yellow rays & heart */}
               <div className="w-full flex justify-between items-center px-1">
@@ -355,7 +363,7 @@ export default function HeroSection({
               </div>
 
               {/* Photo 1 (Top): African Fashion Model */}
-              <div className="w-[92%] mr-auto h-[105px] sm:h-[115px] xl:h-[130px] overflow-hidden rounded-xl border-[4px] border-white bg-white shadow-md -rotate-6 transition-transform hover:scale-105 duration-200">
+              <div className="w-[92%] mr-auto h-[112px] sm:h-[122px] xl:h-[136px] overflow-hidden rounded-xl border-[4px] border-white bg-white shadow-md -rotate-6 transition-transform hover:scale-105 duration-200">
                 <img
                   src="https://images.unsplash.com/photo-1589156280159-27698a70f29e?auto=format&fit=crop&w=300&q=75"
                   alt="African fashion model"
@@ -366,7 +374,7 @@ export default function HeroSection({
               </div>
 
               {/* Photo 2 (Middle Right): Handbag */}
-              <div className="w-[85%] ml-auto h-[70px] sm:h-[78px] xl:h-[88px] overflow-hidden rounded-xl border-[4px] border-white bg-white shadow-md rotate-6 transition-transform hover:scale-105 duration-200 -mt-1.5">
+              <div className="w-[88%] ml-auto h-[84px] sm:h-[92px] xl:h-[104px] overflow-hidden rounded-xl border-[4px] border-white bg-white shadow-md rotate-6 transition-transform hover:scale-105 duration-200">
                 <img
                   src="https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=250&q=75"
                   alt="Handbag"
@@ -377,7 +385,7 @@ export default function HeroSection({
               </div>
 
               {/* Photo 3 (Lower Left): White Sneakers */}
-              <div className="w-[85%] mr-auto h-[65px] sm:h-[72px] xl:h-[80px] overflow-hidden rounded-xl border-[4px] border-white bg-white shadow-md -rotate-4 transition-transform hover:scale-105 duration-200 -mt-1.5">
+              <div className="w-[88%] mr-auto h-[84px] sm:h-[92px] xl:h-[104px] overflow-hidden rounded-xl border-[4px] border-white bg-white shadow-md -rotate-4 transition-transform hover:scale-105 duration-200">
                 <img
                   src="https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?auto=format&fit=crop&w=250&q=75"
                   alt="Sneakers"
@@ -387,19 +395,8 @@ export default function HeroSection({
                 />
               </div>
 
-              {/* Photo 4 (Bottom Right): Sunglasses */}
-              <div className="w-[80%] ml-auto h-[55px] sm:h-[62px] xl:h-[70px] overflow-hidden rounded-xl border-[4px] border-white bg-white shadow-md rotate-6 transition-transform hover:scale-105 duration-200 -mt-1.5">
-                <img
-                  src="https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=250&q=75"
-                  alt="Sunglasses"
-                  loading="eager"
-                  decoding="async"
-                  className="h-full w-full object-cover"
-                />
-              </div>
-
               {/* Handwritten Tagline & Doodles underneath */}
-              <div className="w-full text-right pt-1 rotate-[-2deg]">
+              <div className="w-full text-right pt-2 rotate-[-2deg]">
                 {/* Yellow accent ticks */}
                 <div className="flex justify-end gap-1 pr-1 mb-0.5 text-amber-500">
                   <span className="inline-block w-2.5 h-0.5 bg-amber-500 rounded-full rotate-45"></span>
@@ -432,7 +429,22 @@ export default function HeroSection({
 
           </div>
 
+          </div>
         </div>
+      </div>
+
+      {/* Bottom Vendor CTA Bar */}
+      <div className="relative z-10 w-full bg-[#0b1324] px-4 py-3.5 text-center">
+        <p className="text-xs sm:text-sm font-medium text-white">
+          Own a business?{" "}
+          <button
+            type="button"
+            onClick={handleSellAction}
+            className="inline-flex items-center gap-1 font-bold text-[#ff7600] hover:text-[#ff9433] transition-colors cursor-pointer"
+          >
+            Sell on MyPlug <span aria-hidden="true">&rarr;</span>
+          </button>
+        </p>
       </div>
     </section>
   );

@@ -751,11 +751,11 @@ const FloatingAuthModal: React.FC<FloatingAuthModalProps> = ({
               <p className="text-xs text-slate-400">
                 Joining as a vendor?{" "}
                 <Link
-                  to="/auth"
+                  to="/vendor-signup"
                   onClick={onClose}
                   className="underline hover:text-slate-600"
                 >
-                  Sign up on the full page
+                  Register as a vendor
                 </Link>
               </p>
             </div>
