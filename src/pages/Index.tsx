@@ -21,6 +21,7 @@ import { generateOrganizationSchema, generateWebsiteSchema, generateFAQSchema } 
 import UserReviews from "@/components/homepage/UserReviews";
 import GetTheAppSection from "@/components/homepage/GetTheAppSection";
 import HeroSection from "@/components/homepage/HeroSection";
+import TrendingSection from "@/components/homepage/TrendingSection";
 import safeSessionStorage from "@/lib/safeSessionStorage";
 import safeStorage from "@/lib/safeStorage";
 import { setPreviousLocation } from "@/lib/navigationHistory";
@@ -545,84 +546,7 @@ const Index = () => {
       </section>
 
       {/* Featured Products / Trending */}
-      <section id="trending" className="py-16 bg-white">
-        <div className="container mx-auto px-4">
-          <h2 className="text-3xl font-bold text-gray-900 text-center mb-12">
-            What's Trending
-          </h2>
-          {trendingPostsLoading ? (
-            <div className="flex items-center justify-center h-64">
-              <div className="text-lg">Loading trending posts...</div>
-            </div>
-          ) : trendingPosts.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              {trendingPosts.map((post, index) => {
-                const gradientColors = [
-                  'from-blue-50 to-blue-100',
-                  'from-green-50 to-green-100', 
-                  'from-orange-50 to-orange-100'
-                ];
-                const buttonColors = [
-                  'border-blue-500 text-blue-600 hover:bg-blue-50',
-                  'border-green-500 text-green-600 hover:bg-green-50',
-                  'border-orange-500 text-orange-600 hover:bg-orange-50'
-                ];
-                const bgGradients = [
-                  'from-blue-200 to-blue-300',
-                  'from-green-200 to-green-300',
-                  'from-orange-200 to-orange-300'
-                ];
-                
-                const colorIndex = index % 3;
-                  const imageUrl = post.image_url || post.image_file_path || '/placeholder.svg';
-                  const forcedButtonText = index === 0
-                    ? 'Start Shopping Through Chat'
-                    : index === 1
-                    ? 'Gift a Loved One!'
-                    : index === 2
-                    ? 'Lets Go Shopping!!!'
-                    : post.button_text;
-                  const forcedLinkUrl = index === 0
-                    ? '/chat'
-                    : index === 1
-                    ? '/gift'
-                    : index === 2
-                    ? '/shop'
-                    : post.link_url;
-                
-                return (
-                  <div key={post.id} className={`bg-gradient-to-br ${gradientColors[colorIndex]} rounded-lg overflow-hidden hover:shadow-lg transition-shadow hover-scale`}>
-                    <div className={`h-48 bg-gradient-to-br ${bgGradients[colorIndex]} flex items-center justify-center`}>
-                      <img 
-                        src={imageUrl}
-                        alt={post.title}
-                        className="w-full h-full object-cover"
-                        onError={(e) => {
-                          const target = e.target as HTMLImageElement;
-                          target.src = '/placeholder.svg';
-                        }}
-                      />
-                    </div>
-                    <div className="p-6">
-                      <h3 className="text-xl font-semibold text-gray-800 mb-2">{post.title}</h3>
-                      <p className="text-gray-600 mb-4">{post.description}</p>
-                        <Link to={forcedLinkUrl}>
-                          <Button variant="outline" className={buttonColors[colorIndex]}>
-                            {forcedButtonText}
-                          </Button>
-                        </Link>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="text-center text-gray-500">
-              <p>No trending posts available at the moment.</p>
-            </div>
-          )}
-        </div>
-      </section>
+      <TrendingSection posts={trendingPosts} loading={trendingPostsLoading} />
 
       {/* What People Say About MyPlug - Now with user reviews */}
       <UserReviews />
