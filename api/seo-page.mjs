@@ -99,14 +99,6 @@ function injectRouteSeo(html, path, seo) {
     .join('\n');
 
   html = html.replace('</head>', `${meta}\n<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />\n</head>`);
-  html = html.replace(
-    /<h1[^>]*>[\s\S]*?<\/h1>/i,
-    `<h1 style="font-size:2.25rem;font-weight:800;color:#111827;margin-bottom:16px">${escapeHtml(seo.heading)}</h1>`
-  );
-  html = html.replace(
-    /<p id="seo-lead"[^>]*>[\s\S]*?<\/p>/i,
-    `<p id="seo-lead" style="font-size:1.125rem;color:#4b5563;max-width:700px;line-height:1.6;margin-bottom:24px">${escapeHtml(seo.description)}</p>`
-  );
   return html;
 }
 
