@@ -1,13 +1,469 @@
-
-import { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  ArrowRight,
+  Facebook,
+  Gift,
+  Instagram,
+  Mail,
+  MapPin,
+  Menu,
+  Phone,
+  Search,
+  X,
+} from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { usePolicyModal } from "@/contexts/PolicyModalContext";
+import useSEO from "@/hooks/useSEO";
+import VendorOnboardingSection from "@/components/homepage/VendorOnboardingSection";
 
 const Vendors = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const { openPolicy } = usePolicyModal();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useSEO({
+    title: "Sell on MyPlug Kenya — Vendor Onboarding | MyPlug",
+    description:
+      "Grow your brand on MyPlug. Put your products in front of shoppers buying through chat, gifting, and direct browse across Kenya.",
+    keywords:
+      "sell on MyPlug, MyPlug vendors, Kenya online marketplace sellers, become a vendor Kenya",
+    url: "https://www.myplug.co.ke/vendors",
+  });
+
   useEffect(() => {
-    navigate("/");
-  }, [navigate]);
-  return null;
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  }, []);
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#F8F8F7] font-sans">
+      {/* Homepage Top Navbar */}
+      <header className="sticky top-0 z-50 border-b border-gray-100 bg-white/95 backdrop-blur-md shadow-xs">
+        <div className="mx-auto flex h-[68px] max-w-[1780px] w-full items-center justify-between px-4 sm:px-8 lg:px-12 2xl:px-16">
+          {/* Logo */}
+          <Link to="/" className="flex items-center gap-2.5 shrink-0 group">
+            <img
+              src="/favicon.png"
+              alt="MyPlug"
+              className="h-9 sm:h-10 w-auto object-contain transition-transform group-hover:scale-105"
+            />
+            <div className="flex flex-col">
+              <span className="text-xl sm:text-2xl font-black tracking-tight text-[#111827] leading-none">
+                My<span className="text-[#ffb000]">Plug</span>
+              </span>
+              <span className="mt-0.5 text-[10px] sm:text-[11px] font-medium text-gray-500 tracking-wide">
+                Shop Through Chat...
+              </span>
+            </div>
+          </Link>
+
+          {/* Desktop Navigation */}
+          <nav className="hidden items-center gap-7 lg:flex">
+            <Link
+              to="/#how-it-works"
+              className="text-[15px] font-semibold text-[#24324a] transition-colors hover:text-[#ff7600]"
+            >
+              How It Works
+            </Link>
+
+            <Link
+              to="/#trending"
+              className="text-[15px] font-semibold text-[#24324a] transition-colors hover:text-[#ff7600]"
+            >
+              Discover
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => navigate("/gift")}
+              className="text-[15px] font-semibold text-[#24324a] transition-colors hover:text-[#ff7600] bg-transparent border-none p-0 m-0 cursor-pointer"
+            >
+              Gift Ideas
+            </button>
+
+            <Link
+              to="/vendors"
+              className="text-[15px] font-semibold text-[#ff7600] transition-colors"
+            >
+              For Vendors
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => navigate("/help-center")}
+              className="text-[15px] font-semibold text-[#24324a] transition-colors hover:text-[#ff7600] bg-transparent border-none p-0 m-0 cursor-pointer"
+            >
+              Help
+            </button>
+
+            <Link
+              to="/#contact"
+              className="text-[15px] font-semibold text-[#24324a] transition-colors hover:text-[#ff7600]"
+            >
+              Contact Us
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => navigate("/shop")}
+              aria-label="Search products"
+              className="rounded-full p-2 text-[#24324a] hover:bg-gray-100 hover:text-[#ff7600] transition-colors"
+            >
+              <Search size={20} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate("/chat")}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#ff7600] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-all hover:bg-[#ed6800] hover:shadow hover:-translate-y-0.5 active:translate-y-0"
+            >
+              Try MyPlug <ArrowRight size={16} />
+            </button>
+
+            {user ? (
+              <button
+                type="button"
+                onClick={() => navigate("/shop")}
+                className="rounded-lg border border-[#ff7600] px-5 py-2.5 text-sm font-bold text-[#ff7600] transition hover:bg-orange-50"
+              >
+                My Dashboard
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => navigate("/signin")}
+                className="rounded-lg border border-[#ff7600] px-5 py-2.5 text-sm font-bold text-[#ff7600] transition hover:bg-orange-50"
+              >
+                Sign In
+              </button>
+            )}
+          </nav>
+
+          {/* Mobile menu button */}
+          <div className="flex items-center gap-2 lg:hidden">
+            <button
+              type="button"
+              onClick={() => navigate("/shop")}
+              aria-label="Search products"
+              className="rounded-full p-2 text-gray-700 hover:bg-orange-50"
+            >
+              <Search size={20} />
+            </button>
+            <button
+              type="button"
+              aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+              onClick={() => setMobileMenuOpen((open) => !open)}
+              className="p-2 rounded-lg text-gray-700 hover:bg-orange-50 focus:outline-none"
+            >
+              {mobileMenuOpen ? (
+                <X className="h-6 w-6 text-orange-600" />
+              ) : (
+                <Menu className="h-6 w-6 text-orange-600" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Dropdown */}
+        {mobileMenuOpen && (
+          <div className="lg:hidden absolute top-full left-0 w-full bg-white shadow-xl border-b border-gray-100 z-50">
+            <div className="flex flex-col space-y-1 px-6 py-4">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  navigate("/chat");
+                }}
+                className="py-2.5 text-left font-semibold text-gray-800 hover:text-[#ff7600] border-b border-gray-100 bg-transparent w-full cursor-pointer flex items-center justify-between"
+              >
+                <span>Try MyPlug (Chat)</span>
+                <ArrowRight size={16} className="text-[#ff7600]" />
+              </button>
+              <Link
+                to="/#how-it-works"
+                className="py-2.5 font-semibold text-gray-800 hover:text-[#ff7600] border-b border-gray-100"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                How It Works
+              </Link>
+              <Link
+                to="/#trending"
+                className="py-2.5 font-semibold text-gray-800 hover:text-[#ff7600] border-b border-gray-100"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Discover &amp; Trending
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  navigate("/gift");
+                }}
+                className="py-2.5 text-left font-semibold text-gray-800 hover:text-[#ff7600] border-b border-gray-100 bg-transparent w-full cursor-pointer flex items-center gap-2"
+              >
+                <Gift className="h-4 w-4 text-[#ff7600]" /> Gift Ideas
+              </button>
+              <Link
+                to="/vendors"
+                className="py-2.5 font-semibold text-[#ff7600] border-b border-gray-100"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                For Vendors
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  navigate("/help-center");
+                }}
+                className="py-2.5 text-left font-semibold text-gray-800 hover:text-[#ff7600] border-b border-gray-100 bg-transparent w-full cursor-pointer"
+              >
+                Help Center
+              </button>
+              <Link
+                to="/#contact"
+                className="py-2.5 font-semibold text-gray-800 hover:text-[#ff7600] border-b border-gray-100"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Contact Us
+              </Link>
+              <div className="pt-3 flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    navigate("/chat");
+                  }}
+                  className="w-full py-3 rounded-lg bg-[#ff7600] text-white font-bold text-center shadow-sm hover:bg-[#ed6800]"
+                >
+                  Start Shopping Through Chat
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    navigate(user ? "/shop" : "/signin");
+                  }}
+                  className="w-full py-2.5 rounded-lg border border-[#ff7600] text-[#ff7600] font-bold text-center hover:bg-orange-50"
+                >
+                  {user ? "My Dashboard" : "Sign In"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </header>
+
+      {/* Main Vendor Onboarding Showcase */}
+      <main className="flex-1 w-full">
+        <VendorOnboardingSection
+          onApply={() => navigate("/vendor-signup")}
+          onSignIn={() => navigate("/signin")}
+        />
+      </main>
+
+      {/* Homepage Footer */}
+      <footer className="bg-gray-50 text-gray-800 py-12 border-t">
+        <div className="container mx-auto px-4">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+            {/* Brand */}
+            <div>
+              <div className="flex items-center mb-4">
+                <img
+                  src="/myplug-logo.png"
+                  alt="MyPlug"
+                  className="h-10 w-auto"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).style.display = "none";
+                  }}
+                />
+                <span className="ml-2 text-xl font-bold">MyPlug</span>
+              </div>
+              <p className="text-gray-600 text-sm">
+                Your one-stop shop for all your needs. Quality products, fast
+                delivery, and excellent customer service.
+              </p>
+            </div>
+
+            {/* Quick Links */}
+            <div>
+              <h3 className="font-semibold text-lg mb-4 text-gray-900">
+                Quick Links
+              </h3>
+              <ul className="space-y-2">
+                <li>
+                  <Link
+                    to="/shop"
+                    className="text-gray-600 hover:text-orange-600 transition-colors"
+                  >
+                    Shop
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/my-orders"
+                    className="text-gray-600 hover:text-orange-600 transition-colors"
+                  >
+                    My Orders
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/chat"
+                    className="text-gray-600 hover:text-orange-600 transition-colors"
+                  >
+                    Ask MyPlug
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/gift"
+                    className="text-gray-600 hover:text-orange-600 transition-colors"
+                  >
+                    Gift Someone
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            {/* Help & Support */}
+            <div>
+              <h3 className="font-semibold text-lg mb-4 text-gray-900">
+                Help &amp; Support
+              </h3>
+              <ul className="space-y-2">
+                <li>
+                  <Link
+                    to="/help-center"
+                    className="text-gray-600 hover:text-orange-600 transition-colors"
+                  >
+                    Help Center
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/help-center?section=returns"
+                    className="text-gray-600 hover:text-orange-600 transition-colors"
+                  >
+                    Returns &amp; Refunds
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/help-center?section=faqs"
+                    className="text-gray-600 hover:text-orange-600 transition-colors"
+                  >
+                    FAQs
+                  </Link>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => openPolicy("terms")}
+                    className="text-gray-600 hover:text-orange-600 transition-colors bg-transparent border-none p-0 m-0 cursor-pointer"
+                  >
+                    Terms &amp; Conditions
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            {/* Contact */}
+            <div>
+              <h3 className="font-semibold text-lg mb-4 text-gray-900">
+                Contact Us
+              </h3>
+              <ul className="space-y-3">
+                <li className="flex items-center gap-2 text-gray-600">
+                  <Mail className="w-4 h-4" />
+                  <span>support@myplug.co.ke</span>
+                </li>
+                <li className="flex items-center gap-2 text-gray-600">
+                  <Phone className="w-4 h-4" />
+                  <a
+                    href="tel:+254782009417"
+                    className="hover:text-gray-900 transition-colors"
+                  >
+                    +254 782 009417
+                  </a>
+                </li>
+                <li className="flex items-center gap-2 text-gray-600">
+                  <MapPin className="w-4 h-4" />
+                  <span>Nairobi, Kenya</span>
+                </li>
+              </ul>
+              <div className="flex gap-4 mt-4">
+                <a
+                  href="https://www.instagram.com/myplug.co.ke/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Instagram (@myplug.co.ke)"
+                  className="text-gray-600 hover:text-orange-600 transition-colors"
+                >
+                  <Instagram className="w-5 h-5" />
+                </a>
+                <a
+                  href="https://www.tiktok.com/@myplug.co.ke/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="TikTok (@myplug.co.ke)"
+                  className="text-gray-600 hover:text-orange-600 transition-colors"
+                >
+                  <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                    <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 3 15.68 6.34 6.34 0 0 0 9.33 22a6.34 6.34 0 0 0 6.33-6.33V9.05a8.16 8.16 0 0 0 4.93 1.64V7.27a4.85 4.85 0 0 1-1-.58z" />
+                  </svg>
+                </a>
+                <a
+                  href="https://www.linkedin.com/company/myplug-technologies"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="LinkedIn"
+                  className="text-gray-600 hover:text-orange-600 transition-colors"
+                >
+                  <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                    <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+                  </svg>
+                </a>
+                <a
+                  href="https://facebook.com/myplug"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Facebook"
+                  className="text-gray-600 hover:text-orange-600 transition-colors"
+                >
+                  <Facebook className="w-5 h-5" />
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div className="border-t border-gray-300 mt-8 pt-8 flex flex-col md:flex-row justify-between items-center">
+            <p className="text-gray-600 text-sm">
+              © {new Date().getFullYear()} MyPlug Technologies Ltd. All rights
+              reserved.
+            </p>
+            <div className="flex gap-6 mt-4 md:mt-0">
+              <button
+                type="button"
+                onClick={() => openPolicy("privacy")}
+                className="text-gray-600 hover:text-orange-600 text-sm transition-colors bg-transparent border-none p-0 m-0 cursor-pointer"
+              >
+                Privacy Policy
+              </button>
+              <button
+                type="button"
+                onClick={() => openPolicy("terms")}
+                className="text-gray-600 hover:text-orange-600 text-sm transition-colors bg-transparent border-none p-0 m-0 cursor-pointer"
+              >
+                Terms of Service
+              </button>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
 };
 
 export default Vendors;

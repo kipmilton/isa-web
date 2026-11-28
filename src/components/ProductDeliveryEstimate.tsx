@@ -38,7 +38,7 @@ export default function ProductDeliveryEstimate({ vendorId, userId }: { vendorId
 
   const start = async () => {
     if (!userId) {
-      navigate('/auth', { state: { from: location.pathname + location.search } });
+      navigate('/signin', { state: { from: location.pathname + location.search } });
       return;
     }
     setOpen(true); setError('');

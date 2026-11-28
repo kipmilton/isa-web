@@ -171,7 +171,7 @@ const SharedContentPage = () => {
   const handleSignIn = () => {
     // Store the current URL to redirect back after login
     safeSessionStorage.setItem('intendedPath', window.location.pathname);
-    navigate('/auth');
+    navigate('/signin');
   };
 
   const handleViewInApp = () => {

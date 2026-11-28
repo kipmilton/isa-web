@@ -312,15 +312,20 @@ export default function VendorSignup() {
       <header className="sticky top-0 z-50 border-b border-gray-100 bg-white/95 backdrop-blur-md shadow-xs">
         <div className="mx-auto flex h-[68px] max-w-[1780px] w-full items-center justify-between px-4 sm:px-8 lg:px-12 2xl:px-16">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-2.5 shrink-0">
+          <Link to="/" className="flex items-center gap-2.5 shrink-0 group">
             <img
-              src="/myplug-logo.png"
+              src="/favicon.png"
               alt="MyPlug"
-              className="h-9 w-auto"
-              onError={(e) => {
-                (e.target as HTMLImageElement).style.display = "none";
-              }}
+              className="h-9 sm:h-10 w-auto object-contain transition-transform group-hover:scale-105"
             />
+            <div className="flex flex-col">
+              <span className="text-xl sm:text-2xl font-black tracking-tight text-[#111827] leading-none">
+                My<span className="text-[#ffb000]">Plug</span>
+              </span>
+              <span className="mt-0.5 text-[10px] sm:text-[11px] font-medium text-gray-500 tracking-wide">
+                Shop Through Chat...
+              </span>
+            </div>
           </Link>
 
           {/* Desktop Navigation */}
@@ -348,7 +353,7 @@ export default function VendorSignup() {
             </button>
 
             <Link
-              to="/#vendors"
+              to="/vendors"
               className="text-[15px] font-semibold text-[#ff7600] transition-colors"
             >
               For Vendors
@@ -397,7 +402,7 @@ export default function VendorSignup() {
             ) : (
               <button
                 type="button"
-                onClick={() => navigate("/auth")}
+                onClick={() => navigate("/signin")}
                 className="rounded-lg border border-[#ff7600] px-5 py-2.5 text-sm font-bold text-[#ff7600] transition hover:bg-orange-50"
               >
                 Sign In
@@ -470,7 +475,7 @@ export default function VendorSignup() {
                 <Gift className="h-4 w-4 text-[#ff7600]" /> Gift Ideas
               </button>
               <Link
-                to="/#vendors"
+                to="/vendors"
                 className="py-2.5 font-semibold text-[#ff7600] border-b border-gray-100"
                 onClick={() => setMobileMenuOpen(false)}
               >
@@ -508,7 +513,7 @@ export default function VendorSignup() {
                   type="button"
                   onClick={() => {
                     setMobileMenuOpen(false);
-                    navigate(user ? "/shop" : "/auth");
+                    navigate(user ? "/shop" : "/signin");
                   }}
                   className="w-full py-2.5 rounded-lg border border-[#ff7600] text-[#ff7600] font-bold text-center hover:bg-orange-50"
                 >
@@ -761,7 +766,7 @@ export default function VendorSignup() {
                         Password
                       </Label>
                       <Link
-                        to="/auth"
+                        to="/signin"
                         className="text-xs font-medium text-slate-500 hover:text-orange-600"
                       >
                         Forgot password?
@@ -842,7 +847,7 @@ export default function VendorSignup() {
               Privacy Policy
             </Link>
             . Shopping as a customer?{" "}
-            <Link to="/auth" className="font-semibold text-orange-600 hover:underline">
+            <Link to="/signin" className="font-semibold text-orange-600 hover:underline">
               Customer Sign In
             </Link>
           </p>

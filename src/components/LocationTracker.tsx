@@ -13,6 +13,7 @@ const LocationTracker = () => {
   useEffect(() => {
     // Save current location, but skip auth-related paths
     const isAuthPath = 
+      location.pathname === '/signin' ||
       location.pathname === '/auth' ||
       location.pathname === '/signup' ||
       location.pathname === '/callback' ||

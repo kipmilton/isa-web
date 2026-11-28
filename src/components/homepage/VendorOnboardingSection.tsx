@@ -17,11 +17,12 @@ import { ContactInquiryService } from "@/services/contactInquiryService";
 interface VendorOnboardingSectionProps {
   sectionRef?: RefObject<HTMLElement>;
   onApply: () => void;
+  onSignIn?: () => void;
 }
 
 const FOUNDING_PERKS = [
   "Priority placement in chat recommendations",
-  "Founding Vendor badge on your storefront",
+  "Founding vendor privileges & early access perks",
   "Sales and shopper insights dashboard",
   "Direct 1-on-1 onboarding support",
 ];
@@ -57,6 +58,7 @@ const ONBOARDING_STEPS = [
 const VendorOnboardingSection = ({
   sectionRef,
   onApply,
+  onSignIn,
 }: VendorOnboardingSectionProps) => {
   const [contactOpen, setContactOpen] = useState(false);
   const [contactSubmitted, setContactSubmitted] = useState(false);
@@ -177,12 +179,13 @@ const VendorOnboardingSection = ({
                 </p>
 
                 <h3 className="text-xl sm:text-[22px] font-semibold tracking-[-0.02em] leading-snug text-[#141B2D] mb-3">
-                  Free access to premium tools when you join early.
+                  Unlock founding vendor privileges when you join early.
                 </h3>
               </div>
 
               <p className="text-sm text-[#5C5C59] leading-relaxed">
-                No monthly subscription fee for our first cohort of sellers.
+                Early sellers receive priority onboarding, founding privileges,
+                and first access as we roll out new growth tools.
               </p>
             </div>
 
@@ -257,9 +260,19 @@ const VendorOnboardingSection = ({
               onClick={onApply}
               className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-sm font-medium transition-colors cursor-pointer shadow-sm"
             >
-              <span>Claim your founding spot</span>
+              <span>Apply to be a vendor</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
+
+            {onSignIn && (
+              <button
+                type="button"
+                onClick={onSignIn}
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg border border-[#141B2D] bg-[#141B2D] hover:bg-[#24324a] text-white text-sm font-medium transition-colors cursor-pointer"
+              >
+                <span>Sign in</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -279,7 +292,7 @@ const VendorOnboardingSection = ({
           </div>
 
           <p className="text-xs text-[#5C5C59]">
-            Free to apply. Applications are reviewed within 48 hours.
+            Applications are reviewed within 48 hours.
           </p>
         </div>
 

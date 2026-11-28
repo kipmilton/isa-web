@@ -38,7 +38,7 @@ const AuthCallback = () => {
           if (otpError) {
             console.error('OTP verification failed:', otpError.message);
             toast.error('Could not verify this sign-in link. Please request a new one.');
-            navigate('/auth', { replace: true });
+            navigate('/signin', { replace: true });
             return;
           }
         }
@@ -63,7 +63,7 @@ const AuthCallback = () => {
         if (!activeUser) {
           console.warn('No active session after callback, navigating to home');
           toast.error('Sign-in completed but the session was not restored. Please try again.');
-          navigate('/auth', { replace: true });
+          navigate('/signin', { replace: true });
           return;
         }
 
@@ -180,7 +180,7 @@ const AuthCallback = () => {
         // URLSearchParams already decodes next; do not decode it twice.
         const prev = getPreviousLocation();
         clearPreviousLocation();
-        const prevTarget = prev && prev.pathname !== '/auth' && prev.pathname !== '/signup' ? (prev.pathname + (prev.search || '') + (prev.hash || '')) : null;
+        const prevTarget = prev && prev.pathname !== '/signin' && prev.pathname !== '/auth' && prev.pathname !== '/signup' ? (prev.pathname + (prev.search || '') + (prev.hash || '')) : null;
         const resolvedTarget = customerAuthDestination(nextParam || prevTarget);
 
         const activeAdminRole = await getActiveAdminRoleForUser(activeUser.id);
@@ -242,7 +242,7 @@ const AuthCallback = () => {
           return;
         }
         toast.error('Authentication error occurred');
-        navigate('/auth', { replace: true });
+        navigate('/signin', { replace: true });
       }
     };
 

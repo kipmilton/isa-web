@@ -211,7 +211,7 @@ export default function Auth() {
       const prev = getPreviousLocation();
       const redirectParam = searchParams.get('redirect');
       const stateFrom = (location.state as any)?.from;
-      const intendedTarget = stateFrom || redirectParam || (prev && prev.pathname !== '/auth' && prev.pathname !== '/signup' ? (prev.pathname + (prev.search || '') + (prev.hash || '')) : null);
+      const intendedTarget = stateFrom || redirectParam || (prev && prev.pathname !== '/signin' && prev.pathname !== '/auth' && prev.pathname !== '/signup' ? (prev.pathname + (prev.search || '') + (prev.hash || '')) : null);
       clearPreviousLocation();
 
       // Navigation logic
@@ -233,7 +233,7 @@ export default function Auth() {
         const isBypassed = isWaitlistBypassedUser(profile, authData.user?.email);
         if (WAITLIST_MODE && !isBypassed) {
           navigate('/waitlist');
-        } else if (intendedTarget && !intendedTarget.startsWith('/auth') && !intendedTarget.startsWith('/signup')) {
+        } else if (intendedTarget && !intendedTarget.startsWith('/signin') && !intendedTarget.startsWith('/auth') && !intendedTarget.startsWith('/signup')) {
           navigate(intendedTarget, { replace: true });
         } else {
           navigate('/shop');
@@ -285,7 +285,7 @@ export default function Auth() {
       const prev = getPreviousLocation();
       const redirectParam = searchParams.get('redirect');
       const stateFrom = (location.state as any)?.from;
-      const target = stateFrom || redirectParam || (prev && prev.pathname !== '/auth' && prev.pathname !== '/signup' ? (prev.pathname + (prev.search || '') + (prev.hash || '')) : null);
+      const target = stateFrom || redirectParam || (prev && prev.pathname !== '/signin' && prev.pathname !== '/auth' && prev.pathname !== '/signup' ? (prev.pathname + (prev.search || '') + (prev.hash || '')) : null);
       const nextPath = target || (WAITLIST_MODE ? '/waitlist' : '/chat');
       return `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`;
     };
@@ -431,7 +431,7 @@ export default function Auth() {
       const prev = getPreviousLocation();
       const redirectParam = searchParams.get('redirect');
       const stateFrom = (location.state as any)?.from;
-      const target = stateFrom || redirectParam || (prev && prev.pathname !== '/auth' && prev.pathname !== '/signup' ? (prev.pathname + (prev.search || '') + (prev.hash || '')) : null);
+      const target = stateFrom || redirectParam || (prev && prev.pathname !== '/signin' && prev.pathname !== '/auth' && prev.pathname !== '/signup' ? (prev.pathname + (prev.search || '') + (prev.hash || '')) : null);
       const nextPath = target || (WAITLIST_MODE ? '/waitlist' : '/shop');
 
       const { error } = await supabase.auth.signInWithOAuth({
@@ -454,7 +454,7 @@ export default function Auth() {
       const prev = getPreviousLocation();
       const redirectParam = searchParams.get('redirect');
       const stateFrom = (location.state as any)?.from;
-      const target = stateFrom || redirectParam || (prev && prev.pathname !== '/auth' && prev.pathname !== '/signup' ? (prev.pathname + (prev.search || '') + (prev.hash || '')) : null);
+      const target = stateFrom || redirectParam || (prev && prev.pathname !== '/signin' && prev.pathname !== '/auth' && prev.pathname !== '/signup' ? (prev.pathname + (prev.search || '') + (prev.hash || '')) : null);
       const nextPath = target || (WAITLIST_MODE ? '/waitlist' : '/shop');
 
       const { error } = await supabase.auth.signInWithOAuth({
@@ -480,26 +480,32 @@ export default function Auth() {
         <div className="lg:col-span-6 xl:col-span-6 p-5 sm:p-8 lg:p-10 flex flex-col justify-between bg-white relative overflow-y-auto max-h-full">
           
           <div>
-            {/* Header: Centered Logo + Back Button on Left */}
+            {/* Header: Centered Favicon Logo + Back / Home Button on Left */}
             <div className="relative mb-5 text-center">
-              {step !== 'email' && (
+              {step !== 'email' ? (
                 <button 
+                  type="button"
                   onClick={() => setStep('email')} 
                   className="absolute left-0 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-500 hover:text-orange-600 flex items-center gap-1 transition-colors px-2.5 py-1 rounded-full hover:bg-orange-50"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   Back
                 </button>
+              ) : (
+                <Link
+                  to="/"
+                  className="absolute left-0 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-500 hover:text-orange-600 flex items-center gap-1 transition-colors px-2.5 py-1 rounded-full hover:bg-orange-50"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  Home
+                </Link>
               )}
               
               <Link to="/" className="inline-block transition-transform hover:scale-105">
                 <img 
-                  src="/myplug-logo.png" 
+                  src="/favicon.png" 
                   alt="MyPlug Logo" 
                   className="h-10 sm:h-12 w-auto object-contain mx-auto" 
-                  onError={(e) => {
-                    e.currentTarget.src = "/MyPlug.png";
-                  }}
                 />
               </Link>
             </div>

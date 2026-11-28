@@ -68,10 +68,10 @@ const AuthGuard = ({
         // Auth required but no user - save destination and redirect directly to sign in
         if (requireAuth && !user) {
           const targetPath = window.location.pathname;
-          if (targetPath && targetPath !== '/auth' && targetPath !== '/signup') {
+          if (targetPath && targetPath !== '/signin' && targetPath !== '/auth' && targetPath !== '/signup') {
             setPreviousLocation(targetPath, window.location.search, window.location.hash);
           }
-          navigate('/auth', { 
+          navigate('/signin', { 
             replace: true, 
             state: { from: targetPath + window.location.search + window.location.hash } 
           });

@@ -10,6 +10,7 @@ const DISMISS_STORAGE_KEY = "myplug_mobile_app_prompt_dismissed_at";
 const DISMISS_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 const EXCLUDED_PATH_PREFIXES = [
+  "/signin",
   "/auth",
   "/signup",
   "/verify-email",

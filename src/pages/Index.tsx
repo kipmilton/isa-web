@@ -22,7 +22,6 @@ import UserReviews from "@/components/homepage/UserReviews";
 import GetTheAppSection from "@/components/homepage/GetTheAppSection";
 import HeroSection from "@/components/homepage/HeroSection";
 import TrendingSection from "@/components/homepage/TrendingSection";
-import VendorOnboardingSection from "@/components/homepage/VendorOnboardingSection";
 import ContactSection from "@/components/homepage/ContactSection";
 import safeSessionStorage from "@/lib/safeSessionStorage";
 import safeStorage from "@/lib/safeStorage";
@@ -39,7 +38,6 @@ const Index = () => {
   const [isDarkTheme, setIsDarkTheme] = useState(false);
   const [showTryFreeDialog, setShowTryFreeDialog] = useState(false);
   const [showDeliverySignup, setShowDeliverySignup] = useState(false);
-  const vendorsRef = useRef<HTMLElement>(null);
   const contactRef = useRef<HTMLElement>(null);
   // Terms handled via global policy modal
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -192,7 +190,7 @@ const Index = () => {
   };
 
   const handleSignIn = () => {
-    navigate('/auth');
+    navigate('/signin');
   };
 
   const handleVendorSignUp = () => {
@@ -242,7 +240,7 @@ const Index = () => {
   };
 
   const scrollToVendors = () => {
-    vendorsRef.current?.scrollIntoView({ behavior: 'smooth' });
+    navigate('/vendors');
   };
 
   const scrollToContact = () => {
@@ -270,7 +268,7 @@ const Index = () => {
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2.5 group">
             <img
-              src="/myplug-logo.png"
+              src="/favicon.png"
               alt="MyPlug"
               className="h-9 sm:h-10 w-auto object-contain transition-transform group-hover:scale-105"
             />
@@ -456,7 +454,7 @@ const Index = () => {
         onShopThroughChat={handleTryMyPlug}
         onGiftSomeone={handleGiftSomeone}
         onBrowseProducts={handleShopOnWeb}
-        onSellOnMyPlug={() => navigate('/vendor-signup')}
+        onSellOnMyPlug={() => navigate('/vendors')}
       />
 
       {/* Get The App Section */}
@@ -570,12 +568,6 @@ const Index = () => {
 
       {/* What People Say About MyPlug - Now with user reviews */}
       <UserReviews />
-
-      {/* Vendor Onboarding Section */}
-      <VendorOnboardingSection
-        sectionRef={vendorsRef}
-        onApply={handleVendorSignUp}
-      />
 
       {/* Customer Contact Section */}
       <ContactSection sectionRef={contactRef} />

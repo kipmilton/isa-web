@@ -43,7 +43,7 @@ const AppSupportPage: React.FC = () => {
               <section className="grid gap-4 md:grid-cols-2">
                 <div className="rounded-3xl border border-slate-200 bg-slate-50 p-6 shadow-sm dark:border-slate-700 dark:bg-slate-900">
                   <h2 className="text-xl font-semibold">Contact MyPlug support</h2>
-                  {user ? <SupportTicketDialog userId={user.id}><Button className="mt-3">Open a support ticket</Button></SupportTicketDialog> : <Link className="underline" to="/auth">Sign in to open a support ticket</Link>}
+                  {user ? <SupportTicketDialog userId={user.id}><Button className="mt-3">Open a support ticket</Button></SupportTicketDialog> : <Link className="underline" to="/signin">Sign in to open a support ticket</Link>}
                   <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
                     We help with login issues, account settings, order questions, payments, returns, delivery updates, privacy requests, and app troubleshooting.
                   </p>

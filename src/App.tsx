@@ -3,7 +3,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Routes, Route, useLocation } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { useEffect } from "react";
 import { VendorProvider } from "@/contexts/VendorContext";
 import { ConfettiProvider } from "@/contexts/ConfettiContext";
@@ -90,7 +90,7 @@ const App = () => {
                   <MobileAppPrompt />
                   <Routes>
                       <Route path="/" element={<Index />} />
-                      <Route path="/vendors" element={<VendorSignup />} />
+                      <Route path="/vendors" element={<Vendors />} />
                       <Route path="/vendor-signup" element={<VendorSignup />} />
                       <Route path="/vendor" element={
                         <>
@@ -184,7 +184,8 @@ const App = () => {
                           </AuthGuard>
                         </WaitlistGuard>
                       } />
-                      <Route path="/auth" element={<Auth />} />
+                      <Route path="/signin" element={<Auth />} />
+                      <Route path="/auth" element={<Navigate to="/signin" replace />} />
                       <Route path="/auth/callback" element={<AuthCallback />} />
                       <Route path="/callback" element={<AuthCallback />} />
                       <Route path="/auth/verify" element={<EmailVerification />} />
