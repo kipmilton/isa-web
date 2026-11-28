@@ -283,7 +283,7 @@ const Index = () => {
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden items-center gap-7 lg:flex">
+          <nav aria-label="Main navigation" className="hidden items-center gap-7 lg:flex">
             <a
               href="#how-it-works"
               className="text-[15px] font-semibold text-[#24324a] transition-colors hover:text-[#ff7600]"
@@ -298,26 +298,26 @@ const Index = () => {
               Discover
             </a>
 
-            <button
-              onClick={handleGiftSomeone}
-              className="text-[15px] font-semibold text-[#24324a] transition-colors hover:text-[#ff7600] bg-transparent border-none p-0 m-0 cursor-pointer"
+            <Link
+              to="/gift"
+              className="text-[15px] font-semibold text-[#24324a] transition-colors hover:text-[#ff7600]"
             >
               Gift Ideas
-            </button>
+            </Link>
 
-            <button
-              onClick={scrollToVendors}
-              className="text-[15px] font-semibold text-[#24324a] transition-colors hover:text-[#ff7600] bg-transparent border-none p-0 m-0 cursor-pointer"
+            <Link
+              to="/vendors"
+              className="text-[15px] font-semibold text-[#24324a] transition-colors hover:text-[#ff7600]"
             >
               For Vendors
-            </button>
+            </Link>
 
-            <button
-              onClick={handleOpenHelp}
-              className="text-[15px] font-semibold text-[#24324a] transition-colors hover:text-[#ff7600] bg-transparent border-none p-0 m-0 cursor-pointer"
+            <Link
+              to="/help-center"
+              className="text-[15px] font-semibold text-[#24324a] transition-colors hover:text-[#ff7600]"
             >
               Help
-            </button>
+            </Link>
 
             <button
               onClick={scrollToContact}
@@ -326,20 +326,20 @@ const Index = () => {
               Contact Us
             </button>
 
-            <button
-              onClick={() => navigate('/shop')}
-              aria-label="Search products"
+            <Link
+              to="/shop"
+              aria-label="Browse Shop"
               className="rounded-full p-2 text-[#24324a] hover:bg-gray-100 hover:text-[#ff7600] transition-colors"
             >
               <Search size={20} />
-            </button>
+            </Link>
 
-            <button
-              onClick={handleTryMyPlug}
+            <Link
+              to="/chat"
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#ff7600] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-all hover:bg-[#ed6800] hover:shadow hover:-translate-y-0.5 active:translate-y-0"
             >
               Try MyPlug <ArrowRight size={16} />
-            </button>
+            </Link>
 
             {user ? (
               <button
@@ -349,12 +349,12 @@ const Index = () => {
                 My Dashboard
               </button>
             ) : (
-              <button
-                onClick={handleSignIn}
+              <Link
+                to="/signin"
                 className="rounded-lg border border-[#ff7600] px-5 py-2.5 text-sm font-bold text-[#ff7600] transition hover:bg-orange-50"
               >
                 Sign In
-              </button>
+              </Link>
             )}
           </nav>
 
@@ -616,6 +616,11 @@ const Index = () => {
                 <li>
                   <Link to="/gift" className="text-gray-600 hover:text-orange-600 transition-colors">
                     Gift Someone
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/vendors" className="text-gray-600 hover:text-orange-600 transition-colors">
+                    Sell on MyPlug
                   </Link>
                 </li>
               </ul>

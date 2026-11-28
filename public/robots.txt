@@ -8,8 +8,10 @@ Allow: /shop
 Allow: /products/
 Allow: /product/
 Allow: /vendors
+Allow: /vendor-signup
 Allow: /chat
 Allow: /gift
+Allow: /signin
 Allow: /auth
 Allow: /signup
 Allow: /promo/

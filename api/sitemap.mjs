@@ -32,20 +32,20 @@ function formatDate(value) {
 
 const STATIC_ROUTES = [
   { path: '/', changefreq: 'daily', priority: '1.0' },
-  { path: '/shop', changefreq: 'daily', priority: '0.95' },
   { path: '/chat', changefreq: 'daily', priority: '0.95' },
-  { path: '/gift', changefreq: 'weekly', priority: '0.9' },
-  { path: '/vendors', changefreq: 'weekly', priority: '0.9' },
-  { path: '/auth', changefreq: 'monthly', priority: '0.85' },
-  { path: '/signup', changefreq: 'monthly', priority: '0.85' },
-  { path: '/promo/launch', changefreq: 'daily', priority: '0.9' },
-  { path: '/help-center', changefreq: 'monthly', priority: '0.6' },
-  { path: '/shop?category=Electronics', changefreq: 'daily', priority: '0.85' },
-  { path: '/shop?category=Fashion', changefreq: 'daily', priority: '0.85' },
-  { path: '/shop?category=Swimwear', changefreq: 'daily', priority: '0.85' },
-  { path: '/shop?category=Beauty%20%26%20Personal%20Care', changefreq: 'daily', priority: '0.8' },
-  { path: '/shop?category=Home%20%26%20Living', changefreq: 'daily', priority: '0.8' },
-  { path: '/shop?category=Baby%20%26%20Kids', changefreq: 'daily', priority: '0.8' },
+  { path: '/shop', changefreq: 'daily', priority: '0.95' },
+  { path: '/gift', changefreq: 'weekly', priority: '0.95' },
+  { path: '/vendors', changefreq: 'weekly', priority: '0.95' },
+  { path: '/help-center', changefreq: 'monthly', priority: '0.85' },
+  { path: '/signin', changefreq: 'monthly', priority: '0.85' },
+  { path: '/vendor-signup', changefreq: 'monthly', priority: '0.8' },
+  { path: '/promo/launch', changefreq: 'daily', priority: '0.8' },
+  { path: '/shop?category=Electronics', changefreq: 'daily', priority: '0.75' },
+  { path: '/shop?category=Fashion', changefreq: 'daily', priority: '0.75' },
+  { path: '/shop?category=Swimwear', changefreq: 'daily', priority: '0.75' },
+  { path: '/shop?category=Beauty%20%26%20Personal%20Care', changefreq: 'daily', priority: '0.75' },
+  { path: '/shop?category=Home%20%26%20Living', changefreq: 'daily', priority: '0.75' },
+  { path: '/shop?category=Baby%20%26%20Kids', changefreq: 'daily', priority: '0.75' },
 ];
 
 async function fetchApprovedProducts() {
@@ -104,7 +104,7 @@ export default async function handler(req, res) {
       const slug = slugify(product.name);
       const loc = `${SITE}/products/${slug}--${product.id}`;
       const lastmod = formatDate(product.updated_at || product.created_at);
-      return `  <url>\n    <loc>${escapeXml(loc)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.75</priority>\n  </url>`;
+      return `  <url>\n    <loc>${escapeXml(loc)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.65</priority>\n  </url>`;
     }),
   ];
 

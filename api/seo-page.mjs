@@ -13,49 +13,61 @@ const escapeHtml = (value) =>
   })[char]);
 
 const ROUTE_SEO = {
+  '/signin': {
+    title: 'Sign In | MyPlug Kenya',
+    description: 'Sign in or create your MyPlug account to shop through chat, track deliveries live, and order with same-day delivery in Kenya.',
+    heading: 'Sign In to MyPlug',
+  },
   '/auth': {
-    title: 'Sign In or Sign Up | MyPlug Kenya',
-    description: 'Sign in or create your free MyPlug account to shop through chat, track deliveries live, claim shopping vouchers, and order with same-day delivery in Kenya.',
-    heading: 'Sign In or Create Your MyPlug Account',
+    title: 'Sign In | MyPlug Kenya',
+    description: 'Sign in or create your MyPlug account to shop through chat, track deliveries live, and order with same-day delivery in Kenya.',
+    heading: 'Sign In to MyPlug',
+    canonicalPath: '/signin',
   },
   '/signup': {
-    title: 'Create an Account | Sign Up on MyPlug Kenya',
-    description: 'Join MyPlug Kenya today to shop through chat, get personalized gift & shopping ideas, and enjoy fast same-day delivery across Nairobi & nationwide.',
-    heading: 'Sign Up for MyPlug Kenya',
+    title: 'Create an Account | MyPlug Kenya',
+    description: 'Join MyPlug Kenya to shop through chat, get personalized gift ideas, and enjoy fast same-day delivery across Nairobi & nationwide.',
+    heading: 'Create Your MyPlug Account',
+    canonicalPath: '/signin',
   },
   '/chat': {
-    title: 'Shop Through Chat — Ask MyPlug | MyPlug Kenya',
-    description: 'Tell Ask MyPlug what you need in chat to get instant product matches, gift ideas, and shopping ideas from verified Kenyan vendors with same-day delivery.',
+    title: 'Shop Through Chat | MyPlug Kenya',
+    description: 'Tell Ask MyPlug what you need in chat to get instant product matches, gift ideas, and shopping recommendations from verified Kenyan vendors.',
     heading: 'Shop Through Chat with Ask MyPlug',
   },
   '/gift': {
-    title: 'Gift Someone in Kenya — Same-Day Gift Delivery | MyPlug',
-    description: 'Send thoughtful gifts, surprises, electronics, fashion, and gift sets to loved ones across Kenya. Get curated gift ideas through chat with same-day delivery.',
-    heading: 'Send Gifts Online Across Kenya',
+    title: 'Gift Someone | MyPlug Kenya',
+    description: 'Send thoughtful gifts, surprises, electronics, fashion, and gift sets to loved ones anywhere in Kenya with same-day delivery.',
+    heading: 'Gift Someone Across Kenya',
   },
   '/vendors': {
-    title: 'Join as a Vendor — Sell on MyPlug Kenya',
-    description: 'Grow your business on MyPlug Kenya. Reach shoppers through chat, upload your catalog in minutes, and enjoy automated M-Pesa payouts and reliable delivery.',
-    heading: 'Become a Verified Vendor on MyPlug Kenya',
+    title: 'Sell on MyPlug — For Vendors | MyPlug Kenya',
+    description: 'Grow your brand on MyPlug Kenya. Reach high-intent shoppers buying through chat, gifting, and direct browse with reliable payouts.',
+    heading: 'Grow Your Brand on MyPlug',
+  },
+  '/vendor-signup': {
+    title: 'Vendor Registration | Sell on MyPlug Kenya',
+    description: 'Create your MyPlug vendor account to list products, manage inventory, and start selling to shoppers across Kenya.',
+    heading: 'Create Your MyPlug Vendor Account',
   },
   '/shop': {
-    title: 'Browse Products & Deals in Kenya | MyPlug Shop',
-    description: 'Shop electronics, iPhones, fashion, swimwear, beauty, home essentials, and gifts from verified Kenyan vendors. Pay securely with M-Pesa for same-day delivery.',
-    heading: 'Browse Products on MyPlug Kenya',
+    title: 'Browse Shop & Products | MyPlug Kenya',
+    description: 'Browse electronics, fashion, swimwear, beauty, home essentials, and gifts from verified Kenyan vendors with M-Pesa checkout and same-day delivery.',
+    heading: 'Browse Products on MyPlug',
   },
   '/promo/launch': {
-    title: 'MyPlug Promo Codes & Shopping Vouchers | 5% Off Orders in Kenya',
-    description: 'Claim your MyPlug promo code (MYPLUG5) and shopping vouchers for instant discounts on electronics, fashion, gifts, and more with same-day delivery in Kenya.',
-    heading: 'MyPlug Promo Codes & Shopping Vouchers',
+    title: 'MyPlug Promo Codes & Shopping Vouchers | MyPlug Kenya',
+    description: 'Claim your MyPlug promo code (MYPLUG5) and shopping vouchers for instant discounts on electronics, fashion, gifts, and more in Kenya.',
+    heading: 'MyPlug Promo Codes & Vouchers',
   },
   '/promo/ticket': {
-    title: 'MyPlug Special Promo Voucher | Save on Your Order in Kenya',
-    description: 'Unlock your exclusive MyPlug shopping voucher and promo code for instant savings on electronics, fashion, gifts, and home essentials across Kenya.',
+    title: 'MyPlug Special Promo Voucher | MyPlug Kenya',
+    description: 'Unlock your exclusive MyPlug shopping voucher for instant savings on electronics, fashion, gifts, and home essentials across Kenya.',
     heading: 'Claim Your MyPlug Shopping Voucher',
   },
   '/help-center': {
     title: 'Help Center & FAQs | MyPlug Kenya',
-    description: 'Find answers about MyPlug orders, M-Pesa payments, same-day delivery in Nairobi, nationwide courier shipping, returns, and vendor onboarding.',
+    description: 'Find answers about MyPlug orders, M-Pesa payments, same-day Nairobi delivery, nationwide shipping, returns, and vendor onboarding.',
     heading: 'MyPlug Help Center & FAQs',
   },
 };
@@ -63,7 +75,8 @@ const ROUTE_SEO = {
 let template;
 
 function injectRouteSeo(html, path, seo) {
-  const canonicalUrl = `${SITE}${path}`;
+  const canonicalPath = seo.canonicalPath || path;
+  const canonicalUrl = `${SITE}${canonicalPath}`;
   const tags = {
     title: seo.title,
     description: seo.description,
@@ -88,7 +101,11 @@ function injectRouteSeo(html, path, seo) {
   html = html.replace('</head>', `${meta}\n<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />\n</head>`);
   html = html.replace(
     /<h1[^>]*>[\s\S]*?<\/h1>/i,
-    `<h1 style="font-size:2.5rem;font-weight:700;color:#111;margin-bottom:16px">${escapeHtml(seo.heading)}</h1>`
+    `<h1 style="font-size:2.25rem;font-weight:800;color:#111827;margin-bottom:16px">${escapeHtml(seo.heading)}</h1>`
+  );
+  html = html.replace(
+    /<p id="seo-lead"[^>]*>[\s\S]*?<\/p>/i,
+    `<p id="seo-lead" style="font-size:1.125rem;color:#4b5563;max-width:700px;line-height:1.6;margin-bottom:24px">${escapeHtml(seo.description)}</p>`
   );
   return html;
 }
