@@ -164,47 +164,12 @@ const VendorSubscription = () => {
 
     setIsProcessing(true);
 
-    try {
-      // For now, we'll simulate payment processing
-      // In a real implementation, you'd integrate with a payment gateway
-      await new Promise(resolve => setTimeout(resolve, 2000));
-
-             // Create or update vendor subscription
-       const subscriptionData = {
-         vendor_id: authUser.id,
-         plan_type: plan.plan_type,
-         monthly_fee_usd: plan.price_kes / 100, // Convert to USD (approximate)
-         status: 'active',
-         started_at: new Date().toISOString(),
-         auto_renew: plan.billing_cycle !== 'one-time'
-       };
-
-      const { error } = await supabase
-        .from('vendor_subscriptions')
-        .upsert(subscriptionData, { onConflict: 'vendor_id' });
-
-      if (error) {
-        throw error;
-      }
-
-      toast({
-        title: 'Subscription Updated',
-        description: `Successfully upgraded to ${plan.name}!`,
-        variant: 'default'
-      });
-
-      setShowUpgradeDialog(false);
-      loadCurrentSubscription();
-    } catch (error) {
-      console.error('Error processing payment:', error);
-      toast({
-        title: 'Payment Failed',
-        description: 'There was an error processing your payment. Please try again.',
-        variant: 'destructive'
-      });
-    } finally {
-      setIsProcessing(false);
-    }
+    setIsProcessing(false);
+    toast({
+      title: 'Secure checkout unavailable',
+      description: `We cannot activate ${plan.name} yet because website subscription payments are not connected. Your plan has not been changed.`,
+      variant: 'destructive'
+    });
   };
 
   const getCurrentPlan = () => {

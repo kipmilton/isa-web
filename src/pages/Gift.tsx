@@ -330,7 +330,8 @@ function GiftQuestionnaire({ user, onRestartIntro }) {
       additionalInfo: notes || undefined,
       budgetMin: selectedBudgetObj.min.toString(),
       budgetMax: selectedBudgetObj.max.toString(),
-      occasion: OCCASIONS.find((o) => o.id === occasion)?.label || 'General'
+      occasion: OCCASIONS.find((o) => o.id === occasion)?.label || 'General',
+      platform: 'website',
     };
 
     try {

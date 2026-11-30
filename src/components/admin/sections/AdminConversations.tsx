@@ -28,6 +28,9 @@ import {
 } from '@/utils/exportConversations';
 import ConversationDetailModal from '@/components/admin/ConversationDetailModal';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { supabase } from '@/integrations/supabase/client';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import AdminGiftConversations from '@/components/admin/sections/AdminGiftConversations';
 
 interface ConversationRow {
   id: string;
@@ -57,6 +60,7 @@ export default function AdminConversations() {
   const [selectedConversation, setSelectedConversation] = useState<string | null>(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [exportingId, setExportingId] = useState<string | null>(null);
+  const [outcomes, setOutcomes] = useState<Record<string, string>>({});
 
   // Filter states
   const [searchTerm, setSearchTerm] = useState('');
@@ -86,6 +90,10 @@ export default function AdminConversations() {
         const { data, count } = await getAllConversationsForAdmin(pageSize, page * pageSize, filters);
         setConversations(data as Conversation[]);
         setTotalCount(count);
+        const { data: outcomeRows, error: outcomeError } = await (supabase.from('conversation_outcomes' as any)
+          .select('conversation_id, outcome') as any);
+        if (outcomeError) throw outcomeError;
+        setOutcomes(Object.fromEntries((outcomeRows || []).map((row: any) => [row.conversation_id, row.outcome])));
       } catch (error) {
         console.error('Error fetching conversations:', error);
         toast.error('Failed to load conversations');
@@ -157,6 +165,26 @@ export default function AdminConversations() {
     }
   };
 
+  const saveOutcome = async (conversationId: string, outcome: string) => {
+    if (!outcome) return;
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+      const { error } = await (supabase.from('conversation_outcomes' as any).upsert({
+        conversation_id: conversationId,
+        admin_id: user.id,
+        outcome,
+        updated_at: new Date().toISOString(),
+      }) as any);
+      if (error) throw error;
+      setOutcomes((current) => ({ ...current, [conversationId]: outcome }));
+      toast.success('Conversation outcome saved');
+    } catch (error) {
+      console.error('Could not save conversation outcome:', error);
+      toast.error('Could not save outcome. Apply the latest database migration first.');
+    }
+  };
+
   const totalPages = Math.ceil(totalCount / pageSize);
 
   return (
@@ -164,9 +192,15 @@ export default function AdminConversations() {
       {/* Header */}
       <div>
         <h1 className="text-3xl font-bold text-gray-900">AI Conversations</h1>
-        <p className="text-gray-600 mt-2">Track and manage all user conversations for Ollama model training</p>
+        <p className="text-gray-600 mt-2">Search by customer to review every chat, open the full message history, and record whether they found what they needed.</p>
       </div>
 
+      <Tabs defaultValue="chats" className="space-y-5">
+        <TabsList className="grid h-auto w-full max-w-md grid-cols-2 rounded-xl p-1">
+          <TabsTrigger value="chats" className="rounded-lg py-2.5">Chats</TabsTrigger>
+          <TabsTrigger value="gifts" className="rounded-lg py-2.5">Gifts</TabsTrigger>
+        </TabsList>
+        <TabsContent value="chats" className="mt-0 space-y-6">
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <Card>
@@ -315,13 +349,14 @@ export default function AdminConversations() {
                       <TableHead>Tokens</TableHead>
                       <TableHead>Started</TableHead>
                       <TableHead>Status</TableHead>
+                      <TableHead>Customer outcome</TableHead>
                       <TableHead>Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {conversations.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={10} className="text-center py-8 text-gray-500">
+                          <TableCell colSpan={11} className="text-center py-8 text-gray-500">
                           No conversations found
                         </TableCell>
                       </TableRow>
@@ -354,6 +389,17 @@ export default function AdminConversations() {
                             >
                               {conv.is_active ? 'Active' : 'Ended'}
                             </span>
+                          </TableCell>
+                          <TableCell>
+                            <Select value={outcomes[conv.id] || 'unreviewed'} onValueChange={(value) => saveOutcome(conv.id, value)}>
+                              <SelectTrigger className="min-w-44"><SelectValue /></SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="unreviewed">Unreviewed</SelectItem>
+                                <SelectItem value="got_what_they_wanted">Got what they wanted</SelectItem>
+                                <SelectItem value="still_looking">Still looking</SelectItem>
+                                <SelectItem value="unclear">Unclear</SelectItem>
+                              </SelectContent>
+                            </Select>
                           </TableCell>
                           <TableCell>
                             <div className="flex gap-2">
@@ -440,6 +486,11 @@ export default function AdminConversations() {
           }}
         />
       )}
+        </TabsContent>
+        <TabsContent value="gifts" className="mt-0">
+          <AdminGiftConversations />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

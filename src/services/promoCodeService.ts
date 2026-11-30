@@ -66,6 +66,9 @@ export const PromoCodeService = {
     if (!normalized) {
       return { valid: false, message: 'Enter a promo code.' };
     }
+    if (!Number.isFinite(subtotal) || subtotal <= 0) {
+      return { valid: false, message: 'Your cart is empty.' };
+    }
     try {
       const { data, error } = await (supabase as any).rpc('validate_promo_code', {
         p_code: normalized,
@@ -78,7 +81,14 @@ export const PromoCodeService = {
         valid: Boolean(data?.valid),
         code: data?.code,
         discount_percent: data?.discount_percent != null ? Number(data.discount_percent) : undefined,
-        discount_amount: data?.discount_amount != null ? Number(data.discount_amount) : undefined,
+        // Display estimate only. The server verifies the final discount against catalog prices.
+        discount_amount: data?.valid
+          ? Math.min(
+              Math.max(0, Math.round(subtotal * Number(data.discount_percent || 0)) / 100),
+              data?.max_discount_kes != null ? Number(data.max_discount_kes) : Number.POSITIVE_INFINITY,
+              Math.max(0, subtotal - 1),
+            )
+          : undefined,
         max_discount_kes: data?.max_discount_kes != null ? Number(data.max_discount_kes) : null,
         message: String(data?.message || (data?.valid ? 'Promo code applied!' : 'Invalid promo code.')),
       };

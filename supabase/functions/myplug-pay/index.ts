@@ -346,6 +346,35 @@ async function handleInitiate(req: Request): Promise<Response> {
       return corsResponse(JSON.stringify({ error: "Invalid request" }), { status: 400 });
     }
 
+    // Subscription checkout uses a server-selected plan price and an intent marker
+    // consumed only after the payment status endpoint verifies Pesapal's response.
+    if (payload.subscription_plan_type) {
+      const token = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
+      const { data: authData } = token ? await supabase.auth.getUser(token) : { data: { user: null } } as any;
+      const vendor = authData?.user;
+      if (!vendor || vendor.id !== payload.user_id) return corsResponse(JSON.stringify({ error: 'Unauthorized' }), { status: 401 });
+      const priceByPlan: Record<string, number> = { premium_weekly: 199, premium_monthly: 699, premium_yearly: 8999, pro: 9999 };
+      const planPrice = priceByPlan[payload.subscription_plan_type];
+      if (!planPrice || payload.currency.toUpperCase() !== 'KES') return corsResponse(JSON.stringify({ error: 'Invalid subscription plan' }), { status: 400 });
+      const { data: profile } = await supabase.from('profiles').select('user_type,status,vendor_account_status').eq('id', vendor.id).maybeSingle();
+      if (!profile || profile.user_type !== 'vendor' || profile.status !== 'approved' || profile.vendor_account_status !== 'active') {
+        return corsResponse(JSON.stringify({ error: 'An approved vendor account is required' }), { status: 403 });
+      }
+      const result: IsaPayResponse = await initiateCardPayment({
+        ...payload, amount: planPrice, currency: 'KES', method: 'pesapal',
+        description: `MyPlug ${payload.subscription_plan_type} vendor subscription`,
+      });
+      if (result.status === 'failed' || !result.redirect_url) return corsResponse(JSON.stringify({ error: getProviderFailureMessage(result) }), { status: getProviderFailureStatus(result) });
+      const { error: txError } = await supabase.from('transactions').insert({
+        id: result.transaction_id, user_id: vendor.id, amount: planPrice, currency: 'KES',
+        provider: result.provider, status: 'pending', reference_id: result.reference_id ?? null,
+        redirect_url: result.redirect_url ?? null,
+        metadata: { ...(result.metadata ?? {}), purpose: 'vendor_subscription', subscription_plan_type: payload.subscription_plan_type, user_id: vendor.id },
+      } as any);
+      if (txError) { console.error('Failed to record vendor subscription payment:', txError); return corsResponse(JSON.stringify({ error: 'Failed to record payment request' }), { status: 500 }); }
+      return corsResponse(JSON.stringify({ ...result, status: 'pending' }));
+    }
+
     const safeOrderId = normalizeOrderId(payload.order_id);
     if (!safeOrderId) return corsResponse(JSON.stringify({error:'A valid order is required'}),{status:400});
 

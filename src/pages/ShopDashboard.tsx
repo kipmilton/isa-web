@@ -297,7 +297,12 @@ const ShopDashboard = () => {
   });
 
   useEffect(() => {
-    const timer = window.setTimeout(() => { void loadProducts(); }, 900);
+    const delay = searchQuery.trim() ? 250 : 0;
+    if (delay === 0) {
+      void loadProducts();
+      return () => { productGeneration.current += 1; };
+    }
+    const timer = window.setTimeout(() => { void loadProducts(); }, delay);
     return () => { window.clearTimeout(timer); productGeneration.current += 1; };
   }, [selectedCategory, searchQuery, priceRange]);
 
@@ -319,53 +324,50 @@ const ShopDashboard = () => {
 
   const loadProducts = async () => {
     const generation = ++productGeneration.current;
-    setProductLoading(true);
+    const effectiveCategory = searchQuery.trim() !== '' ? 'All' : selectedCategory;
+    const cached = ProductService.getCachedProductsFiltered(effectiveCategory, searchQuery);
+    if (!cached) {
+      setProductLoading(true);
+    }
     setProductError(false);
     try {
-    const effectiveCategory = searchQuery.trim() !== '' ? 'All' : selectedCategory;
-    let data = await ProductService.getProductsFiltered(effectiveCategory, searchQuery);
-    // Only show approved, active, unbanned products
-    data = data.filter((product: any) => product.status === 'approved' && !product.banned && product.is_active !== false);
-    
-    // Apply price range filter if customized
-    if (priceRange[0] > 0 || priceRange[1] < 1000000) {
-      data = data.filter((product: any) => 
-        product.price >= priceRange[0] && product.price <= priceRange[1]
-      );
-    }
-    
-    // Fetch real ratings and review counts for each product
-    const productsWithRatings = await Promise.all(
-      data.map(async (product: any) => {
-        try {
-          const reviews = await ProductService.getProductReviews(product.id);
-          const rating = reviews.length > 0 
-            ? (reviews.reduce((sum: number, review: any) => sum + review.rating, 0) / reviews.length)
-            : 0;
-          const reviewCount = reviews.length;
-          
-          return {
-            ...product,
-            rating,
-            review_count: reviewCount
-          };
-        } catch (error) {
-          console.warn(`Error fetching reviews for product ${product.id}:`, error);
-          return {
-            ...product,
-            rating: 0,
-            review_count: 0
-          };
-        }
-      })
-    );
-    
-    if (generation === productGeneration.current) {
-      setProducts(productsWithRatings);
+      let data = cached || (await ProductService.getProductsFiltered(effectiveCategory, searchQuery));
+      // Only show approved, active, unbanned products
+      data = data.filter((product: any) => product.status === 'approved' && !product.banned && product.is_active !== false);
+
+      // Apply price range filter if customized
+      if (priceRange[0] > 0 || priceRange[1] < 1000000) {
+        data = data.filter((product: any) =>
+          product.price >= priceRange[0] && product.price <= priceRange[1]
+        );
+      }
+
+      if (generation !== productGeneration.current) return;
+
+      // Paint products immediately using stored rating/review_count
+      setProducts(data);
+      setProductLoading(false);
+
       if (searchQuery.trim()) analytics.trackSearch(searchQuery, effectiveCategory, data.length);
       else if (selectedCategory !== 'All') analytics.trackSearch('', selectedCategory, data.length);
       if (priceRange[0] > 0 || priceRange[1] < 1000000) analytics.trackFilterApplied(effectiveCategory, data.length);
-    }
+
+      // Hydrate live ratings in the background with ONE batched query instead of N*3 queries
+      const productIds = data.map((p: any) => p.id).filter(Boolean);
+      if (productIds.length > 0) {
+        ProductService.getProductRatingsSummary(productIds)
+          .then((summary) => {
+            if (generation !== productGeneration.current || Object.keys(summary).length === 0) return;
+            setProducts((prev) =>
+              prev.map((p: any) =>
+                summary[p.id]
+                  ? { ...p, rating: summary[p.id].rating, review_count: summary[p.id].review_count }
+                  : p
+              )
+            );
+          })
+          .catch((err) => console.warn('Background rating summary failed:', err));
+      }
     } catch {
       if (generation === productGeneration.current) setProductError(true);
     } finally {
@@ -392,32 +394,24 @@ const ShopDashboard = () => {
   const loadWishlist = async () => {
     if (!user?.id) return;
     const data = await OrderService.getWishlistItems(user.id);
-    
-    // Fetch product details for each liked item to get images
-    const likedItemsWithProducts = await Promise.all(
-      data.map(async (item: any) => {
-        try {
-          const { data: productData, error } = await supabase
-            .from('products')
-            .select('id, name, price, main_image, category, original_price')
-            .eq('id', item.product_id)
-            .single();
-          
-          if (!error && productData) {
-            return {
-              ...item,
-              product: productData
-            };
-          }
-          return item;
-        } catch (error) {
-          console.warn(`Error fetching product details for ${item.product_id}:`, error);
-          return item;
-        }
-      })
+    if (!data.length) {
+      setLikedItems([]);
+      return;
+    }
+
+    const ids = [...new Set(data.map((item: any) => item.product_id).filter(Boolean))];
+    const { data: productsData } = await supabase
+      .from('products')
+      .select('id, name, price, main_image, category, original_price')
+      .in('id', ids);
+
+    const productMap = new Map((productsData || []).map((p: any) => [p.id, p]));
+    setLikedItems(
+      data.map((item: any) => ({
+        ...item,
+        product: productMap.get(item.product_id) || item.product,
+      }))
     );
-    
-    setLikedItems(likedItemsWithProducts);
   };
 
   const loadWishlistGroups = async () => {
@@ -1195,7 +1189,7 @@ const ShopDashboard = () => {
           )}
         </div>
       </header>
-      <RecommendationRail onSelect={product => navigate(getProductPath(product))} />
+      <RecommendationRail onSelect={product => navigate(getProductPath(product), { state: { prefetchedProduct: product } })} />
       
       <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-6 sm:py-8">
         {/* Subscription Banner */}
@@ -1363,7 +1357,7 @@ const ShopDashboard = () => {
                     return (
                       <div
                         key={prod.id}
-                        onClick={() => { analytics.trackProductClick(prod.id); navigate(getProductPath(prod)); }}
+                        onClick={() => { analytics.trackProductClick(prod.id); navigate(getProductPath(prod), { state: { prefetchedProduct: prod } }); }}
                         className="w-44 sm:w-48 shrink-0 bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer group"
                       >
                         {/* Image Container */}
@@ -1694,7 +1688,7 @@ const ShopDashboard = () => {
                         product={product}
                         className="h-full w-full object-cover object-center group-hover:opacity-90 transition-transform duration-500 cursor-pointer"
                         alt={product.name}
-                        onClick={() => { analytics.trackProductClick(product.id); navigate(getProductPath(product)); }}
+                        onClick={() => { analytics.trackProductClick(product.id); navigate(getProductPath(product), { state: { prefetchedProduct: product } }); }}
                       />
                       
                       {/* Floating Discount Badge */}
@@ -1764,7 +1758,7 @@ const ShopDashboard = () => {
 
                         <h4
                           className="font-bold text-xs sm:text-sm text-slate-900 line-clamp-2 group-hover:text-orange-600 transition-colors cursor-pointer leading-snug"
-                          onClick={() => { analytics.trackProductClick(product.id); navigate(getProductPath(product)); }}
+                          onClick={() => { analytics.trackProductClick(product.id); navigate(getProductPath(product), { state: { prefetchedProduct: product } }); }}
                         >
                           {product.name}
                         </h4>

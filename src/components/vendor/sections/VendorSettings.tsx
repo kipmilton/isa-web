@@ -314,15 +314,21 @@ const VendorSettings = ({ vendorId, defaultTab = 'account', showUpgradeModal = f
 
   const fetchPlan = async () => {
     const { data, error } = await supabase
-      .from('profiles')
-      .select('preferences')
-      .eq('id', vendorId)
-      .single();
-    const preferences = parsePreferences(data?.preferences);
-    if (isPlainObject(preferences)) {
-      setPlan(typeof preferences.plan === 'string' ? preferences.plan : 'free');
-      setPlanExpiry(typeof preferences.plan_expiry === 'string' ? preferences.plan_expiry : null);
+      .from('vendor_subscriptions')
+      .select('plan_type,expires_at')
+      .eq('vendor_id', vendorId)
+      .eq('status', 'active')
+      .gt('expires_at', new Date().toISOString())
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) {
+      setPlan('free');
+      setPlanExpiry(null);
+      return;
     }
+    setPlan(data?.plan_type || 'free');
+    setPlanExpiry(data?.expires_at || null);
   };
 
   const checkSubscriptionStatus = async () => {
@@ -350,49 +356,7 @@ const VendorSettings = ({ vendorId, defaultTab = 'account', showUpgradeModal = f
   };
 
   const handleUpgradePlan = async (newPlan: string) => {
-    setPlanMessage(null);
-    
-    if (!subscriptionEnabled) {
-      setPlanMessage('Vendor subscriptions are not available yet. You will be notified when they become available.');
-      return;
-    }
-    
-    if (isDowngrade(plan, newPlan)) {
-      setPlanMessage('Downgrades are not allowed. Please contact support for assistance.');
-      return;
-    }
-    if (isUpgrade(plan, newPlan) && paymentMethods.length === 0) {
-      setPlanMessage('You must add a payment card before upgrading your plan.');
-      return;
-    }
-    // Simulate payment and plan upgrade
-    let expiry = null;
-    const now = new Date();
-    if (newPlan === 'premium_weekly') {
-      expiry = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
-    } else if (newPlan === 'premium_monthly') {
-      expiry = new Date(now.setMonth(now.getMonth() + 1)).toISOString();
-    } else if (newPlan === 'premium_yearly') {
-      expiry = new Date(now.setFullYear(now.getFullYear() + 1)).toISOString();
-    } else if (newPlan === 'pro') {
-      expiry = new Date(now.setFullYear(now.getFullYear() + 1)).toISOString();
-    }
-    const { data: profileData, error: profileError } = await supabase
-      .from('profiles')
-      .select('preferences')
-      .eq('id', vendorId)
-      .single();
-    let preferences = parsePreferences(profileData?.preferences);
-    if (!isPlainObject(preferences)) preferences = {};
-    preferences.plan = newPlan;
-    preferences.plan_expiry = expiry;
-    await supabase
-      .from('profiles')
-      .update({ preferences })
-      .eq('id', vendorId);
-    setPlan(newPlan);
-    setPlanExpiry(expiry);
-    toast({ title: 'Plan Updated', description: 'Your plan has been updated.' });
+    setPlanMessage('Secure vendor subscription checkout is not connected on the website yet. No plan or payment details were changed.');
   };
 
   // In the billing tab, add payment method selection to the upgrade modal
@@ -406,43 +370,15 @@ const VendorSettings = ({ vendorId, defaultTab = 'account', showUpgradeModal = f
   const [selectedPlan, setSelectedPlan] = useState('premium_monthly');
 
   const handleUpgradePayment = async () => {
-    setUpgradeLoading(true);
-    // Simulate payment logic for each method
-    await new Promise(res => setTimeout(res, 1200));
-    // On success, update plan in Supabase
-    let expiry = null;
-    const now = new Date();
-    if (selectedPlan === 'premium_weekly') {
-      expiry = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
-    } else if (selectedPlan === 'premium_monthly') {
-      expiry = new Date(now.setMonth(now.getMonth() + 1)).toISOString();
-    } else if (selectedPlan === 'premium_yearly') {
-      expiry = new Date(now.setFullYear(now.getFullYear() + 1)).toISOString();
-    } else if (selectedPlan === 'pro') {
-      expiry = new Date(now.setFullYear(now.getFullYear() + 1)).toISOString();
-    }
-    const { data: profileData } = await supabase
-      .from('profiles')
-      .select('preferences')
-      .eq('id', vendorId)
-      .single();
-    let preferences = parsePreferences(profileData?.preferences);
-    if (!isPlainObject(preferences)) preferences = {};
-    preferences.plan = selectedPlan;
-    preferences.plan_expiry = expiry;
-    await supabase
-      .from('profiles')
-      .update({ preferences })
-      .eq('id', vendorId);
     setUpgradeLoading(false);
-    setUpgradeSuccess(true);
-    setTimeout(() => {
-      setShowUpgrade(false);
-      setUpgradeSuccess(false);
-      onCloseUpgradeModal && onCloseUpgradeModal();
-    }, 1800);
-    toast({ title: 'Plan Upgraded', description: 'Your plan has been upgraded successfully.' });
+    setUpgradeSuccess(false);
+    toast({ title: 'Secure checkout unavailable', description: 'Website subscription payments are not connected. Your plan has not been changed.', variant: 'destructive' });
   };
+
+  /*
+    Removed profile preference writes here: a browser simulation must never create
+    a paid entitlement. Plan status is read from the server-managed subscription table.
+  */
 
   const [showPasswordForm, setShowPasswordForm] = useState(false);
   const [passwordData, setPasswordData] = useState({

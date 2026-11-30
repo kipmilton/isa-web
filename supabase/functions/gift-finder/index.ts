@@ -29,7 +29,32 @@ serve(async req => {
   }
   try {
     const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-    const result = await findGifts(supabase, profile, () => createGiftAI(supabase, key => Deno.env.get(key)));
+    let result: Awaited<ReturnType<typeof findGifts>>;
+    try {
+      result = await findGifts(supabase, profile, () => createGiftAI(supabase, key => Deno.env.get(key)));
+    } catch (giftError) {
+      const { error: logError } = await supabase.from('gift_conversations').insert({
+        user_id: security.user?.id || null,
+        platform: input.platform === 'website' ? 'website' : 'mobile_app',
+        recipient_profile: profile,
+        recommendations: [],
+        suggestion_summary: 'Recommendations could not be generated.',
+        recommendation_count: 0,
+        request_status: 'failed',
+      });
+      if (logError) console.error('gift-finder failed-search log failed:', logError.message);
+      throw giftError;
+    }
+    const { error: logError } = await supabase.from('gift_conversations').insert({
+      user_id: security.user?.id || null,
+      platform: input.platform === 'website' ? 'website' : 'mobile_app',
+      recipient_profile: profile,
+      recommendations: result.products || [],
+      suggestion_summary: result.suggestions || '',
+      recommendation_count: result.products?.length || 0,
+      request_status: 'completed',
+    });
+    if (logError) console.error('gift-finder conversation log failed:', logError.message);
     return json({ success: true, ...result, engineVersion: 'catalog-reviewed-v1', recipientAge: profile.age, occasion: profile.occasion });
   } catch (error) {
     console.error('gift-finder failed:', error instanceof Error ? error.message : 'Unknown error');

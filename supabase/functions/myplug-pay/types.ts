@@ -13,6 +13,7 @@ export interface InitiateRequestBody {
   last_name?: string;
   callback_url?: string;
   platform?: string;
+  subscription_plan_type?: 'premium_weekly' | 'premium_monthly' | 'premium_yearly' | 'pro';
 }
 export interface MyPlugPayResponse {
   transaction_id: string;

@@ -78,23 +78,18 @@ const VendorDashboard = ({ user, onLogout }: VendorDashboardProps) => {
   }, [user.id, searchParams]);
 
   const fetchPlanAndProducts = async () => {
-    // Fetch plan from profiles.preferences
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('preferences')
-      .eq('id', user.id)
-      .single();
-    let preferences = profile?.preferences;
-    if (typeof preferences === 'string') {
-      try { preferences = JSON.parse(preferences); } catch { preferences = {}; }
-    }
-    // Safely extract plan and plan_expiry from preferences if it's an object
-    const planValue = (preferences && typeof preferences === 'object' && 'plan' in preferences && typeof preferences.plan === 'string')
-      ? preferences.plan
-      : 'free';
-    const planExpiryValue = (preferences && typeof preferences === 'object' && 'plan_expiry' in preferences && typeof preferences.plan_expiry === 'string')
-      ? preferences.plan_expiry
-      : null;
+    // Premium status comes only from a subscription row verified by the backend.
+    const { data: verifiedSubscription } = await supabase
+      .from('vendor_subscriptions')
+      .select('plan_type,expires_at')
+      .eq('vendor_id', user.id)
+      .eq('status', 'active')
+      .gt('expires_at', new Date().toISOString())
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const planValue = verifiedSubscription?.plan_type || 'free';
+    const planExpiryValue = verifiedSubscription?.expires_at || null;
     setPlan(planValue);
     setPlanExpiry(planExpiryValue);
     // Fetch product count

@@ -5,7 +5,16 @@ import { Product, ProductAttribute, ProductImage, ProductReview } from "@/types/
 const sanitizeFilterTerm = (val: string) => (val || '').replace(/[(),"'\\]/g, '').trim();
 
 
+const SHOP_CARD_COLUMNS =
+  'id, name, price, original_price, main_image, images, category, main_category, subcategory, brand, status, is_active, banned, stock_quantity, vendor_id, rating, review_count, created_at, specifications';
+
+const CACHE_TTL_MS = 60_000;
+const filteredProductsCache = new Map<string, { data: any[]; ts: number }>();
+const singleProductCache = new Map<string, { data: any; ts: number }>();
+
 export class ProductService {
+  private static vendorHasLogoColumn = true;
+
   private static vendorSelect(includeLogo = true) {
     return `
         *,
@@ -137,13 +146,19 @@ export class ProductService {
   }
 
   static async getProduct(id: string) {
+    const cached = singleProductCache.get(id);
+    if (cached && Date.now() - cached.ts < CACHE_TTL_MS) {
+      return { data: cached.data, error: null };
+    }
+
     let result = await supabase
       .from('products')
-      .select(this.vendorSelect(true))
+      .select(this.vendorSelect(this.vendorHasLogoColumn))
       .eq('id', id)
       .single();
 
-    if (result.error && this.isMissingLogoColumnError(result.error)) {
+    if (result.error && this.vendorHasLogoColumn && this.isMissingLogoColumnError(result.error)) {
+      this.vendorHasLogoColumn = false;
       result = await supabase
         .from('products')
         .select(this.vendorSelect(false))
@@ -151,13 +166,32 @@ export class ProductService {
         .single();
     }
 
+    if (!result.error && result.data) {
+      singleProductCache.set(id, { data: result.data, ts: Date.now() });
+    }
+
     return result;
   }
 
+  static getCachedProductsFiltered(category?: string, search?: string): any[] | null {
+    const key = `${category || 'All'}::${(search || '').trim().toLowerCase()}`;
+    const cached = filteredProductsCache.get(key);
+    if (cached && Date.now() - cached.ts < CACHE_TTL_MS) {
+      return cached.data;
+    }
+    return null;
+  }
+
   static async getProductsFiltered(category?: string, search?: string) {
+    const cacheKey = `${category || 'All'}::${(search || '').trim().toLowerCase()}`;
+    const cached = filteredProductsCache.get(cacheKey);
+    if (cached && Date.now() - cached.ts < CACHE_TTL_MS) {
+      return cached.data;
+    }
+
     let query = supabase
       .from('products')
-      .select('*')
+      .select(SHOP_CARD_COLUMNS)
       .eq('status', 'approved')
       .eq('is_active', true)
       .eq('banned', false)
@@ -188,7 +222,54 @@ export class ProductService {
       console.error('Error fetching filtered products:', error);
       throw error;
     }
-    return data || [];
+    const rows = data || [];
+    filteredProductsCache.set(cacheKey, { data: rows, ts: Date.now() });
+    return rows;
+  }
+
+  /**
+   * Batched ratings summary: fetches rating counts for many products in 1-2 lightweight queries
+   * instead of N*3 per-product review queries.
+   */
+  static async getProductRatingsSummary(
+    productIds: string[]
+  ): Promise<Record<string, { rating: number; review_count: number }>> {
+    if (!productIds.length) return {};
+    const stats: Record<string, { sum: number; count: number }> = {};
+    const CHUNK_SIZE = 200;
+
+    const chunks: string[][] = [];
+    for (let i = 0; i < productIds.length; i += CHUNK_SIZE) {
+      chunks.push(productIds.slice(i, i + CHUNK_SIZE));
+    }
+
+    const results = await Promise.all(
+      chunks.map((ids) =>
+        supabase
+          .from('product_reviews')
+          .select('product_id, rating')
+          .in('product_id', ids)
+      )
+    );
+
+    for (const { data } of results) {
+      if (!Array.isArray(data)) continue;
+      for (const row of data as any[]) {
+        if (!row.product_id) continue;
+        if (!stats[row.product_id]) stats[row.product_id] = { sum: 0, count: 0 };
+        stats[row.product_id].sum += Number(row.rating || 0);
+        stats[row.product_id].count += 1;
+      }
+    }
+
+    const summary: Record<string, { rating: number; review_count: number }> = {};
+    for (const [pid, { sum, count }] of Object.entries(stats)) {
+      summary[pid] = {
+        rating: count > 0 ? sum / count : 0,
+        review_count: count,
+      };
+    }
+    return summary;
   }
 
   // Product Attributes Methods
@@ -393,31 +474,39 @@ export class ProductService {
       .insert([{ product_id, vendor_id, type, message, read: false }]);
   }
 
-  static async getSimilarProducts(productId: string, subcategory?: string) {
-    // First get the current product to get its subcategory
-    const { data: currentProduct, error: productError } = await supabase
-      .from('products')
-      .select('subcategory, category')
-      .eq('id', productId)
-      .single();
+  static async getSimilarProducts(productId: string, subcategory?: string, category?: string) {
+    let targetSubcategory = subcategory;
+    let targetCategory = category;
 
-    if (productError || !currentProduct) {
-      console.error('Error fetching current product:', productError);
-      return [];
+    if (!targetSubcategory && !targetCategory) {
+      const { data: currentProduct, error: productError } = await supabase
+        .from('products')
+        .select('subcategory, category')
+        .eq('id', productId)
+        .single();
+
+      if (productError || !currentProduct) {
+        console.error('Error fetching current product:', productError);
+        return [];
+      }
+      targetSubcategory = currentProduct.subcategory;
+      targetCategory = currentProduct.category;
     }
 
     // Fetch products with same subcategory (if available) or same category
     let query = supabase
       .from('products')
-      .select('*')
+      .select(SHOP_CARD_COLUMNS)
       .neq('id', productId)
       .eq('status', 'approved')
-      .limit(20);
+      .eq('is_active', true)
+      .eq('banned', false)
+      .limit(12);
 
-    if (currentProduct.subcategory) {
-      query = query.eq('subcategory', currentProduct.subcategory);
-    } else {
-      query = query.eq('category', currentProduct.category);
+    if (targetSubcategory) {
+      query = query.eq('subcategory', targetSubcategory);
+    } else if (targetCategory) {
+      query = query.eq('category', targetCategory);
     }
 
     const { data, error } = await query;
