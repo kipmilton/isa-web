@@ -185,6 +185,88 @@ export class ImageUploadService {
     }
   }
 
+  static async uploadBannerImage(file: File, bucket: string = 'promotion-images') {
+    try {
+      const validation = this.validateImage(file);
+      if (!validation.isValid) {
+        return { error: validation.error, url: '' };
+      }
+
+      // Preserve aspect ratio (do NOT square-crop banners); resize to max 1600px wide if large
+      const compressedBlob = await new Promise<Blob>((resolve, reject) => {
+        const img = new Image();
+        const objectUrl = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(objectUrl);
+          const maxDim = 1600;
+          let width = img.width;
+          let height = img.height;
+          if (width > maxDim || height > maxDim) {
+            const scale = maxDim / Math.max(width, height);
+            width = Math.round(width * scale);
+            height = Math.round(height * scale);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return reject(new Error('Canvas unavailable'));
+          ctx.drawImage(img, 0, 0, width, height);
+          canvas.toBlob(
+            (blob) => (blob ? resolve(blob) : reject(new Error('Compression failed'))),
+            'image/jpeg',
+            0.85
+          );
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(objectUrl);
+          reject(new Error('Failed to load image'));
+        };
+        img.src = objectUrl;
+      });
+
+      const fileName = `promo-${Date.now()}-${Math.random().toString(36).substring(2, 8)}.jpg`;
+
+      // Try primary bucket first; fall back to existing public product-images/promotions/ if bucket not created yet
+      let targetBucket = bucket;
+      let filePath = fileName;
+      let { error } = await supabase.storage
+        .from(targetBucket)
+        .upload(filePath, compressedBlob, {
+          cacheControl: '3600',
+          contentType: 'image/jpeg',
+          upsert: false
+        });
+
+      if (error && bucket !== 'product-images') {
+        targetBucket = 'product-images';
+        filePath = `promotions/${fileName}`;
+        const fallback = await supabase.storage
+          .from(targetBucket)
+          .upload(filePath, compressedBlob, {
+            cacheControl: '3600',
+            contentType: 'image/jpeg',
+            upsert: false
+          });
+        error = fallback.error;
+      }
+
+      if (error) {
+        console.error('Banner upload error:', error);
+        return { error: error.message, url: '' };
+      }
+
+      const { data: { publicUrl } } = supabase.storage
+        .from(targetBucket)
+        .getPublicUrl(filePath);
+
+      return { error: null, url: publicUrl };
+    } catch (error: any) {
+      console.error('Banner upload exception:', error);
+      return { error: error?.message || 'Upload failed', url: '' };
+    }
+  }
+
   static async deleteImage(path: string, bucket: string = 'product-images') {
     return await supabase.storage
       .from(bucket)

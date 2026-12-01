@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 import { Product, ProductAttribute, ProductImage } from "@/types/product";
 import { ProductService } from "@/services/productService";
+import { getFriendlyErrorMessage } from "@/lib/friendlyErrors";
 import { CommissionService, CommissionInfo } from "@/services/commissionService";
 import { useToast } from "@/hooks/use-toast";
 import { useConfetti } from "@/contexts/ConfettiContext";
@@ -730,17 +731,21 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
     try {
       const result = await ProductService.deleteProduct(productId);
       if (result.error) {
-        throw new Error(result.error.message);
+        throw result.error;
       }
       toast({
-        title: "Success",
-        description: "Product deleted successfully"
+        title: "Product Deleted",
+        description: "The product has been removed from your store."
       });
       fetchProducts();
     } catch (error) {
       toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to delete product",
+        title: "Cannot Delete Product",
+        description: getFriendlyErrorMessage(
+          error,
+          "We couldn't delete this product right now. Please try again.",
+          "delete_product"
+        ),
         variant: "destructive"
       });
     }

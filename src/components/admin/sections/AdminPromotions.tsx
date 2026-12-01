@@ -17,10 +17,14 @@ import {
   Image as ImageIcon,
   Tag,
   Layers,
-  ArrowRight
+  ArrowRight,
+  Upload,
+  Loader2,
+  X
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { PromotionService, Promotion, CreatePromotionData, PROMOTION_CATEGORIES } from "@/services/promotionService";
+import { ImageUploadService } from "@/services/imageUploadService";
 import LaunchPromoPanel from "./LaunchPromoPanel";
 
 interface AdminPromotionsProps {
@@ -31,6 +35,7 @@ const AdminPromotions = ({ user }: AdminPromotionsProps) => {
   const [promotions, setPromotions] = useState<Promotion[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingSlot, setUploadingSlot] = useState<number | null>(null);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
@@ -116,9 +121,40 @@ const AdminPromotions = ({ user }: AdminPromotionsProps) => {
   };
 
   const handleImageChange = (index: number, val: string) => {
-    const imgs = [...(formData.images || ['', '', ''])];
-    imgs[index] = val;
-    setFormData({ ...formData, images: imgs });
+    setFormData((prev) => {
+      const imgs = [...(prev.images || ['', '', ''])];
+      imgs[index] = val;
+      return { ...prev, images: imgs };
+    });
+  };
+
+  const handleImageFileUpload = async (index: number, file?: File | null) => {
+    if (!file) return;
+    setUploadingSlot(index);
+    try {
+      const { url, error } = await ImageUploadService.uploadBannerImage(file, 'promotion-images');
+      if (error || !url) {
+        toast({
+          title: "Upload Failed",
+          description: error || "Could not upload image. Please try again.",
+          variant: "destructive",
+        });
+        return;
+      }
+      handleImageChange(index, url);
+      toast({
+        title: "Image Uploaded",
+        description: `Photo ${index + 1} uploaded and ready to save.`,
+      });
+    } catch (err: any) {
+      toast({
+        title: "Upload Error",
+        description: err?.message || "Could not upload image.",
+        variant: "destructive",
+      });
+    } finally {
+      setUploadingSlot(null);
+    }
   };
 
   const handleCreatePromo = async () => {
@@ -481,32 +517,77 @@ const AdminPromotions = ({ user }: AdminPromotionsProps) => {
               />
             </div>
 
-            {/* 3 Images Inputs */}
+            {/* 3 Images Inputs (Upload or Paste URL) */}
             <div className="space-y-2 p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200/70 dark:border-slate-700">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
                 <Label className="text-xs font-semibold flex items-center gap-1.5">
                   <ImageIcon className="w-4 h-4 text-orange-500" />
                   3 Alternating Images for Banner (Right Side)
                 </Label>
-                <span className="text-[11px] text-slate-500">Image URLs (fades every 4s)</span>
+                <span className="text-[11px] text-slate-500">Upload photos or paste URLs (fades every 4s)</span>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-1">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
                 {[0, 1, 2].map((idx) => {
                   const val = (formData.images || [])[idx] || '';
+                  const isUploading = uploadingSlot === idx;
+                  const inputId = `promo-image-upload-${idx}`;
                   return (
-                    <div key={idx} className="space-y-1.5">
-                      <div className="relative h-20 w-full rounded-lg overflow-hidden bg-slate-200 dark:bg-slate-700 border flex items-center justify-center">
+                    <div key={idx} className="space-y-2">
+                      <div className="relative h-24 w-full rounded-lg overflow-hidden bg-slate-200 dark:bg-slate-700 border flex items-center justify-center group">
                         {val ? (
-                          <img src={val} alt="" className="w-full h-full object-cover" />
+                          <>
+                            <img src={val} alt={`Banner photo ${idx + 1}`} className="w-full h-full object-cover" />
+                            <button
+                              type="button"
+                              onClick={() => handleImageChange(idx, '')}
+                              title="Remove image"
+                              className="absolute top-1.5 right-1.5 p-1 rounded-full bg-slate-900/75 hover:bg-red-600 text-white transition-colors"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </>
                         ) : (
                           <span className="text-[11px] text-slate-400">Photo {idx + 1}</span>
                         )}
+
+                        {isUploading && (
+                          <div className="absolute inset-0 bg-slate-900/60 flex items-center justify-center text-white text-xs font-medium gap-1.5">
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            Uploading...
+                          </div>
+                        )}
                       </div>
+
+                      <input
+                        id={inputId}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        disabled={uploadingSlot !== null}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = '';
+                          void handleImageFileUpload(idx, file);
+                        }}
+                      />
+
+                      <label
+                        htmlFor={inputId}
+                        className={`w-full inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-lg border text-xs font-semibold transition-colors ${
+                          uploadingSlot !== null
+                            ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+                            : 'bg-white dark:bg-slate-900 hover:bg-orange-50 hover:border-orange-300 hover:text-orange-700 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 cursor-pointer'
+                        }`}
+                      >
+                        <Upload className="w-3.5 h-3.5" />
+                        {isUploading ? 'Uploading...' : val ? 'Replace photo' : `Upload photo ${idx + 1}`}
+                      </label>
+
                       <Input
                         value={val}
                         onChange={(e) => handleImageChange(idx, e.target.value)}
-                        placeholder={`Photo ${idx + 1} URL`}
+                        placeholder={`Or paste Photo ${idx + 1} URL`}
                         className="text-xs rounded-lg h-8"
                       />
                     </div>

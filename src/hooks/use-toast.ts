@@ -4,6 +4,7 @@ import type {
   ToastActionElement,
   ToastProps,
 } from "@/components/ui/toast"
+import { getFriendlyErrorMessage } from "@/lib/friendlyErrors"
 
 const TOAST_LIMIT = 1
 const TOAST_REMOVE_DELAY = 1000000
@@ -142,6 +143,15 @@ type Toast = Omit<ToasterToast, "id">
 function toast({ ...props }: Toast) {
   const id = genId()
 
+  // Ensure destructive toasts across the entire app never leak raw DB/technical errors
+  const sanitizedProps: Toast =
+    props.variant === "destructive" && typeof props.description === "string"
+      ? {
+          ...props,
+          description: getFriendlyErrorMessage(props.description),
+        }
+      : props
+
   const update = (props: ToasterToast) =>
     dispatch({
       type: "UPDATE_TOAST",
@@ -152,7 +162,7 @@ function toast({ ...props }: Toast) {
   dispatch({
     type: "ADD_TOAST",
     toast: {
-      ...props,
+      ...sanitizedProps,
       id,
       open: true,
       onOpenChange: (open) => {

@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { getFriendlyErrorMessage } from '@/lib/friendlyErrors';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
@@ -239,8 +240,9 @@ export default function ReturnOperations({ vendor = false }: { vendor?: boolean 
       window.dispatchEvent(new Event('myplug:return-updated'));
     } catch (err: any) {
       console.error('Authorize error:', err);
-      toast.error(err.message || 'Failed to authorize return');
-      setError(err.message);
+      const friendly = getFriendlyErrorMessage(err, 'We could not process this return right now. Please try again.');
+      toast.error(friendly);
+      setError(friendly);
     } finally {
       setSubmittingOverride(false);
     }

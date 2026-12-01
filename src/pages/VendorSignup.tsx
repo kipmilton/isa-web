@@ -13,6 +13,7 @@ import { useUserProfile } from "@/contexts/UserProfileContext";
 import { usePolicyModal } from "@/contexts/PolicyModalContext";
 import useSEO from "@/hooks/useSEO";
 import { toast } from "sonner";
+import { getFriendlyErrorMessage } from "@/lib/friendlyErrors";
 import {
   Eye,
   EyeOff,
@@ -157,7 +158,7 @@ export default function VendorSignup() {
       });
 
       if (signUpError) {
-        toast.error(signUpError.message);
+        toast.error(getFriendlyErrorMessage(signUpError, "We couldn't create your vendor account right now. Please try again.", "auth"));
         setIsLoading(false);
         return;
       }
@@ -219,7 +220,7 @@ export default function VendorSignup() {
         state: { email: cleanEmail, userType: "vendor", optional: false },
       });
     } catch (err: any) {
-      toast.error(err?.message || "Failed to create vendor account. Please try again.");
+      toast.error(getFriendlyErrorMessage(err, "We couldn't create your vendor account right now. Please try again.", "auth"));
     } finally {
       setIsLoading(false);
     }
@@ -261,7 +262,8 @@ export default function VendorSignup() {
           toast.error(`Too many failed attempts. Try again in ${loginRateLimiter.getFormattedBlockTime()}`);
         } else {
           const remaining = loginRateLimiter.getRemainingAttempts();
-          toast.error(`${authError?.message || "Invalid credentials"}. ${remaining} attempt${remaining !== 1 ? "s" : ""} remaining.`);
+          const friendlyAuth = getFriendlyErrorMessage(authError, "Incorrect email or password.", "auth");
+          toast.error(`${friendlyAuth} (${remaining} attempt${remaining !== 1 ? "s" : ""} remaining)`);
         }
         setIsLoading(false);
         return;

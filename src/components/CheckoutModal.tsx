@@ -7,6 +7,7 @@ import CountrywideSpeedChoices from '@/components/checkout/CountrywideSpeedChoic
 import { getDhlCheckoutQuote } from '@/services/dhlCheckoutService';
 import DeliveryHoursNotice from "@/components/checkout/DeliveryHoursNotice";
 import { rememberCheckoutCart } from "@/lib/checkoutCartSnapshot";
+import { getFriendlyErrorMessage } from "@/lib/friendlyErrors";
 import React, { useState, useEffect, useRef } from "react";
 import {
   MapPin,
@@ -653,8 +654,12 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
     } catch (err: any) {
       console.error("[checkout] Order creation error:", err);
       toast({
-        title: "Order Failed",
-        description: err.message || "Failed to initialize order. Please try again.",
+        title: "Couldn't Start Checkout",
+        description: getFriendlyErrorMessage(
+          err,
+          "We couldn't start your order right now. Please check your details and try again.",
+          "checkout"
+        ),
         variant: "destructive",
       });
       setPaying(false);
