@@ -65,6 +65,7 @@ export const MAIN_CATEGORIES = [
   "Swimwear",
   "Home & Garden",
   "Sports & Outdoors",
+  "Books",
   "Books & Media",
   "Toys & Games",
   "Health & Wellness",
@@ -83,5 +84,5 @@ export const CATEGORY_ALIAS_MAP: Record<string, (typeof MAIN_CATEGORIES)[number]
   Home: "Home & Garden",
   Beauty: "Beauty & Personal Care",
   Sports: "Sports & Outdoors",
-  Books: "Books & Media"
+  Book: "Books"
 };

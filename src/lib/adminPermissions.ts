@@ -39,6 +39,7 @@ export const ROLE_SECTIONS: Record<string, string[]> = {
     'vendor_manager',
     'marketing_manager',
     'promotions',
+    'marketing_email',
     'withdrawal_requests',
     'payments',
     'commissions',
@@ -73,6 +74,7 @@ export const ROLE_SECTIONS: Record<string, string[]> = {
   digital_marketing_manager: [
     'marketing_manager',
     'promotions',
+    'marketing_email',
     'trending-posts',
     'style-quiz',
     'waitlist',

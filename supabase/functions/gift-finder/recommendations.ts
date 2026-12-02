@@ -56,6 +56,8 @@ export function normalizeGiftProfile(input: Record<string, unknown>): GiftProfil
     budgetMax: number('budgetMax', 0, 10000000),
   };
   if (!Number.isInteger(profile.age) || profile.budgetMax < profile.budgetMin) throw new Error('Invalid age or budget range');
+  // Old and new clients may both submit a minimum. Gift budgets are ceilings.
+  profile.budgetMin = 0;
   if (profile.recipient === 'myself') profile.relationship = 'Self';
   return profile;
 }
@@ -64,7 +66,7 @@ export function eligibleGift(product: GiftProduct, profile: GiftProfile): boolea
   return product.status === 'approved' && product.is_active === true && product.banned === false &&
     typeof product.stock_quantity === 'number' && product.stock_quantity > 0 &&
     typeof product.price === 'number' && Number.isFinite(product.price) &&
-    product.price >= profile.budgetMin && product.price <= profile.budgetMax &&
+    product.price <= profile.budgetMax &&
     (!product.currency || product.currency === 'KES');
 }
 
@@ -93,7 +95,8 @@ export function validateGiftPicks(value: unknown, candidates: GiftProduct[]): Gi
   for (const item of recommendations) {
     if (!item || typeof item.product_id !== 'string' || !allowed.has(item.product_id) ||
         typeof item.reason !== 'string' || !item.reason.trim() || item.reason.length > 500) {
-      throw new Error('Gift AI returned an invalid recommendation');
+      // Ignore malformed or invented picks; they must not fail valid siblings.
+      continue;
     }
     if (!seen.has(item.product_id)) {
       seen.add(item.product_id);

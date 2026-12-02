@@ -210,6 +210,8 @@ export class ProductService {
         query = query.or('category.in.("Baby & Kids","Baby","Kids","Baby and Kids"),main_category.in.("Baby & Kids","Baby")');
       } else if (catLower.includes('electronic')) {
         query = query.or('category.ilike.%electronic%,main_category.ilike.%electronic%,category.in.("Accessories","AirPods","Mac","iPhone","Display")');
+      } else if (catLower.includes('book')) {
+        query = query.or('category.ilike.%book%,main_category.ilike.%book%');
       } else {
         query = query.or(`category.eq.${sanitizeFilterTerm(category)},main_category.eq.${sanitizeFilterTerm(category)}`);
       }

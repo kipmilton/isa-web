@@ -11,7 +11,6 @@ export async function sendEmail({ to, subject, templateName, variables = {}, use
   userId?: string | null;
   dedupKey?: string | null;
 }) {
-  variables = { ...variables, ...(dedupKey ? { dedup_key: dedupKey } : {}) };
   // idempotency check
   if (dedupKey) {
     const { data: existing } = await supabase
@@ -29,36 +28,44 @@ export async function sendEmail({ to, subject, templateName, variables = {}, use
   const baseHtml = getTemplate('base');
   const html = renderTemplate(baseHtml, { ...variables, body_html: bodyHtml });
 
-  const host = Deno.env.get('SMTP_HOST') || Deno.env.get('TRUEHOST_SMTP_HOST') || Deno.env.get('ZOHO_SMTP_HOST') || 'mail.myplug.co.ke';
-  const port = Number(Deno.env.get('SMTP_PORT') || Deno.env.get('TRUEHOST_SMTP_PORT') || Deno.env.get('ZOHO_SMTP_PORT') || 465);
-  const user = Deno.env.get('SMTP_USER') || Deno.env.get('TRUEHOST_SMTP_USER') || Deno.env.get('ZOHO_SMTP_USER') || 'orders@myplug.co.ke';
-  const pass = Deno.env.get('SMTP_PASS') || Deno.env.get('TRUEHOST_SMTP_PASS') || Deno.env.get('ZOHO_SMTP_PASS');
-  const fromAddress = Deno.env.get('SMTP_FROM') || Deno.env.get('TRUEHOST_FROM') || Deno.env.get('ZOHO_FROM') || (user ? `MyPlug Orders <${user}>` : 'MyPlug Orders <orders@myplug.co.ke>');
+  const recipientDomain = to.trim().toLowerCase().split('@').pop();
+  let messageId: string | null = null;
 
-  if (!user || !pass) throw new Error('SMTP_USER/SMTP_PASS (or TRUEHOST/ZOHO SMTP secrets) required');
+  if (recipientDomain === 'gmail.com') {
+    const host = Deno.env.get('SMTP_HOST') || Deno.env.get('TRUEHOST_SMTP_HOST') || Deno.env.get('ZOHO_SMTP_HOST') || 'mail.myplug.co.ke';
+    const port = Number(Deno.env.get('SMTP_PORT') || Deno.env.get('TRUEHOST_SMTP_PORT') || Deno.env.get('ZOHO_SMTP_PORT') || 465);
+    const user = Deno.env.get('SMTP_USER') || Deno.env.get('TRUEHOST_SMTP_USER') || Deno.env.get('ZOHO_SMTP_USER') || 'orders@myplug.co.ke';
+    const pass = Deno.env.get('SMTP_PASS') || Deno.env.get('TRUEHOST_SMTP_PASS') || Deno.env.get('ZOHO_SMTP_PASS');
+    const fromAddress = Deno.env.get('SMTP_FROM') || Deno.env.get('TRUEHOST_FROM') || Deno.env.get('ZOHO_FROM') || `MyPlug Orders <${user}>`;
+    if (!user || !pass) throw new Error('SMTP_USER/SMTP_PASS (or TRUEHOST/ZOHO SMTP secrets) required for Gmail recipients');
 
-  const transporter = nodemailer.createTransport({
-    host,
-    port,
-    connectionTimeout: 15000,
-    greetingTimeout: 15000,
-    socketTimeout: 30000,
-    secure: port === 465,
-    auth: {
-      user,
-      pass,
-    },
-    tls: {
-      rejectUnauthorized: true
-    }
-  });
+    const transporter = nodemailer.createTransport({
+      host, port, connectionTimeout: 15000, greetingTimeout: 15000, socketTimeout: 30000,
+      secure: port === 465, auth: { user, pass }, tls: { rejectUnauthorized: true },
+    });
+    const info = await transporter.sendMail({ from: fromAddress, to, subject, html });
+    messageId = info?.messageId || null;
+  } else {
+    const apiKey = Deno.env.get('RESEND_API_KEY');
+    const fromAddress = Deno.env.get('RESEND_FROM');
+    if (!apiKey || !fromAddress) throw new Error('RESEND_API_KEY and RESEND_FROM are required for non-Gmail recipients');
 
-  const info = await transporter.sendMail({
-    from: fromAddress,
-    to,
-    subject,
-    html,
-  });
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      signal: AbortSignal.timeout(20000),
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from: fromAddress,
+        to: [to],
+        subject,
+        html,
+        ...(Deno.env.get('RESEND_REPLY_TO') ? { reply_to: Deno.env.get('RESEND_REPLY_TO') } : {}),
+      }),
+    });
+    if (!response.ok) throw new Error(`Resend email request failed (${response.status})`);
+    const result = await response.json();
+    messageId = typeof result?.id === 'string' ? result.id : null;
+  }
 
   // log email in email_logs table
   await supabase.from('email_logs').insert({
@@ -67,8 +74,8 @@ export async function sendEmail({ to, subject, templateName, variables = {}, use
     subject,
     template: templateName,
     variables,
-    message_id: info?.messageId || null,
+    message_id: messageId,
   });
 
-  return { ok: true, messageId: info?.messageId };
+  return { ok: true, messageId, provider: recipientDomain === 'gmail.com' ? 'smtp' : 'resend' };
 }

@@ -409,18 +409,15 @@ if (!CATEGORY_TREE.some(category => category.name === "Baby & Kids")) {
     { name: "Baby Care" }, { name: "Baby Gear" }, { name: "Toys" }
   ] });
 }
-export const VENDOR_CATEGORY_TREE = [
-  "Fashion", "Electronics", "Beauty & Personal Care", "Swimwear", "Home & Living", "Baby & Kids"
-].map(name => CATEGORY_TREE.find(category => category.name === name)!);
 
-const FORM_STEPS = [
-  { id: 0, label: "Basics", sub: "Name & description" },
-  { id: 1, label: "Category", sub: "Tags & placement" },
-  { id: 2, label: "Images", sub: "Photos" },
-  { id: 3, label: "Pricing", sub: "Price & stock" },
-  { id: 4, label: "Shipping", sub: "Delivery & returns" },
-  { id: 5, label: "Review", sub: "Publish" },
-];
+if (!CATEGORY_TREE.some(category => category.name === "Books")) {
+  CATEGORY_TREE.push({ name: "Books", sub: [{ name: "Fiction" }, { name: "Non-fiction" }, { name: "Children's Books" }, { name: "Educational" }] });
+}
+if (!CATEGORY_TREE.some(category => category.name === "Books & Media")) {
+  CATEGORY_TREE.push({ name: "Books & Media", sub: [{ name: "Books" }, { name: "Magazines" }, { name: "Music & Movies" }] });
+}
+const CUSTOM_CATEGORY = "__custom_category__";
+export const VENDOR_CATEGORY_TREE = [...CATEGORY_TREE];
 
 const INITIAL_FORM_STATE: ProductFormData = {
   name: "",
@@ -497,8 +494,10 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
   const [tagInput, setTagInput] = useState("");
 
   const [mainCategory, setMainCategory] = useState<string>("");
+  const [customMainCategory, setCustomMainCategory] = useState("");
   const [subCategory, setSubCategory] = useState<string>("");
   const [subSubCategory, setSubSubCategory] = useState<string>("");
+  const categoryName = mainCategory === CUSTOM_CATEGORY ? customMainCategory.trim() : mainCategory;
   const [extraFields, setExtraFields] = useState<{ [key: string]: string }>({});
 
   const [commissionInfo, setCommissionInfo] = useState<CommissionInfo | null>(null);
@@ -556,8 +555,8 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
 
   useEffect(() => {
     const calculateCommission = async () => {
-      if (mainCategory && sellingPrice > 0) {
-        const categoryPath = CommissionService.buildCategoryPath(mainCategory, subCategory, subSubCategory);
+      if (categoryName && sellingPrice > 0) {
+        const categoryPath = CommissionService.buildCategoryPath(categoryName, subCategory, subSubCategory);
         const commission = await CommissionService.getCommissionInfo(user.id, categoryPath, sellingPrice);
         setCommissionInfo(commission);
       } else {
@@ -565,13 +564,14 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
       }
     };
     calculateCommission();
-  }, [mainCategory, subCategory, subSubCategory, sellingPrice, user.id]);
+  }, [categoryName, subCategory, subSubCategory, sellingPrice, user.id]);
 
   const resetForm = () => {
     setPriceIncludesVat(true);
     setFormData(INITIAL_FORM_STATE);
     setTagInput("");
     setMainCategory("");
+    setCustomMainCategory("");
     setSubCategory("");
     setSubSubCategory("");
     setExtraFields({});
@@ -673,7 +673,10 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
       is_main_image: idx === 0
     })));
 
-    setMainCategory(product.category || "");
+    const existingCategory = product.category || "";
+    const isKnownCategory = VENDOR_CATEGORY_TREE.some(category => category.name === existingCategory);
+    setMainCategory(isKnownCategory ? existingCategory : CUSTOM_CATEGORY);
+    setCustomMainCategory(isKnownCategory ? "" : existingCategory);
     setSubCategory(product.subcategory || "");
     setSubSubCategory(product.sub_subcategory || "");
 
@@ -865,7 +868,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
         errors.name = "Kindly enter a product name to continue.";
       }
     } else if (stepIndex === 1) {
-      if (!mainCategory) {
+      if (!categoryName) {
         errors.category = "Kindly select a main category to continue.";
       }
       if (mainCategory === 'Electronics' && !formData.condition) {
@@ -967,8 +970,8 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
         original_price: formData.original_price ? parseFloat(formData.original_price.toString()) : null,
         stock_quantity: parseInt(formData.stock_quantity.toString()) || 0,
         sku: generatedSku,
-        category: mainCategory,
-        main_category: mainCategory,
+        category: categoryName,
+        main_category: categoryName,
         condition: mainCategory === 'Electronics' ? formData.condition : null,
         subcategory: subCategory || null,
         sub_subcategory: subSubCategory || null,
@@ -978,7 +981,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
         is_active: Boolean(formData.is_active),
         main_image: validMainImage,
         images: orderedImages,
-        commission_percentage: commissionInfo?.rate ? parseFloat(commissionInfo.rate.toString()) : (formData.commission_percentage ? parseFloat(formData.commission_percentage.toString()) : CommissionService.getCategoryCommissionRate(mainCategory, subCategory)),
+        commission_percentage: commissionInfo?.rate ? parseFloat(commissionInfo.rate.toString()) : (formData.commission_percentage ? parseFloat(formData.commission_percentage.toString()) : CommissionService.getCategoryCommissionRate(categoryName, subCategory)),
         vendor_id: user.id,
         status: 'pending',
         return_eligible: Boolean(formData.return_eligible),
@@ -1322,9 +1325,10 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                     value={mainCategory} 
                     onValueChange={(value) => {
                       setMainCategory(value);
+                      setCustomMainCategory("");
                       setSubCategory("");
                       setSubSubCategory("");
-                      setFormData(prev => ({ ...prev, category: value, subcategory: "", condition: value === 'Electronics' ? prev.condition : "" }));
+                      setFormData(prev => ({ ...prev, category: value === CUSTOM_CATEGORY ? "" : value, subcategory: "", condition: value === 'Electronics' ? prev.condition : "" }));
                       if (value !== 'Electronics') {
                         setExtraFields({});
                       }
@@ -1337,6 +1341,7 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                       {VENDOR_CATEGORY_TREE.map(cat => (
                         <SelectItem key={cat.name} value={cat.name}>{cat.name}</SelectItem>
                       ))}
+                      <SelectItem value={CUSTOM_CATEGORY}>Other / custom category</SelectItem>
                     </SelectContent>
                   </Select>
                   {formErrors.category && (
@@ -1346,6 +1351,12 @@ const VendorProductManagement = ({ user, isFullPage = false }: VendorProductMana
                   )}
                 </div>
 
+                {mainCategory === CUSTOM_CATEGORY && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="custom-main-category" className="text-xs font-semibold text-slate-700 dark:text-slate-300">Your category <span className="text-red-500">*</span></Label>
+                    <Input id="custom-main-category" value={customMainCategory} maxLength={80} placeholder="Enter the product category" onChange={event => setCustomMainCategory(event.target.value)} />
+                  </div>
+                )}
                 {mainCategory && getSubcategories(mainCategory).length > 0 && (
                   <div className="space-y-1.5">
                     <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">

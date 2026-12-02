@@ -526,7 +526,7 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: Props) 
                         {[
                           ["fashion", "Fashion & Clothing"], ["electronics", "Electronics"],
                           ["home", "Home & Garden"], ["beauty", "Beauty & Personal Care"],
-                          ["sports", "Sports & Outdoors"], ["books", "Books & Media"],
+                          ["sports", "Sports & Outdoors"], ["books", "Books"],
                           ["toys", "Toys & Games"], ["automotive", "Automotive"],
                           ["food", "Food & Beverage"], ["health", "Health & Wellness"],
                           ["other", "Other"],

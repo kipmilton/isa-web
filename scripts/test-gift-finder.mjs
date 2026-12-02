@@ -36,8 +36,9 @@ test('independent review can reject every proposed gift without an arbitrary fal
   assert.equal(reviewed.length, 0);
 });
 
-test('independent review cannot introduce an ID outside the proposed shortlist', async () => {
-  await assert.rejects(core.reviewGiftPicks(profile, [pick('a')], [product('a'),product('b')], async () => ({recommendations:[pick('b')]})), /invalid recommendation/);
+test('independent review drops an ID outside the proposed shortlist', async () => {
+  const result = await core.reviewGiftPicks(profile, [pick('a')], [product('a'),product('b')], async () => ({recommendations:[pick('b')]}));
+  assert.equal(result.length, 0);
 });
 
 function database(rows, refreshed = rows, error = null) {
@@ -106,10 +107,12 @@ test('AI no-match result stays empty; no arbitrary fallback', async () => {
   assert.equal(result.length, 0);
 });
 
-test('Hallucinated IDs and missing reasons are rejected; duplicate IDs are deduplicated', () => {
-  assert.throws(() => core.validateGiftPicks({ recommendations: [pick('invented')] }, [product('real')]));
-  assert.throws(() => core.validateGiftPicks({ recommendations: [{ product_id: 'real' }] }, [product('real')]));
-  assert.equal(core.validateGiftPicks({ recommendations: [pick('real'), pick('real')] }, [product('real')]).length, 1);
+test('Hallucinated or malformed picks are dropped; valid siblings survive and duplicates are deduplicated', () => {
+  assert.equal(core.validateGiftPicks({ recommendations: [pick('invented')] }, [product('real')]).length, 0);
+  assert.equal(core.validateGiftPicks({ recommendations: [{ product_id: 'real' }] }, [product('real')]).length, 0);
+  const valid = core.validateGiftPicks({ recommendations: [pick('invented'), pick('real'), pick('real')] }, [product('real')]);
+  assert.equal(valid.length, 1);
+  assert.equal(valid[0].product_id, 'real');
 });
 
 test('All retrieved batches are evaluated and finalists are reranked by AI', async () => {
@@ -136,7 +139,7 @@ test('Final stock/price recheck drops changed products and preserves AI ranking 
   assert.equal(result.products[0].gift_reason, pick('b').reason);
   assert.equal(result.giftReasons[0], pick('b').reason);
   for (const query of db.operations) {
-    for (const condition of [['eq','status','approved'],['eq','is_active',true],['eq','banned',false],['gt','stock_quantity',0],['gte','price',0],['lte','price',3000]]) {
+    for (const condition of [['eq','status','approved'],['eq','is_active',true],['eq','banned',false],['gt','stock_quantity',0],['lte','price',3000]]) {
       assert.ok(query.some(call => JSON.stringify(call) === JSON.stringify(condition)));
     }
   }

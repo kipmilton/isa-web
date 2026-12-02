@@ -35,6 +35,16 @@ window.visualViewport?.addEventListener("resize", updateViewportHeight);
 window.visualViewport?.addEventListener("scroll", updateViewportHeight);
 window.addEventListener("resize", updateViewportHeight);
 
+// Vite dev servers can inherit an old service worker from a previously hosted build.
+// Unregister it so stale cached bundles cannot intercept local route requests.
+if (import.meta.env.DEV && "serviceWorker" in navigator) {
+  void navigator.serviceWorker.getRegistrations().then(async (registrations) => {
+    if (!registrations.length) return;
+    await Promise.all(registrations.map((registration) => registration.unregister()));
+    if (navigator.serviceWorker.controller) window.location.reload();
+  }).catch((error) => console.warn("Could not clear stale development service workers:", error));
+}
+
 initializeAnalytics();
 createRoot(document.getElementById("root")!).render(
   <ErrorBoundary><BrowserRouter>

@@ -7,10 +7,10 @@ const PAGE_SIZE = 80;
 const MAX_CANDIDATES = 240;
 
 export function giftCatalogQuery(supabase: any, profile: GiftProfile) {
-  return supabase.from('products').select(PRODUCT_FIELDS)
+  let query = supabase.from('products').select(PRODUCT_FIELDS)
     .eq('status', 'approved').eq('is_active', true).eq('banned', false)
-    .gt('stock_quantity', 0).gte('price', profile.budgetMin).lte('price', profile.budgetMax)
-    .or('currency.eq.KES,currency.is.null');
+    .gt('stock_quantity', 0).lte('price', profile.budgetMax);
+  return query.or('currency.eq.KES,currency.is.null');
 }
 
 export async function findGifts(supabase: any, profile: GiftProfile, getAI: () => Promise<GiftAI>) {

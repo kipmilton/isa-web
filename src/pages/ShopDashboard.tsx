@@ -2,7 +2,7 @@
 import TrackedProduct from "@/components/TrackedProduct";
 import RecommendationRail from "@/components/RecommendationRail";
 import { analytics } from "@/services/analyticsService";
-import { getProductPath } from '@/utils/productUrl';
+import { getProductPath, slugify } from '@/utils/productUrl';
 import NameCollectionDialog from "@/components/shop/NameCollectionDialog";
 import "@/styles/storefront.css";
 import { useState, useEffect, useRef, useMemo } from "react";
@@ -17,7 +17,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
-import { Heart, ShoppingCart, Search, LogOut, Star, MessageCircle, User, Gift, Filter, TrendingUp, Plus, Minus, Eye, UserCheck, Menu, X, Truck, Settings, Wallet, CreditCard, Crown, Globe, MessageSquare, Package, Play, Shirt, Laptop, Waves, Baby, Home, Store, ChevronLeft, ChevronRight, CheckCircle2, Sparkles, Zap, ShieldCheck, ArrowRight } from "lucide-react";
+import { Heart, ShoppingCart, Search, LogOut, Star, MessageCircle, User, Gift, Filter, TrendingUp, Plus, Minus, Eye, UserCheck, Menu, X, Truck, Settings, Wallet, CreditCard, Crown, Globe, MessageSquare, Package, Play, Shirt, Laptop, Waves, Baby, Home, BookOpen, Store, ChevronLeft, ChevronRight, CheckCircle2, Sparkles, Zap, ShieldCheck, ArrowRight } from "lucide-react";
 import { ProductService } from "@/services/productService";
 import { OrderService } from "@/services/orderService";
 import { SubscriptionService } from "@/services/subscriptionService";
@@ -59,6 +59,14 @@ const SHOWCASE_CATEGORIES = [
     ink: "#705442",
   },
   {
+    name: "Books",
+    headline: "Books for Every Curious Mind",
+    tagline: "Fiction, learning, children’s books & more",
+    badge: "Read & Discover",
+    icon: BookOpen,
+    surface: "#f0edf7",
+    ink: "#62517c",
+  },  {
     name: "Beauty & Personal Care",
     headline: "Glow & Self-Care Routine",
     tagline: "Skincare, cosmetics, perfumes & grooming essentials",
@@ -96,6 +104,28 @@ const SHOWCASE_CATEGORIES = [
   },
 ];
 
+const SHOP_CATEGORY_QUERY_MAP: Record<string, string> = {
+  electronics: "Electronics",
+  fashion: "Fashion",
+  books: "Books",
+  beauty: "Beauty & Personal Care",
+  "beauty-personal-care": "Beauty & Personal Care",
+  swimwear: "Swimwear",
+  home: "Home & Living",
+  "home-living": "Home & Living",
+  baby: "Baby & Kids",
+  kids: "Baby & Kids",
+  "baby-kids": "Baby & Kids",
+};
+
+const getShopCategoryFromUrl = () => {
+  const requested = new URLSearchParams(window.location.search).get("category")?.trim().toLowerCase();
+  if (!requested) return "All";
+  return SHOP_CATEGORY_QUERY_MAP[requested]
+    || SHOWCASE_CATEGORIES.find((category) => category.name.toLowerCase() === requested || slugify(category.name) === requested)?.name
+    || "All";
+};
+
 const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.myplugshopke.app";
 
 const ShopDashboard = () => {
@@ -115,7 +145,7 @@ const ShopDashboard = () => {
   const [showLikedItems, setShowLikedItems] = useState(false);
   useEffect(() => { if (showCart) analytics.trackNavigation("/shop/cart"); else if (showLikedItems) analytics.trackNavigation("/shop/wishlist"); }, [showCart, showLikedItems]);
   const [showFilters, setShowFilters] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [selectedCategory, setSelectedCategory] = useState(getShopCategoryFromUrl);
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearchPopupOpen, setIsSearchPopupOpen] = useState(false);
   const productsSearchInputRef = useRef<HTMLInputElement>(null);

@@ -42,6 +42,7 @@ import AdminLegalDocuments from "./sections/AdminLegalDocuments";
 import EmployeeManagement from "./sections/EmployeeManagement";
 import AdminWithdrawalRequests from "./sections/AdminWithdrawalRequests";
 import AdminPromotions from "./sections/AdminPromotions";
+import AdminMarketingEmail from "./sections/AdminMarketingEmail";
 import AdminCommissions from "./sections/AdminCommissions";
 import PasswordResetDialog from "./PasswordResetDialog";
 import {
@@ -180,6 +181,8 @@ const AdminDashboard = ({ user, onLogout, mustResetPassword, adminRole }: AdminD
         return <AdminTrendingPosts />;
       case "promotions":
         return <AdminPromotions user={user} />;
+      case "marketing_email":
+        return <AdminMarketingEmail />;
       case "manage-sounds":
         return <AdminSounds />;
       case "tickets":

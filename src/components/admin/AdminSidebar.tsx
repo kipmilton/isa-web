@@ -71,6 +71,7 @@ const GROUPS: Group[] = [
       { id: "vendor_manager", label: "Vendor Manager", icon: UserCheck },
       { id: "marketing_manager", label: "Marketing Manager", icon: BarChart3 },
       { id: "promotions", label: "Promotions", icon: Sparkles },
+      { id: "marketing_email", label: "Marketing Email", icon: Mail },
       { id: "waitlist", label: "Waitlist", icon: Clock },
       { id: "trending-posts", label: "Trending Posts", icon: TrendingUp },
       { id: "style-quiz", label: "Style Quiz", icon: Star },

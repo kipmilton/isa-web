@@ -96,13 +96,14 @@ const INTERESTS = [
 ];
 
 const BUDGETS = [
-  { id: "u1k", label: "Under KSh 1,000", min: 0, max: 999.99 },
-  { id: "1_5k", label: "KSh 1,000 - 5,000", min: 1000, max: 5000 },
-  { id: "5_10k", label: "KSh 5,000 - 10,000", min: 5000, max: 10000 },
-  { id: "10_30k", label: "KSh 10,000 - 30,000", min: 10000, max: 30000 },
-  { id: "30_100k", label: "KSh 30,000 - 100,000", min: 30000, max: 100000 },
-  // Use the gift service's supported upper price limit for the open-ended tier.
-  { id: "100k_plus", label: "KSh 100,000+", min: 100000, max: 10000000 },
+  { id: "u1k", label: "Below KSh 1,000", min: 0, max: 999.99 },
+  { id: "5k", label: "Below KSh 5,000", min: 0, max: 5000 },
+  { id: "10k", label: "Below KSh 10,000", min: 0, max: 10000 },
+  { id: "20k", label: "Below KSh 20,000", min: 0, max: 20000 },
+  { id: "50k", label: "Below KSh 50,000", min: 0, max: 50000 },
+  { id: "100k", label: "Below KSh 100,000", min: 0, max: 100000 },
+  { id: "200k", label: "Below KSh 200,000", min: 0, max: 200000 },
+  { id: "all", label: "Any budget (up to KSh 1,000,000)", min: 0, max: 1000000 },
 ];
 
 interface GiftCartItem {
@@ -115,6 +116,16 @@ interface GiftChatMessage {
   content: string;
 }
 
+function GiftChatContent({ content }: { content: string }) {
+  return <>{content.split(/\n/).map((line, lineIndex) => <React.Fragment key={lineIndex}>
+    {lineIndex > 0 && <br />}
+    {line.split(/(\*\*[^*]+\*\*)/g).map((part, partIndex) =>
+      part.startsWith('**') && part.endsWith('**')
+        ? <strong key={partIndex} className="font-bold">{part.slice(2, -2)}</strong>
+        : <React.Fragment key={partIndex}>{part}</React.Fragment>
+    )}
+  </React.Fragment>)}</>;
+}
 export default function GiftPage() {
   const { user } = useAuth();
   const { openAuthModal } = useAuthModal();
@@ -634,7 +645,7 @@ function GiftQuestionnaire({ user, onRestartIntro }) {
                 )}
 
                 {current === "budget" && (
-                  <StepShell title="What's your budget?" subtitle="We'll stay within this range.">
+                  <StepShell title="What's your budget?" subtitle="Choose the most you'd like to spend.">
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                       {BUDGETS.map((b) => (
                         <button
@@ -985,7 +996,7 @@ function ResultsView({
                     borderBottomLeftRadius: m.role === "assistant" ? "4px" : "16px"
                   }}
                 >
-                  {m.content}
+                  <GiftChatContent content={m.content} />
                 </div>
               </div>
             ))}
