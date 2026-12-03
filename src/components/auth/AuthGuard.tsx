@@ -166,6 +166,10 @@ const AuthGuard = ({
     checkPermissions();
   }, [authLoading, profileLoading, user, profile, navigate, requireAuth, requireEmailVerified, allowedUserTypes, allowedVendorStatuses]);
 
+  if (!requireAuth && !user) {
+    return <>{children}</>;
+  }
+
   if (loading || !authCheckComplete) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">

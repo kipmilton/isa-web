@@ -140,7 +140,7 @@ const ShopDashboard = () => {
     const timer = window.setInterval(() => setGreetingHour(new Date().getHours()), 60_000);
     return () => window.clearInterval(timer);
   }, []);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [showCart, setShowCart] = useState(false);
   const [showLikedItems, setShowLikedItems] = useState(false);
   useEffect(() => { if (showCart) analytics.trackNavigation("/shop/cart"); else if (showLikedItems) analytics.trackNavigation("/shop/wishlist"); }, [showCart, showLikedItems]);

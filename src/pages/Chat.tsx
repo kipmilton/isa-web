@@ -703,10 +703,6 @@ const Chat = () => {
     }
   };
 
-  if (loading) {
-    return <div className="min-h-screen flex items-center justify-center text-xl">Plugging...</div>;
-  }
-
   return (
     <SidebarProvider className="storefront chat-page">
       <div className="min-h-[var(--app-height,100dvh)] flex w-full bg-background overflow-hidden">
