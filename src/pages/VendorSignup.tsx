@@ -194,20 +194,8 @@ export default function VendorSignup() {
       }
 
       if (signUpResult.session?.user) {
-        await supabase.from("profiles").upsert(
-          {
-            id: signUpResult.session.user.id,
-            email: cleanEmail,
-            user_type: "vendor",
-            first_name: firstName.trim(),
-            last_name: lastName.trim(),
-            phone_number: formattedPhone,
-            company: brandName.trim(),
-            brand_name: brandName.trim(),
-            status: "pending",
-          },
-          { onConflict: "id" }
-        );
+        // The auth.users trigger creates the vendor profile as pending from signup metadata.
+        // Do not upsert role or approval fields from the browser.
         setIsVendor(true);
         setVendorStatus("pending");
         toast.success("Vendor account created! Let's complete your store onboarding.");

@@ -101,7 +101,6 @@ const VerifyEmail = () => {
         const profileData: any = {
           id: user.id,
           email: user.email,
-          user_type: userType || 'customer',
           account_setup_completed: hasCompleteCustomerData || hasCompleteVendorData,
           first_name: '',
           last_name: '',
@@ -110,8 +109,7 @@ const VerifyEmail = () => {
           age: null,
           gender: '',
           location: '',
-          brand_name: '',
-          status: userType === 'vendor' ? 'pending' : 'approved'
+          brand_name: ''
         };
 
         if (userType === 'customer' && customerData) {
