@@ -70,6 +70,23 @@ const ROUTE_SEO = {
     description: 'Find answers about MyPlug orders, M-Pesa payments, same-day Nairobi delivery, nationwide shipping, returns, and vendor onboarding.',
     heading: 'MyPlug Help Center & FAQs',
   },
+  '/terms': {
+    title: 'Terms of Service | MyPlug Kenya',
+    description: 'Read the official Terms of Service and user agreement for the MyPlug Kenya marketplace.',
+  },
+  '/privacy-policy': {
+    title: 'Privacy Policy | MyPlug Kenya',
+    description: 'Read how MyPlug Technologies Limited handles account, order, and marketplace data.',
+  },
+  '/app-support': {
+    title: 'MyPlug App Support | MyPlug Kenya',
+    description: 'Get help with your MyPlug account, orders, payments, deliveries, and account deletion.',
+  },
+  '/my-orders': {
+    title: 'My Orders | MyPlug Kenya',
+    description: 'View your MyPlug orders and delivery updates.',
+    robots: 'noindex, nofollow',
+  },
 };
 
 let template;
@@ -83,6 +100,7 @@ function injectRouteSeo(html, path, seo) {
     'og:title': seo.title,
     'og:description': seo.description,
     'og:url': canonicalUrl,
+    robots: seo.robots || 'index, follow, max-image-preview:large',
     'twitter:title': seo.title,
     'twitter:description': seo.description,
     'twitter:url': canonicalUrl,
@@ -126,6 +144,12 @@ export default async function handler(req, res) {
 
   if (seo) {
     html = injectRouteSeo(html, normalized, seo);
+  } else {
+    // Unmapped SPA routes must not inherit the homepage canonical or be indexed as duplicates.
+    html = html
+      .replace(/<meta\b[^>]*name=["']robots["'][^>]*>/gi, '')
+      .replace(/<link\b[^>]*rel=["']canonical["'][^>]*>/gi, '')
+      .replace('</head>', '<meta name="robots" content="noindex, follow" />\n</head>');
   }
 
   res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=3600');

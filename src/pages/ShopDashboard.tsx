@@ -317,7 +317,8 @@ const ShopDashboard = () => {
     keywords: selectedCategory !== 'All' 
       ? PAGE_SEO.category(selectedCategory, products.length).keywords 
       : PAGE_SEO.shop.keywords,
-    url: `https://www.myplug.co.ke/shop${selectedCategory !== 'All' ? `?category=${selectedCategory.toLowerCase()}` : ''}`,
+    // Filter URLs are duplicate shop views; keep their canonical aligned with the server-rendered SEO shell.
+    url: 'https://www.myplug.co.ke/shop',
     schema: products.length > 0 ? generateItemListSchema(products.slice(0, 10).map(p => ({
       id: p.id,
       name: p.name,

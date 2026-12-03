@@ -524,11 +524,25 @@ const VendorApplicationForm = ({ userId, onComplete, onProgressChange }: Props) 
                       <SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger>
                       <SelectContent>
                         {[
-                          ["fashion", "Fashion & Clothing"], ["electronics", "Electronics"],
-                          ["home", "Home & Garden"], ["beauty", "Beauty & Personal Care"],
-                          ["sports", "Sports & Outdoors"], ["books", "Books"],
-                          ["toys", "Toys & Games"], ["automotive", "Automotive"],
-                          ["food", "Food & Beverage"], ["health", "Health & Wellness"],
+                          ["electronics", "Electronics"],
+                          ["fashion", "Fashion & Clothing"],
+                          ["swimwear", "Swimwear"],
+                          ["home", "Home & Garden"],
+                          ["sports", "Sports & Outdoors"],
+                          ["books", "Books"],
+                          ["books_media", "Books & Media"],
+                          ["toys", "Toys & Games"],
+                          ["health", "Health & Wellness"],
+                          ["baby_kids", "Baby & Kids"],
+                          ["pet_supplies", "Pet Supplies"],
+                          ["beauty", "Beauty & Personal Care"],
+                          ["tools_home_improvement", "Tools & Home Improvement"],
+                          ["automotive", "Automotive"],
+                          ["travel_luggage", "Travel & Luggage"],
+                          ["food", "Food & Beverage"],
+                          ["groceries", "Groceries"],
+                          ["office_industrial", "Office & Industrial"],
+                          ["alcoholic_beverages", "Alcoholic Beverages"],
                           ["other", "Other"],
                         ].map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
                       </SelectContent>

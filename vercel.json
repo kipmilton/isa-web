@@ -24,7 +24,7 @@
       "destination": "/api/product-page?productPath=/product/:productId"
     },
     {
-      "source": "/(signin|auth|signup|chat|gift|vendors|vendor-signup|shop|help-center)",
+      "source": "/(signin|auth|signup|chat|gift|vendors|vendor-signup|shop|help-center|terms|privacy-policy|app-support|my-orders)",
       "destination": "/api/seo-page?routePath=/$1"
     },
     {
