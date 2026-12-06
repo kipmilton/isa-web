@@ -40,7 +40,35 @@ serve(async (req) => {
       actorId = authData.user.id;
     }
 
-    const { to, subject, templateName, variables, userId, dedupKey } = await req.json();
+    const body = await req.json();
+
+    // Support Supabase Database Webhook on public.profiles INSERT (covers mobile app + website signups)
+    if (isService && body?.type === 'INSERT' && body?.table === 'profiles' && body?.record) {
+      const record = body.record;
+      const recipient = typeof record.email === 'string' ? record.email.trim().toLowerCase() : '';
+      if ((record.user_type || 'customer') !== 'customer' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) {
+        return new Response(JSON.stringify({ skipped: true, reason: 'not_customer_or_invalid_email' }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      const dedupKey = `customer-welcome-${record.id}`;
+      const result = await sendEmail({
+        to: recipient,
+        subject: 'Welcome to MyPlug: 5% off all your orders this December',
+        templateName: 'customer_welcome',
+        variables: {
+          first_name: typeof record.first_name === 'string' && record.first_name.trim() ? record.first_name.trim() : 'there',
+          dedup_key: dedupKey,
+        },
+        userId: record.id,
+        dedupKey,
+      });
+      return new Response(JSON.stringify(result), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const { to, subject, templateName, variables, userId, dedupKey } = body;
     if (!to || !subject || !templateName) {
       return new Response(JSON.stringify({ error: 'missing_fields' }), {
         status: 400,

@@ -9,6 +9,7 @@ import { getActiveAdminRoleForUser } from '@/lib/adminAccess';
 import { WAITLIST_MODE, isWaitlistBypassedUser } from '@/config/waitlistMode';
 import { Loader2 } from 'lucide-react';
 import { customerAuthDestination } from '@/lib/postAuthDestination';
+import { EmailNotificationService } from '@/services/emailNotificationService';
 
 const AuthCallback = () => {
   const navigate = useNavigate();
@@ -78,8 +79,11 @@ const AuthCallback = () => {
         }
 
         // 4. Fetch or create user profile
-        let { data: profile, error: profileError } = await supabase
+        const { data: initialProfile, error: initialProfileError } = await supabase
           .from('profiles').select('*').eq('id', activeUser.id).maybeSingle();
+        let profile = initialProfile;
+        let profileError = initialProfileError;
+        const hadNoProfileOnCallback = !initialProfile;
 
         if (isCancelled) return;
         if (!profile) {
@@ -158,6 +162,25 @@ const AuthCallback = () => {
         }
         if (profileError || !profile) throw profileError || new Error('Your profile could not be loaded. Please try again.');
         window.dispatchEvent(new Event('myplug:profile-updated'));
+
+        const isFreshGoogleCustomerSignup =
+          (profile.user_type || 'customer') === 'customer' &&
+          Boolean(activeUser.email) &&
+          (hadNoProfileOnCallback ||
+            (activeUser.created_at ? Date.now() - new Date(activeUser.created_at).getTime() < 2 * 60 * 1000 : false));
+
+        if (isFreshGoogleCustomerSignup && activeUser.email) {
+          void EmailNotificationService.sendCustomerWelcomeEmail({
+            userId: activeUser.id,
+            email: activeUser.email,
+            firstName:
+              profile.first_name ||
+              activeUser.user_metadata?.first_name ||
+              activeUser.user_metadata?.full_name?.split(' ')[0] ||
+              activeUser.user_metadata?.name?.split(' ')[0] ||
+              '',
+          });
+        }
 
         if (isCancelled) return;
 

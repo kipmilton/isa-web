@@ -15,6 +15,7 @@ import { WAITLIST_MODE, isWaitlistBypassedUser } from "@/config/waitlistMode";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserProfile } from "@/contexts/UserProfileContext";
 import { TurnstileComponent } from "@/components/ui/turnstile";
+import { EmailNotificationService } from "@/services/emailNotificationService";
 import { 
   Eye, 
   EyeOff, 
@@ -363,6 +364,11 @@ export default function Auth() {
           status: 'approved',
           account_setup_completed: true,
         }, { onConflict: 'id' });
+        void EmailNotificationService.sendCustomerWelcomeEmail({
+          userId: signUpResult.session.user.id,
+          email: cleanEmail,
+          firstName: firstName.trim(),
+        });
         toast.success("Welcome to MyPlug! Your account is ready.");
         navigate('/shop', { replace: true });
         return;

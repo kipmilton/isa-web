@@ -389,4 +389,47 @@ export class EmailNotificationService {
       return { success: false, error: err?.message || 'Unknown error' };
     }
   }
+
+  /**
+   * 6. Send Customer Welcome Email (website customer signups only)
+   */
+  static async sendCustomerWelcomeEmail(payload: {
+    userId: string;
+    email: string;
+    firstName?: string | null;
+  }): Promise<{ success: boolean; skipped?: boolean; error?: string }> {
+    try {
+      const email = payload.email?.trim().toLowerCase();
+      if (!email || !payload.userId) {
+        return { success: false, error: 'Missing recipient email or userId' };
+      }
+
+      const firstName = payload.firstName?.trim() || 'there';
+      const dedupKey = `customer-welcome-${payload.userId}`;
+
+      const { data, error } = await supabase.functions.invoke('send-email', {
+        body: {
+          to: email,
+          subject: 'Welcome to MyPlug: 5% off all your orders this December',
+          templateName: 'customer_welcome',
+          variables: {
+            first_name: firstName,
+            dedup_key: dedupKey,
+          },
+          userId: payload.userId,
+          dedupKey,
+        },
+      });
+
+      if (error) {
+        console.error('[EmailService] Failed to invoke send-email for customer welcome:', error);
+        return { success: false, error: error.message };
+      }
+
+      return { success: true, skipped: data?.skipped };
+    } catch (err: any) {
+      console.error('[EmailService] Exception sending customer welcome email:', err);
+      return { success: false, error: err?.message || 'Unknown error' };
+    }
+  }
 }

@@ -9,6 +9,7 @@ import { getActiveAdminRoleForUser } from "@/lib/adminAccess";
 import { toast } from "sonner";
 import { X, ArrowLeft, Eye, EyeOff, Loader2 } from "lucide-react";
 import type { AuthModalContextType } from "@/contexts/AuthModalContext";
+import { EmailNotificationService } from "@/services/emailNotificationService";
 
 interface FloatingAuthModalProps {
   isOpen: boolean;
@@ -421,6 +422,11 @@ const FloatingAuthModal: React.FC<FloatingAuthModalProps> = ({
           },
           { onConflict: "id" }
         );
+        void EmailNotificationService.sendCustomerWelcomeEmail({
+          userId: signUpResult.session.user.id,
+          email: cleanEmail,
+          firstName: firstName.trim(),
+        });
         toast.success("Welcome to MyPlug! Your account is ready.");
         onSuccess(signUpResult.session.user);
         return;

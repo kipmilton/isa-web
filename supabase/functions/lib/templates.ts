@@ -283,7 +283,262 @@ export const TEMPLATES: Record<string, string> = {
 <p>{{ body }}</p>
 {{#if click_action}}
 <p><a href="{{ click_action }}" style="display:inline-block;padding:10px 16px;background:#FF8C00;color:#fff;text-decoration:none;border-radius:6px;">View</a></p>
-{{/if}}`
+{{/if}}`,
+
+  'customer_welcome': `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Welcome to MyPlug: 5% off all your orders this December</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    supported-color-schemes: light dark;
+  }
+  @media only screen and (max-width: 600px) {
+    .outer-pad { padding: 0 !important; }
+    .dm-card { border-radius: 0 !important; max-width: 100% !important; }
+    .mob-pad { padding-left: 16px !important; padding-right: 16px !important; }
+    .mob-pad-sm { padding-left: 12px !important; padding-right: 12px !important; }
+    .mob-h1 { font-size: 30px !important; line-height: 1.18 !important; }
+    .stack-col { display: block !important; width: 100% !important; box-sizing: border-box !important; }
+    .ticket-left {
+      display: block !important;
+      width: 100% !important;
+      border-right: none !important;
+      border-bottom: 1px dashed #d4d4d8 !important;
+      padding: 16px 12px !important;
+      box-sizing: border-box !important;
+    }
+    .ticket-right {
+      display: block !important;
+      width: 100% !important;
+      text-align: center !important;
+      padding: 16px 12px !important;
+      box-sizing: border-box !important;
+    }
+    .store-btn { display: block !important; width: 100% !important; box-sizing: border-box !important; text-align: center !important; }
+  }
+  @media (prefers-color-scheme: dark) {
+    .dm-bg { background-color: #09090b !important; }
+    .dm-card { background-color: #18181b !important; border: 1px solid #27272a !important; }
+    .dm-surface { background-color: #27272a !important; border-color: #3f3f46 !important; }
+    .dm-promo-box { background-color: rgba(255,107,0,0.08) !important; border-color: #FF6B00 !important; }
+    .dm-footer { background-color: #121215 !important; color: #a1a1aa !important; }
+    .dm-text { color: #f4f4f5 !important; }
+    .dm-muted { color: #d4d4d8 !important; }
+    .dm-subtle { color: #a1a1aa !important; }
+    .dm-divider, .ticket-left { border-color: #3f3f46 !important; }
+    .dm-icon-bg { background-color: #3f3f46 !important; }
+    .store-btn { background-color: #27272a !important; border-color: #FF6B00 !important; }
+  }
+</style>
+</head>
+<body class="dm-bg" style="margin:0;padding:0;background:#f4f4f5;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f4f4f5;">
+  Welcome to MyPlug, {{first_name}}! Your 5% off all your orders this December is ready.
+</div>
+
+<table role="presentation" class="dm-bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f4f5;">
+<tr><td align="center" class="outer-pad" style="padding:24px 12px;">
+
+  <table role="presentation" class="dm-card" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;">
+
+    <!-- Hero -->
+    <tr><td align="center" class="mob-pad" style="padding:28px 32px 10px;">
+      <img src="https://www.myplug.co.ke/myplug-logo.png" width="140" alt="MyPlug" style="display:block;margin:0 auto 20px;border:0;height:auto;">
+      <div style="color:#FF6B00;font-size:12px;font-weight:bold;letter-spacing:3px;">WELCOME TO MYPLUG</div>
+      <div style="width:36px;height:2px;background:#FF6B00;margin:12px auto 0;font-size:0;line-height:0;">&nbsp;</div>
+      <h1 class="dm-text mob-h1" style="margin:18px 0 12px;color:#111111;font-family:Georgia,'Times New Roman',serif;font-size:38px;line-height:1.15;font-weight:normal;">Welcome,<br>{{first_name}}.</h1>
+      <p class="dm-muted" style="margin:0;color:#444444;font-size:16px;line-height:1.65;">
+        Your account is ready. MyPlug helps you shop through chat, find the perfect gift, and discover great products, all in one place. Here&rsquo;s 5% off all your orders this December to get you started. Download our app to make the most of it.
+      </p>
+    </td></tr>
+
+    <!-- Offer ticket -->
+    <tr><td class="mob-pad-sm" style="padding:22px 24px 6px;">
+      <table role="presentation" class="dm-surface" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f7f7f8;border:1px solid #e3e3e6;border-radius:14px;">
+        <tr>
+          <td width="34%" align="center" class="ticket-left dm-divider" style="padding:20px 8px;border-right:1px dashed #d4d4d8;">
+            <div style="color:#FF6B00;font-family:Georgia,'Times New Roman',serif;font-size:44px;line-height:44px;font-weight:bold;">5%</div>
+            <div class="dm-subtle" style="color:#777777;font-size:12px;letter-spacing:3px;margin-top:6px;">OFF</div>
+          </td>
+          <td align="left" class="ticket-right" style="padding:20px 22px;">
+            <div class="dm-subtle" style="color:#777777;font-size:12px;letter-spacing:1px;">USE CODE AT CHECKOUT</div>
+            <div class="dm-text" style="color:#111111;font-size:26px;font-weight:bold;letter-spacing:4px;margin:6px 0 4px;">MYPLUG5</div>
+            <div class="dm-subtle" style="color:#777777;font-size:13px;">Valid on all your orders this December.</div>
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+
+    <!-- App download (primary) -->
+    <tr><td class="mob-pad-sm" style="padding:20px 24px 8px;">
+      <table role="presentation" class="dm-promo-box" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:rgba(255,107,0,0.06);border:1.5px solid #FF6B00;border-radius:16px;">
+        <tr><td align="center" style="padding:24px 16px 20px;">
+          <div style="color:#FF6B00;font-size:12px;font-weight:bold;letter-spacing:3px;">DOWNLOAD THE MYPLUG APP</div>
+          <div class="dm-text" style="color:#111111;font-family:Georgia,'Times New Roman',serif;font-size:24px;line-height:1.3;margin:10px 0 18px;">The easiest way to shop with MyPlug</div>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:380px;">
+            <tr>
+              <td width="50%" class="stack-col" style="padding:5px;">
+                <a href="https://apps.apple.com/app/myplug-shop-through-chat/id6762205728?utm_source=email&amp;utm_medium=welcome&amp;utm_campaign=welcome&amp;utm_content=app_appstore" class="store-btn" style="display:block;text-align:center;background:#18181b;border:1.5px solid #FF6B00;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold;padding:12px 16px;border-radius:12px;">
+                  <span style="display:block;font-size:10px;font-weight:normal;color:#d4d4d8;">Download on the</span>App Store
+                </a>
+              </td>
+              <td width="50%" class="stack-col" style="padding:5px;">
+                <a href="https://play.google.com/store/apps/details?id=com.myplugshopke.app&amp;utm_source=email&amp;utm_medium=welcome&amp;utm_campaign=welcome&amp;utm_content=app_playstore" class="store-btn" style="display:block;text-align:center;background:#18181b;border:1.5px solid #FF6B00;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold;padding:12px 16px;border-radius:12px;">
+                  <span style="display:block;font-size:10px;font-weight:normal;color:#d4d4d8;">Get it on</span>Google Play
+                </a>
+              </td>
+            </tr>
+          </table>
+          <div class="dm-subtle" style="margin-top:16px;font-size:13px;color:#777777;">
+            Prefer the browser? <a href="https://www.myplug.co.ke/promo/launch?utm_source=email&amp;utm_medium=welcome&amp;utm_campaign=welcome&amp;utm_content=web_link" style="color:#FF6B00;text-decoration:underline;">Shop on the website</a>
+          </div>
+        </td></tr>
+      </table>
+    </td></tr>
+
+    <!-- App features -->
+    <tr><td class="mob-pad" style="padding:20px 28px 8px;">
+      <div class="dm-text" style="color:#111111;font-size:20px;font-weight:bold;margin-bottom:6px;">What you can do with MyPlug</div>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr>
+          <td width="42" valign="top" style="padding:10px 0;"><div style="width:30px;height:30px;line-height:30px;text-align:center;background:#FF6B00;color:#ffffff;font-size:14px;font-weight:bold;border-radius:15px;">1</div></td>
+          <td valign="top" style="padding:10px 0;">
+            <div style="font-size:16px;font-weight:bold;"><a href="https://www.myplug.co.ke/chat?utm_source=email&amp;utm_medium=welcome&amp;utm_campaign=welcome&amp;utm_content=feature_chat" class="dm-text" style="color:#111111;text-decoration:none;">Shop through chat</a></div>
+            <div class="dm-subtle" style="color:#777777;font-size:14px;line-height:1.6;margin-top:3px;">Tell MyPlug what you&rsquo;re looking for and your budget. It gives you the best recommendations and advises you on which one to buy.</div>
+            <div style="margin-top:5px;"><a href="https://www.myplug.co.ke/chat?utm_source=email&amp;utm_medium=welcome&amp;utm_campaign=welcome&amp;utm_content=feature_chat" style="color:#FF6B00;font-size:13px;font-weight:bold;text-decoration:none;">Start chatting &rarr;</a></div>
+          </td>
+        </tr>
+        <tr>
+          <td width="42" valign="top" style="padding:10px 0;"><div style="width:30px;height:30px;line-height:30px;text-align:center;background:#FF6B00;color:#ffffff;font-size:14px;font-weight:bold;border-radius:15px;">2</div></td>
+          <td valign="top" style="padding:10px 0;">
+            <div style="font-size:16px;font-weight:bold;"><a href="https://www.myplug.co.ke/gift?utm_source=email&amp;utm_medium=welcome&amp;utm_campaign=welcome&amp;utm_content=feature_gift" class="dm-text" style="color:#111111;text-decoration:none;">Gifting made easy</a></div>
+            <div class="dm-subtle" style="color:#777777;font-size:14px;line-height:1.6;margin-top:3px;">MyPlug gift recommender helps you find gift ideas. Tell us a bit about the person you want to gift, and MyPlug does the thinking for you, then delivers a surprise to them.</div>
+            <div style="margin-top:5px;"><a href="https://www.myplug.co.ke/gift?utm_source=email&amp;utm_medium=welcome&amp;utm_campaign=welcome&amp;utm_content=feature_gift" style="color:#FF6B00;font-size:13px;font-weight:bold;text-decoration:none;">Find a gift &rarr;</a></div>
+          </td>
+        </tr>
+        <tr>
+          <td width="42" valign="top" style="padding:10px 0;"><div style="width:30px;height:30px;line-height:30px;text-align:center;background:#FF6B00;color:#ffffff;font-size:14px;font-weight:bold;border-radius:15px;">3</div></td>
+          <td valign="top" style="padding:10px 0;">
+            <div style="font-size:16px;font-weight:bold;"><a href="https://www.myplug.co.ke/shop?utm_source=email&amp;utm_medium=welcome&amp;utm_campaign=welcome&amp;utm_content=feature_shop" class="dm-text" style="color:#111111;text-decoration:none;">Browse every category</a></div>
+            <div class="dm-subtle" style="color:#777777;font-size:14px;line-height:1.6;margin-top:3px;">Browse electronics, fashion, beauty, home and more, all in one place.</div>
+            <div style="margin-top:5px;"><a href="https://www.myplug.co.ke/shop?utm_source=email&amp;utm_medium=welcome&amp;utm_campaign=welcome&amp;utm_content=feature_shop" style="color:#FF6B00;font-size:13px;font-weight:bold;text-decoration:none;">Browse the shop &rarr;</a></div>
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+
+    <!-- Categories (3-col on desktop, stacked full-width on phone) -->
+    <tr><td class="mob-pad-sm" style="padding:8px 18px 0;">
+      <h2 class="dm-text" style="margin:0 0 10px 6px;color:#111111;font-size:20px;">Shop by category</h2>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr>
+          <td width="33.33%" align="center" class="stack-col" style="padding:6px;">
+            <a href="https://www.myplug.co.ke/shop?category=electronics&amp;utm_source=email&amp;utm_campaign=welcome&amp;utm_content=cat_electronics" class="dm-surface" style="display:block;text-decoration:none;background:#f7f7f8;border:1px solid #ececec;border-radius:12px;padding:18px 8px;text-align:center;">
+              <span style="display:block;"><span class="dm-icon-bg" style="display:inline-block;width:54px;height:54px;line-height:54px;border-radius:27px;background:#ececef;font-size:26px;">🎧</span></span>
+              <span class="dm-text" style="display:block;margin-top:8px;color:#111111;font-size:14px;line-height:18px;font-weight:bold;min-height:36px;">Electronics</span>
+              <span style="display:block;margin-top:4px;color:#FF6B00;font-size:12px;font-weight:bold;">Shop now &rarr;</span>
+            </a>
+          </td>
+          <td width="33.33%" align="center" class="stack-col" style="padding:6px;">
+            <a href="https://www.myplug.co.ke/shop?category=fashion&amp;utm_source=email&amp;utm_campaign=welcome&amp;utm_content=cat_fashion" class="dm-surface" style="display:block;text-decoration:none;background:#f7f7f8;border:1px solid #ececec;border-radius:12px;padding:18px 8px;text-align:center;">
+              <span style="display:block;"><span class="dm-icon-bg" style="display:inline-block;width:54px;height:54px;line-height:54px;border-radius:27px;background:#ececef;font-size:26px;">👟</span></span>
+              <span class="dm-text" style="display:block;margin-top:8px;color:#111111;font-size:14px;line-height:18px;font-weight:bold;min-height:36px;">Fashion</span>
+              <span style="display:block;margin-top:4px;color:#FF6B00;font-size:12px;font-weight:bold;">Shop now &rarr;</span>
+            </a>
+          </td>
+          <td width="33.33%" align="center" class="stack-col" style="padding:6px;">
+            <a href="https://www.myplug.co.ke/shop?category=beauty-personal-care&amp;utm_source=email&amp;utm_campaign=welcome&amp;utm_content=cat_beauty" class="dm-surface" style="display:block;text-decoration:none;background:#f7f7f8;border:1px solid #ececec;border-radius:12px;padding:18px 8px;text-align:center;">
+              <span style="display:block;"><span class="dm-icon-bg" style="display:inline-block;width:54px;height:54px;line-height:54px;border-radius:27px;background:#ececef;font-size:26px;">🧴</span></span>
+              <span class="dm-text" style="display:block;margin-top:8px;color:#111111;font-size:14px;line-height:18px;font-weight:bold;min-height:36px;">Beauty &amp; Personal Care</span>
+              <span style="display:block;margin-top:4px;color:#FF6B00;font-size:12px;font-weight:bold;">Shop now &rarr;</span>
+            </a>
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+
+    <!-- Featured products (2 Male + 2 Female) -->
+    <tr><td class="mob-pad-sm" style="padding:20px 18px 0;">
+      <h2 class="dm-text" style="margin:0 0 10px 6px;color:#111111;font-size:20px;">Picked for you</h2>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr>
+          <td width="50%" valign="top" class="stack-col" style="padding:6px;">
+            <a href="https://www.myplug.co.ke/products/beauty-personal-care/haircare/hair-treatments/raw-batana-oil-and-rosemary-growth-oil--ef9f6dbc-fc67-40dd-87f2-975aaa85b12c?utm_source=email&amp;utm_campaign=welcome&amp;utm_content=product_1" class="dm-surface" style="text-decoration:none;display:block;background:#f7f7f8;border:1px solid #ececec;border-radius:12px;overflow:hidden;">
+              <img src="https://cwaeldxeuqxzcohnflun.supabase.co/storage/v1/object/public/product-images/usxl9mjj80i.jpg" width="270" alt="Raw Batana Oil and Rosemary Growth Oil" style="display:block;width:100%;height:auto;border:0;">
+              <span style="display:block;padding:10px 12px 0;"><span style="display:inline-block;background:#FF6B00;color:#ffffff;font-size:11px;font-weight:bold;padding:3px 8px;border-radius:5px;">5% OFF</span></span>
+              <span class="dm-text" style="display:block;padding:8px 12px 2px;color:#111111;font-size:14px;font-weight:bold;line-height:1.4;">Raw Batana Oil and Rosemary Growth Oil</span>
+              <span class="dm-subtle" style="display:block;padding:0 12px;color:#777777;font-size:12px;text-decoration:line-through;">KSh 4,000</span>
+              <span style="display:block;padding:0 12px 10px;color:#FF6B00;font-size:17px;font-weight:bold;">KSh 3,800</span>
+              <span style="display:block;margin:0 12px 14px;background:#FF6B00;color:#ffffff;font-size:13px;font-weight:bold;text-align:center;padding:10px 0;border-radius:8px;">BUY NOW</span>
+            </a>
+          </td>
+          <td width="50%" valign="top" class="stack-col" style="padding:6px;">
+            <a href="https://www.myplug.co.ke/products/electronics/phone-accessories/usb-c-to-lightning-cable-for-iphone--64d00963-c054-4c9c-ab2b-4c8725d0c817?utm_source=email&amp;utm_campaign=welcome&amp;utm_content=product_2" class="dm-surface" style="text-decoration:none;display:block;background:#f7f7f8;border:1px solid #ececec;border-radius:12px;overflow:hidden;">
+              <img src="https://www.akyga.com/product-big-image/AK-USB-35/Akyga_USB_Type_C_Lightning_Cable_AK-USB-35_03_1600x1600.jpg" width="270" alt="USB-C to Lightning Cable for iPhone" style="display:block;width:100%;height:auto;border:0;">
+              <span style="display:block;padding:10px 12px 0;"><span style="display:inline-block;background:#FF6B00;color:#ffffff;font-size:11px;font-weight:bold;padding:3px 8px;border-radius:5px;">5% OFF</span></span>
+              <span class="dm-text" style="display:block;padding:8px 12px 2px;color:#111111;font-size:14px;font-weight:bold;line-height:1.4;">USB-C to Lightning Cable for iPhone</span>
+              <span class="dm-subtle" style="display:block;padding:0 12px;color:#777777;font-size:12px;text-decoration:line-through;">KSh 1,000</span>
+              <span style="display:block;padding:0 12px 10px;color:#FF6B00;font-size:17px;font-weight:bold;">KSh 950</span>
+              <span style="display:block;margin:0 12px 14px;background:#FF6B00;color:#ffffff;font-size:13px;font-weight:bold;text-align:center;padding:10px 0;border-radius:8px;">BUY NOW</span>
+            </a>
+          </td>
+        </tr>
+        <tr>
+          <td width="50%" valign="top" class="stack-col" style="padding:6px;">
+            <a href="https://www.myplug.co.ke/products/fashion/women-s-clothing/dresses/extra-large-satin-lined-shower-caps--78102840-ea9a-4578-9b58-e7e3d6fb8231?utm_source=email&amp;utm_campaign=welcome&amp;utm_content=product_3" class="dm-surface" style="text-decoration:none;display:block;background:#f7f7f8;border:1px solid #ececec;border-radius:12px;overflow:hidden;">
+              <img src="https://cwaeldxeuqxzcohnflun.supabase.co/storage/v1/object/public/product-images/ibxvxo4nkg.jpg" width="270" alt="Extra Large Satin Lined Shower Caps" style="display:block;width:100%;height:auto;border:0;">
+              <span style="display:block;padding:10px 12px 0;"><span style="display:inline-block;background:#FF6B00;color:#ffffff;font-size:11px;font-weight:bold;padding:3px 8px;border-radius:5px;">5% OFF</span></span>
+              <span class="dm-text" style="display:block;padding:8px 12px 2px;color:#111111;font-size:14px;font-weight:bold;line-height:1.4;">Extra Large Satin Lined Shower Caps</span>
+              <span class="dm-subtle" style="display:block;padding:0 12px;color:#777777;font-size:12px;text-decoration:line-through;">KSh 999</span>
+              <span style="display:block;padding:0 12px 10px;color:#FF6B00;font-size:17px;font-weight:bold;">KSh 949</span>
+              <span style="display:block;margin:0 12px 14px;background:#FF6B00;color:#ffffff;font-size:13px;font-weight:bold;text-align:center;padding:10px 0;border-radius:8px;">BUY NOW</span>
+            </a>
+          </td>
+          <td width="50%" valign="top" class="stack-col" style="padding:6px;">
+            <a href="https://www.myplug.co.ke/products/travel-luggage/duffel-bags/heritage-leather-weekender--e7ebc80a-0f99-42c4-a2c1-67de08ded6a6?utm_source=email&amp;utm_campaign=welcome&amp;utm_content=product_4" class="dm-surface" style="text-decoration:none;display:block;background:#f7f7f8;border:1px solid #ececec;border-radius:12px;overflow:hidden;">
+              <img src="https://cwaeldxeuqxzcohnflun.supabase.co/storage/v1/object/public/product-images/ia7fyi322d.jpg" width="270" alt="Heritage Leather Weekender" style="display:block;width:100%;height:auto;border:0;">
+              <span style="display:block;padding:10px 12px 0;"><span style="display:inline-block;background:#FF6B00;color:#ffffff;font-size:11px;font-weight:bold;padding:3px 8px;border-radius:5px;">5% OFF</span></span>
+              <span class="dm-text" style="display:block;padding:8px 12px 2px;color:#111111;font-size:14px;font-weight:bold;line-height:1.4;">Heritage Leather Weekender</span>
+              <span class="dm-subtle" style="display:block;padding:0 12px;color:#777777;font-size:12px;text-decoration:line-through;">KSh 27,500</span>
+              <span style="display:block;padding:0 12px 10px;color:#FF6B00;font-size:17px;font-weight:bold;">KSh 26,125</span>
+              <span style="display:block;margin:0 12px 14px;background:#FF6B00;color:#ffffff;font-size:13px;font-weight:bold;text-align:center;padding:10px 0;border-radius:8px;">BUY NOW</span>
+            </a>
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+
+    <!-- Secondary CTA -->
+    <tr><td align="center" class="mob-pad" style="padding:22px 24px 8px;">
+      <a href="https://www.myplug.co.ke/shop?utm_source=email&amp;utm_campaign=welcome&amp;utm_content=shop_all"
+         style="display:inline-block;border:2px solid #FF6B00;color:#FF6B00;text-decoration:none;font-weight:bold;font-size:15px;padding:12px 28px;border-radius:10px;">
+        Start shopping on the website
+      </a>
+    </td></tr>
+
+    <!-- Trust row -->
+    <tr><td align="center" class="mob-pad dm-muted" style="padding:20px 24px;color:#555555;font-size:13px;line-height:1.7;">
+      Chat with <strong class="dm-text" style="color:#111111;">MyPlug</strong> to find what you need &nbsp;&bull;&nbsp; Pay with M-Pesa &nbsp;&bull;&nbsp; Delivery across Kenya
+    </td></tr>
+
+    <!-- Footer -->
+    <tr><td align="center" class="dm-footer" style="background:#f0f0f1;padding:20px 24px;color:#888888;font-size:12px;line-height:1.7;">
+      You&rsquo;re receiving this because you created a MyPlug account.<br>
+      MyPlug, Nairobi, Kenya<br>
+      <a href="mailto:support@myplug.co.ke?subject=Unsubscribe" style="color:#FF6B00;">Unsubscribe</a>
+    </td></tr>
+
+  </table>
+</td></tr>
+</table>
+</body>
+</html>`
 };
 
 export function getTemplate(name: string): string {

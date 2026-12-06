@@ -23,6 +23,7 @@ import { loginRateLimiter } from "@/lib/rateLimiter";
 import { PasswordStrengthChecklist } from "./PasswordStrengthChecklist";
 import { clearPreviousLocation } from "@/lib/navigationHistory";
 import { getActiveAdminRoleForUser } from "@/lib/adminAccess";
+import { EmailNotificationService } from "@/services/emailNotificationService";
 import { WAITLIST_MODE, isWaitlistBypassedUser } from "@/config/waitlistMode";
 
 interface AuthDialogProps {
@@ -371,6 +372,11 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
             status: 'approved',
             account_setup_completed: true,
           }, { onConflict: 'id' });
+          void EmailNotificationService.sendCustomerWelcomeEmail({
+            userId: signUpResult.session.user.id,
+            email: normalizedSignUpEmail,
+            firstName: customerData.firstName?.trim() || '',
+          });
           toast.success('Welcome to MyPlug! Your account is ready.');
           setTimeout(() => {
             onOpenChange(false);
@@ -631,6 +637,11 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
         }
 
         if (userType === 'customer' && signUpResult.session?.user) {
+          void EmailNotificationService.sendCustomerWelcomeEmail({
+            userId: signUpResult.session.user.id,
+            email: normalizedSignUpEmail,
+            firstName: customerData.firstName?.trim() || '',
+          });
           toast.success('Welcome to MyPlug! Your account is ready.');
           setTimeout(() => {
             onOpenChange(false);

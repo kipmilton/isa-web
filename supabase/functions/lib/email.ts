@@ -25,8 +25,10 @@ export async function sendEmail({ to, subject, templateName, variables = {}, use
   const tplRaw = getTemplate(templateName);
   const bodyHtml = renderTemplate(tplRaw, variables);
 
-  const baseHtml = getTemplate('base');
-  const html = renderTemplate(baseHtml, { ...variables, body_html: bodyHtml });
+  const isStandaloneHtml = /^\s*<!DOCTYPE\s+html/i.test(tplRaw);
+  const html = isStandaloneHtml
+    ? bodyHtml
+    : renderTemplate(getTemplate('base'), { ...variables, body_html: bodyHtml });
 
   const recipientDomain = to.trim().toLowerCase().split('@').pop();
   let messageId: string | null = null;
@@ -36,7 +38,9 @@ export async function sendEmail({ to, subject, templateName, variables = {}, use
     const port = Number(Deno.env.get('SMTP_PORT') || Deno.env.get('TRUEHOST_SMTP_PORT') || Deno.env.get('ZOHO_SMTP_PORT') || 465);
     const user = Deno.env.get('SMTP_USER') || Deno.env.get('TRUEHOST_SMTP_USER') || Deno.env.get('ZOHO_SMTP_USER') || 'orders@myplug.co.ke';
     const pass = Deno.env.get('SMTP_PASS') || Deno.env.get('TRUEHOST_SMTP_PASS') || Deno.env.get('ZOHO_SMTP_PASS');
-    const fromAddress = Deno.env.get('SMTP_FROM') || Deno.env.get('TRUEHOST_FROM') || Deno.env.get('ZOHO_FROM') || `MyPlug Orders <${user}>`;
+    const fromAddress = templateName === 'customer_welcome'
+      ? `MyPlug App <${user}>`
+      : (Deno.env.get('SMTP_FROM') || Deno.env.get('TRUEHOST_FROM') || Deno.env.get('ZOHO_FROM') || `MyPlug Orders <${user}>`);
     if (!user || !pass) throw new Error('SMTP_USER/SMTP_PASS (or TRUEHOST/ZOHO SMTP secrets) required for Gmail recipients');
 
     const transporter = nodemailer.createTransport({
