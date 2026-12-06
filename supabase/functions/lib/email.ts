@@ -38,7 +38,7 @@ export async function sendEmail({ to, subject, templateName, variables = {}, use
     const port = Number(Deno.env.get('SMTP_PORT') || Deno.env.get('TRUEHOST_SMTP_PORT') || Deno.env.get('ZOHO_SMTP_PORT') || 465);
     const user = Deno.env.get('SMTP_USER') || Deno.env.get('TRUEHOST_SMTP_USER') || Deno.env.get('ZOHO_SMTP_USER') || 'orders@myplug.co.ke';
     const pass = Deno.env.get('SMTP_PASS') || Deno.env.get('TRUEHOST_SMTP_PASS') || Deno.env.get('ZOHO_SMTP_PASS');
-    const fromAddress = templateName === 'customer_welcome'
+    const fromAddress = ['customer_welcome', 'vendor_welcome', 'vendor_approved'].includes(templateName)
       ? `MyPlug App <${user}>`
       : (Deno.env.get('SMTP_FROM') || Deno.env.get('TRUEHOST_FROM') || Deno.env.get('ZOHO_FROM') || `MyPlug Orders <${user}>`);
     if (!user || !pass) throw new Error('SMTP_USER/SMTP_PASS (or TRUEHOST/ZOHO SMTP secrets) required for Gmail recipients');

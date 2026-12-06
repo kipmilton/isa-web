@@ -376,6 +376,11 @@ export default function Auth() {
 
       if (userType === 'vendor' && signUpResult.session?.user) {
         void supabase.auth.signInWithOtp({ email: cleanEmail }).catch(() => {});
+        void EmailNotificationService.sendVendorWelcomeEmail({
+          userId: signUpResult.session.user.id,
+          email: cleanEmail,
+          firstName: firstName.trim(),
+        });
       }
 
       toast.success(

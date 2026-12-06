@@ -538,6 +538,304 @@ export const TEMPLATES: Record<string, string> = {
 </td></tr>
 </table>
 </body>
+</html>`,
+
+  'vendor_welcome': `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Welcome to MyPlug: Complete your vendor onboarding</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    supported-color-schemes: light dark;
+  }
+  @media only screen and (max-width: 600px) {
+    .outer-pad { padding: 0 !important; }
+    .dm-card { border-radius: 0 !important; max-width: 100% !important; }
+    .mob-pad { padding-left: 16px !important; padding-right: 16px !important; }
+    .mob-pad-sm { padding-left: 12px !important; padding-right: 12px !important; }
+    .mob-h1 { font-size: 30px !important; line-height: 1.18 !important; }
+    .stack-col { display: block !important; width: 100% !important; box-sizing: border-box !important; }
+    .cta-btn, .store-btn { display: block !important; width: 100% !important; box-sizing: border-box !important; text-align: center !important; }
+  }
+  @media (prefers-color-scheme: dark) {
+    .dm-bg { background-color: #09090b !important; }
+    .dm-card { background-color: #18181b !important; border: 1px solid #27272a !important; }
+    .dm-surface { background-color: #27272a !important; border-color: #3f3f46 !important; }
+    .dm-promo-box { background-color: rgba(255,107,0,0.08) !important; border-color: #FF6B00 !important; }
+    .dm-footer { background-color: #121215 !important; color: #a1a1aa !important; }
+    .dm-text { color: #f4f4f5 !important; }
+    .dm-muted { color: #d4d4d8 !important; }
+    .dm-subtle { color: #a1a1aa !important; }
+    .dm-divider { border-color: #3f3f46 !important; }
+    .store-btn { background-color: #27272a !important; border-color: #FF6B00 !important; }
+  }
+</style>
+</head>
+<body class="dm-bg" style="margin:0;padding:0;background:#f4f4f5;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f4f4f5;">
+  Welcome to MyPlug, {{first_name}}! Complete your vendor onboarding and training to start selling.
+</div>
+
+<table role="presentation" class="dm-bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f4f5;">
+<tr><td align="center" class="outer-pad" style="padding:24px 12px;">
+
+  <table role="presentation" class="dm-card" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;">
+
+    <!-- Hero -->
+    <tr><td align="center" class="mob-pad" style="padding:28px 32px 10px;">
+      <img src="https://www.myplug.co.ke/myplug-logo.png" width="140" alt="MyPlug" style="display:block;margin:0 auto 20px;border:0;height:auto;">
+      <div style="color:#FF6B00;font-size:12px;font-weight:bold;letter-spacing:3px;">VENDOR ONBOARDING</div>
+      <div style="width:36px;height:2px;background:#FF6B00;margin:12px auto 0;font-size:0;line-height:0;">&nbsp;</div>
+      <h1 class="dm-text mob-h1" style="margin:18px 0 12px;color:#111111;font-family:Georgia,'Times New Roman',serif;font-size:36px;line-height:1.15;font-weight:normal;">Welcome to MyPlug,<br>{{first_name}}.</h1>
+      <p class="dm-muted" style="margin:0;color:#444444;font-size:16px;line-height:1.65;">
+        Thank you for signing up as a MyPlug vendor! Your seller account has been created. The next step is to start and complete your onboarding and quick training so our team can review and approve your store.
+      </p>
+    </td></tr>
+
+    <!-- Primary CTA Box -->
+    <tr><td class="mob-pad-sm" style="padding:22px 24px 8px;">
+      <table role="presentation" class="dm-promo-box" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:rgba(255,107,0,0.06);border:1.5px solid #FF6B00;border-radius:16px;">
+        <tr><td align="center" style="padding:24px 20px;">
+          <div style="color:#FF6B00;font-size:12px;font-weight:bold;letter-spacing:3px;">NEXT STEP</div>
+          <div class="dm-text" style="color:#111111;font-family:Georgia,'Times New Roman',serif;font-size:24px;line-height:1.3;margin:10px 0 18px;">Complete your onboarding &amp; training</div>
+          <a href="https://www.myplug.co.ke/vendor-onboarding?utm_source=email&amp;utm_medium=vendor_welcome&amp;utm_campaign=vendor_onboarding&amp;utm_content=start_onboarding" class="cta-btn" style="display:inline-block;background:#FF6B00;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold;padding:14px 32px;border-radius:12px;">
+            Start Onboarding Now &rarr;
+          </a>
+          <div class="dm-subtle" style="margin-top:14px;font-size:13px;color:#777777;">
+            Takes just a few minutes to complete.
+          </div>
+        </td></tr>
+      </table>
+    </td></tr>
+
+    <!-- Onboarding Steps -->
+    <tr><td class="mob-pad" style="padding:20px 28px 10px;">
+      <div class="dm-text" style="color:#111111;font-size:20px;font-weight:bold;margin-bottom:6px;">How to get your store approved</div>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr>
+          <td width="42" valign="top" style="padding:10px 0;"><div style="width:30px;height:30px;line-height:30px;text-align:center;background:#FF6B00;color:#ffffff;font-size:14px;font-weight:bold;border-radius:15px;">1</div></td>
+          <td valign="top" style="padding:10px 0;">
+            <div class="dm-text" style="color:#111111;font-size:16px;font-weight:bold;">Fill in your store &amp; payout details</div>
+            <div class="dm-subtle" style="color:#777777;font-size:14px;line-height:1.6;margin-top:3px;">Add your brand name, business location, contact number, and payout information so customers and riders can reach you smoothly.</div>
+          </td>
+        </tr>
+        <tr>
+          <td width="42" valign="top" style="padding:10px 0;"><div style="width:30px;height:30px;line-height:30px;text-align:center;background:#FF6B00;color:#ffffff;font-size:14px;font-weight:bold;border-radius:15px;">2</div></td>
+          <td valign="top" style="padding:10px 0;">
+            <div class="dm-text" style="color:#111111;font-size:16px;font-weight:bold;">Complete the short vendor training</div>
+            <div class="dm-subtle" style="color:#777777;font-size:14px;line-height:1.6;margin-top:3px;">Learn how orders, MyPlug Chat recommendations, packaging, and rider pickups work so your store starts strong.</div>
+          </td>
+        </tr>
+        <tr>
+          <td width="42" valign="top" style="padding:10px 0;"><div style="width:30px;height:30px;line-height:30px;text-align:center;background:#FF6B00;color:#ffffff;font-size:14px;font-weight:bold;border-radius:15px;">3</div></td>
+          <td valign="top" style="padding:10px 0;">
+            <div class="dm-text" style="color:#111111;font-size:16px;font-weight:bold;">Submit for review &amp; approval</div>
+            <div class="dm-subtle" style="color:#777777;font-size:14px;line-height:1.6;margin-top:3px;">Once submitted, our team reviews your details and sends you an approval email so you can set your pickup location and upload products.</div>
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+
+    <!-- App download to track sales -->
+    <tr><td class="mob-pad-sm" style="padding:12px 24px 8px;">
+      <table role="presentation" class="dm-promo-box" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:rgba(255,107,0,0.06);border:1.5px solid #FF6B00;border-radius:16px;">
+        <tr><td align="center" style="padding:22px 16px;">
+          <div style="color:#FF6B00;font-size:12px;font-weight:bold;letter-spacing:3px;">DOWNLOAD THE MYPLUG APP</div>
+          <div class="dm-text" style="color:#111111;font-family:Georgia,'Times New Roman',serif;font-size:22px;line-height:1.3;margin:8px 0 16px;">Track your sales &amp; manage orders on the go</div>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:380px;">
+            <tr>
+              <td width="50%" class="stack-col" style="padding:5px;">
+                <a href="https://apps.apple.com/app/myplug-shop-through-chat/id6762205728?utm_source=email&amp;utm_medium=vendor_welcome&amp;utm_campaign=vendor_onboarding&amp;utm_content=app_appstore" class="store-btn" style="display:block;text-align:center;background:#18181b;border:1.5px solid #FF6B00;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold;padding:12px 16px;border-radius:12px;">
+                  <span style="display:block;font-size:10px;font-weight:normal;color:#d4d4d8;">Download on the</span>App Store
+                </a>
+              </td>
+              <td width="50%" class="stack-col" style="padding:5px;">
+                <a href="https://play.google.com/store/apps/details?id=com.myplugshopke.app&amp;utm_source=email&amp;utm_medium=vendor_welcome&amp;utm_campaign=vendor_onboarding&amp;utm_content=app_playstore" class="store-btn" style="display:block;text-align:center;background:#18181b;border:1.5px solid #FF6B00;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold;padding:12px 16px;border-radius:12px;">
+                  <span style="display:block;font-size:10px;font-weight:normal;color:#d4d4d8;">Get it on</span>Google Play
+                </a>
+              </td>
+            </tr>
+          </table>
+        </td></tr>
+      </table>
+    </td></tr>
+
+    <!-- Support box -->
+    <tr><td class="mob-pad-sm" style="padding:10px 24px 22px;">
+      <table role="presentation" class="dm-surface" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f7f7f8;border:1px solid #e3e3e6;border-radius:14px;">
+        <tr><td align="center" style="padding:18px 20px;">
+          <div class="dm-text" style="color:#111111;font-size:15px;font-weight:bold;margin-bottom:4px;">Need help with onboarding?</div>
+          <div class="dm-subtle" style="color:#777777;font-size:13px;line-height:1.6;">
+            Call us on <a href="tel:+254782009417" style="color:#FF6B00;font-weight:bold;text-decoration:none;">+254 782 009417</a> or email <a href="mailto:support@myplug.co.ke" style="color:#FF6B00;text-decoration:underline;">support@myplug.co.ke</a>.
+          </div>
+        </td></tr>
+      </table>
+    </td></tr>
+
+    <!-- Footer -->
+    <tr><td align="center" class="dm-footer" style="background:#f0f0f1;padding:20px 24px;color:#888888;font-size:12px;line-height:1.7;">
+      You&rsquo;re receiving this because you registered as a vendor on MyPlug.<br>
+      MyPlug, Nairobi, Kenya<br>
+      <a href="mailto:support@myplug.co.ke?subject=Unsubscribe" style="color:#FF6B00;">Unsubscribe</a>
+    </td></tr>
+
+  </table>
+</td></tr>
+</table>
+</body>
+</html>`,
+
+  'vendor_approved': `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Congratulations! Your MyPlug vendor store is approved</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    supported-color-schemes: light dark;
+  }
+  @media only screen and (max-width: 600px) {
+    .outer-pad { padding: 0 !important; }
+    .dm-card { border-radius: 0 !important; max-width: 100% !important; }
+    .mob-pad { padding-left: 16px !important; padding-right: 16px !important; }
+    .mob-pad-sm { padding-left: 12px !important; padding-right: 12px !important; }
+    .mob-h1 { font-size: 30px !important; line-height: 1.18 !important; }
+    .stack-col { display: block !important; width: 100% !important; box-sizing: border-box !important; }
+    .cta-btn, .store-btn { display: block !important; width: 100% !important; box-sizing: border-box !important; text-align: center !important; }
+  }
+  @media (prefers-color-scheme: dark) {
+    .dm-bg { background-color: #09090b !important; }
+    .dm-card { background-color: #18181b !important; border: 1px solid #27272a !important; }
+    .dm-surface { background-color: #27272a !important; border-color: #3f3f46 !important; }
+    .dm-promo-box { background-color: rgba(255,107,0,0.08) !important; border-color: #FF6B00 !important; }
+    .dm-footer { background-color: #121215 !important; color: #a1a1aa !important; }
+    .dm-text { color: #f4f4f5 !important; }
+    .dm-muted { color: #d4d4d8 !important; }
+    .dm-subtle { color: #a1a1aa !important; }
+    .dm-divider { border-color: #3f3f46 !important; }
+    .store-btn { background-color: #27272a !important; border-color: #FF6B00 !important; }
+  }
+</style>
+</head>
+<body class="dm-bg" style="margin:0;padding:0;background:#f4f4f5;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f4f4f5;">
+  Congratulations, {{first_name}}! Your MyPlug store is approved — set your pickup location and upload your products.
+</div>
+
+<table role="presentation" class="dm-bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f4f5;">
+<tr><td align="center" class="outer-pad" style="padding:24px 12px;">
+
+  <table role="presentation" class="dm-card" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;">
+
+    <!-- Hero -->
+    <tr><td align="center" class="mob-pad" style="padding:28px 32px 10px;">
+      <img src="https://www.myplug.co.ke/myplug-logo.png" width="140" alt="MyPlug" style="display:block;margin:0 auto 20px;border:0;height:auto;">
+      <div style="color:#FF6B00;font-size:12px;font-weight:bold;letter-spacing:3px;">STORE APPROVED</div>
+      <div style="width:36px;height:2px;background:#FF6B00;margin:12px auto 0;font-size:0;line-height:0;">&nbsp;</div>
+      <h1 class="dm-text mob-h1" style="margin:18px 0 12px;color:#111111;font-family:Georgia,'Times New Roman',serif;font-size:36px;line-height:1.15;font-weight:normal;">Congratulations,<br>{{first_name}}!</h1>
+      <p class="dm-muted" style="margin:0;color:#444444;font-size:16px;line-height:1.65;">
+        Your MyPlug vendor store is officially approved! Start by setting your <strong>pickup location</strong> in your dashboard, then upload your products so shoppers can discover and buy from you.
+      </p>
+    </td></tr>
+
+    <!-- Primary CTA Box -->
+    <tr><td class="mob-pad-sm" style="padding:22px 24px 8px;">
+      <table role="presentation" class="dm-promo-box" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:rgba(255,107,0,0.06);border:1.5px solid #FF6B00;border-radius:16px;">
+        <tr><td align="center" style="padding:24px 20px;">
+          <div style="color:#FF6B00;font-size:12px;font-weight:bold;letter-spacing:3px;">GET STARTED</div>
+          <div class="dm-text" style="color:#111111;font-family:Georgia,'Times New Roman',serif;font-size:24px;line-height:1.3;margin:10px 0 18px;">Set pickup location &amp; upload products</div>
+          <a href="https://www.myplug.co.ke/vendor-dashboard?utm_source=email&amp;utm_medium=vendor_approved&amp;utm_campaign=vendor_launch&amp;utm_content=upload_products" class="cta-btn" style="display:inline-block;background:#FF6B00;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold;padding:14px 32px;border-radius:12px;">
+            Open Vendor Dashboard &rarr;
+          </a>
+        </td></tr>
+      </table>
+    </td></tr>
+
+    <!-- Step 1: Pickup Location + Step 2: Upload Options -->
+    <tr><td class="mob-pad" style="padding:20px 28px 10px;">
+      <div class="dm-text" style="color:#111111;font-size:20px;font-weight:bold;margin-bottom:6px;">How to launch your store</div>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr>
+          <td width="42" valign="top" style="padding:10px 0;"><div style="width:30px;height:30px;line-height:30px;text-align:center;background:#FF6B00;color:#ffffff;font-size:14px;font-weight:bold;border-radius:15px;">1</div></td>
+          <td valign="top" style="padding:10px 0;">
+            <div class="dm-text" style="color:#111111;font-size:16px;font-weight:bold;">Set your Pickup Location first</div>
+            <div class="dm-subtle" style="color:#777777;font-size:14px;line-height:1.6;margin-top:3px;">Open your Vendor Dashboard and pin your shop or warehouse pickup location so riders know exactly where to collect orders.</div>
+          </td>
+        </tr>
+        <tr>
+          <td width="42" valign="top" style="padding:10px 0;"><div style="width:30px;height:30px;line-height:30px;text-align:center;background:#FF6B00;color:#ffffff;font-size:14px;font-weight:bold;border-radius:15px;">2</div></td>
+          <td valign="top" style="padding:10px 0;">
+            <div class="dm-text" style="color:#111111;font-size:16px;font-weight:bold;">Choose how to upload your products</div>
+            <div class="dm-subtle" style="color:#777777;font-size:14px;line-height:1.6;margin-top:3px;">
+              MyPlug gives you 4 easy ways to add your catalog:
+            </div>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:8px;">
+              <tr><td class="dm-subtle" style="padding:4px 0;color:#777777;font-size:13px;line-height:1.55;"><strong class="dm-text" style="color:#111111;">&bull; Manual Upload:</strong> Add products one by one with clear photos, sizes/colors, price in KSh, and stock.</td></tr>
+              <tr><td class="dm-subtle" style="padding:4px 0;color:#777777;font-size:13px;line-height:1.55;"><strong class="dm-text" style="color:#111111;">&bull; CSV / Excel Spreadsheet:</strong> Upload a spreadsheet to list dozens of products at once.</td></tr>
+              <tr><td class="dm-subtle" style="padding:4px 0;color:#777777;font-size:13px;line-height:1.55;"><strong class="dm-text" style="color:#111111;">&bull; ZIP File Upload:</strong> Upload a single <code>.zip</code> file containing your product images and details in bulk.</td></tr>
+              <tr><td class="dm-subtle" style="padding:4px 0;color:#777777;font-size:13px;line-height:1.55;"><strong class="dm-text" style="color:#111111;">&bull; Website / WooCommerce Import:</strong> Sync products directly from your existing website or WooCommerce store.</td></tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+
+    <!-- App download to track sales -->
+    <tr><td class="mob-pad-sm" style="padding:12px 24px 8px;">
+      <table role="presentation" class="dm-promo-box" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:rgba(255,107,0,0.06);border:1.5px solid #FF6B00;border-radius:16px;">
+        <tr><td align="center" style="padding:22px 16px;">
+          <div style="color:#FF6B00;font-size:12px;font-weight:bold;letter-spacing:3px;">DOWNLOAD THE MYPLUG APP</div>
+          <div class="dm-text" style="color:#111111;font-family:Georgia,'Times New Roman',serif;font-size:22px;line-height:1.3;margin:8px 0 16px;">Track your sales &amp; manage orders anywhere</div>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:380px;">
+            <tr>
+              <td width="50%" class="stack-col" style="padding:5px;">
+                <a href="https://apps.apple.com/app/myplug-shop-through-chat/id6762205728?utm_source=email&amp;utm_medium=vendor_approved&amp;utm_campaign=vendor_launch&amp;utm_content=app_appstore" class="store-btn" style="display:block;text-align:center;background:#18181b;border:1.5px solid #FF6B00;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold;padding:12px 16px;border-radius:12px;">
+                  <span style="display:block;font-size:10px;font-weight:normal;color:#d4d4d8;">Download on the</span>App Store
+                </a>
+              </td>
+              <td width="50%" class="stack-col" style="padding:5px;">
+                <a href="https://play.google.com/store/apps/details?id=com.myplugshopke.app&amp;utm_source=email&amp;utm_medium=vendor_approved&amp;utm_campaign=vendor_launch&amp;utm_content=app_playstore" class="store-btn" style="display:block;text-align:center;background:#18181b;border:1.5px solid #FF6B00;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold;padding:12px 16px;border-radius:12px;">
+                  <span style="display:block;font-size:10px;font-weight:normal;color:#d4d4d8;">Get it on</span>Google Play
+                </a>
+              </td>
+            </tr>
+          </table>
+        </td></tr>
+      </table>
+    </td></tr>
+
+    <!-- Support box -->
+    <tr><td class="mob-pad-sm" style="padding:10px 24px 22px;">
+      <table role="presentation" class="dm-surface" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f7f7f8;border:1px solid #e3e3e6;border-radius:14px;">
+        <tr><td align="center" style="padding:18px 20px;">
+          <div class="dm-text" style="color:#111111;font-size:15px;font-weight:bold;margin-bottom:4px;">Need help setting up or uploading products?</div>
+          <div class="dm-subtle" style="color:#777777;font-size:13px;line-height:1.6;">
+            Call us on <a href="tel:+254782009417" style="color:#FF6B00;font-weight:bold;text-decoration:none;">+254 782 009417</a> or email <a href="mailto:support@myplug.co.ke" style="color:#FF6B00;text-decoration:underline;">support@myplug.co.ke</a>.
+          </div>
+        </td></tr>
+      </table>
+    </td></tr>
+
+    <!-- Footer -->
+    <tr><td align="center" class="dm-footer" style="background:#f0f0f1;padding:20px 24px;color:#888888;font-size:12px;line-height:1.7;">
+      You&rsquo;re receiving this because your vendor store was approved on MyPlug.<br>
+      MyPlug, Nairobi, Kenya<br>
+      <a href="mailto:support@myplug.co.ke?subject=Unsubscribe" style="color:#FF6B00;">Unsubscribe</a>
+    </td></tr>
+
+  </table>
+</td></tr>
+</table>
+</body>
 </html>`
 };
 

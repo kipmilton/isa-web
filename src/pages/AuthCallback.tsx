@@ -163,23 +163,33 @@ const AuthCallback = () => {
         if (profileError || !profile) throw profileError || new Error('Your profile could not be loaded. Please try again.');
         window.dispatchEvent(new Event('myplug:profile-updated'));
 
-        const isFreshGoogleCustomerSignup =
-          (profile.user_type || 'customer') === 'customer' &&
+        const resolvedUserType = profile.user_type || 'customer';
+        const isFreshOAuthSignup =
+          (resolvedUserType === 'customer' || resolvedUserType === 'vendor') &&
           Boolean(activeUser.email) &&
           (hadNoProfileOnCallback ||
             (activeUser.created_at ? Date.now() - new Date(activeUser.created_at).getTime() < 2 * 60 * 1000 : false));
 
-        if (isFreshGoogleCustomerSignup && activeUser.email) {
-          void EmailNotificationService.sendCustomerWelcomeEmail({
-            userId: activeUser.id,
-            email: activeUser.email,
-            firstName:
-              profile.first_name ||
-              activeUser.user_metadata?.first_name ||
-              activeUser.user_metadata?.full_name?.split(' ')[0] ||
-              activeUser.user_metadata?.name?.split(' ')[0] ||
-              '',
-          });
+        if (isFreshOAuthSignup && activeUser.email) {
+          const resolvedFirstName =
+            profile.first_name ||
+            activeUser.user_metadata?.first_name ||
+            activeUser.user_metadata?.full_name?.split(' ')[0] ||
+            activeUser.user_metadata?.name?.split(' ')[0] ||
+            '';
+          if (resolvedUserType === 'vendor') {
+            void EmailNotificationService.sendVendorWelcomeEmail({
+              userId: activeUser.id,
+              email: activeUser.email,
+              firstName: resolvedFirstName,
+            });
+          } else {
+            void EmailNotificationService.sendCustomerWelcomeEmail({
+              userId: activeUser.id,
+              email: activeUser.email,
+              firstName: resolvedFirstName,
+            });
+          }
         }
 
         if (isCancelled) return;

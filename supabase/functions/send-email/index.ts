@@ -42,28 +42,54 @@ serve(async (req) => {
 
     const body = await req.json();
 
-    // Support Supabase Database Webhook on public.profiles INSERT (covers mobile app + website signups)
-    if (isService && body?.type === 'INSERT' && body?.table === 'profiles' && body?.record) {
+    // Support Supabase Database Webhook on public.profiles INSERT/UPDATE (covers mobile app + website signups & approvals)
+    if (isService && (body?.type === 'INSERT' || body?.type === 'UPDATE') && body?.table === 'profiles' && body?.record) {
       const record = body.record;
       const recipient = typeof record.email === 'string' ? record.email.trim().toLowerCase() : '';
-      if ((record.user_type || 'customer') !== 'customer' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) {
-        return new Response(JSON.stringify({ skipped: true, reason: 'not_customer_or_invalid_email' }), {
+      const userType = record.user_type || 'customer';
+      const firstName = typeof record.first_name === 'string' && record.first_name.trim() ? record.first_name.trim() : 'there';
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) {
+        return new Response(JSON.stringify({ skipped: true, reason: 'invalid_email' }), {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
       }
-      const dedupKey = `customer-welcome-${record.id}`;
-      const result = await sendEmail({
-        to: recipient,
-        subject: 'Welcome to MyPlug: 5% off all your orders this December',
-        templateName: 'customer_welcome',
-        variables: {
-          first_name: typeof record.first_name === 'string' && record.first_name.trim() ? record.first_name.trim() : 'there',
-          dedup_key: dedupKey,
-        },
-        userId: record.id,
-        dedupKey,
-      });
-      return new Response(JSON.stringify(result), {
+
+      if (body.type === 'INSERT' && (userType === 'customer' || userType === 'vendor')) {
+        const templateName = userType === 'vendor' ? 'vendor_welcome' : 'customer_welcome';
+        const dedupKey = `${userType}-welcome-${record.id}`;
+        const subject = userType === 'vendor'
+          ? 'Welcome to MyPlug: Complete your vendor onboarding'
+          : 'Welcome to MyPlug: 5% off all your orders this December';
+        const result = await sendEmail({
+          to: recipient,
+          subject,
+          templateName,
+          variables: { first_name: firstName, dedup_key: dedupKey },
+          userId: record.id,
+          dedupKey,
+        });
+        return new Response(JSON.stringify(result), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+
+      if (body.type === 'UPDATE' && userType === 'vendor' && record.status === 'approved' && body?.old_record?.status !== 'approved') {
+        const dedupKey = `vendor-approved-${record.id}`;
+        const result = await sendEmail({
+          to: recipient,
+          subject: 'Congratulations! Your MyPlug vendor store is approved',
+          templateName: 'vendor_approved',
+          variables: { first_name: firstName, dedup_key: dedupKey },
+          userId: record.id,
+          dedupKey,
+        });
+        return new Response(JSON.stringify(result), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+
+      return new Response(JSON.stringify({ skipped: true, reason: 'no_matching_webhook_event' }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }

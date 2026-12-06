@@ -432,4 +432,90 @@ export class EmailNotificationService {
       return { success: false, error: err?.message || 'Unknown error' };
     }
   }
+
+  /**
+   * 7. Send Vendor Welcome Email (on vendor signup)
+   */
+  static async sendVendorWelcomeEmail(payload: {
+    userId: string;
+    email: string;
+    firstName?: string | null;
+  }): Promise<{ success: boolean; skipped?: boolean; error?: string }> {
+    try {
+      const email = payload.email?.trim().toLowerCase();
+      if (!email || !payload.userId) {
+        return { success: false, error: 'Missing recipient email or userId' };
+      }
+
+      const firstName = payload.firstName?.trim() || 'there';
+      const dedupKey = `vendor-welcome-${payload.userId}`;
+
+      const { data, error } = await supabase.functions.invoke('send-email', {
+        body: {
+          to: email,
+          subject: 'Welcome to MyPlug: Complete your vendor onboarding',
+          templateName: 'vendor_welcome',
+          variables: {
+            first_name: firstName,
+            dedup_key: dedupKey,
+          },
+          userId: payload.userId,
+          dedupKey,
+        },
+      });
+
+      if (error) {
+        console.error('[EmailService] Failed to invoke send-email for vendor welcome:', error);
+        return { success: false, error: error.message };
+      }
+
+      return { success: true, skipped: data?.skipped };
+    } catch (err: any) {
+      console.error('[EmailService] Exception sending vendor welcome email:', err);
+      return { success: false, error: err?.message || 'Unknown error' };
+    }
+  }
+
+  /**
+   * 8. Send Vendor Approved Email (when admin approves a vendor store)
+   */
+  static async sendVendorApprovedEmail(payload: {
+    userId: string;
+    email: string;
+    firstName?: string | null;
+  }): Promise<{ success: boolean; skipped?: boolean; error?: string }> {
+    try {
+      const email = payload.email?.trim().toLowerCase();
+      if (!email || !payload.userId) {
+        return { success: false, error: 'Missing recipient email or userId' };
+      }
+
+      const firstName = payload.firstName?.trim() || 'there';
+      const dedupKey = `vendor-approved-${payload.userId}`;
+
+      const { data, error } = await supabase.functions.invoke('send-email', {
+        body: {
+          to: email,
+          subject: 'Congratulations! Your MyPlug vendor store is approved',
+          templateName: 'vendor_approved',
+          variables: {
+            first_name: firstName,
+            dedup_key: dedupKey,
+          },
+          userId: payload.userId,
+          dedupKey,
+        },
+      });
+
+      if (error) {
+        console.error('[EmailService] Failed to invoke send-email for vendor approved:', error);
+        return { success: false, error: error.message };
+      }
+
+      return { success: true, skipped: data?.skipped };
+    } catch (err: any) {
+      console.error('[EmailService] Exception sending vendor approved email:', err);
+      return { success: false, error: err?.message || 'Unknown error' };
+    }
+  }
 }

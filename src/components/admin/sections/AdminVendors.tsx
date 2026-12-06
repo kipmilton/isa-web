@@ -11,6 +11,7 @@ import { Progress } from "@/components/ui/progress";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { ContactInquiryService } from "@/services/contactInquiryService";
+import { EmailNotificationService } from "@/services/emailNotificationService";
 import { 
   Building, 
   User, 
@@ -232,6 +233,13 @@ const AdminVendors = ({
         });
         if (error) throw error;
         if (data !== true) throw new Error('Application update was not confirmed');
+        if (action === 'approve' && selectedVendor.email) {
+          void EmailNotificationService.sendVendorApprovedEmail({
+            userId: selectedVendor.id,
+            email: selectedVendor.email,
+            firstName: selectedVendor.first_name || selectedVendor.brand_name || '',
+          });
+        }
       }
       toast({
         title: action === 'delete' ? 'Vendor Account Deleted' : action === 'approve' ? 'Vendor Approved' : 'Vendor Rejected',

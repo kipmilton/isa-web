@@ -388,6 +388,11 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
         // Vendors get optional OTP verification ("Verify now" or "Verify later").
         if (userType === 'vendor' && signUpResult.session?.user) {
           void supabase.auth.signInWithOtp({ email: normalizedSignUpEmail }).catch(() => {});
+          void EmailNotificationService.sendVendorWelcomeEmail({
+            userId: signUpResult.session.user.id,
+            email: normalizedSignUpEmail,
+            firstName: vendorData.firstName?.trim() || '',
+          });
         }
 
         setSignupEmailSent(true);
@@ -652,6 +657,11 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
 
         if (userType === 'vendor' && signUpResult.session?.user) {
           void supabase.auth.signInWithOtp({ email: normalizedSignUpEmail }).catch(() => {});
+          void EmailNotificationService.sendVendorWelcomeEmail({
+            userId: signUpResult.session.user.id,
+            email: normalizedSignUpEmail,
+            firstName: vendorData.firstName?.trim() || '',
+          });
         }
 
         setSignupEmailSent(true);
