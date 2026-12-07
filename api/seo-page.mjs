@@ -256,7 +256,10 @@ function injectRouteSeo(html, path, seo) {
   );
 
   // Inject unique, route-specific semantic HTML inside <div id="root">...</div>
-  html = html.replace(/<div id="root"><\/div>/i, buildRouteBodyShell(seo));
+  // Skip the pre-hydration shell on promo landing routes so visitors don't see a flash of unstyled SEO copy.
+  if (!path.startsWith('/promo/')) {
+    html = html.replace(/<div id="root"><\/div>/i, buildRouteBodyShell(seo));
+  }
 
   return html;
 }
