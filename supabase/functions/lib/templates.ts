@@ -87,159 +87,615 @@ export const TEMPLATES: Record<string, string> = {
 
 </div>`,
 
-  'order_confirmed': `<h2 style="margin-top:0;color:#222;font-size:22px;">Order Confirmed! 🎉</h2>
-
-<p style="font-size:15px;color:#444;">Hi <strong>{{ customer_name }}</strong>,</p>
-
-<p style="font-size:15px;color:#444;line-height:1.6;">
-  Thank you for shopping with <strong>MyPlug</strong>! We have received your order and payment successfully. Our team and verified partners are now preparing your items.
-</p>
-
-<!-- Order Overview Box -->
-<div style="background:#fff8f0;border-left:4px solid #FF8C00;padding:16px 20px;border-radius:6px;margin:24px 0;">
-  <p style="margin:0 0 8px 0;font-size:14px;color:#333;"><strong>Order Number:</strong> #{{ order_number }}</p>
-  <p style="margin:0 0 8px 0;font-size:14px;color:#333;"><strong>Order Date:</strong> {{ order_date }}</p>
-  <p style="margin:0 0 8px 0;font-size:14px;color:#333;"><strong>Delivery Destination:</strong> {{ delivery_address }}</p>
-  <p style="margin:0;font-size:14px;color:#333;"><strong>Payment Status:</strong> <span style="color:#0F6E56;font-weight:bold;">Paid / Completed</span></p>
+  'order_confirmed': `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Order Confirmed #{{ order_number }} | MyPlug</title>
+<style>
+  :root { color-scheme: light dark; supported-color-schemes: light dark; }
+  @media only screen and (max-width: 600px) {
+    .outer-pad { padding: 0 !important; }
+    .dm-card { border-radius: 0 !important; max-width: 100% !important; }
+    .mob-pad { padding-left: 16px !important; padding-right: 16px !important; }
+    .mob-pad-sm { padding-left: 12px !important; padding-right: 12px !important; }
+    .mob-h1 { font-size: 28px !important; line-height: 1.18 !important; }
+    .stack-col { display: block !important; width: 100% !important; box-sizing: border-box !important; }
+    .cta-btn, .store-btn { display: block !important; width: 100% !important; box-sizing: border-box !important; text-align: center !important; }
+  }
+  @media (prefers-color-scheme: dark) {
+    .dm-bg { background-color: #09090b !important; }
+    .dm-card { background-color: #18181b !important; border: 1px solid #27272a !important; }
+    .dm-surface { background-color: #27272a !important; border-color: #3f3f46 !important; }
+    .dm-promo-box { background-color: rgba(255,107,0,0.08) !important; border-color: #FF6B00 !important; }
+    .dm-footer { background-color: #121215 !important; color: #a1a1aa !important; }
+    .dm-text { color: #f4f4f5 !important; }
+    .dm-muted { color: #d4d4d8 !important; }
+    .dm-subtle { color: #a1a1aa !important; }
+    .dm-divider { border-color: #3f3f46 !important; }
+    .store-btn { background-color: #27272a !important; border-color: #FF6B00 !important; }
+    .dm-items-card div, .dm-items-card td, .dm-items-card p { color: #f4f4f5 !important; }
+    .dm-items-card tr { border-color: #3f3f46 !important; }
+  }
+</style>
+</head>
+<body class="dm-bg" style="margin:0;padding:0;background:#f4f4f5;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f4f4f5;">
+  Hi {{ customer_name }}, your MyPlug order #{{ order_number }} ({{ total_amount }}) is confirmed!
 </div>
-
-<!-- Order Items -->
-<h3 style="color:#222;font-size:16px;border-bottom:2px solid #f0f0f0;padding-bottom:8px;margin-top:28px;">Items Ordered</h3>
-<div style="margin:16px 0;">
-  {{ items_table_html }}
-</div>
-
-<!-- Total Breakdown -->
-<table style="width:100%;margin-top:16px;border-collapse:collapse;">
-  <tr>
-    <td style="padding:6px 0;font-size:14px;color:#666;">Subtotal:</td>
-    <td style="padding:6px 0;font-size:14px;color:#333;text-align:right;font-weight:600;">{{ subtotal_amount }}</td>
-  </tr>
-  <tr>
-    <td style="padding:6px 0;font-size:14px;color:#666;">Delivery Fee:</td>
-    <td style="padding:6px 0;font-size:14px;color:#333;text-align:right;font-weight:600;">{{ delivery_fee }}</td>
-  </tr>
-  <tr style="border-top:2px solid #eee;">
-    <td style="padding:12px 0 6px 0;font-size:16px;color:#222;font-weight:bold;">Total Paid:</td>
-    <td style="padding:12px 0 6px 0;font-size:18px;color:#FF8C00;text-align:right;font-weight:bold;">{{ total_amount }}</td>
-  </tr>
+<table role="presentation" class="dm-bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f4f5;">
+<tr><td align="center" class="outer-pad" style="padding:24px 12px;">
+  <table role="presentation" class="dm-card" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;">
+    <tr><td align="center" class="mob-pad" style="padding:28px 32px 10px;">
+      <img src="https://www.myplug.co.ke/myplug-logo.png" width="140" alt="MyPlug" style="display:block;margin:0 auto 20px;border:0;height:auto;">
+      <div style="color:#FF6B00;font-size:12px;font-weight:bold;letter-spacing:3px;">ORDER CONFIRMED</div>
+      <div style="width:36px;height:2px;background:#FF6B00;margin:12px auto 0;font-size:0;line-height:0;">&nbsp;</div>
+      <h1 class="dm-text mob-h1" style="margin:18px 0 12px;color:#111111;font-family:Georgia,'Times New Roman',serif;font-size:34px;line-height:1.15;font-weight:normal;">Thank you,<br>{{ customer_name }}!</h1>
+      <p class="dm-muted" style="margin:0;color:#444444;font-size:16px;line-height:1.65;">
+        We&rsquo;ve received your order and payment successfully. Our team and verified vendor are preparing your items for delivery.
+      </p>
+    </td></tr>
+    <tr><td class="mob-pad-sm" style="padding:20px 24px 8px;">
+      <table role="presentation" class="dm-surface" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f7f7f8;border:1px solid #e3e3e6;border-radius:14px;">
+        <tr>
+          <td width="50%" class="stack-col dm-divider" style="padding:16px 18px;border-right:1px dashed #d4d4d8;">
+            <div class="dm-subtle" style="color:#777777;font-size:11px;font-weight:bold;letter-spacing:1.2px;">ORDER NUMBER</div>
+            <div class="dm-text" style="color:#111111;font-size:18px;font-weight:bold;margin-top:4px;">#{{ order_number }}</div>
+            <div class="dm-subtle" style="color:#777777;font-size:12px;margin-top:4px;">{{ order_date }}</div>
+          </td>
+          <td width="50%" class="stack-col" style="padding:16px 18px;">
+            <div class="dm-subtle" style="color:#777777;font-size:11px;font-weight:bold;letter-spacing:1.2px;">PAYMENT STATUS</div>
+            <div style="color:#16a34a;font-size:15px;font-weight:bold;margin-top:4px;">Paid / Completed</div>
+            <div class="dm-subtle" style="color:#777777;font-size:12px;margin-top:4px;">{{ delivery_address }}</div>
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+    <tr><td class="mob-pad-sm" style="padding:14px 24px 8px;">
+      <table role="presentation" class="dm-promo-box" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:rgba(255,107,0,0.06);border:1.5px solid #FF6B00;border-radius:16px;">
+        <tr><td align="center" style="padding:22px 20px;">
+          <div style="color:#FF6B00;font-size:12px;font-weight:bold;letter-spacing:3px;">WHAT&rsquo;S NEXT</div>
+          <div class="dm-text" style="color:#111111;font-family:Georgia,'Times New Roman',serif;font-size:21px;line-height:1.3;margin:8px 0 16px;">We&rsquo;ll notify you once your order is on the way</div>
+          <a href="{{ tracking_url }}" class="cta-btn" style="display:inline-block;background:#FF6B00;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold;padding:14px 32px;border-radius:12px;">
+            Track Your Order &rarr;
+          </a>
+        </td></tr>
+      </table>
+    </td></tr>
+    <tr><td class="mob-pad-sm" style="padding:16px 24px 6px;">
+      <div class="dm-text" style="color:#111111;font-size:18px;font-weight:bold;margin-bottom:10px;">Items ordered</div>
+      <table role="presentation" class="dm-surface dm-items-card" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f7f7f8;border:1px solid #e3e3e6;border-radius:14px;">
+        <tr><td style="padding:12px 16px;">
+          {{ items_table_html }}
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:10px;border-top:1px dashed #d4d4d8;">
+            <tr>
+              <td class="dm-subtle" style="padding:10px 0 4px;font-size:13px;color:#777777;">Subtotal</td>
+              <td class="dm-text" style="padding:10px 0 4px;font-size:13px;color:#111111;text-align:right;font-weight:bold;">{{ subtotal_amount }}</td>
+            </tr>
+            <tr>
+              <td class="dm-subtle" style="padding:4px 0 10px;font-size:13px;color:#777777;">Delivery Fee</td>
+              <td class="dm-text" style="padding:4px 0 10px;font-size:13px;color:#111111;text-align:right;font-weight:bold;">{{ delivery_fee }}</td>
+            </tr>
+            <tr>
+              <td class="dm-text dm-divider" style="padding:10px 0 2px;border-top:1px solid #e3e3e6;font-size:16px;color:#111111;font-weight:bold;">Total Paid</td>
+              <td class="dm-divider" style="padding:10px 0 2px;border-top:1px solid #e3e3e6;font-size:18px;color:#FF6B00;text-align:right;font-weight:bold;">{{ total_amount }}</td>
+            </tr>
+          </table>
+        </td></tr>
+      </table>
+    </td></tr>
+    <tr><td class="mob-pad-sm" style="padding:14px 24px 8px;">
+      <table role="presentation" class="dm-promo-box" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:rgba(255,107,0,0.06);border:1.5px solid #FF6B00;border-radius:16px;">
+        <tr><td align="center" style="padding:22px 16px;">
+          <div style="color:#FF6B00;font-size:12px;font-weight:bold;letter-spacing:3px;">DOWNLOAD THE MYPLUG APP</div>
+          <div class="dm-text" style="color:#111111;font-family:Georgia,'Times New Roman',serif;font-size:21px;line-height:1.3;margin:8px 0 16px;">Track your delivery live in the app</div>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:380px;">
+            <tr>
+              <td width="50%" class="stack-col" style="padding:5px;">
+                <a href="https://apps.apple.com/app/myplug-shop-through-chat/id6762205728?utm_source=email&amp;utm_medium=order_confirmed&amp;utm_campaign=orders&amp;utm_content=app_appstore" class="store-btn" style="display:block;text-align:center;background:#18181b;border:1.5px solid #FF6B00;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold;padding:12px 16px;border-radius:12px;">
+                  <span style="display:block;font-size:10px;font-weight:normal;color:#d4d4d8;">Download on the</span>App Store
+                </a>
+              </td>
+              <td width="50%" class="stack-col" style="padding:5px;">
+                <a href="https://play.google.com/store/apps/details?id=com.myplugshopke.app&amp;utm_source=email&amp;utm_medium=order_confirmed&amp;utm_campaign=orders&amp;utm_content=app_playstore" class="store-btn" style="display:block;text-align:center;background:#18181b;border:1.5px solid #FF6B00;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold;padding:12px 16px;border-radius:12px;">
+                  <span style="display:block;font-size:10px;font-weight:normal;color:#d4d4d8;">Get it on</span>Google Play
+                </a>
+              </td>
+            </tr>
+          </table>
+        </td></tr>
+      </table>
+    </td></tr>
+    <tr><td class="mob-pad-sm" style="padding:10px 24px 22px;">
+      <table role="presentation" class="dm-surface" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f7f7f8;border:1px solid #e3e3e6;border-radius:14px;">
+        <tr><td align="center" style="padding:18px 20px;">
+          <div class="dm-text" style="color:#111111;font-size:15px;font-weight:bold;margin-bottom:4px;">Need help with your order?</div>
+          <div class="dm-subtle" style="color:#777777;font-size:13px;line-height:1.6;">
+            Call us on <a href="tel:+254782009417" style="color:#FF6B00;font-weight:bold;text-decoration:none;">+254 782 009417</a> or email <a href="mailto:support@myplug.co.ke" style="color:#FF6B00;text-decoration:underline;">support@myplug.co.ke</a>.
+          </div>
+        </td></tr>
+      </table>
+    </td></tr>
+    <tr><td align="center" class="dm-footer" style="background:#f0f0f1;padding:20px 24px;color:#888888;font-size:12px;line-height:1.7;">
+      You&rsquo;re receiving this because you placed an order on MyPlug.<br>
+      MyPlug, Nairobi, Kenya
+    </td></tr>
+  </table>
+</td></tr>
 </table>
+</body>
+</html>`,
 
-<!-- Next Steps Info -->
-<div style="background:#f4f9f7;border:1px solid #d4ece3;padding:16px;border-radius:8px;margin:28px 0;text-align:center;">
-  <p style="margin:0;font-size:14px;color:#0F6E56;font-weight:600;">
-    📦 What's next? You will receive another email as soon as your order is on the way for delivery!
-  </p>
+  'order_shipped': `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Order #{{ order_number }} is Out for Delivery | MyPlug</title>
+<style>
+  :root { color-scheme: light dark; supported-color-schemes: light dark; }
+  @media only screen and (max-width: 600px) {
+    .outer-pad { padding: 0 !important; }
+    .dm-card { border-radius: 0 !important; max-width: 100% !important; }
+    .mob-pad { padding-left: 16px !important; padding-right: 16px !important; }
+    .mob-pad-sm { padding-left: 12px !important; padding-right: 12px !important; }
+    .mob-h1 { font-size: 28px !important; line-height: 1.18 !important; }
+    .stack-col { display: block !important; width: 100% !important; box-sizing: border-box !important; }
+    .cta-btn, .store-btn { display: block !important; width: 100% !important; box-sizing: border-box !important; text-align: center !important; }
+  }
+  @media (prefers-color-scheme: dark) {
+    .dm-bg { background-color: #09090b !important; }
+    .dm-card { background-color: #18181b !important; border: 1px solid #27272a !important; }
+    .dm-surface { background-color: #27272a !important; border-color: #3f3f46 !important; }
+    .dm-promo-box { background-color: rgba(255,107,0,0.08) !important; border-color: #FF6B00 !important; }
+    .dm-footer { background-color: #121215 !important; color: #a1a1aa !important; }
+    .dm-text { color: #f4f4f5 !important; }
+    .dm-muted { color: #d4d4d8 !important; }
+    .dm-subtle { color: #a1a1aa !important; }
+    .dm-divider { border-color: #3f3f46 !important; }
+    .store-btn { background-color: #27272a !important; border-color: #FF6B00 !important; }
+    .dm-items-card div, .dm-items-card td, .dm-items-card p { color: #f4f4f5 !important; }
+    .dm-items-card tr { border-color: #3f3f46 !important; }
+  }
+</style>
+</head>
+<body class="dm-bg" style="margin:0;padding:0;background:#f4f4f5;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f4f4f5;">
+  Good news, {{ customer_name }}! Your order #{{ order_number }} is in transit and out for delivery.
+</div>
+<table role="presentation" class="dm-bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f4f5;">
+<tr><td align="center" class="outer-pad" style="padding:24px 12px;">
+  <table role="presentation" class="dm-card" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;">
+    <tr><td align="center" class="mob-pad" style="padding:28px 32px 10px;">
+      <img src="https://www.myplug.co.ke/myplug-logo.png" width="140" alt="MyPlug" style="display:block;margin:0 auto 20px;border:0;height:auto;">
+      <div style="color:#FF6B00;font-size:12px;font-weight:bold;letter-spacing:3px;">IN TRANSIT &bull; OUT FOR DELIVERY</div>
+      <div style="width:36px;height:2px;background:#FF6B00;margin:12px auto 0;font-size:0;line-height:0;">&nbsp;</div>
+      <h1 class="dm-text mob-h1" style="margin:18px 0 12px;color:#111111;font-family:Georgia,'Times New Roman',serif;font-size:34px;line-height:1.15;font-weight:normal;">Your order is on<br>its way, {{ customer_name }}!</h1>
+      <p class="dm-muted" style="margin:0;color:#444444;font-size:16px;line-height:1.65;">
+        Order <strong>#{{ order_number }}</strong> is on the way to your doorstep. Please keep your phone nearby so our rider can reach you on arrival.
+      </p>
+    </td></tr>
+    <tr><td class="mob-pad-sm" style="padding:20px 24px 8px;">
+      <table role="presentation" class="dm-surface" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f7f7f8;border:1px solid #e3e3e6;border-radius:14px;">
+        <tr>
+          <td width="50%" class="stack-col dm-divider" style="padding:16px 18px;border-right:1px dashed #d4d4d8;">
+            <div class="dm-subtle" style="color:#777777;font-size:11px;font-weight:bold;letter-spacing:1.2px;">ORDER NUMBER</div>
+            <div class="dm-text" style="color:#111111;font-size:18px;font-weight:bold;margin-top:4px;">#{{ order_number }}</div>
+            <div class="dm-subtle" style="color:#777777;font-size:12px;margin-top:4px;">Phone: {{ customer_phone }}</div>
+          </td>
+          <td width="50%" class="stack-col" style="padding:16px 18px;">
+            <div class="dm-subtle" style="color:#777777;font-size:11px;font-weight:bold;letter-spacing:1.2px;">DELIVERING TO</div>
+            <div class="dm-text" style="color:#111111;font-size:14px;font-weight:bold;margin-top:4px;line-height:1.4;">{{ delivery_address }}</div>
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+    <tr><td class="mob-pad-sm" style="padding:14px 24px 8px;">
+      <table role="presentation" class="dm-promo-box" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:rgba(255,107,0,0.06);border:1.5px solid #FF6B00;border-radius:16px;">
+        <tr><td align="center" style="padding:22px 20px;">
+          <div style="color:#FF6B00;font-size:12px;font-weight:bold;letter-spacing:3px;">LIVE TRACKING</div>
+          <div class="dm-text" style="color:#111111;font-family:Georgia,'Times New Roman',serif;font-size:21px;line-height:1.3;margin:8px 0 16px;">Follow your rider in real time</div>
+          <a href="{{ tracking_url }}" class="cta-btn" style="display:inline-block;background:#FF6B00;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold;padding:14px 32px;border-radius:12px;">
+            Track Live Delivery &rarr;
+          </a>
+        </td></tr>
+      </table>
+    </td></tr>
+    <tr><td class="mob-pad-sm" style="padding:16px 24px 12px;">
+      <div class="dm-text" style="color:#111111;font-size:18px;font-weight:bold;margin-bottom:10px;">Items in this shipment</div>
+      <table role="presentation" class="dm-surface dm-items-card" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f7f7f8;border:1px solid #e3e3e6;border-radius:14px;">
+        <tr><td style="padding:10px 16px;">
+          {{ items_table_html }}
+        </td></tr>
+      </table>
+    </td></tr>
+    <tr><td class="mob-pad-sm" style="padding:10px 24px 22px;">
+      <table role="presentation" class="dm-surface" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f7f7f8;border:1px solid #e3e3e6;border-radius:14px;">
+        <tr><td align="center" style="padding:18px 20px;">
+          <div class="dm-text" style="color:#111111;font-size:15px;font-weight:bold;margin-bottom:4px;">Need help with delivery?</div>
+          <div class="dm-subtle" style="color:#777777;font-size:13px;line-height:1.6;">
+            Call us on <a href="tel:+254782009417" style="color:#FF6B00;font-weight:bold;text-decoration:none;">+254 782 009417</a> or email <a href="mailto:support@myplug.co.ke" style="color:#FF6B00;text-decoration:underline;">support@myplug.co.ke</a>.
+          </div>
+        </td></tr>
+      </table>
+    </td></tr>
+    <tr><td align="center" class="dm-footer" style="background:#f0f0f1;padding:20px 24px;color:#888888;font-size:12px;line-height:1.7;">
+      You&rsquo;re receiving this because your MyPlug order is out for delivery.<br>
+      MyPlug, Nairobi, Kenya
+    </td></tr>
+  </table>
+</td></tr>
+</table>
+</body>
+</html>`,
+
+  'order_delivered': `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Order #{{ order_number }} Delivered | MyPlug</title>
+<style>
+  :root { color-scheme: light dark; supported-color-schemes: light dark; }
+  @media only screen and (max-width: 600px) {
+    .outer-pad { padding: 0 !important; }
+    .dm-card { border-radius: 0 !important; max-width: 100% !important; }
+    .mob-pad { padding-left: 16px !important; padding-right: 16px !important; }
+    .mob-pad-sm { padding-left: 12px !important; padding-right: 12px !important; }
+    .mob-h1 { font-size: 28px !important; line-height: 1.18 !important; }
+    .stack-col { display: block !important; width: 100% !important; box-sizing: border-box !important; }
+    .cta-btn, .store-btn { display: block !important; width: 100% !important; box-sizing: border-box !important; text-align: center !important; }
+  }
+  @media (prefers-color-scheme: dark) {
+    .dm-bg { background-color: #09090b !important; }
+    .dm-card { background-color: #18181b !important; border: 1px solid #27272a !important; }
+    .dm-surface { background-color: #27272a !important; border-color: #3f3f46 !important; }
+    .dm-promo-box { background-color: rgba(255,107,0,0.08) !important; border-color: #FF6B00 !important; }
+    .dm-footer { background-color: #121215 !important; color: #a1a1aa !important; }
+    .dm-text { color: #f4f4f5 !important; }
+    .dm-muted { color: #d4d4d8 !important; }
+    .dm-subtle { color: #a1a1aa !important; }
+    .dm-divider { border-color: #3f3f46 !important; }
+    .store-btn { background-color: #27272a !important; border-color: #FF6B00 !important; }
+    .dm-items-card div, .dm-items-card td, .dm-items-card p { color: #f4f4f5 !important; }
+    .dm-items-card tr { border-color: #3f3f46 !important; }
+  }
+</style>
+</head>
+<body class="dm-bg" style="margin:0;padding:0;background:#f4f4f5;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f4f4f5;">
+  Your MyPlug order #{{ order_number }} has been delivered! Tell us how it went.
+</div>
+<table role="presentation" class="dm-bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f4f5;">
+<tr><td align="center" class="outer-pad" style="padding:24px 12px;">
+  <table role="presentation" class="dm-card" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;">
+    <tr><td align="center" class="mob-pad" style="padding:28px 32px 10px;">
+      <img src="https://www.myplug.co.ke/myplug-logo.png" width="140" alt="MyPlug" style="display:block;margin:0 auto 20px;border:0;height:auto;">
+      <div style="color:#FF6B00;font-size:12px;font-weight:bold;letter-spacing:3px;">ORDER FULFILLED &amp; DELIVERED</div>
+      <div style="width:36px;height:2px;background:#FF6B00;margin:12px auto 0;font-size:0;line-height:0;">&nbsp;</div>
+      <h1 class="dm-text mob-h1" style="margin:18px 0 12px;color:#111111;font-family:Georgia,'Times New Roman',serif;font-size:34px;line-height:1.15;font-weight:normal;">Delivered,<br>{{ customer_name }}!</h1>
+      <p class="dm-muted" style="margin:0;color:#444444;font-size:16px;line-height:1.65;">
+        Your order <strong>#{{ order_number }}</strong> has been delivered. Thank you for shopping with MyPlug — we hope you love it!
+      </p>
+    </td></tr>
+    <tr><td class="mob-pad-sm" style="padding:20px 24px 8px;">
+      <table role="presentation" class="dm-surface" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f7f7f8;border:1px solid #e3e3e6;border-radius:14px;">
+        <tr>
+          <td width="50%" class="stack-col dm-divider" style="padding:16px 18px;border-right:1px dashed #d4d4d8;">
+            <div class="dm-subtle" style="color:#777777;font-size:11px;font-weight:bold;letter-spacing:1.2px;">ORDER NUMBER</div>
+            <div class="dm-text" style="color:#111111;font-size:18px;font-weight:bold;margin-top:4px;">#{{ order_number }}</div>
+            <div style="color:#16a34a;font-size:13px;font-weight:bold;margin-top:4px;">Completed &amp; Delivered</div>
+          </td>
+          <td width="50%" class="stack-col" style="padding:16px 18px;">
+            <div class="dm-subtle" style="color:#777777;font-size:11px;font-weight:bold;letter-spacing:1.2px;">DELIVERED TO</div>
+            <div class="dm-text" style="color:#111111;font-size:14px;font-weight:bold;margin-top:4px;line-height:1.4;">{{ delivery_address }}</div>
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+    <tr><td class="mob-pad-sm" style="padding:14px 24px 8px;">
+      <table role="presentation" class="dm-promo-box" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:rgba(255,107,0,0.06);border:1.5px solid #FF6B00;border-radius:16px;">
+        <tr><td align="center" style="padding:22px 20px;">
+          <div style="color:#FF6B00;font-size:12px;font-weight:bold;letter-spacing:3px;">HOW WAS YOUR EXPERIENCE?</div>
+          <div class="dm-text" style="color:#111111;font-family:Georgia,'Times New Roman',serif;font-size:21px;line-height:1.3;margin:8px 0 16px;">Leave a rating &amp; review for your items</div>
+          <a href="{{ tracking_url }}" class="cta-btn" style="display:inline-block;background:#FF6B00;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold;padding:14px 32px;border-radius:12px;">
+            Leave a Review &rarr;
+          </a>
+        </td></tr>
+      </table>
+    </td></tr>
+    <tr><td class="mob-pad-sm" style="padding:16px 24px 12px;">
+      <div class="dm-text" style="color:#111111;font-size:18px;font-weight:bold;margin-bottom:10px;">Items delivered</div>
+      <table role="presentation" class="dm-surface dm-items-card" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f7f7f8;border:1px solid #e3e3e6;border-radius:14px;">
+        <tr><td style="padding:10px 16px;">
+          {{ items_table_html }}
+        </td></tr>
+      </table>
+    </td></tr>
+    <tr><td class="mob-pad-sm" style="padding:10px 24px 22px;">
+      <table role="presentation" class="dm-surface" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f7f7f8;border:1px solid #e3e3e6;border-radius:14px;">
+        <tr><td align="center" style="padding:18px 20px;">
+          <div class="dm-text" style="color:#111111;font-size:15px;font-weight:bold;margin-bottom:4px;">Need help with your order?</div>
+          <div class="dm-subtle" style="color:#777777;font-size:13px;line-height:1.6;">
+            Call us on <a href="tel:+254782009417" style="color:#FF6B00;font-weight:bold;text-decoration:none;">+254 782 009417</a> or email <a href="mailto:support@myplug.co.ke" style="color:#FF6B00;text-decoration:underline;">support@myplug.co.ke</a>.
+          </div>
+        </td></tr>
+      </table>
+    </td></tr>
+    <tr><td align="center" class="dm-footer" style="background:#f0f0f1;padding:20px 24px;color:#888888;font-size:12px;line-height:1.7;">
+      Thank you for shopping with MyPlug!<br>
+      MyPlug, Nairobi, Kenya
+    </td></tr>
+  </table>
+</td></tr>
+</table>
+</body>
+</html>`,
+
+  'vendor_new_order': `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>New Order Received #{{ order_number }} | MyPlug</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    supported-color-schemes: light dark;
+  }
+  @media only screen and (max-width: 600px) {
+    .outer-pad { padding: 0 !important; }
+    .dm-card { border-radius: 0 !important; max-width: 100% !important; }
+    .mob-pad { padding-left: 16px !important; padding-right: 16px !important; }
+    .mob-pad-sm { padding-left: 12px !important; padding-right: 12px !important; }
+    .mob-h1 { font-size: 28px !important; line-height: 1.18 !important; }
+    .stack-col { display: block !important; width: 100% !important; box-sizing: border-box !important; }
+    .cta-btn, .store-btn { display: block !important; width: 100% !important; box-sizing: border-box !important; text-align: center !important; }
+  }
+  @media (prefers-color-scheme: dark) {
+    .dm-bg { background-color: #09090b !important; }
+    .dm-card { background-color: #18181b !important; border: 1px solid #27272a !important; }
+    .dm-surface { background-color: #27272a !important; border-color: #3f3f46 !important; }
+    .dm-promo-box { background-color: rgba(255,107,0,0.08) !important; border-color: #FF6B00 !important; }
+    .dm-footer { background-color: #121215 !important; color: #a1a1aa !important; }
+    .dm-text { color: #f4f4f5 !important; }
+    .dm-muted { color: #d4d4d8 !important; }
+    .dm-subtle { color: #a1a1aa !important; }
+    .dm-divider { border-color: #3f3f46 !important; }
+    .store-btn { background-color: #27272a !important; border-color: #FF6B00 !important; }
+    .dm-items-card div, .dm-items-card td, .dm-items-card p { color: #f4f4f5 !important; }
+    .dm-items-card tr { border-color: #3f3f46 !important; }
+  }
+</style>
+</head>
+<body class="dm-bg" style="margin:0;padding:0;background:#f4f4f5;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f4f4f5;">
+  New order #{{ order_number }} ({{ total_amount }}) received on MyPlug! Log in, package the items, and tap Accept Order.
 </div>
 
-<!-- CTA Button -->
-<div style="text-align:center;margin:32px 0 20px 0;">
-  <a href="{{ tracking_url }}" style="display:inline-block;background:#FF8C00;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:8px;font-weight:bold;font-size:15px;box-shadow:0 3px 6px rgba(255,140,0,0.3);">
-    Track Your Order
-  </a>
-</div>`,
+<table role="presentation" class="dm-bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f4f5;">
+<tr><td align="center" class="outer-pad" style="padding:24px 12px;">
 
-  'order_shipped': `<h2 style="margin-top:0;color:#222;font-size:22px;">Your Order is Out for Delivery! 🚚</h2>
+  <table role="presentation" class="dm-card" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;">
 
-<p style="font-size:15px;color:#444;">Hi <strong>{{ customer_name }}</strong>,</p>
+    <!-- Hero -->
+    <tr><td align="center" class="mob-pad" style="padding:28px 32px 10px;">
+      <img src="https://www.myplug.co.ke/myplug-logo.png" width="140" alt="MyPlug" style="display:block;margin:0 auto 20px;border:0;height:auto;">
+      <div style="color:#FF6B00;font-size:12px;font-weight:bold;letter-spacing:3px;">NEW ORDER RECEIVED</div>
+      <div style="width:36px;height:2px;background:#FF6B00;margin:12px auto 0;font-size:0;line-height:0;">&nbsp;</div>
+      <h1 class="dm-text mob-h1" style="margin:18px 0 12px;color:#111111;font-family:Georgia,'Times New Roman',serif;font-size:34px;line-height:1.15;font-weight:normal;">You have a new order,<br>{{ vendor_name }}!</h1>
+      <p class="dm-muted" style="margin:0;color:#444444;font-size:16px;line-height:1.65;">
+        A customer just placed an order from your store on MyPlug. Log in to your Vendor Dashboard to accept the order, package the item(s), and mark it ready for rider pickup.
+      </p>
+    </td></tr>
 
-<p style="font-size:15px;color:#444;line-height:1.6;">
-  Great news! Your order <strong>#{{ order_number }}</strong> is on its way and will be delivered to your doorstep today.
-</p>
+    <!-- Order Overview Card -->
+    <tr><td class="mob-pad-sm" style="padding:20px 24px 8px;">
+      <table role="presentation" class="dm-surface" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f7f7f8;border:1px solid #e3e3e6;border-radius:14px;">
+        <tr>
+          <td width="50%" class="stack-col dm-divider" style="padding:18px 20px;border-right:1px dashed #d4d4d8;">
+            <div class="dm-subtle" style="color:#777777;font-size:11px;font-weight:bold;letter-spacing:1.5px;">ORDER NUMBER</div>
+            <div class="dm-text" style="color:#111111;font-size:20px;font-weight:bold;margin-top:4px;">#{{ order_number }}</div>
+          </td>
+          <td width="50%" class="stack-col" style="padding:18px 20px;">
+            <div class="dm-subtle" style="color:#777777;font-size:11px;font-weight:bold;letter-spacing:1.5px;">ORDER TOTAL</div>
+            <div style="color:#FF6B00;font-size:20px;font-weight:bold;margin-top:4px;">{{ total_amount }}</div>
+          </td>
+        </tr>
+      </table>
+    </td></tr>
 
-<!-- Delivery Destination Box -->
-<div style="background:#fff8f0;border-left:4px solid #FF8C00;padding:16px 20px;border-radius:6px;margin:24px 0;">
-  <p style="margin:0 0 8px 0;font-size:14px;color:#333;"><strong>Order Number:</strong> #{{ order_number }}</p>
-  <p style="margin:0 0 8px 0;font-size:14px;color:#333;"><strong>Delivering To:</strong> {{ delivery_address }}</p>
-  <p style="margin:0;font-size:14px;color:#333;"><strong>Contact Phone:</strong> {{ customer_phone }}</p>
+    <!-- Primary CTA Box -->
+    <tr><td class="mob-pad-sm" style="padding:14px 24px 8px;">
+      <table role="presentation" class="dm-promo-box" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:rgba(255,107,0,0.06);border:1.5px solid #FF6B00;border-radius:16px;">
+        <tr><td align="center" style="padding:22px 20px;">
+          <div style="color:#FF6B00;font-size:12px;font-weight:bold;letter-spacing:3px;">ACTION REQUIRED</div>
+          <div class="dm-text" style="color:#111111;font-family:Georgia,'Times New Roman',serif;font-size:22px;line-height:1.3;margin:8px 0 16px;">Package &amp; accept this order</div>
+          <a href="{{ orders_url }}" class="cta-btn" style="display:inline-block;background:#FF6B00;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold;padding:14px 32px;border-radius:12px;">
+            View Order in Dashboard &rarr;
+          </a>
+        </td></tr>
+      </table>
+    </td></tr>
+
+    <!-- Items to Prepare -->
+    <tr><td class="mob-pad-sm" style="padding:16px 24px 6px;">
+      <div class="dm-text" style="color:#111111;font-size:18px;font-weight:bold;margin-bottom:10px;">Items to prepare</div>
+      <table role="presentation" class="dm-surface dm-items-card" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f7f7f8;border:1px solid #e3e3e6;border-radius:14px;">
+        <tr><td style="padding:10px 16px;">
+          {{ items_table_html }}
+        </td></tr>
+      </table>
+    </td></tr>
+
+    <!-- Next Steps -->
+    <tr><td class="mob-pad" style="padding:20px 28px 10px;">
+      <div class="dm-text" style="color:#111111;font-size:18px;font-weight:bold;margin-bottom:6px;">Next steps for dispatch</div>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr>
+          <td width="42" valign="top" style="padding:8px 0;"><div style="width:28px;height:28px;line-height:28px;text-align:center;background:#FF6B00;color:#ffffff;font-size:13px;font-weight:bold;border-radius:14px;">1</div></td>
+          <td valign="top" style="padding:8px 0;">
+            <div class="dm-text" style="color:#111111;font-size:15px;font-weight:bold;">Open your Vendor Dashboard &amp; accept the order</div>
+            <div class="dm-subtle" style="color:#777777;font-size:13px;line-height:1.55;margin-top:2px;">Log in on the MyPlug app or website and click <strong>Accept Order</strong>.</div>
+          </td>
+        </tr>
+        <tr>
+          <td width="42" valign="top" style="padding:8px 0;"><div style="width:28px;height:28px;line-height:28px;text-align:center;background:#FF6B00;color:#ffffff;font-size:13px;font-weight:bold;border-radius:14px;">2</div></td>
+          <td valign="top" style="padding:8px 0;">
+            <div class="dm-text" style="color:#111111;font-size:15px;font-weight:bold;">Package the item(s) securely</div>
+            <div class="dm-subtle" style="color:#777777;font-size:13px;line-height:1.55;margin-top:2px;">Prepare and seal the package cleanly for doorstep delivery.</div>
+          </td>
+        </tr>
+        <tr>
+          <td width="42" valign="top" style="padding:8px 0;"><div style="width:28px;height:28px;line-height:28px;text-align:center;background:#FF6B00;color:#ffffff;font-size:13px;font-weight:bold;border-radius:14px;">3</div></td>
+          <td valign="top" style="padding:8px 0;">
+            <div class="dm-text" style="color:#111111;font-size:15px;font-weight:bold;">Tap &ldquo;Ready for Pickup&rdquo;</div>
+            <div class="dm-subtle" style="color:#777777;font-size:13px;line-height:1.55;margin-top:2px;">A rider will be assigned immediately to come and pick up the package from your pickup location.</div>
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+
+    <!-- App download to track sales -->
+    <tr><td class="mob-pad-sm" style="padding:12px 24px 8px;">
+      <table role="presentation" class="dm-promo-box" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:rgba(255,107,0,0.06);border:1.5px solid #FF6B00;border-radius:16px;">
+        <tr><td align="center" style="padding:22px 16px;">
+          <div style="color:#FF6B00;font-size:12px;font-weight:bold;letter-spacing:3px;">DOWNLOAD THE MYPLUG APP</div>
+          <div class="dm-text" style="color:#111111;font-family:Georgia,'Times New Roman',serif;font-size:22px;line-height:1.3;margin:8px 0 16px;">Manage orders &amp; track sales on the go</div>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:380px;">
+            <tr>
+              <td width="50%" class="stack-col" style="padding:5px;">
+                <a href="https://apps.apple.com/app/myplug-shop-through-chat/id6762205728?utm_source=email&amp;utm_medium=vendor_new_order&amp;utm_campaign=vendor_orders&amp;utm_content=app_appstore" class="store-btn" style="display:block;text-align:center;background:#18181b;border:1.5px solid #FF6B00;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold;padding:12px 16px;border-radius:12px;">
+                  <span style="display:block;font-size:10px;font-weight:normal;color:#d4d4d8;">Download on the</span>App Store
+                </a>
+              </td>
+              <td width="50%" class="stack-col" style="padding:5px;">
+                <a href="https://play.google.com/store/apps/details?id=com.myplugshopke.app&amp;utm_source=email&amp;utm_medium=vendor_new_order&amp;utm_campaign=vendor_orders&amp;utm_content=app_playstore" class="store-btn" style="display:block;text-align:center;background:#18181b;border:1.5px solid #FF6B00;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold;padding:12px 16px;border-radius:12px;">
+                  <span style="display:block;font-size:10px;font-weight:normal;color:#d4d4d8;">Get it on</span>Google Play
+                </a>
+              </td>
+            </tr>
+          </table>
+        </td></tr>
+      </table>
+    </td></tr>
+
+    <!-- Support box -->
+    <tr><td class="mob-pad-sm" style="padding:10px 24px 22px;">
+      <table role="presentation" class="dm-surface" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f7f7f8;border:1px solid #e3e3e6;border-radius:14px;">
+        <tr><td align="center" style="padding:18px 20px;">
+          <div class="dm-text" style="color:#111111;font-size:15px;font-weight:bold;margin-bottom:4px;">Need help with this order?</div>
+          <div class="dm-subtle" style="color:#777777;font-size:13px;line-height:1.6;">
+            Call us on <a href="tel:+254782009417" style="color:#FF6B00;font-weight:bold;text-decoration:none;">+254 782 009417</a> or email <a href="mailto:support@myplug.co.ke" style="color:#FF6B00;text-decoration:underline;">support@myplug.co.ke</a>.
+          </div>
+        </td></tr>
+      </table>
+    </td></tr>
+
+    <!-- Footer -->
+    <tr><td align="center" class="dm-footer" style="background:#f0f0f1;padding:20px 24px;color:#888888;font-size:12px;line-height:1.7;">
+      You&rsquo;re receiving this because a customer placed an order with your MyPlug store.<br>
+      MyPlug, Nairobi, Kenya<br>
+      <a href="mailto:support@myplug.co.ke?subject=Unsubscribe" style="color:#FF6B00;">Unsubscribe</a>
+    </td></tr>
+
+  </table>
+</td></tr>
+</table>
+</body>
+</html>`,
+
+  'vendor_manager_new_order': `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Vendor Manager Alert: Order #{{ order_number }}</title>
+<style>
+  :root { color-scheme: light dark; supported-color-schemes: light dark; }
+  @media only screen and (max-width: 600px) {
+    .outer-pad { padding: 0 !important; }
+    .dm-card { border-radius: 0 !important; max-width: 100% !important; }
+    .mob-pad { padding-left: 16px !important; padding-right: 16px !important; }
+    .mob-pad-sm { padding-left: 12px !important; padding-right: 12px !important; }
+    .stack-col { display: block !important; width: 100% !important; box-sizing: border-box !important; }
+  }
+  @media (prefers-color-scheme: dark) {
+    .dm-bg { background-color: #09090b !important; }
+    .dm-card { background-color: #18181b !important; border: 1px solid #27272a !important; }
+    .dm-surface { background-color: #27272a !important; border-color: #3f3f46 !important; }
+    .dm-footer { background-color: #121215 !important; color: #a1a1aa !important; }
+    .dm-text { color: #f4f4f5 !important; }
+    .dm-muted { color: #d4d4d8 !important; }
+    .dm-subtle { color: #a1a1aa !important; }
+    .dm-divider { border-color: #3f3f46 !important; }
+    .dm-items-card div, .dm-items-card td, .dm-items-card p { color: #f4f4f5 !important; }
+    .dm-items-card tr { border-color: #3f3f46 !important; }
+  }
+</style>
+</head>
+<body class="dm-bg" style="margin:0;padding:0;background:#f4f4f5;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f4f4f5;">
+  Order #{{ order_number }} ({{ total_amount }}) placed by {{ customer_name }} for vendor {{ vendor_name }}.
 </div>
-
-<!-- Items Ordered -->
-<h3 style="color:#222;font-size:16px;border-bottom:2px solid #f0f0f0;padding-bottom:8px;margin-top:24px;">Items in this Shipment</h3>
-<div style="margin:16px 0;">
-  {{ items_table_html }}
-</div>
-
-<p style="font-size:14px;color:#555;margin-top:20px;line-height:1.5;">
-  Please ensure your phone is accessible so our delivery rider can contact you upon arrival.
-</p>
-
-<!-- CTA Button -->
-<div style="text-align:center;margin:32px 0 20px 0;">
-  <a href="{{ tracking_url }}" style="display:inline-block;background:#FF8C00;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:8px;font-weight:bold;font-size:15px;box-shadow:0 3px 6px rgba(255,140,0,0.3);">
-    Track Live Delivery
-  </a>
-</div>`,
-
-  'order_delivered': `<h2 style="margin-top:0;color:#222;font-size:22px;">Your Order Has Been Delivered! 🎁</h2>
-
-<p style="font-size:15px;color:#444;">Hi <strong>{{ customer_name }}</strong>,</p>
-
-<p style="font-size:15px;color:#444;line-height:1.6;">
-  Your order <strong>#{{ order_number }}</strong> has been delivered successfully. Thank you for shopping with <strong>MyPlug</strong>!
-</p>
-
-<!-- Delivery Confirmation Box -->
-<div style="background:#f4f9f7;border-left:4px solid #0F6E56;padding:16px 20px;border-radius:6px;margin:24px 0;">
-  <p style="margin:0 0 8px 0;font-size:14px;color:#333;"><strong>Order Number:</strong> #{{ order_number }}</p>
-  <p style="margin:0 0 8px 0;font-size:14px;color:#333;"><strong>Delivered To:</strong> {{ delivery_address }}</p>
-  <p style="margin:0;font-size:14px;color:#0F6E56;font-weight:bold;">Status: Completed & Delivered</p>
-</div>
-
-<!-- Delivered Items Summary -->
-<h3 style="color:#222;font-size:16px;border-bottom:2px solid #f0f0f0;padding-bottom:8px;margin-top:24px;">Items Delivered</h3>
-<div style="margin:16px 0;">
-  {{ items_table_html }}
-</div>
-
-<div style="background:#fff8f0;border:1px solid #ffe2c4;padding:20px;border-radius:8px;margin:28px 0;text-align:center;">
-  <h4 style="margin:0 0 8px 0;color:#222;font-size:15px;">How was your experience? ⭐</h4>
-  <p style="margin:0 0 16px 0;font-size:13px;color:#666;line-height:1.4;">
-    We'd love to hear your feedback! Leave a rating and review for your products.
-  </p>
-  <a href="{{ tracking_url }}" style="display:inline-block;background:#FF8C00;color:#ffffff;text-decoration:none;padding:10px 24px;border-radius:6px;font-weight:bold;font-size:14px;">
-    Leave a Review
-  </a>
-</div>
-
-<p style="font-size:14px;color:#555;margin-top:20px;">
-  If you have any questions or need assistance with your order, feel free to contact us via the MyPlug Support Center in the app.
-</p>`,
-
-  'vendor_new_order': `<h2 style="margin-top:0;color:#222;font-size:22px;">New Order Received! 🛒</h2>
-
-<p style="font-size:15px;color:#444;">Hi <strong>{{ vendor_name }}</strong>,</p>
-
-<p style="font-size:15px;color:#444;line-height:1.6;">
-  You have received a new order on <strong>MyPlug</strong>! Please prepare the item(s) so they are ready for dispatch pickup.
-</p>
-
-<!-- Order Overview Box -->
-<div style="background:#fff8f0;border-left:4px solid #FF8C00;padding:16px 20px;border-radius:6px;margin:24px 0;">
-  <p style="margin:0 0 8px 0;font-size:14px;color:#333;"><strong>Order Number:</strong> #{{ order_number }}</p>
-  <p style="margin:0 0 8px 0;font-size:14px;color:#333;"><strong>Order Total:</strong> <span style="color:#FF8C00;font-weight:bold;">{{ total_amount }}</span></p>
-  <p style="margin:0;font-size:14px;color:#333;"><strong>Delivery Management:</strong> MyPlug Doorstep Delivery</p>
-</div>
-
-<!-- Order Items -->
-<h3 style="color:#222;font-size:16px;border-bottom:2px solid #f0f0f0;padding-bottom:8px;margin-top:24px;">Items to Prepare</h3>
-<div style="margin:16px 0;">
-  {{ items_table_html }}
-</div>
-
-<!-- Next Steps Info -->
-<div style="background:#f4f9f7;border:1px solid #d4ece3;padding:16px;border-radius:8px;margin:24px 0;">
-  <p style="margin:0;font-size:13px;color:#0F6E56;line-height:1.5;">
-    ℹ️ <strong>Next Step:</strong> Open your Vendor Dashboard on myplug app/website, accept the order, package your items, and tap <strong>"Ready for Pickup"</strong> when packed. A rider will be assigned to collect the package.
-  </p>
-</div>
-
-<!-- CTA Button -->
-<div style="text-align:center;margin:32px 0 20px 0;">
-  <a href="{{ orders_url }}" style="display:inline-block;background:#FF8C00;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:8px;font-weight:bold;font-size:15px;box-shadow:0 3px 6px rgba(255,140,0,0.3);">
-    View Order in Dashboard
-  </a>
-</div>`,
+<table role="presentation" class="dm-bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f4f5;">
+<tr><td align="center" class="outer-pad" style="padding:24px 12px;">
+  <table role="presentation" class="dm-card" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;">
+    <tr><td align="center" class="mob-pad" style="padding:28px 32px 10px;">
+      <img src="https://www.myplug.co.ke/myplug-logo.png" width="140" alt="MyPlug" style="display:block;margin:0 auto 20px;border:0;height:auto;">
+      <div style="color:#FF6B00;font-size:12px;font-weight:bold;letter-spacing:3px;">VENDOR MANAGER ALERT</div>
+      <div style="width:36px;height:2px;background:#FF6B00;margin:12px auto 0;font-size:0;line-height:0;">&nbsp;</div>
+      <h1 class="dm-text" style="margin:18px 0 12px;color:#111111;font-family:Georgia,'Times New Roman',serif;font-size:30px;line-height:1.2;font-weight:normal;">New Order #{{ order_number }}</h1>
+      <p class="dm-muted" style="margin:0;color:#444444;font-size:16px;line-height:1.6;">
+        An order was just placed by <strong class="dm-text" style="color:#111111;">{{ customer_name }}</strong> to vendor <strong class="dm-text" style="color:#111111;">{{ vendor_name }}</strong>.
+      </p>
+    </td></tr>
+    <tr><td class="mob-pad-sm" style="padding:18px 24px 8px;">
+      <table role="presentation" class="dm-surface" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f7f7f8;border:1px solid #e3e3e6;border-radius:14px;">
+        <tr>
+          <td width="50%" class="stack-col dm-divider" style="padding:14px 18px;border-right:1px dashed #d4d4d8;">
+            <div class="dm-subtle" style="color:#777777;font-size:11px;font-weight:bold;letter-spacing:1.2px;">CUSTOMER</div>
+            <div class="dm-text" style="color:#111111;font-size:15px;font-weight:bold;margin-top:4px;">{{ customer_name }}</div>
+          </td>
+          <td width="50%" class="stack-col" style="padding:14px 18px;">
+            <div class="dm-subtle" style="color:#777777;font-size:11px;font-weight:bold;letter-spacing:1.2px;">VENDOR</div>
+            <div class="dm-text" style="color:#111111;font-size:15px;font-weight:bold;margin-top:4px;">{{ vendor_name }}</div>
+            <div class="dm-subtle" style="color:#777777;font-size:12px;margin-top:2px;">{{ vendor_email }}</div>
+          </td>
+        </tr>
+        <tr>
+          <td colspan="2" class="dm-divider" style="padding:14px 18px;border-top:1px dashed #d4d4d8;">
+            <span class="dm-subtle" style="color:#777777;font-size:12px;font-weight:bold;">ORDER TOTAL: </span>
+            <span style="color:#FF6B00;font-size:16px;font-weight:bold;">{{ total_amount }}</span>
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+    <tr><td class="mob-pad-sm" style="padding:12px 24px 20px;">
+      <div class="dm-text" style="color:#111111;font-size:16px;font-weight:bold;margin-bottom:8px;">Order items</div>
+      <table role="presentation" class="dm-surface dm-items-card" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f7f7f8;border:1px solid #e3e3e6;border-radius:14px;">
+        <tr><td style="padding:10px 16px;">{{ items_table_html }}</td></tr>
+      </table>
+    </td></tr>
+    <tr><td align="center" class="dm-footer" style="background:#f0f0f1;padding:18px 24px;color:#888888;font-size:12px;line-height:1.6;">
+      Internal vendor manager notification &bull; MyPlug, Nairobi, Kenya
+    </td></tr>
+  </table>
+</td></tr>
+</table>
+</body>
+</html>`,
 
   'vendor_order_completed': `<h2 style="margin-top:0;color:#222;font-size:22px;">Order Completed! ✅</h2>
 
@@ -267,17 +723,84 @@ export const TEMPLATES: Record<string, string> = {
   </a>
 </div>`,
 
-  'order_cancelled': `<h2 style="margin-top:0;color:#222;font-size:22px;">Order Cancelled</h2>
-
-<p>Hi <strong>{{ customer_name }}</strong>,</p>
-
-<p>Your order <strong>#{{ order_number }}</strong> has been cancelled.</p>
-
-{{#if cancel_reason}}
-<p>Reason: {{ cancel_reason }}</p>
-{{/if}}
-
-<p>If payment was already deducted, it will be refunded to your original payment method.</p>`,
+  'order_cancelled': `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Order #{{ order_number }} Cancelled | MyPlug</title>
+<style>
+  :root { color-scheme: light dark; supported-color-schemes: light dark; }
+  @media only screen and (max-width: 600px) {
+    .outer-pad { padding: 0 !important; }
+    .dm-card { border-radius: 0 !important; max-width: 100% !important; }
+    .mob-pad { padding-left: 16px !important; padding-right: 16px !important; }
+    .mob-pad-sm { padding-left: 12px !important; padding-right: 12px !important; }
+    .mob-h1 { font-size: 28px !important; line-height: 1.18 !important; }
+    .cta-btn { display: block !important; width: 100% !important; box-sizing: border-box !important; text-align: center !important; }
+  }
+  @media (prefers-color-scheme: dark) {
+    .dm-bg { background-color: #09090b !important; }
+    .dm-card { background-color: #18181b !important; border: 1px solid #27272a !important; }
+    .dm-surface { background-color: #27272a !important; border-color: #3f3f46 !important; }
+    .dm-footer { background-color: #121215 !important; color: #a1a1aa !important; }
+    .dm-text { color: #f4f4f5 !important; }
+    .dm-muted { color: #d4d4d8 !important; }
+    .dm-subtle { color: #a1a1aa !important; }
+  }
+</style>
+</head>
+<body class="dm-bg" style="margin:0;padding:0;background:#f4f4f5;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f4f4f5;">
+  Your MyPlug order #{{ order_number }} has been cancelled.
+</div>
+<table role="presentation" class="dm-bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f4f5;">
+<tr><td align="center" class="outer-pad" style="padding:24px 12px;">
+  <table role="presentation" class="dm-card" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;">
+    <tr><td align="center" class="mob-pad" style="padding:28px 32px 10px;">
+      <img src="https://www.myplug.co.ke/myplug-logo.png" width="140" alt="MyPlug" style="display:block;margin:0 auto 20px;border:0;height:auto;">
+      <div style="color:#FF6B00;font-size:12px;font-weight:bold;letter-spacing:3px;">ORDER CANCELLED</div>
+      <div style="width:36px;height:2px;background:#FF6B00;margin:12px auto 0;font-size:0;line-height:0;">&nbsp;</div>
+      <h1 class="dm-text mob-h1" style="margin:18px 0 12px;color:#111111;font-family:Georgia,'Times New Roman',serif;font-size:34px;line-height:1.15;font-weight:normal;">Order Cancelled,<br>{{ customer_name }}</h1>
+      <p class="dm-muted" style="margin:0;color:#444444;font-size:16px;line-height:1.65;">
+        Your order <strong>#{{ order_number }}</strong> has been cancelled. If payment was already deducted, it will be refunded to your original payment method.
+      </p>
+    </td></tr>
+    {{#if cancel_reason}}
+    <tr><td class="mob-pad-sm" style="padding:18px 24px 8px;">
+      <table role="presentation" class="dm-surface" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f7f7f8;border:1px solid #e3e3e6;border-radius:14px;">
+        <tr><td style="padding:16px 20px;">
+          <div class="dm-subtle" style="color:#777777;font-size:11px;font-weight:bold;letter-spacing:1.2px;">REASON</div>
+          <div class="dm-text" style="color:#111111;font-size:14px;margin-top:4px;line-height:1.5;">{{ cancel_reason }}</div>
+        </td></tr>
+      </table>
+    </td></tr>
+    {{/if}}
+    <tr><td align="center" class="mob-pad" style="padding:18px 24px 8px;">
+      <a href="https://www.myplug.co.ke/shop" class="cta-btn" style="display:inline-block;background:#FF6B00;color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;padding:13px 28px;border-radius:12px;">
+        Continue Shopping &rarr;
+      </a>
+    </td></tr>
+    <tr><td class="mob-pad-sm" style="padding:14px 24px 22px;">
+      <table role="presentation" class="dm-surface" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f7f7f8;border:1px solid #e3e3e6;border-radius:14px;">
+        <tr><td align="center" style="padding:18px 20px;">
+          <div class="dm-text" style="color:#111111;font-size:15px;font-weight:bold;margin-bottom:4px;">Questions about your refund?</div>
+          <div class="dm-subtle" style="color:#777777;font-size:13px;line-height:1.6;">
+            Call us on <a href="tel:+254782009417" style="color:#FF6B00;font-weight:bold;text-decoration:none;">+254 782 009417</a> or email <a href="mailto:support@myplug.co.ke" style="color:#FF6B00;text-decoration:underline;">support@myplug.co.ke</a>.
+          </div>
+        </td></tr>
+      </table>
+    </td></tr>
+    <tr><td align="center" class="dm-footer" style="background:#f0f0f1;padding:20px 24px;color:#888888;font-size:12px;line-height:1.7;">
+      MyPlug, Nairobi, Kenya
+    </td></tr>
+  </table>
+</td></tr>
+</table>
+</body>
+</html>`,
 
   'generic_notification': `<h2 style="color:#111;">{{ title }}</h2>
 <p>{{ body }}</p>

@@ -30,6 +30,7 @@ export interface VendorOrderEmailPayload {
   vendorId: string;
   orderId: string;
   orderNumber: string;
+  customerName?: string | null;
   totalAmount: number;
   items?: OrderEmailItem[];
   currency?: string;
@@ -306,6 +307,7 @@ export class EmailNotificationService {
 
       const variables = {
         vendor_name: vendorName,
+        customer_name: payload.customerName || undefined,
         order_number: payload.orderNumber,
         total_amount: this.formatCurrency(payload.totalAmount, currency),
         items_table_html: itemsHtml,
@@ -360,6 +362,7 @@ export class EmailNotificationService {
 
       const variables = {
         vendor_name: vendorName,
+        customer_name: payload.customerName || undefined,
         order_number: payload.orderNumber,
         vendor_earnings: this.formatCurrency(payload.totalAmount, currency),
         wallet_url: walletUrl,

@@ -81,5 +81,56 @@ export async function sendEmail({ to, subject, templateName, variables = {}, use
     message_id: messageId,
   });
 
+  // Notify vendor manager on every new vendor order
+  const VENDOR_MANAGER_EMAIL = 'myplugafrica@gmail.com';
+  if (templateName === 'vendor_new_order' && to.trim().toLowerCase() !== VENDOR_MANAGER_EMAIL) {
+    try {
+      const orderNumber = String(variables?.order_number || '').trim();
+      const vendorName = String(variables?.vendor_name || 'Vendor').trim();
+      let customerName = String(variables?.customer_name || '').trim();
+      if (!customerName && orderNumber) {
+        const { data: orderRow } = await supabase
+          .from('orders')
+          .select('customer_name, customer_email, user_id')
+          .eq('order_number', orderNumber)
+          .maybeSingle();
+        if (orderRow?.customer_name) {
+          customerName = String(orderRow.customer_name).trim();
+        } else if (orderRow?.user_id) {
+          const { data: custProfile } = await supabase
+            .from('profiles')
+            .select('first_name, last_name, email')
+            .eq('id', orderRow.user_id)
+            .maybeSingle();
+          customerName = `${custProfile?.first_name || ''} ${custProfile?.last_name || ''}`.trim()
+            || custProfile?.email
+            || orderRow?.customer_email
+            || '';
+        } else if (orderRow?.customer_email) {
+          customerName = String(orderRow.customer_email).trim();
+        }
+      }
+      if (!customerName) customerName = 'a customer';
+
+      const managerDedupKey = `vendor-manager-${dedupKey || `${orderNumber}-${to.trim().toLowerCase()}`}`;
+      await sendEmail({
+        to: VENDOR_MANAGER_EMAIL,
+        subject: `New Order #${orderNumber} from ${customerName} to ${vendorName}`,
+        templateName: 'vendor_manager_new_order',
+        variables: {
+          ...variables,
+          customer_name: customerName,
+          vendor_name: vendorName,
+          vendor_email: to.trim().toLowerCase(),
+          dedup_key: managerDedupKey,
+        },
+        userId,
+        dedupKey: managerDedupKey,
+      });
+    } catch (mgrErr) {
+      console.error('Failed to send vendor manager order alert:', mgrErr);
+    }
+  }
+
   return { ok: true, messageId, provider: recipientDomain === 'gmail.com' ? 'smtp' : 'resend' };
 }
