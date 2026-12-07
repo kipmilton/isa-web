@@ -15,7 +15,7 @@ export default function PromoLanding() {
   const navigate = useNavigate();
   const variant: Variant = campaign?.toLowerCase() === 'ticket' ? 'ticket' : 'launch';
 
-  const [step, setStep] = useState<'welcome' | 'offer'>('welcome');
+  const [step, setStep] = useState<'welcome' | 'offer'>(variant === 'launch' ? 'offer' : 'welcome');
   const [promoCode, setPromoCode] = useState('MYPLUG5');
   const [discountPercent, setDiscountPercent] = useState(5);
   const [copied, setCopied] = useState(false);
@@ -29,6 +29,10 @@ export default function PromoLanding() {
     if (toastTimer.current) clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToastOpen(false), 3100);
   };
+
+  useEffect(() => {
+    setStep(variant === 'launch' ? 'offer' : 'welcome');
+  }, [variant]);
 
   useEffect(() => {
     let active = true;
@@ -143,7 +147,7 @@ export default function PromoLanding() {
             type="button"
             className="brand"
             aria-label="MyPlug — back to start"
-            onClick={() => setStep('welcome')}
+            onClick={() => (isTicket ? setStep('welcome') : navigate('/'))}
           >
             <img className="brand-logo-image" src="/favicon.png" alt="" aria-hidden="true" />
             <span className="brand-wordmark">
@@ -283,7 +287,7 @@ export default function PromoLanding() {
             <section className="screen" aria-labelledby="offer-title">
               <div className="reveal">
                 <div className="reveal-header">
-                  <button className="back" type="button" onClick={() => setStep('welcome')}>
+                  <button className="back" type="button" onClick={() => (isTicket ? setStep('welcome') : navigate('/'))}>
                     ← Back
                   </button>
                   <div className="perk">
