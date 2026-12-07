@@ -10,7 +10,7 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserProfile } from "@/contexts/UserProfileContext";
 import { useAuthModal } from "@/contexts/AuthModalContext";
-import { Send, Plus, History, ShoppingBag, Trash2 } from "lucide-react";
+import { Send, Plus, History, ShoppingBag, Trash2, Smartphone, Gift, Sparkles, Tag, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -863,8 +863,9 @@ const Chat = () => {
                   />
                 )}
                 <Link to="/shop">
-                  <Button className="bg-white border border-orange-300 text-orange-600 hover:bg-orange-50 px-2 md:px-4 py-2 hover:scale-105 transition-transform flex items-center">
-                    <ShoppingBag className="h-4 w-4 md:mr-2" />
+                  <Button className="bg-white dark:bg-card border border-orange-300 text-orange-600 hover:bg-orange-50 px-3 md:px-4 py-2 hover:scale-105 transition-transform flex items-center text-xs md:text-sm font-semibold">
+                    <ShoppingBag className="h-4 w-4 mr-1.5 md:mr-2" />
+                    <span className="md:hidden">Shop</span>
                     <span className="hidden md:inline">Back to Shop</span>
                   </Button>
                 </Link>
@@ -873,23 +874,26 @@ const Chat = () => {
 
             {/* Chat Content: Claude-style centered greeting & input when empty, or thread + docked input when active */}
             {messages.length === 0 ? (
-              <div className="flex-1 flex flex-col justify-center items-center px-4 py-8 overflow-y-auto min-h-0">
+              <div className="flex-1 flex flex-col justify-center items-center px-3.5 py-4 sm:px-4 sm:py-8 overflow-y-auto min-h-0">
                 <div className="w-full max-w-2xl mx-auto flex flex-col items-center text-center my-auto">
-                  {/* Claude-style Centered Greeting */}
-                  <div className="flex items-center justify-center gap-3 md:gap-4 mb-6 md:mb-8">
+                  {/* Centered Greeting */}
+                  <div className="flex flex-col items-center justify-center mb-4 sm:mb-7">
                     <img
                       src="/myplug-uploads/icon-orange-transparent.png"
                       alt="MyPlug Logo"
-                      className="h-9 w-9 md:h-12 md:w-12 object-contain"
+                      className="h-9 w-9 sm:h-11 sm:w-11 object-contain mb-2.5 sm:mb-3"
                     />
-                    <h2 className="text-2xl sm:text-3xl md:text-4xl font-serif md:font-medium tracking-tight text-foreground">
+                    <h2 className="text-[22px] sm:text-3xl md:text-4xl font-serif md:font-medium tracking-tight text-foreground leading-tight px-2">
                       {dynamicGreeting}
                     </h2>
+                    <p className="text-xs sm:text-sm text-muted-foreground max-w-sm sm:max-w-md mt-1.5 sm:mt-2 leading-relaxed px-2">
+                      Tell me what you need and your budget &mdash; I&rsquo;ll find real products in stock and help you pick.
+                    </p>
                   </div>
 
-                  {/* Claude-style Centered Input Box */}
+                  {/* Centered Input Box */}
                   <div className="w-full">
-                    <div className="bg-white dark:bg-card border border-slate-200/90 dark:border-border hover:border-orange-300 focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-500/15 rounded-2xl px-4 pt-3.5 pb-3 shadow-[0_8px_30px_rgba(15,23,42,0.06)] transition-all text-left">
+                    <div className="bg-white dark:bg-card border border-slate-300/90 dark:border-border hover:border-orange-300 focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-500/15 rounded-2xl px-3.5 sm:px-4 pt-3 sm:pt-3.5 pb-2.5 sm:pb-3 shadow-[0_8px_30px_rgba(15,23,42,0.06)] transition-all text-left">
                       <textarea
                         value={currentMessage}
                         onChange={(e) => setCurrentMessage(e.target.value)}
@@ -899,47 +903,60 @@ const Chat = () => {
                             handleSendMessage();
                           }
                         }}
-                        placeholder="How can I help you today? Describe what you're looking for..."
+                        placeholder="Describe what you're looking for and your budget..."
                         rows={2}
-                        className="w-full resize-none bg-transparent border-0 focus:outline-none focus:ring-0 text-sm md:text-[15px] leading-relaxed text-foreground placeholder:text-slate-400"
+                        className="w-full resize-none bg-transparent border-0 focus:outline-none focus:ring-0 text-[15px] leading-relaxed text-foreground placeholder:text-slate-400"
                       />
-                      <div className="flex items-center justify-between pt-2.5 mt-2 border-t border-slate-200 dark:border-border">
-                        <span className="text-[11px] text-slate-400 select-none">
-                          Press Enter to send &middot; Same-day delivery across Kenya
-                        </span>
+                      <div className="flex items-center justify-end gap-2 pt-2 sm:pt-2.5 mt-1.5 sm:mt-2 border-t border-slate-200 dark:border-border">
                         <Button
                           type="button"
                           onClick={() => handleSendMessage()}
                           disabled={isSending || !currentMessage.trim()}
                           aria-label="Send message"
-                          className="rounded-xl bg-orange-500 hover:bg-orange-600 text-white h-9 w-9 flex items-center justify-center shadow-sm disabled:opacity-40 transition-all"
-                          size="icon"
+                          className="rounded-xl bg-orange-500 hover:bg-orange-600 text-white h-9 px-3.5 flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-45 transition-all flex-shrink-0"
                         >
                           <Send className="h-4 w-4" />
+                          <span className="text-xs font-semibold">Send</span>
                         </Button>
                       </div>
                     </div>
 
                     {/* Quick starter suggestions */}
-                    <div className="flex flex-wrap items-center justify-center gap-2 mt-4">
+                    <div className="grid grid-cols-2 gap-2 sm:gap-2.5 mt-3.5 sm:mt-4 text-left">
                       {[
-                        "iPhones in stock",
-                        "Birthday gift ideas",
-                        "Trending sneakers",
-                        "Skincare under KSh 5,000",
-                      ].map((prompt) => (
+                        { prompt: "iPhones in stock", sub: "Compare models & prices", icon: Smartphone },
+                        { prompt: "Birthday gift ideas", sub: "Curated gifts in Kenya", icon: Gift },
+                        { prompt: "Trending sneakers", sub: "Popular picks in stock", icon: Tag },
+                        { prompt: "Skincare under KSh 5,000", sub: "Budget-friendly essentials", icon: Sparkles },
+                      ].map(({ prompt, sub, icon: Icon }) => (
                         <button
                           key={prompt}
                           type="button"
                           onClick={() => void handleSendMessage(prompt)}
-                          className="rounded-full border border-slate-200/90 dark:border-border bg-white/80 dark:bg-card px-3.5 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:border-orange-300 hover:bg-orange-50/70 hover:text-orange-700 transition-colors"
+                          className="group flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 rounded-xl border border-slate-200/90 dark:border-border bg-white/90 dark:bg-card p-3 sm:px-3.5 sm:py-2.5 hover:border-orange-300 hover:bg-orange-50/60 dark:hover:bg-orange-950/20 active:scale-[0.99] transition-all"
                         >
-                          {prompt}
+                          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 min-w-0">
+                            <div className="flex items-center justify-between w-full sm:w-auto">
+                              <span className="h-8 w-8 rounded-lg bg-orange-50 dark:bg-orange-950/40 text-orange-600 flex items-center justify-center flex-shrink-0">
+                                <Icon className="h-4 w-4" />
+                              </span>
+                              <ArrowUpRight className="h-3.5 w-3.5 text-slate-400 group-hover:text-orange-600 sm:hidden" />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-xs sm:text-sm font-semibold text-foreground leading-snug line-clamp-2 sm:truncate group-hover:text-orange-700 dark:group-hover:text-orange-400">
+                                {prompt}
+                              </div>
+                              <div className="text-[11px] text-muted-foreground truncate mt-0.5">
+                                {sub}
+                              </div>
+                            </div>
+                          </div>
+                          <ArrowUpRight className="hidden sm:block h-4 w-4 text-slate-400 group-hover:text-orange-600 flex-shrink-0" />
                         </button>
                       ))}
                     </div>
 
-                    <p className="text-[11px] md:text-xs text-muted-foreground text-center mt-4">
+                    <p className="text-[11px] md:text-xs text-muted-foreground text-center mt-4 px-2">
                       MyPlug can make mistakes, kindly review products before checkout
                     </p>
                   </div>
