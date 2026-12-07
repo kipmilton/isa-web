@@ -470,6 +470,15 @@ const INITIAL_FORM_STATE: ProductFormData = {
   storage_capacity_gb: undefined
 };
 
+const FORM_STEPS = [
+  { id: 0, label: "Basics", sub: "Name & description" },
+  { id: 1, label: "Category", sub: "Tags & placement" },
+  { id: 2, label: "Images", sub: "Photos" },
+  { id: 3, label: "Pricing", sub: "Price & stock" },
+  { id: 4, label: "Shipping", sub: "Delivery & returns" },
+  { id: 5, label: "Review", sub: "Publish" },
+];
+
 const VendorProductManagement = ({ user, isFullPage = false }: VendorProductManagementProps) => {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
