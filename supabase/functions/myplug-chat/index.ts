@@ -484,7 +484,7 @@ async function generateSummary(messages: Array<{ role: string; content: string }
 // ─────────────────────────────────────────────
 // MAIN HANDLER
 // ─────────────────────────────────────────────
-serve(async (req: Request) => {
+async function handleMyPlugChat(req: Request, emitText?: (text: string) => void): Promise<Response> {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
@@ -498,6 +498,7 @@ serve(async (req: Request) => {
       userId?: string;
       conversationId?: string;
       message?: string;
+      stream?: boolean;
     };
     body.userId = security.user.id;
     if (typeof body.message === 'string' && body.message.length > 8000) return new Response('Message too large', {status:413,headers:corsHeaders});
@@ -750,7 +751,7 @@ serve(async (req: Request) => {
     // Call active AI provider (admin-configured)
     const chatProvider = await getAIProvider('chat_model');
     console.log(`[chat] using provider=${chatProvider.providerName} model=${chatProvider.model}`);
-    const openaiResponse = await callAI(chatProvider, { messages, max_tokens: 800, temperature: 0.7 });
+    const openaiResponse = await callAI(chatProvider, { messages, max_tokens: 800, temperature: 0.7, ...(body.stream && emitText ? { stream: true } : {}) });
 
     if (!openaiResponse.ok) {
       const errorText = await openaiResponse.text();
@@ -764,8 +765,33 @@ serve(async (req: Request) => {
       throw new Error(`OpenAI API error: ${openaiResponse.status}`);
     }
 
-    const openaiData = await openaiResponse.json() as OpenAIChatCompletionResponse;
-    const aiResponse = openaiData.choices?.[0]?.message?.content?.trim() || 'I apologize, but I encountered an error. Please try again.';
+    let aiResponse = '';
+    if (body.stream && emitText && openaiResponse.body) {
+      const reader = openaiResponse.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      while (true) {
+        const { value, done } = await reader.read();
+        buffer += decoder.decode(value, { stream: !done });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() || '';
+        for (const line of lines) {
+          if (!line.startsWith('data:')) continue;
+          const raw = line.slice(5).trim();
+          if (!raw || raw === '[DONE]') continue;
+          try {
+            const event = JSON.parse(raw);
+            const text = event.choices?.[0]?.delta?.content;
+            if (typeof text === 'string') { aiResponse += text; emitText(text); }
+          } catch { /* Ignore malformed/incomplete upstream event lines. */ }
+        }
+        if (done) break;
+      }
+    } else {
+      const openaiData = await openaiResponse.json() as OpenAIChatCompletionResponse;
+      aiResponse = openaiData.choices?.[0]?.message?.content?.trim() || '';
+    }
+    aiResponse = aiResponse.trim() || 'I apologize, but I encountered an error. Please try again.';
 
     // Clean response
     const cleanResponse = aiResponse
@@ -896,5 +922,30 @@ serve(async (req: Request) => {
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }
+}
+
+serve(async (req: Request) => {
+  if (req.method === 'OPTIONS') return handleMyPlugChat(req);
+  let wantsStream = false;
+  try {
+    const requestBody = await req.clone().json();
+    wantsStream = requestBody?.action === 'chat' && requestBody?.stream === true;
+  } catch { /* Regular handler handles invalid JSON. */ }
+  if (!wantsStream) return handleMyPlugChat(req);
+  const encoder = new TextEncoder();
+  let emitted = false;
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      void handleMyPlugChat(req, (text) => { emitted = true; controller.enqueue(encoder.encode(text)); }).then(() => {
+        if (!emitted) controller.enqueue(encoder.encode("Couldn't reach MyPlug. Try again."));
+        controller.close();
+      }).catch((error) => {
+        console.error('Streaming chat failed:', error);
+        if (!emitted) controller.enqueue(encoder.encode("Couldn't reach MyPlug. Try again."));
+        controller.close();
+      });
+    },
+  });
+  return new Response(stream, { headers: { ...corsHeaders, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache, no-transform' } });
 });
 

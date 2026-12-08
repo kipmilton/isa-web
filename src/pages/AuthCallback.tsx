@@ -135,7 +135,7 @@ const AuthCallback = () => {
               avatar_url: md.avatar_url || md.picture || null,
               status: userType === 'customer' ? 'approved' : 'pending',
               account_setup_completed: userType === 'customer'
-                ? Boolean(firstName && lastName && phoneNumber && dob && gender && location)
+                ? Boolean(firstName && activeUser.email)
                 : Boolean(firstName && lastName && phoneNumber && brandName && location),
             });
 
@@ -159,6 +159,20 @@ const AuthCallback = () => {
               total_chats: 0, last_chat_at: null,
             }, { onConflict: 'id', ignoreDuplicates: true });
           } catch (error) { console.warn('Could not initialize chat profile'); }
+        }
+        if (profile?.user_type === 'customer' && !String(profile.first_name || '').trim()) {
+          const metadata = activeUser.user_metadata || {};
+          const fullName = String(metadata.full_name || metadata.name || '').trim();
+          const parts = fullName ? fullName.split(/\s+/) : [];
+          const firstName = metadata.first_name || metadata.given_name || parts[0] || '';
+          const lastName = metadata.last_name || parts.slice(1).join(' ');
+          if (firstName && activeUser.email) {
+            const { data: updatedProfile, error: updateError } = await supabase.from('profiles')
+              .update({ first_name: firstName, ...(profile.last_name ? {} : { last_name: lastName }), account_setup_completed: true })
+              .eq('id', activeUser.id).select('*').maybeSingle();
+            if (updateError) throw updateError;
+            if (updatedProfile) profile = updatedProfile;
+          }
         }
         if (profileError || !profile) throw profileError || new Error('Your profile could not be loaded. Please try again.');
         window.dispatchEvent(new Event('myplug:profile-updated'));

@@ -10,7 +10,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { useVendor } from "@/contexts/VendorContext";
 import { useNavigate } from "react-router-dom";
-import LocationSelect from "./LocationSelect";
 import { supabase } from "@/integrations/supabase/client";
 import { Eye, EyeOff, Mail, AlertTriangle } from 'lucide-react';
 import { TurnstileComponent, TurnstileRef } from "@/components/ui/turnstile";
@@ -368,7 +367,6 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
             first_name: customerData.firstName?.trim() || '',
             last_name: customerData.lastName?.trim() || '',
             phone_number: customerData.phoneNumber?.trim() || null,
-            location: customerData.location || '',
             status: 'approved',
             account_setup_completed: true,
           }, { onConflict: 'id' });
@@ -1054,7 +1052,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
 
                     {userType === 'vendor' && isSignUp && (
                       <>
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 gap-3">
                           <div>
                             <Label htmlFor="vendorFirstName">Representative First Name</Label>
                             <Input 
@@ -1096,59 +1094,21 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
                               onChange={(e) => handleCustomerInputChange('firstName', e.target.value)}
                             />
                           </div>
-                          <div>
-                            <Label htmlFor="lastName">Last Name</Label>
-                            <Input 
-                              id="lastName" 
-                              required 
-                              className="mt-1"
-                              value={customerData.lastName}
-                              onChange={(e) => handleCustomerInputChange('lastName', e.target.value)}
-                            />
-                          </div>
+
                         </div>
                         
-                        <div>
-                          <Label htmlFor="dob">Date of Birth</Label>
-                          <Input 
-                            id="dob" 
-                            type="date" 
-                            required 
-                            className="mt-1"
-                            value={customerData.dob}
-                            onChange={(e) => handleCustomerInputChange('dob', e.target.value)}
-                          />
-                        </div>
-                        
-                        <div>
-                          <Label htmlFor="gender">Gender</Label>
-                          <select 
-                            id="gender" 
-                            className="w-full p-2 border rounded-md mt-1" 
-                            required
-                            value={customerData.gender}
-                            onChange={(e) => handleCustomerInputChange('gender', e.target.value)}
-                          >
-                            <option value="">Select Gender</option>
-                            <option value="male">Male</option>
-                            <option value="female">Female</option>
-                            <option value="other">Other</option>
-                          </select>
-                        </div>
+
                         
                         <div>
                           <Label htmlFor="phoneNumber">Phone Number</Label>
                           <Input 
                             id="phoneNumber" 
                             type="tel" 
-                            required 
                             className="mt-1"
                             value={customerData.phoneNumber}
                             onChange={(e) => handleCustomerInputChange('phoneNumber', e.target.value)}
                           />
                         </div>
-                        
-                        <LocationSelect onLocationChange={handleLocationChange} required />
                         
                       </>
                     )}

@@ -152,6 +152,7 @@ interface ChatRequest {
   detectedLanguage?: string;
   giftProductContext?: string;
   constrainToProvidedProducts?: boolean;
+  stream?: boolean;
   giftContext?: {
     age: string;
     gender: string;
@@ -371,7 +372,7 @@ serve(async (req) => {
 
 
   try {
-    const { message, userName, conversationHistory, mode, giftContext, detectedLanguage, giftProductContext, constrainToProvidedProducts }: ChatRequest = await req.json();
+    const { message, userName, conversationHistory, mode, giftContext, detectedLanguage, giftProductContext, constrainToProvidedProducts, stream }: ChatRequest = await req.json();
 
     const userId = security.user.id;
     if (typeof message !== 'string' || message.length > 8000) return new Response('Invalid message',{status:400,headers:corsHeaders});
@@ -460,12 +461,48 @@ serve(async (req) => {
         : 'auto';
     }
 
+    if (stream && mode === 'gift' && constrainToProvidedProducts) aiRequestBody.stream = true;
+
     const openaiResponse = await callAI(aiProvider, aiRequestBody);
 
     if (!openaiResponse.ok) {
       const errorText = await openaiResponse.text();
       console.error(`AI provider error (${aiProvider.providerName}):`, openaiResponse.status, errorText);
       throw new Error(`AI provider error: ${openaiResponse.status}`);
+    }
+
+    if (stream && mode === 'gift' && constrainToProvidedProducts && openaiResponse.body) {
+      const upstream = openaiResponse.body;
+      const streamBody = new ReadableStream<Uint8Array>({
+        async start(controller) {
+          const reader = upstream.getReader();
+          const decoder = new TextDecoder();
+          let buffer = '';
+          try {
+            while (true) {
+              const { value, done } = await reader.read();
+              buffer += decoder.decode(value, { stream: !done });
+              const lines = buffer.split('\n');
+              buffer = lines.pop() || '';
+              for (const line of lines) {
+                if (!line.startsWith('data:')) continue;
+                const raw = line.slice(5).trim();
+                if (!raw || raw === '[DONE]') continue;
+                try {
+                  const event = JSON.parse(raw);
+                  const text = event.choices?.[0]?.delta?.content;
+                  if (typeof text === 'string') controller.enqueue(new TextEncoder().encode(text));
+                } catch { /* Ignore incomplete or provider-specific SSE frames. */ }
+              }
+              if (done) break;
+            }
+            controller.close();
+          } catch (error) {
+            controller.error(error);
+          }
+        },
+      });
+      return new Response(streamBody, { headers: { ...corsHeaders, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache, no-transform' } });
     }
 
     const openaiData = await openaiResponse.json();

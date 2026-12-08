@@ -1,5 +1,7 @@
 // @ts-nocheck
 import { withTimeout } from "@/lib/withTimeout";
+import FadeText from "@/components/FadeText";
+import { streamEdgeFunction } from "@/services/streamEdgeFunction";
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useAuthModal } from "@/contexts/AuthModalContext";
@@ -114,6 +116,8 @@ interface GiftCartItem {
 interface GiftChatMessage {
   role: 'user' | 'assistant';
   content: string;
+  streaming?: boolean;
+  id?: string;
 }
 
 function GiftChatContent({ content }: { content: string }) {
@@ -820,6 +824,8 @@ function ResultsView({
   const [input, setInput] = useState("");
   const [loadingChat, setLoadingChat] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const chatStreamRef = useRef<AbortController | null>(null);
+  useEffect(() => () => chatStreamRef.current?.abort(), []);
 
   useEffect(() => {
     const drops = Array.from({ length: 0 }).map((_, i) => ({
@@ -846,36 +852,29 @@ function ResultsView({
 
     const userMsg: GiftChatMessage = { role: "user", content: text };
     setInput("");
-    setMessages((m) => [...m, userMsg]);
+    const assistantId = crypto.randomUUID();
+    setMessages((m) => [...m, userMsg, { role: 'assistant', content: '', streaming: true, id: assistantId }]);
     setLoadingChat(true);
 
     try {
       const productContextString = suggestions.slice(0, 8).map((p, i) => `${i + 1}. ${p.name} (KES ${Number(p.price).toLocaleString()}). ${p.gift_reason || ""}`).join('\n');
-      const { data: result, error } = await withTimeout(supabase.functions.invoke('gpt-shopping', {
-        body: {
+      chatStreamRef.current?.abort();
+      const controller = new AbortController();
+      chatStreamRef.current = controller;
+      await streamEdgeFunction('gpt-shopping', {
+          stream: true,
+          constrainToProvidedProducts: true,
           userId: user ? user.id : 'guest',
           message: text,
           mode: 'gift',
           giftContext: submittedGiftContext,
           giftProductContext: productContextString,
           conversationHistory: messages.slice(-4),
-        }
-      }));
-
-      if (error || !result?.message) throw error || new Error("Empty reply");
-      setMessages((m) => [
-        ...m,
-        {
-          role: "assistant",
-          content: result?.message || "I'm happy to help you compare these options or find alternative gift ideas!"
-        }
-      ]);
+        }, (piece) => setMessages((m) => m.map(message => message.id === assistantId ? { ...message, content: message.content + piece } : message)), controller.signal);
+      setMessages((m) => m.map(message => message.id === assistantId ? { ...message, streaming: false } : message));
     } catch (err) {
       console.error("Gift chat error:", err);
-      setMessages((m) => [
-        ...m,
-        { role: "assistant", content: "Could not get a reply. Please send your question again." }
-      ]);
+      setMessages((m) => m.map(message => message.id === assistantId ? { ...message, content: message.content || "Couldn't reach MyPlug. Try again.", streaming: false } : message));
     } finally {
       setLoadingChat(false);
     }
@@ -996,11 +995,11 @@ function ResultsView({
                     borderBottomLeftRadius: m.role === "assistant" ? "4px" : "16px"
                   }}
                 >
-                  <GiftChatContent content={m.content} />
+                  {m.role === "assistant" ? <FadeText text={m.content} streaming={m.streaming} /> : <GiftChatContent content={m.content} />}
                 </div>
               </div>
             ))}
-            {loadingChat && (
+            {loadingChat && !messages.some(message => message.streaming) && (
               <div className="flex justify-start">
                 <div className="rounded-2xl bg-slate-100 px-4 py-2.5 text-xs text-slate-500 font-semibold animate-pulse">
                   MyPlug is thinking...

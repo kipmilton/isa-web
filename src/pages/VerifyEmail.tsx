@@ -82,13 +82,7 @@ const VerifyEmail = () => {
         }
 
         // Check if customer has complete data
-        const hasCompleteCustomerData = userType === 'customer' && 
-          customerData?.firstName && 
-          customerData?.lastName && 
-          customerData?.phoneNumber && 
-          customerData?.dob && 
-          customerData?.gender && 
-          customerData?.location;
+        const hasCompleteCustomerData = userType === 'customer' && customerData?.firstName && user.email;
 
         const hasCompleteVendorData = userType === 'vendor' &&
           vendorData?.firstName &&

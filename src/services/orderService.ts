@@ -284,7 +284,6 @@ export class OrderService {
 
   static async addToCart(userId: string, item: { product_id: string; product_name?: string; product_category?: string; quantity?: number; price?: number; cart_name?: string; }) {
     const quantityToAdd = item.quantity || 1;
-    const cartName = item.cart_name?.trim() || null;
 
     const { data: existingItem, error: existingError } = await supabase
       .from('user_cart_items')
@@ -308,7 +307,7 @@ export class OrderService {
           removed_at: null,
           added_at: new Date().toISOString(),
           product_name: item.product_name,
-          product_category: cartName,
+          product_category: item.product_category,
           price: item.price
         })
         .eq('id', existingItem.id);
@@ -326,7 +325,7 @@ export class OrderService {
         user_id: userId,
         product_id: item.product_id,
         product_name: item.product_name,
-        product_category: cartName,
+        product_category: item.product_category,
         quantity: quantityToAdd,
         price: item.price,
         added_at: new Date().toISOString(),

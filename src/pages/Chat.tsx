@@ -1,9 +1,10 @@
 // @ts-nocheck
 import TrackedProduct from "@/components/TrackedProduct";
+import FadeText from "@/components/FadeText";
+import { streamEdgeFunction } from "@/services/streamEdgeFunction";
 import { registerAssistantRecommendations } from "@/services/recommendationService";
 import { monitorOperation } from "@/services/monitoring";
 import { analytics } from "@/services/analyticsService";
-import NameCollectionDialog from "@/components/shop/NameCollectionDialog";
 import { withTimeout } from "@/lib/withTimeout";
 import "@/styles/storefront.css";
 import { useState, useEffect, useRef, useMemo } from "react";
@@ -55,6 +56,7 @@ interface Message {
   content: string;
   timestamp: Date;
   products?: ChatProduct[];
+  streaming?: boolean;
 }
 
 interface ConversationMessage {
@@ -261,6 +263,8 @@ const Chat = () => {
   const [isSending, setIsSending] = useState(false);
   const sendingRef = useRef(false);
   const conversationGeneration = useRef(0);
+  const streamControllerRef = useRef<AbortController | null>(null);
+  useEffect(() => () => streamControllerRef.current?.abort(), []);
   useEffect(() => () => { conversationGeneration.current += 1; }, []);
   const [messages, setMessages] = useState<Message[]>([]);
   const [currentMessage, setCurrentMessage] = useState("");
@@ -483,13 +487,40 @@ const Chat = () => {
       });
       return;
     }
+    const purchaseIntent = /^\s*buy\b|\b(?:i(?:'ll| will) buy|i want to buy|i(?:'ll| will) take|i want this|buy this|buy it|purchase|add (?:it|this|that|the .+) to (?:my )?cart|i choose|i(?:'ll| will) go with)\b/i.test(text);
+    if (purchaseIntent) {
+      const lastProductMessage = [...messages].reverse().find(message => message.type === 'isa' && Array.isArray(message.products) && message.products.length > 0);
+      const available = lastProductMessage?.products || [];
+      const named = available.filter(product => text.toLowerCase().includes(product.name.toLowerCase()));
+      const ordinal = text.match(/\b(first|1st|second|2nd|third|3rd)\b/i)?.[1]?.toLowerCase();
+      const index = ordinal ? (ordinal.startsWith('first') || ordinal === '1st' ? 0 : ordinal.startsWith('second') || ordinal === '2nd' ? 1 : 2) : -1;
+      const selected = named.length === 1 ? named[0] : index >= 0 ? available[index] : available.length === 1 ? available[0] : null;
+      setCurrentMessage('');
+      setMessages(prev => [...prev, { id: Date.now(), type: 'user', content: text, timestamp: new Date() }]);
+      if (selected) {
+        sendingRef.current = true;
+        setIsSending(true);
+        try {
+          await handleRequestAddToCart(selected);
+        } finally {
+          sendingRef.current = false;
+          setIsSending(false);
+        }
+      } else {
+        const clarification = available.length > 1
+          ? `Which one would you like to buy? Please choose ${available.slice(0, 3).map((product, i) => `${i + 1}. ${product.name}`).join(', ')}.`
+          : 'Which product would you like to buy? Select a product first and I can add it to your cart.';
+        setMessages(prev => [...prev, { id: Date.now(), type: 'isa', content: clarification, timestamp: new Date() }]);
+      }
+      return;
+    }
     sendingRef.current = true;
     setIsSending(true);
     const generation = conversationGeneration.current;
     const typingId = Date.now() + 1;
     setCurrentMessage('');
     setMessages(prev => [...prev, { id: Date.now(), type: 'user', content: text, timestamp: new Date() },
-      { id: typingId, type: 'isa', content: 'Looking into that...', timestamp: new Date() }]);
+      { id: typingId, type: 'isa', content: '', timestamp: new Date(), streaming: true }]);
     try {
       let conversationId = currentConversationId;
       if (!conversationId) {
@@ -500,29 +531,42 @@ const Chat = () => {
         setCurrentConversationId(conversationId);
         setChatHistory(prev => [conversation, ...prev]);
       }
-      const { data, error } = await monitorOperation('assistant-search', () => withTimeout(supabase.functions.invoke('myplug-chat', {
-        body: { action: 'chat', message: text, userId: activeUser.id, conversationId },
-      })));
+      streamControllerRef.current?.abort();
+      const controller = new AbortController();
+      streamControllerRef.current = controller;
+      const streamedText = await streamEdgeFunction('myplug-chat',
+        { action: 'chat', stream: true, message: text, userId: activeUser.id, conversationId },
+        (piece) => {
+          if (generation === conversationGeneration.current) {
+            setMessages(prev => prev.map(message => message.id === typingId ? { ...message, content: message.content + piece } : message));
+          }
+        }, controller.signal);
       if (generation !== conversationGeneration.current) return;
-      if (error || !data?.response) throw error || new Error('Empty response');
+      const { data: savedTurn, error } = streamedText === "Couldn't reach MyPlug. Try again."
+        ? { data: null, error: null }
+        : await supabase.functions.invoke('myplug-chat', { body: { action: 'get_messages', userId: activeUser.id, conversationId } });
+      if (error) throw error;
+      const turnMessages = savedTurn?.messages || [];
+      const lastUserIndex = turnMessages.map((item: any) => item.role).lastIndexOf('user');
+      const savedAssistant = turnMessages.slice(lastUserIndex + 1).reverse().find((item: any) => item.role === 'assistant');
+      const data = savedAssistant ? { response: savedAssistant.content, products: savedAssistant.metadata?.products || [] } : { response: streamedText, products: [] };
+      if (!data.response) throw new Error('Empty response');
       const seen = new Set<string>();
-      const products = (Array.isArray(data.products) ? data.products : []).map(normalizeChatProduct).filter(product => {
+      const checkoutHelp = Boolean(data.cartAction) || /\b(check\s*out|checkout|pay(?:ment)?|how\s+(?:do\s+)?i\s+(?:buy|order|pay)|place\s+(?:an?\s+)?order)\b/i.test(text);
+      const products = (checkoutHelp ? [] : (Array.isArray(data.products) ? data.products : [])).map(normalizeChatProduct).filter(product => {
         if (!product.id || !product.name || !Number.isFinite(Number(product.price)) || seen.has(product.id)) return false;
         seen.add(product.id);
         return true;
       });
       analytics.trackChatSearch(products.length);
       void registerAssistantRecommendations(products.map(p => p.id)).catch(() => {});
-      setMessages(prev => [...prev.filter(message => message.id !== typingId), {
-        id: Date.now(), type: 'isa', content: data.response, timestamp: new Date(), products,
-      }]);
+      if (data.cartAction) await loadCartItems();
+      const responseText = data.cartAction ? `${data.response}\n\n[Open cart and checkout](/cart)` : data.response;
+      setMessages(prev => prev.map(message => message.id === typingId ? { ...message, content: responseText, streaming: false, products } : message));
       await loadConversations();
     } catch (error) {
       if (generation !== conversationGeneration.current) return;
-      setMessages(prev => [...prev.filter(message => message.id !== typingId), {
-        id: Date.now(), type: 'isa', content: 'Could not get a reply. Please try again.',
-        timestamp: new Date(), retryable: true, retryText: text,
-      }]);
+      setMessages(prev => prev.map(message => message.id === typingId ? { ...message, content: message.content || "Couldn't reach MyPlug. Try again.", streaming: false, retryable: true, retryText: text } : message));
     } finally {
       sendingRef.current = false;
       setIsSending(false);
@@ -539,6 +583,7 @@ const Chat = () => {
   };
 
   const startNewChat = async () => {
+    streamControllerRef.current?.abort();
     conversationGeneration.current += 1;
     setMessages([]);
     setCurrentConversationId(null);
@@ -566,6 +611,7 @@ const Chat = () => {
   };
 
   const selectConversation = async (conversationId: string) => {
+    streamControllerRef.current?.abort();
     conversationGeneration.current += 1;
     setCurrentConversationId(conversationId);
     await loadConversationMessages(conversationId);
@@ -604,10 +650,24 @@ const Chat = () => {
       return;
     }
 
-    setPendingCartProduct(product);
-    setCartNameMode(existingCartNames.length > 0 ? 'existing' : 'new');
-    setSelectedExistingCartName(existingCartNames[0] || '');
-    setNewCartName('');
+    const recentUserMessages = messages.filter(message => message.type === 'user').slice(-6).map(message => message.content).join(' ');
+    const cartName = /\bgift\b|\bpresent\b|\bbirthday\b|\banniversary\b/i.test(recentUserMessages) ? 'Gift' : (product.main_category || 'Shopping');
+    try {
+      await OrderService.addToCart(user.id, {
+        product_id: product.id, product_name: product.name, product_category: product.main_category,
+        price: product.price, quantity: 1, cart_name: cartName,
+      });
+      await loadCartItems();
+      toast.success(`${product.name} added to your ${cartName} cart.`);
+      setMessages(prev => [...prev, {
+        id: Date.now(), type: 'isa',
+        content: `${product.name} added to your ${cartName} cart. [Open cart and checkout](/cart)`,
+        timestamp: new Date(),
+      }]);
+    } catch (error) {
+      console.error('Error adding chat product to cart:', error);
+      toast.error('Failed to add to cart');
+    }
   };
 
   const handleConfirmAddToCart = async () => {
@@ -1000,9 +1060,11 @@ const Chat = () => {
                               )}
                             </div>
                           )}
-                          <p className="text-sm leading-7 whitespace-pre-wrap break-words">
-                            {renderMessageContent(message.content, () => setShowCart(true))}
-                          </p>
+                          <div className="text-sm leading-7 whitespace-pre-wrap break-words">
+                            {message.type === "isa"
+                              ? <FadeText text={message.content} streaming={message.streaming} className="!leading-7" onCartClick={() => setShowCart(true)} />
+                              : renderMessageContent(message.content, () => setShowCart(true))}
+                          </div>
                           <div className={`text-[10px] mt-1 md:mt-2 text-right ${message.type === 'user' ? 'text-[#9A3412]/70 font-medium' : 'opacity-70'}`}>
                             {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                           </div>
@@ -1110,11 +1172,6 @@ const Chat = () => {
         onRemoveFromCart={() => {}}
         onUpdateQuantity={() => {}}
       />
-
-      {pendingCartProduct && user && (
-        <NameCollectionDialog key={pendingCartProduct.id} userId={user.id} product={pendingCartProduct} type="cart"
-          onClose={() => setPendingCartProduct(null)} onSaved={loadCartItems} />
-      )}
 
       {pendingWishlistProduct && user && (
         <NameCollectionDialog key={pendingWishlistProduct.id} userId={user.id} product={pendingWishlistProduct} type="wishlist"

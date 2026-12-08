@@ -6,7 +6,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { useVendor } from "@/contexts/VendorContext";
-import LocationSelect from "@/components/auth/LocationSelect";
 import { PasswordStrengthChecklist } from "@/components/auth/PasswordStrengthChecklist";
 import { loginRateLimiter } from "@/lib/rateLimiter";
 import { getPreviousLocation, clearPreviousLocation } from "@/lib/navigationHistory";
@@ -252,8 +251,8 @@ export default function Auth() {
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!firstName.trim() || !lastName.trim()) {
-      toast.error("Please enter your first and last name.");
+    if (!firstName.trim() || (userType === 'vendor' && !lastName.trim())) {
+      toast.error(userType === 'vendor' ? "Please enter your first and last name." : "Please enter your first name.");
       return;
     }
 
@@ -360,7 +359,6 @@ export default function Auth() {
           first_name: firstName.trim(),
           last_name: lastName.trim(),
           phone_number: formattedPhone || null,
-          location: county || '',
           status: 'approved',
           account_setup_completed: true,
         }, { onConflict: 'id' });
@@ -745,7 +743,7 @@ export default function Auth() {
                       <Label htmlFor="lastName" className="text-[11px] font-medium text-slate-700">Last Name</Label>
                       <Input
                         id="lastName"
-                        required
+                        required={userType === 'vendor'}
                         placeholder="Isa"
                         value={lastName}
                         onChange={(e) => setLastName(e.target.value)}
@@ -754,8 +752,8 @@ export default function Auth() {
                     </div>
                   </div>
 
-                  {/* Phone with Country Code & County */}
-                  <div className="grid grid-cols-2 gap-2">
+                  {/* Optional Phone Number */}
+                  <div className="grid grid-cols-1 gap-2">
                     <div className="space-y-0.5">
                       <Label htmlFor="phoneNumber" className="text-[11px] font-medium text-slate-700">Phone Number</Label>
                       <div className="flex rounded-lg border border-slate-200 focus-within:border-orange-500 focus-within:ring-1 focus-within:ring-orange-500/20 overflow-hidden bg-white h-9">
@@ -781,13 +779,7 @@ export default function Auth() {
                         />
                       </div>
                     </div>
-                    {userType !== 'vendor' && (
-                      <div className="space-y-0.5">
-                        <LocationSelect 
-                          onLocationChange={(selectedCounty) => setCounty(selectedCounty)} 
-                        />
-                      </div>
-                    )}
+
                   </div>
 
                   {/* Password */}
