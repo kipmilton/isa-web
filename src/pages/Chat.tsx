@@ -561,7 +561,8 @@ const Chat = () => {
       analytics.trackChatSearch(products.length);
       void registerAssistantRecommendations(products.map(p => p.id)).catch(() => {});
       if (data.cartAction) await loadCartItems();
-      const responseText = data.cartAction ? `${data.response}\n\n[Open cart and checkout](/cart)` : data.response;
+      const cleanResponse = String(data.response).replace(/\n*\s*QUICK_REPLIES:\s*(?:\[[\s\S]*?\]|[\s\S]*$)/gi, '').trimEnd();
+      const responseText = data.cartAction ? `${cleanResponse}\n\n[Open cart and checkout](/cart)` : cleanResponse;
       setMessages(prev => prev.map(message => message.id === typingId ? { ...message, content: responseText, streaming: false, products } : message));
       await loadConversations();
     } catch (error) {

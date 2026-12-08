@@ -8,11 +8,15 @@ type FadeTextProps = {
 };
 
 export default function FadeText({ text, streaming = false, className = "", onCartClick }: FadeTextProps) {
+  const cleanedText = useMemo(
+    () => text.replace(/\n*\s*QUICK_REPLIES:\s*(?:\[[\s\S]*?\]|[\s\S]*$)/gi, "").trimEnd(),
+    [text]
+  );
   const tokens = useMemo(() => {
-    const safe = streaming ? text.replace(/\S+$/, "") : text;
+    const safe = streaming ? cleanedText.replace(/\S+$/, "") : cleanedText;
     return safe.split(/(\*?\*?\[[^\]]+\]\([^)]+\)\*?\*?|\*\*[^*]+\*\*|\s+)/).filter(Boolean);
-  }, [text, streaming]);
-  const wordCount = useMemo(() => (text.match(/\S+/g) || []).length, [text]);
+  }, [cleanedText, streaming]);
+  const wordCount = useMemo(() => (cleanedText.match(/\S+/g) || []).length, [cleanedText]);
   const intervalMs = Math.max(8, Math.min(115, 1800 / Math.max(wordCount, 1)));
   return (
     <p className={`whitespace-pre-wrap leading-relaxed ${className}`}>
