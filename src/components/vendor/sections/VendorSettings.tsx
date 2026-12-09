@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { User, CreditCard, Settings as SettingsIcon, Phone, CreditCard as CreditCardIcon, Trash2, Edit2, Plus, Building as BankIcon, Upload, X } from "lucide-react";
+import { User, CreditCard, Settings as SettingsIcon, Phone, CreditCard as CreditCardIcon, Trash2, Edit2, Plus, Building as BankIcon, Upload, X, Lock, CheckCircle2, FileText } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -34,6 +34,22 @@ const VendorSettings = ({ vendorId, defaultTab = 'account', showUpgradeModal = f
   });
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [removeLogo, setRemoveLogo] = useState(false);
+  const [applicationStepData, setApplicationStepData] = useState<Record<string, any>>({});
+  const [lockedDocs, setLockedDocs] = useState({
+    idCard: false,
+    businessCert: false,
+    pinCert: false,
+  });
+  const [docFiles, setDocFiles] = useState<{
+    idCard: File | null;
+    businessCert: File | null;
+    pinCert: File | null;
+  }>({
+    idCard: null,
+    businessCert: null,
+    pinCert: null,
+  });
+  const [uploadingDocs, setUploadingDocs] = useState(false);
   const [payoutSettings, setPayoutSettings] = useState({
     mpesa_number: '',
     mpesa_name: '',
@@ -221,7 +237,7 @@ const VendorSettings = ({ vendorId, defaultTab = 'account', showUpgradeModal = f
   const updatePayoutSettings = async () => {
     setLoading(true);
     try {
-      const { data: profileData, error: profileError } = await supabase
+      const { data: profileData } = await supabase
         .from('profiles')
         .select('preferences')
         .eq('id', vendorId)
@@ -236,11 +252,50 @@ const VendorSettings = ({ vendorId, defaultTab = 'account', showUpgradeModal = f
         bank_name: payoutSettings.bank_name,
         last_updated: new Date().toISOString()
       };
+
+      const profilePayload: Record<string, any> = { preferences };
+      const hasNewBank =
+        (!bankLocked.bank_name && bankDetails.bank_name.trim()) ||
+        (!bankLocked.account_number && bankDetails.account_number.trim()) ||
+        (!bankLocked.account_holder_name && bankDetails.account_holder_name.trim());
+
+      if (!bankLocked.bank_name && bankDetails.bank_name.trim()) {
+        profilePayload.bank_name = bankDetails.bank_name.trim();
+      }
+      if (!bankLocked.account_number && bankDetails.account_number.trim()) {
+        profilePayload.account_number = bankDetails.account_number.trim();
+      }
+      if (!bankLocked.account_holder_name && bankDetails.account_holder_name.trim()) {
+        profilePayload.account_holder_name = bankDetails.account_holder_name.trim();
+      }
+
       const { error } = await supabase
         .from('profiles')
-        .update({ preferences })
+        .update(profilePayload)
         .eq('id', vendorId);
       if (error) throw error;
+
+      if (hasNewBank) {
+        const existingDocs = isPlainObject(applicationStepData.documents) ? applicationStepData.documents : {};
+        const nextDocs = {
+          ...existingDocs,
+          ...(bankDetails.bank_name.trim() ? { bankName: bankDetails.bank_name.trim() } : {}),
+          ...(bankDetails.account_number.trim() ? { accountNumber: bankDetails.account_number.trim() } : {}),
+          ...(bankDetails.account_holder_name.trim() ? { accountHolderName: bankDetails.account_holder_name.trim() } : {}),
+        };
+        const nextStepData = { ...applicationStepData, documents: nextDocs };
+        await supabase.from('vendor_application_steps').upsert({
+          user_id: vendorId,
+          step_name: 'application_form',
+          step_data: nextStepData,
+        }, { onConflict: 'user_id,step_name' });
+        setApplicationStepData(nextStepData);
+        setBankLocked({
+          bank_name: Boolean(bankDetails.bank_name.trim()),
+          account_number: Boolean(bankDetails.account_number.trim()),
+          account_holder_name: Boolean(bankDetails.account_holder_name.trim()),
+        });
+      }
       toast({
         title: "Payout Settings Updated",
         description: "Your payout preferences have been updated.",
@@ -439,33 +494,143 @@ const VendorSettings = ({ vendorId, defaultTab = 'account', showUpgradeModal = f
     account_number: '',
     account_holder_name: ''
   });
+  const [bankLocked, setBankLocked] = useState({
+    bank_name: false,
+    account_number: false,
+    account_holder_name: false
+  });
+
+  const uploadMissingDocuments = async () => {
+    const entries: Array<{ key: 'idCard' | 'businessCert' | 'pinCert'; path: string; label: string }> = [
+      { key: 'idCard', path: `vendor-documents/${vendorId}/id-card`, label: 'National ID / Passport' },
+      { key: 'businessCert', path: `vendor-documents/${vendorId}/business-cert`, label: 'Company / Business Certificate' },
+      { key: 'pinCert', path: `vendor-documents/${vendorId}/pin-cert`, label: 'KRA PIN / VAT Certificate' },
+    ];
+
+    const toUpload = entries.filter(({ key }) => !lockedDocs[key] && docFiles[key]);
+    if (toUpload.length === 0) {
+      toast({ title: "No document selected", description: "Choose a missing document to upload.", variant: "destructive" });
+      return;
+    }
+
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+    for (const { key, label } of toUpload) {
+      const file = docFiles[key]!;
+      if (!allowedTypes.includes(file.type)) {
+        toast({ title: "Invalid file type", description: `${label} must be a JPG, PNG, WEBP, or PDF.`, variant: "destructive" });
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        toast({ title: "File too large", description: `${label} must be under 5 MB.`, variant: "destructive" });
+        return;
+      }
+    }
+
+    setUploadingDocs(true);
+    try {
+      const uploadedUrls: Record<string, string> = {};
+      for (const { key, path } of toUpload) {
+        const file = docFiles[key]!;
+        const ext = (file.name.split('.').pop() || 'pdf').toLowerCase();
+        const storagePath = `${path}.${ext}`;
+        const { error: uploadErr } = await supabase.storage
+          .from('product-images')
+          .upload(storagePath, file, { cacheControl: '3600', upsert: true });
+        if (uploadErr) throw uploadErr;
+        uploadedUrls[key] = supabase.storage.from('product-images').getPublicUrl(storagePath).data.publicUrl;
+      }
+
+      const existingDocs = isPlainObject(applicationStepData.documents) ? applicationStepData.documents : {};
+      const nextStepData = {
+        ...applicationStepData,
+        documents: {
+          ...existingDocs,
+          ...uploadedUrls,
+        },
+      };
+
+      const { error: upsertErr } = await supabase
+        .from('vendor_application_steps')
+        .upsert({
+          user_id: vendorId,
+          step_name: 'application_form',
+          step_data: nextStepData,
+        }, { onConflict: 'user_id,step_name' });
+      if (upsertErr) throw upsertErr;
+
+      setApplicationStepData(nextStepData);
+      setLockedDocs(prev => ({
+        idCard: prev.idCard || Boolean(uploadedUrls.idCard),
+        businessCert: prev.businessCert || Boolean(uploadedUrls.businessCert),
+        pinCert: prev.pinCert || Boolean(uploadedUrls.pinCert),
+      }));
+      setDocFiles({ idCard: null, businessCert: null, pinCert: null });
+      toast({
+        title: "Documents Uploaded",
+        description: "Your verification documents have been saved and locked for security.",
+      });
+    } catch (error: any) {
+      console.error('Error uploading verification documents:', error);
+      toast({
+        title: "Upload Failed",
+        description: error?.message || "Could not upload documents. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setUploadingDocs(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchBankDetails = async () => {
+    const fetchBankAndOnboardingDetails = async () => {
       try {
-        const { data, error } = await supabase
-          .from('profiles')
-          .select('bank_name, account_number, account_holder_name')
-          .eq('id', vendorId)
-          .single();
+        const [{ data: profileRow, error: profileErr }, { data: stepRow }] = await Promise.all([
+          supabase
+            .from('profiles')
+            .select('bank_name, account_number, account_holder_name')
+            .eq('id', vendorId)
+            .single(),
+          supabase
+            .from('vendor_application_steps')
+            .select('step_data')
+            .eq('user_id', vendorId)
+            .eq('step_name', 'application_form')
+            .maybeSingle(),
+        ]);
 
-        if (error) {
-          console.error('Error fetching bank details:', error);
-          return;
+        if (profileErr) {
+          console.error('Error fetching bank details:', profileErr);
         }
 
-        if (data) {
-          setBankDetails({
-            bank_name: data.bank_name || '',
-            account_number: data.account_number || '',
-            account_holder_name: data.account_holder_name || ''
-          });
-        }
+        const stepData = isPlainObject(stepRow?.step_data) ? stepRow.step_data : {};
+        setApplicationStepData(stepData);
+        const docs = isPlainObject(stepData.documents) ? stepData.documents : {};
+
+        setLockedDocs({
+          idCard: Boolean(docs.idCard),
+          businessCert: Boolean(docs.businessCert),
+          pinCert: Boolean(docs.pinCert),
+        });
+
+        const resolvedBankName = (profileRow?.bank_name || docs.bankName || '').trim();
+        const resolvedAccountNumber = (profileRow?.account_number || docs.accountNumber || '').trim();
+        const resolvedAccountHolder = (profileRow?.account_holder_name || docs.accountHolderName || '').trim();
+
+        setBankDetails({
+          bank_name: resolvedBankName,
+          account_number: resolvedAccountNumber,
+          account_holder_name: resolvedAccountHolder,
+        });
+        setBankLocked({
+          bank_name: Boolean(resolvedBankName),
+          account_number: Boolean(resolvedAccountNumber),
+          account_holder_name: Boolean(resolvedAccountHolder),
+        });
       } catch (error) {
-        console.error('Error fetching bank details:', error);
+        console.error('Error fetching onboarding details:', error);
       }
     };
-    fetchBankDetails();
+    fetchBankAndOnboardingDetails();
   }, [vendorId]);
 
   return (
@@ -638,6 +803,79 @@ const VendorSettings = ({ vendorId, defaultTab = 'account', showUpgradeModal = f
             >
               {loading ? 'Saving...' : 'Save Changes'}
             </Button>
+
+            {/* Verification Documents (one-time upload; locked once uploaded) */}
+            <div className="mt-8 rounded-lg border border-gray-200 bg-gray-50/70 p-4 sm:p-5 space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="text-base font-semibold text-gray-900 flex items-center gap-2">
+                    <FileText className="h-4 w-4 text-orange-600" />
+                    Verification Documents
+                  </h3>
+                  <p className="text-xs text-gray-500 mt-1">
+                    Sensitive documents can only be uploaded once. Once uploaded, they are locked and cannot be viewed or edited here.
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                {([
+                  { key: 'idCard' as const, label: 'National ID / Passport', hint: 'Required for identity verification (JPG, PNG, WEBP, or PDF, max 5 MB)' },
+                  { key: 'businessCert' as const, label: 'Company / Business Registration Certificate', hint: 'Certificate of Incorporation or Business Registration (optional if individual)' },
+                  { key: 'pinCert' as const, label: 'KRA PIN / VAT Certificate', hint: 'Tax compliance certificate (optional)' },
+                ]).map(({ key, label, hint }) => {
+                  const isLocked = lockedDocs[key];
+                  return (
+                    <div key={key} className="rounded-md border border-gray-200 bg-white p-3.5">
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <div>
+                          <div className="text-sm font-medium text-gray-900">{label}</div>
+                          <div className="text-xs text-gray-500 mt-0.5">{hint}</div>
+                        </div>
+                        {isLocked ? (
+                          <Badge variant="secondary" className="bg-green-50 text-green-700 border border-green-200 self-start sm:self-center flex items-center gap-1.5 px-2.5 py-1">
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            <span>Uploaded</span>
+                            <Lock className="h-3 w-3 ml-0.5" />
+                          </Badge>
+                        ) : (
+                          <Badge variant="outline" className="text-amber-700 border-amber-300 bg-amber-50 self-start sm:self-center">
+                            Not uploaded
+                          </Badge>
+                        )}
+                      </div>
+
+                      {!isLocked && (
+                        <div className="mt-3">
+                          <Input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,application/pdf"
+                            disabled={uploadingDocs}
+                            onChange={(e) => {
+                              const file = e.target.files?.[0] || null;
+                              setDocFiles(prev => ({ ...prev, [key]: file }));
+                            }}
+                            className="bg-white text-xs sm:text-sm"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {(!lockedDocs.idCard || !lockedDocs.businessCert || !lockedDocs.pinCert) && (
+                <Button
+                  type="button"
+                  onClick={uploadMissingDocuments}
+                  disabled={uploadingDocs || (!docFiles.idCard && !docFiles.businessCert && !docFiles.pinCert)}
+                  className="bg-orange-600 hover:bg-orange-700 text-white w-full sm:w-auto"
+                >
+                  <Upload className="h-4 w-4 mr-2" />
+                  {uploadingDocs ? 'Uploading...' : 'Upload & Lock Documents'}
+                </Button>
+              )}
+            </div>
             <div className="mt-8">
               {!showPasswordForm ? (
                 <Button variant="outline" onClick={() => setShowPasswordForm(true)}>
@@ -738,11 +976,12 @@ const VendorSettings = ({ vendorId, defaultTab = 'account', showUpgradeModal = f
               <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
                 <div className="flex items-center space-x-2 mb-2">
                   <BankIcon className="h-5 w-5 text-blue-600" />
-                  <span className="font-medium text-blue-800">Onboarding Bank Information</span>
+                  <span className="font-medium text-blue-800">Bank Account Information</span>
                 </div>
-                <p className="text-sm text-blue-700 mb-3">
-                  These bank details were provided during your vendor onboarding and cannot be edited here. 
-                  Contact support if you need to update your bank information.
+                <p className="text-sm text-blue-700">
+                  {bankLocked.bank_name && bankLocked.account_number && bankLocked.account_holder_name
+                    ? "These bank details are locked after submission. Contact support if you need to change them."
+                    : "Any bank details left blank during onboarding can be completed here. Once saved, they are locked for security."}
                 </p>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -751,9 +990,10 @@ const VendorSettings = ({ vendorId, defaultTab = 'account', showUpgradeModal = f
                   <Input
                     id="onboarding_bank_name"
                     value={bankDetails.bank_name}
-                    disabled
-                    className="bg-gray-50"
-                    placeholder="No bank details provided"
+                    onChange={(e) => setBankDetails(prev => ({ ...prev, bank_name: e.target.value }))}
+                    disabled={bankLocked.bank_name}
+                    className={bankLocked.bank_name ? "bg-gray-50" : ""}
+                    placeholder="Enter bank name (e.g. KCB, Equity)"
                   />
                 </div>
                 <div>
@@ -761,9 +1001,10 @@ const VendorSettings = ({ vendorId, defaultTab = 'account', showUpgradeModal = f
                   <Input
                     id="onboarding_account_number"
                     value={bankDetails.account_number}
-                    disabled
-                    className="bg-gray-50"
-                    placeholder="No account number provided"
+                    onChange={(e) => setBankDetails(prev => ({ ...prev, account_number: e.target.value }))}
+                    disabled={bankLocked.account_number}
+                    className={bankLocked.account_number ? "bg-gray-50" : ""}
+                    placeholder="Enter bank account number"
                   />
                 </div>
                 <div className="md:col-span-2">
@@ -771,18 +1012,13 @@ const VendorSettings = ({ vendorId, defaultTab = 'account', showUpgradeModal = f
                   <Input
                     id="onboarding_account_holder"
                     value={bankDetails.account_holder_name}
-                    disabled
-                    className="bg-gray-50"
-                    placeholder="No account holder name provided"
+                    onChange={(e) => setBankDetails(prev => ({ ...prev, account_holder_name: e.target.value }))}
+                    disabled={bankLocked.account_holder_name}
+                    className={bankLocked.account_holder_name ? "bg-gray-50" : ""}
+                    placeholder="Enter account holder full name"
                   />
                 </div>
               </div>
-              {!bankDetails.bank_name && !bankDetails.account_number && !bankDetails.account_holder_name && (
-                <div className="text-center py-4 text-gray-500">
-                  <BankIcon className="h-12 w-12 mx-auto mb-2 text-gray-300" />
-                  <p>No bank details were provided during onboarding</p>
-                </div>
-              )}
             </div>
             <Button onClick={updatePayoutSettings} disabled={loading}>
               {loading ? "Updating..." : "Update Payout Settings"}
